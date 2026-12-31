@@ -551,8 +551,8 @@ class CampaignState {
 public:
     using Value = std::variant<std::int64_t, std::string>;
     using Values = std::map<std::string, Value, std::less<>>;
-    static constexpr std::size_t maxOwners = 34;
-    static constexpr std::size_t maxValuesPerOwner = 66;
+    static constexpr std::size_t maxOwners = 35;
+    static constexpr std::size_t maxValuesPerOwner = 67;
     static constexpr std::size_t maxTextBytes = 255;
 
     std::optional<std::int64_t> get(std::string_view owner, std::string_view key) const;
@@ -574,6 +574,7 @@ inline constexpr std::string_view baseCampaignOwner = basePackId;
 inline constexpr std::string_view campaignSiteVisitedKey = "site-visited";
 inline constexpr std::string_view campaignFactionKey = "faction";
 inline constexpr std::string_view campaignRecoveryGateKey = "recovery-gate";
+inline constexpr std::string_view campaignVersionReportEntriesKey = "version-report-entries";
 
 struct SessionState {
     OnboardingProfile profile;
@@ -644,10 +645,10 @@ struct SessionState {
     static constexpr std::size_t maxCampaignVersionRows = 4;
     static const std::vector<CampaignVersionRow> &legacyCampaignVersionReport();
     std::vector<CampaignVersionRow> campaignVersionReport;
-    std::uint32_t additionalCampaignVersionReportEntries = 0;
     bool hasCampaignVersionReport() const { return !campaignVersionReport.empty(); }
     std::size_t campaignVersionReportEntries() const {
-        return hasCampaignVersionReport() ? std::size_t{1} + additionalCampaignVersionReportEntries : 0;
+        return hasCampaignVersionReport() ?
+            static_cast<std::size_t>(campaignState.get(baseCampaignOwner, campaignVersionReportEntriesKey).value_or(1)) : 0;
     }
     std::optional<SessionCampaignVictory> plotVictory{};
     std::map<std::string, PersonId, std::less<>> plotAgents;

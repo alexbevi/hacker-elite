@@ -854,13 +854,22 @@ A provider with `campaign-version-report-v1` stages up to four ordered rows
 using `version_report_row(program, label_key)`. The program is an ID in the
 named registry and the label is a qualified catalog key. Publication requires
 at least one row. Each entry displays the current version or Unknown.
-The base scene publishes Faith followed by Revelation. Body 127 stores report
-rows. The reader maps the older Body 123 unlock to one entry with the two
-default rows. Body 131 adds the optional `campaign_version_report_extra_entries`
-count when there is more than one entry. Decoding requires report rows and a
-nonzero extra count that fits the total entry count in uint32. Older reports
-with rows reopen with one entry. Runtime v419 adds row selection. Runtime v450
-adds an entry on each publication, with all entries using the latest rows.
+The base scene publishes Faith followed by Revelation.
+
+A provider declaring `version-report-entries-v1` reads the current
+total through `version_report_entries()` and calls
+`publish_version_report(address, entries)` with the desired total. The host
+requires a positive uint32 total for a successful publication. Lua adds one
+entry in the bundled scene. Earlier providers keep the one-argument call,
+which adds one entry. All entries use the latest rows.
+
+Rows use the report record introduced in body 127. The total uses
+`version-report-entries` in the `hacker-elite` campaign namespace. Reports
+with rows and an absent total count as one entry. The reader maps the body
+123 unlock to the default rows and adds one to the body 131
+`campaign_version_report_extra_entries` field when importing the total.
+The legacy extra count must be positive and fit the total range with rows
+present. If both forms are present, they must agree.
 
 Act 3 scene 2 publishes the Arunmor research story before the story announcing
 the report. It resolves the Uplink service by its raw computer name and adds
@@ -1548,9 +1557,9 @@ later scene against the ordinary-only result, including the RNG state.
 site-visit and recovery callbacks. The selected provider's pack ID supplies the namespace. Lua chooses
 keys and meanings, and behaviors in the same pack share values. Keys contain
 1–64 ASCII letters, digits, periods, underscores or hyphens. Each session can
-retain 34 namespaces with up to 66 signed 64-bit integer values each. This
-allows import of the legacy faction and recovery gate when the earlier
-limits are full.
+retain 35 namespaces with up to 67 signed 64-bit integer values each. This
+allows import of the legacy faction, recovery gate and version report count
+when earlier limits are full.
 A missing key returns the caller's default. Zero is a stored value.
 
 With `campaign-state-text-v1`, the same namespace also supports

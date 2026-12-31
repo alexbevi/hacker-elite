@@ -132,7 +132,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             state.setCampaignProgramVersion("faith", 0.2f);
             state.setCampaignProgramVersion("revelation", 1.0f);
             state.campaignVersionReport = SessionState::legacyCampaignVersionReport();
-            state.additionalCampaignVersionReportEntries = 1;
+            state.campaignState.set(baseCampaignOwner, campaignVersionReportEntriesKey, 2);
         }
         shared->sessions->save(state, *shared->content);
         GameSession session;
@@ -593,15 +593,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
 
                 auto &world = *session.state();
                 const auto published = world.campaignVersionReport;
-                const auto repeats = world.additionalCampaignVersionReportEntries;
+                const auto campaign = world.campaignState;
                 world.campaignVersionReport.clear();
-                world.additionalCampaignVersionReportEntries = 0;
+                world.campaignState = {};
                 reload("briefing.json");
                 require(desktop.takeError().value_or("").find("Snapshot unavailable") != std::string::npos &&
                             desktop.buttons().contains(faith), "Reload bypassed the campaign unlock");
                 click("msgbox_close");
                 world.campaignVersionReport = published;
-                world.additionalCampaignVersionReportEntries = repeats;
+                world.campaignState = campaign;
                 reload("briefing.json");
                 require(!desktop.buttons().contains(faith) && button("label-1")->caption == "Faith" &&
                             button("value-1")->caption == "Version 0.2" && button("value-2")->bounds.y < button("value-1")->bounds.y,
@@ -655,7 +655,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Escape did not return to the authenticated menu");
             if (reloadReport) {
                 click(reportRow);
-                session.state()->additionalCampaignVersionReportEntries = UINT32_MAX - 1;
+                session.state()->campaignState.set(baseCampaignOwner, campaignVersionReportEntriesKey, std::int64_t(UINT32_MAX));
                 click("campaign-versions-close");
                 advance(1000);
                 const auto last = button("menuscreentext 8 3 128.185.0.8 16");
@@ -663,7 +663,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                             !desktop.buttons().get("menuscreentext 8 3 128.185.0.8 17"),
                         "Repeated publications exceeded the menu or lost its final row");
                 click(reportRow);
-                session.state()->additionalCampaignVersionReportEntries = 1;
+                session.state()->campaignState.set(baseCampaignOwner, campaignVersionReportEntriesKey, 2);
                 click("campaign-versions-close");
                 advance(1000);
             }

@@ -50,6 +50,7 @@
     "campaign-state-text-v1": ["behaviors-v1", "campaign-state-v1"],
     "campaign-task-routing-v1": ["behaviors-v1"],
     "campaign-task-routing-v2": ["behaviors-v1"],
+    "version-report-entries-v1": ["campaign-version-report-v1"],
     "campaign-version-report-v1": ["behaviors-v1", [
       "plot-scene-v34", "plot-scene-v35", "plot-scene-v36", "plot-scene-v37", "plot-scene-v38",
       "plot-scene-v39", "plot-scene-v40", "plot-scene-v41"
@@ -892,6 +893,7 @@
     "legacy-plot-opening-scene-v1",
     "campaign-program-versions-v1",
     "campaign-version-report-v1",
+    "version-report-entries-v1",
     "special-objectives-v1",
     "protovision-completion-v2",
     "agent-directory-launch-v1",

@@ -1806,19 +1806,40 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     require(report["version"] == 127 && !report["state"].contains("plot_versions_published") &&
                 decodeSessionRecord(reportBytes, state.profile, content).sameWorld(restoredReport),
             "The saved report did not replace its legacy unlock with explicit rows");
-    auto repeatedReport = restoredReport;
-    repeatedReport.additionalCampaignVersionReportEntries = 1;
+    auto legacyRepeat = report;
+    legacyRepeat["version"] = 131;
+    legacyRepeat["state"]["campaign_version_report_extra_entries"] = 1;
+    const auto repeatedReport = decodeSessionRecord(wireFrame(legacyRepeat), state.profile, content);
     const auto repeatedReportBytes = encodeSessionRecord(repeatedReport, content);
     const auto repeatedReportBody = Json::parse(repeatedReportBytes.begin() + 8, repeatedReportBytes.end() - 4);
-    require(repeatedReportBody["version"] == 131 &&
+    require(repeatedReport.campaignVersionReportEntries() == 2 &&
+                repeatedReportBody["version"] == 127 &&
+                !repeatedReportBody["state"].contains("campaign_version_report_extra_entries") &&
+                repeatedReportBody["state"]["campaign_state"]["hacker-elite"][campaignVersionReportEntriesKey] == 2 &&
                 decodeSessionRecord(repeatedReportBytes, state.profile, content).sameWorld(repeatedReport),
-            "The additional report entry did not round trip");
-    auto oldRepeat = repeatedReportBody;
+            "The additional report entry did not migrate into pack state");
+    auto oldRepeat = legacyRepeat;
     oldRepeat["version"] = 130;
     reject(oldRepeat);
+    auto conflictingRepeat = repeatedReportBody;
+    conflictingRepeat["version"] = 131;
+    conflictingRepeat["state"]["campaign_version_report_extra_entries"] = 2;
+    reject(conflictingRepeat);
+    auto overflowRepeat = legacyRepeat;
+    overflowRepeat["state"]["campaign_version_report_extra_entries"] = UINT32_MAX;
+    reject(overflowRepeat);
     auto detachedEntry = repeatedReportBody;
     detachedEntry["state"].erase("campaign_version_report");
     reject(detachedEntry);
+    auto fullReport = legacyRepeat;
+    auto &reportState = fullReport["state"]["campaign_state"];
+    for (unsigned index = 0; index < 66; ++index)
+        reportState["hacker-elite"]["clue-" + std::to_string(index)] = index;
+    const auto full = decodeSessionRecord(wireFrame(fullReport), state.profile, content);
+    require(full.campaignVersionReportEntries() == 2 &&
+                full.campaignState.owners().at("hacker-elite").size() == 67 &&
+                decodeSessionRecord(encodeSessionRecord(full, content), state.profile, content).sameWorld(full),
+            "A full campaign namespace lost values while importing a report");
     const auto legacySceneRows = [](SessionState value) {
         for (auto &event : value.worldSchedule->events) {
             const auto scene = event.plotScene();

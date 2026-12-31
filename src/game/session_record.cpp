@@ -1340,8 +1340,6 @@ void appendCampaignFields(Json &result, const SessionState &state, unsigned vers
         for (const auto &row : state.campaignVersionReport)
             rows.push_back({{"program", row.program}, {"label", textJson(row.label)}});
         result["campaign_version_report"] = std::move(rows);
-        if (state.additionalCampaignVersionReportEntries)
-            result["campaign_version_report_extra_entries"] = state.additionalCampaignVersionReportEntries;
     }
     if (state.plotVictory) {
         const auto &victory = *state.plotVictory;
@@ -1431,8 +1429,12 @@ void readCampaignFields(const Json &value, SessionState &result, unsigned versio
         require(result.hasCampaignVersionReport());
     }
     if (value.contains("campaign_version_report_extra_entries")) {
-        result.additionalCampaignVersionReportEntries = unsigned32(value.at("campaign_version_report_extra_entries"));
-        require(result.additionalCampaignVersionReportEntries > 0);
+        const auto extra = unsigned32(value.at("campaign_version_report_extra_entries"));
+        require(result.hasCampaignVersionReport() && extra > 0 && extra < UINT32_MAX);
+        const auto total = std::int64_t(extra) + 1;
+        const auto stored = result.campaignState.get(baseCampaignOwner, campaignVersionReportEntriesKey);
+        require(!stored || *stored == total);
+        result.campaignState.set(baseCampaignOwner, campaignVersionReportEntriesKey, total);
     }
     if (version >= 99 && value.contains("plot_agents")) {
         const auto &roles = value.at("plot_agents");
@@ -1899,7 +1901,6 @@ unsigned campaignRecordVersion(const SessionState &value) {
     if (value.companyWorld && std::ranges::any_of(value.companyWorld->computers,
             [](const auto &computer) { return computer.revelationDate && computer.revelationVersion == 0.0f; }))
         version = 130;
-    if (value.additionalCampaignVersionReportEntries) version = 131;
     if (!value.plotPersonNames.empty()) version = 137;
     if (value.campaignState.hasText()) version = 144;
     return version;

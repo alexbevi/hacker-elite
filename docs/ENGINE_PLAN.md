@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move a saved simulation field's lifecycle into the pack.** Give its Lua
-owner checked state operations and preserve older saves through an import.
-Verify default and replacement updates and continuation after reload.
+**Remove a native screen-specific input path.** Use the existing view
+commands and focus operations to give the pack ownership of a screen's
+input policy. Verify the default mapping, a replacement, and reload.
 
 ## Desktop and core simulation priorities
 

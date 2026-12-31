@@ -229,7 +229,7 @@ local function publish_program_versions(date)
     local uplink = host.campaign_computer_address("Uplink Internal Services System")
     host.version_report_row("faith", "hacker-elite:remote.internal.versions.faith")
     host.version_report_row("revelation", "hacker-elite:remote.internal.versions.revelation")
-    if uplink == "" or not host.publish_version_report(uplink) then
+    if uplink == "" or not host.publish_version_report(uplink, host.version_report_entries() + 1) then
         inquiry_unavailable()
         return
     end

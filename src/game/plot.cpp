@@ -953,7 +953,15 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
     }
     std::vector<SessionState::CampaignVersionRow> versionRows;
     if (capabilities.publishVersionReport) {
-        const bool namedRows = content.behavior(behavior).requirements.contains("campaign-version-report-v1");
+        const auto requirements = content.behavior(behavior).requirements;
+        const bool namedRows = requirements.contains("campaign-version-report-v1");
+        const bool explicitEntries = requirements.contains("version-report-entries-v1");
+        if (explicitEntries) {
+            hosts.push_back({"version_report_entries", {}, Integer, [&](auto) -> ScriptValue {
+                active();
+                return std::int64_t(candidate.campaignVersionReportEntries());
+            }});
+        }
         if (namedRows) {
             hosts.push_back({"version_report_row", {String, String}, Nil, [&](auto args) -> ScriptValue {
                 active();
@@ -964,17 +972,17 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
                 return {};
             }});
         }
-        hosts.push_back({"publish_version_report", {String}, Boolean, [&, namedRows](auto args) -> ScriptValue {
+        const auto arguments = explicitEntries ? std::vector{String, Integer} : std::vector{String};
+        hosts.push_back({"publish_version_report", arguments, Boolean, [&, namedRows, explicitEntries](auto args) -> ScriptValue {
             active();
             const auto &address = std::get<std::string>(args[0]);
             if (!candidate.findComputer(address) || !candidate.isInternalServices(address)) return false;
             require(candidate.campaignPrograms.has_value(), "Version report requires an initialized campaign");
             require(!namedRows || !versionRows.empty(), "Version report requires at least one row");
-            if (candidate.hasCampaignVersionReport()) {
-                require(candidate.campaignVersionReportEntries() < std::numeric_limits<std::uint32_t>::max(),
-                        "Version report entry limit reached");
-                ++candidate.additionalCampaignVersionReportEntries;
-            }
+            const auto entries = explicitEntries ? std::get<std::int64_t>(args[1]) :
+                std::int64_t(candidate.campaignVersionReportEntries()) + 1;
+            require(entries > 0 && entries <= UINT32_MAX, "Invalid version report entry count");
+            candidate.campaignState.set(baseCampaignOwner, campaignVersionReportEntriesKey, entries);
             candidate.campaignVersionReport = namedRows ? versionRows : SessionState::legacyCampaignVersionReport();
             return true;
         }});

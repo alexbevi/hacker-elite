@@ -194,6 +194,22 @@ end}
     return nil
 end}""")
     initial_offer_fixtures(root, model)
+    report_pack = root / "boot-fixtures/report-entries"
+    report = gameplay_pack(report_pack)
+    report["id"] = "org.example.report-entries"
+    report["dependencies"] = {"hacker-elite": model["version"]}
+    report["requires"].extend(("plot-scene-v34", "campaign-version-report-v1", "version-report-entries-v1"))
+    report["behaviors"] = {"scene": dict(model["behaviors"]["world.plot-scene"], script="scripts/flow.lua")}
+    report["replacements"] = {"hacker-elite:world.plot-scene": "scene"}
+    write_json(report_pack / "manifest.json", report)
+    (report_pack / "scripts/flow.lua").write_text("""return {run = function(_, act, scene)
+  assert(act == 3 and scene == 2)
+  host.version_report_row("faith", "hacker-elite:remote.internal.versions.faith")
+  local site = host.campaign_computer_address("Uplink Internal Services System")
+  local entries = host.version_report_entries()
+  assert(host.publish_version_report(site, entries == 4 and 0x100000000 or entries + 2))
+  return nil
+end}""", encoding="utf-8")
     custom_start = root / "boot-fixtures/custom-opening-deadlines"
     manifest = gameplay_pack(custom_start)
     manifest["id"] = "org.example.opening-deadlines"

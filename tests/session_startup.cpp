@@ -10322,6 +10322,27 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         if (scope == StartupScope::Act3VersionReportNotifications || scope == StartupScope::Campaign) {
             verifyVersionReportOrdinaryNotifications(*shared->content, shared->resources->reader(), state, state.date);
+            const auto selected = ContentSet::load({base, root / "boot-fixtures/report-entries"}, &shared->data);
+            auto authored = state;
+            authored.setCampaignProgramVersion("faith", 0.2f);
+            for (const std::size_t expected : {2, 4}) {
+                runPlotScene(selected, authored, *authored.worldSchedule, {3, 2}, {});
+                require(authored.campaignVersionReportEntries() == expected && authored.campaignVersionReport.size() == 1,
+                        "The replacement scene did not choose its report entry count");
+                const auto bytes = encodeSessionRecord(authored, selected);
+                auto restored = decodeSessionRecord(bytes, authored.profile, selected);
+                require(restored.sameWorld(authored), "The selected report count changed on reload");
+                authored = std::move(restored);
+            }
+            const auto priorReport = authored;
+            bool rejected = false;
+            try {
+                runPlotScene(selected, authored, *authored.worldSchedule, {3, 2}, {});
+            } catch (const std::runtime_error &) {
+                rejected = true;
+            }
+            require(rejected && authored.sameWorld(priorReport),
+                    "An invalid report count changed the saved report");
             if (scope == StartupScope::Act3VersionReportNotifications) {
                 std::cout << "Saved Act 3 version report and ordinary notification orders passed\n";
                 return;
@@ -10667,6 +10688,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto restoredOpening = decodeSessionRecord(encodeSessionRecord(customOpening, customStart),
                                                          customOpening.profile, customStart);
         require(restoredOpening.sameWorld(customOpening) &&
+                    restoredOpening.campaignVersionReportEntries() == 1 &&
                     restoredOpening.campaignProgramVersion("survey") == 3.25f &&
                     !restoredOpening.campaignProgramVersion("revelation") &&
                     restoredOpening.campaignVersionReport.size() == 1 &&

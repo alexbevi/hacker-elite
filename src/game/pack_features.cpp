@@ -350,6 +350,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "campaign-recovery-state-v1",
     "campaign-state-text-v1",
     "campaign-version-report-v1",
+    "version-report-entries-v1",
     "campaign-winning-code-v1",
     "revelation-launch-v1",
     "revelation-dispatch-v1",
@@ -578,7 +579,7 @@ bool supportsFeature(std::string_view feature) {
            std::ranges::find(missionGenerationFeatures, feature) != missionGenerationFeatures.end();
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1373";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1374";
 #include "pack_feature_prerequisites.inc"
 constexpr PackLoadContract gamePackContract{
     supportsFeature,
