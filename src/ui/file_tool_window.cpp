@@ -54,6 +54,11 @@ constexpr std::string_view toolCapability(FileToolKind kind) {
     throw std::logic_error("Unknown file tool");
 }
 
+struct FileToolServices {
+    TaskInputSlot input;
+    std::string frame;
+};
+
 struct AuthorizedRelease {
     FileToolAction action;
     std::optional<TaskWindowCommand> windowCommand;
@@ -829,6 +834,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::string layoutTarget;
     std::shared_ptr<const ContentSet> accepted;
     FileToolWindowOptions options;
+    FileToolServices services{};
     std::uint32_t now;
     bool reference, alive = true;
     std::optional<FileToolAction> requestedAction;
@@ -888,6 +894,24 @@ struct FileToolWindow::State final : FileToolPresentation,
           localized(source.localized), values(std::move(initial)), now(time), reference(!localized && locale == "en") {}
     ~State() { retire(); }
     const ContentSet &viewContent() const { return accepted ? *accepted : content; }
+    FileToolServices prepareServices(const ContentSet &views) const {
+        using enum ScriptKind;
+        std::optional<FileToolServices> selected;
+        const std::array<ScriptValue, 1> facts{std::string(toolCapability(values.kind))};
+        const auto result = views.invokeView("hacker-elite:file-tool-services", "compose", facts, {
+            {"services", {String, String}, Nil, [&](auto args) -> ScriptValue {
+                const auto &input = ViewArguments::string(args[0]);
+                const auto &frame = ViewArguments::string(args[1]);
+                if (selected || (input != "file-tool" && input != "ip-lookup") || !options.supportsFrameService(frame))
+                    throw std::runtime_error("Invalid file tool service assignment");
+                selected.emplace(input == "file-tool" ? TaskInputSlot::FileTool : TaskInputSlot::AddressEditor, frame);
+                return {};
+            }},
+        });
+        if (result != "services" || !selected)
+            throw std::runtime_error("Incomplete file tool service assignment");
+        return std::move(*selected);
+    }
     bool isDefrag() const { return values.kind == FileToolKind::Defrag; }
     bool isCopier() const { return values.kind == FileToolKind::Copier; }
     bool publishesFileBank() const { return values.kind == FileToolKind::Decrypter || isDefrag(); }
@@ -1707,13 +1731,14 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, ViewSource source, Button
     s.layoutTarget = std::move(layoutTarget);
     s.accepted = std::move(accepted);
     if (!s.options.execute || !s.options.resolveAction || !s.options.raise || !s.options.reportViewFailure ||
-        !s.options.publishFileBank || !s.options.publishWorld)
+        !s.options.publishFileBank || !s.options.publishWorld || !s.options.supportsFrameService)
         throw std::invalid_argument("File tool publication services are unavailable");
     ButtonManager::Replacement replacement(buttons, {});
     const auto target = layoutView();
     const auto &viewContent = s.viewContent();
     if (target.empty()) throw std::invalid_argument("File tool requires a selected layout");
     auto prepared = prepareLayout(viewContent, target, s.values.kind);
+    s.services = s.prepareServices(viewContent);
     s.editorView = s.prepareEditor(viewContent, prepared.editor);
     s.releasePolicy = activateControlPolicy(viewContent, releaseTarget, "replace");
     s.progressEligibility = s.prepareProgressEligibility(viewContent);
@@ -1743,6 +1768,8 @@ FileToolWindow::~FileToolWindow() { _state->retire(); }
 TaskHandle FileToolWindow::task() const { return _state->values.interaction.identity.task; }
 std::shared_ptr<FileToolPresentation> FileToolWindow::presentation() const { return _state; }
 bool FileToolWindow::active() const { return _state->active(); }
+TaskInputSlot FileToolWindow::inputSlot() const { return _state->services.input; }
+TaskWindowService FileToolWindow::updateService() const { return {_state->services.frame, "file-tool"}; }
 std::string_view FileToolWindow::layoutView() const { return _state->layoutTarget; }
 bool FileToolWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
     return button && _state->active() &&
@@ -1755,6 +1782,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
         throw std::runtime_error("File tool reload is inactive");
 
     auto layout = prepareLayout(*content, target, s.values.kind);
+    auto services = s.prepareServices(*content);
     const auto bounds = s.controls[0]->bounds;
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(s.buttons, s.controls);
@@ -1788,6 +1816,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     }
 
     s.installChrome(std::move(next));
+    s.services = std::move(services);
     s.phaseCaptions = std::move(layout.captions);
     s.workCaptions = layout.workCaptions;
     s.workProgressPolicy = layout.workProgressPolicy;

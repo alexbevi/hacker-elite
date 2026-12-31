@@ -2663,6 +2663,19 @@ panel. This lets the CPU rows reflect any tasks retired during the same pass.
 The stacking phase runs afterward. C++ stops the pass when Desktop retires
 and keeps modal controls above the task windows.
 
+#### File-tool service assignment
+
+The [file-tool services view](../../packs/hacker-elite/src/ui/tasks/file_tool_services.lua)
+supplies `compose(capability)` when a file-tool window opens or reloads.
+Call `host.services(input, frame)` once and return `"services"`. Use
+`file-tool` or `ip-lookup` for editable task input and a routine window
+phase from the active Desktop order for frame updates. The bundled view
+chooses `file-tool` and `file-tools`.
+
+Desktop delivers input in the chosen slot's order and applies the modal guard
+during frame updates. If a reload proposes an unavailable slot or phase, the
+window keeps its current services and draft.
+
 #### CPU panel service
 
 The [CPU service view](../../packs/hacker-elite/src/app/desktop/cpu_service.lua)

@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Select file-tool input and frame services from pack registration.**
-Preserve input priority, modal blocking and the timing of work presentation.
-Keep native task lifetime and control delivery behind checked operations.
+**Move pre-input file-tool synchronization to the shared task-window host.**
+Let the input preparation policy select the windows that need current task
+state before delivery. Preserve updated editor state, focus and modal behavior
+on the same frame.
 
 ## Desktop and core simulation priorities
 

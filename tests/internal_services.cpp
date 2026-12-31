@@ -263,12 +263,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (reloadRankings) preview = root / "podium";
         if (caseName == "tracker-reload") preview = root / "trace-reload";
         if (!preview.empty()) args.insert(args.end(), {"--pack", utf8(preview), "--dev-pack", utf8(base)});
+        if (caseName == "logs-modifier-layout")
+            args.insert(args.end(), {"--pack", utf8(root / "modifier-service-input")});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
         if (replacementLogPanel) shared->developmentPacks = {base, root / (recovery ? "log-undeleter-layout" : "log-deleter-layout")};
-        if (caseName == "logs-modifier-layout") shared->developmentPacks = {base, root / "modifier-layout"};
+        if (caseName == "logs-modifier-layout")
+            shared->developmentPacks = {base, root / "modifier-layout", root / "modifier-service-input"};
         if (caseName == "password-reload") shared->developmentPacks = {base, root / "password-view-reload"};
         OnboardingProfile profile{{"Agent", std::string(secret)},
                                   {3, true},
@@ -1351,6 +1354,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 if (caseName == "logs-modifier-layout") {
                     inspectModifier("reload");
                     inspectModifier("editor_ids");
+                    inspectModifier("service_assignment");
                     inspectModifier("reload_policies");
                     inspectModifier("visibility");
                     require(session.logModifier(handle) && session.logModifier(handle)->phase == LogModifierPhase::Editing &&

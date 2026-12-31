@@ -641,6 +641,40 @@ end}
         }
         write_json(modifier / (name + ".json"), follow_manifest)
         (modifier / (name + ".lua")).write_text(policy, encoding="utf-8")
+    services_manifest = json.loads((modifier / "replacement.json").read_text())
+    for name, slot, phase in (
+        ("alternate-services", "ip-lookup", "ip-lookup"),
+        ("invalid-frame-service", "file-tool", "cpu"),
+        ("invalid-input-service", "revelation-tracker", "file-tools"),
+    ):
+        services_manifest["views"]["services"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:file-tool-services",
+        }
+        write_json(modifier / (name + ".json"), services_manifest)
+        (modifier / (name + ".lua")).write_text(f"""
+local function compose(capability)
+    assert(capability == "log-modifier")
+    host.services("{slot}", "{phase}")
+    return "services"
+end
+
+return {{open = function() return "services" end, handle = function(state) return state end, compose = compose}}
+""", encoding="utf-8")
+    service_input = view_pack(root, model["version"], "modifier-service-input", "task-window-input")
+    (service_input / "layout.lua").write_text("""
+local function order(slot, kind, _modal, ...)
+    local indices = {}
+    for i = 1, select("#", ...) do
+        local capability = select(i, ...)
+        if slot ~= "ip-lookup" or kind ~= "text" or capability ~= "log-modifier" then
+            indices[#indices + 1] = tostring(i)
+        end
+    end
+    return table.concat(indices, " ")
+end
+
+return {order = order}
+""", encoding="utf-8")
     shutil.copyfile(modifier / "replacement.json", modifier / "manifest.json")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/log_modifier_layout.lua", root / "log_modifier_layout.lua")
     router = "task-window-routing"

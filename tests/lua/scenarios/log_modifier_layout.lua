@@ -169,6 +169,60 @@ local function editor_ids()
   return nil
 end
 
+local function service_assignment()
+  local suffix = " " .. host.instance()
+  local source = "logmodifier_fromip" .. suffix
+  local progress = "logmodifier_progress" .. suffix
+  local before = host.caption(source)
+  local draft_is_intact = draft_check(suffix)
+
+  local function reload_services(manifest)
+    host.select_manifest("modifier-layout", manifest)
+    host.move(source)
+    host.key("F5", false)
+  end
+
+  local function focus_source()
+    host.mouse(source, true)
+    host.mouse(source, false)
+    host.key("End", false)
+  end
+
+  reload_services("alternate-services")
+  assert(not host.modal() and host.diagnostic() == "", host.diagnostic())
+  local chrome = host.control(progress)
+  focus_source()
+  host.text_input("8")
+  draft_is_intact()
+
+  host.show_modal()
+  host.activate("logmodifier_close" .. suffix)
+  host.tick(0)
+  assert(host.modal(), "Alternate frame service lost the modal guard")
+  host.dismiss()
+  host.tick(0)
+  draft_is_intact()
+
+  for _, manifest in ipairs({"invalid-frame-service", "invalid-input-service"}) do
+    reload_services(manifest)
+    assert(host.modal() and host.contains(host.diagnostic(), "Invalid file tool service assignment"), host.diagnostic())
+    assert(host.control(progress) == chrome)
+    host.dismiss()
+    focus_source()
+    host.text_input("8")
+    draft_is_intact()
+  end
+
+  reload_services("legacy-ids")
+  assert(not host.modal() and host.diagnostic() == "", host.diagnostic())
+  focus_source()
+  host.text_input("8")
+  assert(host.caption(source) == before .. "8", "The default input service did not resume delivery")
+  host.key("Backspace", false)
+  draft_is_intact()
+  return nil
+end
+
 local function reload_policies()
   local suffix = " " .. host.instance()
   local source = "logmodifier_fromip" .. suffix
@@ -448,6 +502,7 @@ end
 return {
   reload = reload,
   editor_ids = editor_ids,
+  service_assignment = service_assignment,
   reload_policies = reload_policies,
   keyboard_commit = keyboard_commit,
   opening = opening,

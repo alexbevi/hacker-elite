@@ -19,6 +19,7 @@ struct FileToolWindowOptions {
     std::function<void(const SessionState &, const std::function<void()> &)> publishWorld;
     std::function<void(std::optional<std::string_view>, const FileBank &, const std::function<void()> &)> publishFileBank;
     std::function<void(std::string_view, const std::string &)> reportViewFailure;
+    std::function<bool(std::string_view)> supportsFrameService;
 };
 class FileToolWindow : public ReloadableTaskWindow {
   public:
@@ -37,9 +38,9 @@ class FileToolWindow : public ReloadableTaskWindow {
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     bool animating() const override;
     void synchronize(std::uint32_t now);
-    TaskInputSlot inputSlot() const override { return TaskInputSlot::FileTool; }
+    TaskInputSlot inputSlot() const override;
     bool inputEvent(const SDL_Event &event, std::uint32_t now) override;
-    TaskWindowService updateService() const override { return {"file-tools", "file-tool"}; }
+    TaskWindowService updateService() const override;
     void serviceUpdate(std::uint32_t now, bool inputBlocked) override;
     void draw() override;
     void raise() override;

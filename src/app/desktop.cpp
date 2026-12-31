@@ -6582,6 +6582,12 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
         if (memoryPane()) memoryPane()->publishWorld(preview, remote);
         else remote();
     };
+    options.supportsFrameService = [this](std::string_view phase) {
+        return std::ranges::any_of(_taskViewServices, [phase](const TaskViewService &service) {
+            const auto *name = std::get_if<std::string_view>(&service);
+            return name && *name == phase;
+        });
+    };
     const auto accepted = _viewSources.find(target);
     auto window = std::make_unique<FileToolWindow>(
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, state, now,
