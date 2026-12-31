@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map toolbar drawing to shared view primitives.**
-Let the pack compose the labeled and image buttons through the shared
-canvas. Preserve button identities, caption clipping, pressed artwork and
-connected labels. Keep the specialized map surface and camera in C++.
+**Move expanded-map status drawing to shared caption primitives.**
+Use the shared canvas for the status field and its clipped caption. Preserve
+grapheme reveal while paused, the exact reveal boundary, and partial text
+during F5 reload. Keep the specialized map surface and camera in C++.
 
 ## Desktop and core simulation priorities
 

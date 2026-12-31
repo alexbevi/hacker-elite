@@ -5,7 +5,7 @@ local key = map.key .. "expanded."
 local function toolbar(y)
   local function button(id, x, w, action)
     local prefix = key .. action
-    host.button("worldmap_" .. id, x, y, w, 15, action, prefix .. ".label", prefix .. ".tooltip")
+    host.text("worldmap_" .. id, prefix .. ".label", "centered-clipped-button", x, y, w, 15, action, prefix .. ".tooltip")
   end
 
   host.status("worldmap_texthelp", 235, y - 2, 340, 25, 50)

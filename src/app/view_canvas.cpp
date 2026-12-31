@@ -59,6 +59,7 @@ Style textStyle(const std::string &name) {
     if (name == "body") return Style::Body;
     if (name == "clipped-body" || name == "clipped-row" || name == "wrapped-link") return Style::ClippedBody;
     if (name == "clipped-button" || name == "column-header") return Style::ClippedButton;
+    if (name == "centered-clipped-button") return Style::CenteredClippedButton;
     if (name == "button" || name == "center" || name == "panel-label") return Style::Button;
     throw std::runtime_error("Unknown view text style '" + name + "'");
 }
@@ -285,7 +286,8 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             if (name == "panel-label") item.shape = Shape::PanelLabel;
             item.button = name == "column-header" || name == "button" || name == "text-button" ||
                           name == "option-button" || name == "dimmed-option-button" ||
-                          name == "clipped-button" || name == "clipped-row" || name == "local-row";
+                          name == "clipped-button" || name == "centered-clipped-button" ||
+                          name == "clipped-row" || name == "local-row";
             const auto style = textStyle(name);
             if ((style == Style::InsetLarge || style == Style::InsetMedium) && item.destination.w <= 10)
                 throw std::runtime_error("Inset caption requires space inside its margin");
@@ -844,6 +846,15 @@ ViewCanvas::Caption ViewCanvas::prepareRegionCaption(const std::shared_ptr<Butto
     return prepareCaption(index, source, item.text->style);
 }
 
+std::array<ViewCanvas::Caption, 2> ViewCanvas::alternateCaptions(const std::shared_ptr<Button> &control,
+                                                               const CatalogSelection &alternate) const {
+    const auto index = controlIndex(control);
+    const auto &item = _items[index];
+    if (!item.button || !item.text)
+        throw std::runtime_error("Alternate captions require a labeled button");
+    return {Caption{index, *item.text, item.text->text}, prepareCaption(index, alternate, item.text->style)};
+}
+
 void ViewCanvas::preflightCaption(const Caption &caption) {
     const auto bounds = caption.label.bounds;
     _painter.draw(positioned(caption.label, {0, 0, bounds.w, bounds.h}), 0);
@@ -914,6 +925,30 @@ void ViewCanvas::drawShape(const Item &item, SDL_Rect bounds, ButtonState state)
     }
 }
 
+void ViewCanvas::drawImage(const Item &item, SDL_Rect bounds, ButtonState state) {
+    auto appearance = state;
+    if (item.imageSwitch)
+        appearance = _enabled ? ButtonState::Normal : ButtonState::Pressed;
+    else if (_selected && item.pressedWhen == _selected)
+        appearance = item.invertPress && state == ButtonState::Pressed ? ButtonState::Normal : ButtonState::Pressed;
+    const auto *texture = item.images[static_cast<unsigned>(appearance)];
+    if (item.scaled)
+        texture->draw(bounds.x, bounds.y, bounds.w, bounds.h, item.imageMode, {255, 255, 255}, item.imageOpacity);
+    else texture->draw(bounds.x, bounds.y, item.imageMode, {255, 255, 255}, item.imageOpacity);
+}
+
+void ViewCanvas::drawClippedControl(const std::shared_ptr<Button> &control, SDL_Rect clip) {
+    const auto &item = _items[controlIndex(control)];
+    const auto bounds = control->bounds;
+    const auto state = _controls.buttons().state(control);
+    if (item.images.front())
+        drawImage(item, bounds, state);
+    if (item.button)
+        _backgrounds.button(bounds, state);
+    if (item.text)
+        _painter.draw(*item.text, 255, &clip);
+}
+
 void ViewCanvas::render(bool complete, bool highlightIdle, std::span<const int> samples) {
     for (const auto &[bounds, color] : _underlays) fill(bounds, color);
     for (const auto &[color, radius, points] : _paths) {
@@ -966,15 +1001,7 @@ void ViewCanvas::render(bool complete, bool highlightIdle, std::span<const int> 
             drawShape(item, bounds, state);
         } else if (item.images.front()) {
             check(SDL_SetRenderClipRect(&_renderer, &bounds));
-            auto appearance = state;
-            if (item.imageSwitch)
-                appearance = _enabled ? ButtonState::Normal : ButtonState::Pressed;
-            else if (_selected && item.pressedWhen == _selected)
-                appearance = item.invertPress && state == ButtonState::Pressed ? ButtonState::Normal : ButtonState::Pressed;
-            const auto *texture = item.images[static_cast<unsigned>(appearance)];
-            if (item.scaled)
-                texture->draw(bounds.x, bounds.y, bounds.w, bounds.h, item.imageMode, {255, 255, 255}, item.imageOpacity);
-            else texture->draw(bounds.x, bounds.y, item.imageMode, {255, 255, 255}, item.imageOpacity);
+            drawImage(item, bounds, state);
         }
         if (item.boxColor && (!item.activeOnly || state != ButtonState::Normal)) {
             const auto &box = item.hitBox ? item.control->bounds : bounds;

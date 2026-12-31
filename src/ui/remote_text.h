@@ -32,7 +32,8 @@ enum class RemoteTextStyle {
     PanelText,
     InsetLarge,
     InsetMedium,
-    CenteredCaption
+    CenteredCaption,
+    CenteredClippedButton
 };
 struct RemoteText {
     std::string text;

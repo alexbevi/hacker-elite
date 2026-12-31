@@ -78,8 +78,9 @@ Remote-host Cancel behavior beyond the supported gateway model is not implemente
 
 The [pack view](../../packs/hacker-elite/src/ui/widgets/expanded_map.lua)
 chooses the surface, toolbar, connection labels, feedback, sounds and actions.
-[ExpandedMap](../../src/app/expanded_map.h) prepares renderer resources and
-registers controls. Callbacks hold weak references and require the visible
+The shared canvas draws labeled and image toolbar controls within the
+caller's clip. [ExpandedMap](../../src/app/expanded_map.h) owns the specialized
+map surface, status field, zoom slider and control callbacks. Callbacks hold weak references and require the visible
 map and the same session revision. Pending Desktop requests capture the
 current route and connection. A same-agent reload retires the old map.
 

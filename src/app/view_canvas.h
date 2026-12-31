@@ -22,6 +22,7 @@ public:
                std::string target, std::uint32_t now, Bind bind);
     std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
     const auto &registrations() const { return _controls.registrations(); }
+    std::size_t imageBytes() const { return _images.bytes + _generatedBytes; }
     bool inputRegion(std::string_view id) const;
     struct InputLayout {
         InputConfiguration config;
@@ -44,6 +45,8 @@ public:
     Caption prepareLiveCaption(std::size_t index, const CatalogSelection &value, RemoteTextStyle style);
     void bindRegionCaption(const std::shared_ptr<Button> &control, const CatalogSelection &source, RemoteTextStyle style);
     Caption prepareRegionCaption(const std::shared_ptr<Button> &control, std::string_view text) const;
+    std::array<Caption, 2> alternateCaptions(const std::shared_ptr<Button> &control,
+                                            const CatalogSelection &alternate) const;
     void preflightCaption(const Caption &caption);
     void publishCaption(Caption value) noexcept;
     void startCaptionReveal(std::string_view name, std::uint32_t started, std::uint32_t now);
@@ -52,6 +55,7 @@ public:
     void select(int value) noexcept { _selected = value; }
     void signals(float level, bool enabled) noexcept { _level = level; _enabled = enabled; }
     void drawFrame();
+    void drawClippedControl(const std::shared_ptr<Button> &control, SDL_Rect clip);
     void draw(bool complete = false, const std::function<void()> &overlay = {}, bool highlightIdle = false,
               std::span<const int> samples = {});
     void update(std::uint32_t now, bool animateButtons = true);
@@ -127,6 +131,7 @@ private:
     void plotSamples(SDL_Rect bounds, const SamplePlot &plot, std::span<const int> samples);
     void cornerGradient(SDL_Rect bounds, SDL_FColor first, SDL_FColor second);
     void drawShape(const Item &item, SDL_Rect bounds, ButtonState state);
+    void drawImage(const Item &item, SDL_Rect bounds, ButtonState state);
     void render(bool complete, bool highlightIdle, std::span<const int> samples);
     SDL_Renderer &_renderer;
     ViewSource _shared;

@@ -15,7 +15,8 @@ local function layout()
   local function compose(width, defcon, image, w, h, y)
     local function button(id, x, size, action)
       local prefix = key .. action
-      host.expect_button("button", id, x, y, size, 15, action, prefix .. ".label", prefix .. ".tooltip")
+      host.expect_toolbar_text("text", id, prefix .. ".label", "centered-clipped-button",
+        x, y, size, 15, action, prefix .. ".tooltip")
     end
 
     host.expect_surface("surface", "worldmap_largemap", image, 23, 50, w, h, "location", 200)

@@ -603,6 +603,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Reference/route marker priority changed");
         require(same(pixel(image, 22, 150), {3, 5, 7}) && same(pixel(image, 200, 50), {81, 138, 215}),
                 "Map clipping/border changed");
+        const int captionX = x + rightmost, captionY = b.y + b.h / 2 + 2 + last.y + 1;
+        image = frame(*map, SDL_Rect{captionX, captionY, 1, 1});
+        require(same(pixel(image, captionX, captionY), shared->assets->theme.color("DefaultText").rgb()) &&
+                    same(pixel(image, b.x + 1, b.y + 1), {3, 5, 7}),
+                "Toolbar drawing escaped the caller's clip");
         image = frame(*map, SDL_Rect{100, 100, 50, 50});
         require(same(pixel(image, 800, 400), {3, 5, 7}) &&
                     same(pixel(image, 125, 125), defcon ? Rgb{70, 90, 110} : Rgb{20, 40, 60}),
