@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy loan interest provider selection into Lua.**
-Let pack policy select the rule used by immediate and staged interest
-callbacks. Preserve the saved interest phase and atomic settlement.
+**Move legacy fine follow-up provider selection into Lua.**
+Let pack policy choose the unpaid-fine rule used by older immediate and
+staged expiry operations. Preserve the order of follow-up requests and fine
+removal in the checked world candidate.
 
 ## Desktop and core simulation priorities
 

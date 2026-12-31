@@ -387,18 +387,20 @@ void LoanInterestEvent::finish() const {
     if (_pending) throw std::runtime_error("Prepared loan interest was not settled");
 }
 
-void LoanInterestEvent::bindLegacy(std::vector<ScriptHostFunction> &actions, LegacyMode mode) {
+void LoanInterestEvent::bindLegacy(std::vector<ScriptHostFunction> &actions, LegacyMode mode,
+                                   std::function<std::string()> selectRule) {
     using enum ScriptKind;
     claimBindings();
+    auto prepareLegacy = [this, selectRule = std::move(selectRule)](auto) {
+        return prepare(selectRule());
+    };
     if (mode == LegacyMode::Staged) {
-        bindSettlement(actions, {"prepare_loan_interest", {}, Integer, [this](auto) {
-            return prepare(loanInterestTarget);
-        }});
+        bindSettlement(actions, {"prepare_loan_interest", {}, Integer, std::move(prepareLegacy)});
         return;
     }
 
-    const auto charge = [this](auto) {
-        auto next = prepare(loanInterestTarget);
+    const auto charge = [this, prepareLegacy = std::move(prepareLegacy)](auto args) {
+        auto next = prepareLegacy(args);
         settle();
         return next;
     };

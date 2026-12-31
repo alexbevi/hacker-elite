@@ -208,10 +208,15 @@ def fixtures(root, base):
 
     staged = ("bank-loan-interest-v3", "bank-loan-interest-staged-v1")
     legacy = "host.apply(); host.reschedule(host.next_deadline())"
+    immediate = "host.reschedule(host.charge_loan_interest())"
+    stage_and_settle = "local next = host.prepare_loan_interest(); host.settle_loan_interest(); host.reschedule(next)"
     for name, (body, features) in {
         "interest-handler-legacy": (legacy, ()),
-        "interest-handler-staged": (
-            "local next = host.prepare_loan_interest(); host.settle_loan_interest(); host.reschedule(next)", staged),
+        "interest-handler-staged": (stage_and_settle, staged),
+        "interest-compat-original": (legacy, ("bank-loan-interest-v3",)),
+        "interest-compat-immediate": (immediate, ("bank-loan-interest-v3",)),
+        "interest-compat-staged": (stage_and_settle, staged),
+        "interest-compat-second-error": (stage_and_settle, staged),
         "interest-handler-staged-original": (legacy, staged),
         "interest-handler-defer": ("host.reschedule(deadline + 2592000 + 45)", ()),
         "interest-handler-drop": ("host.charge_loan_interest()", ()),
@@ -223,6 +228,28 @@ def fixtures(root, base):
         handler = "events.loan-interest"
         pack["behaviors"] = {"event": dict(manifest["behaviors"][handler], script="scripts/flow.lua")}
         pack["replacements"] = {f"hacker-elite:{handler}": "event"}
+        if name.startswith("interest-compat-"):
+            selector = "bank.loan-interest-compatibility"
+            pack["requires"].append("loan-interest-rule-selector-v1")
+            pack["behaviors"]["selector"] = dict(manifest["behaviors"][selector], script="scripts/select.lua")
+            pack["behaviors"]["alternate-interest"] = dict(
+                manifest["behaviors"]["bank.loan-interest"], script="scripts/alternate.lua"
+            )
+            pack["replacements"][f"hacker-elite:{selector}"] = "selector"
+            (directory / "scripts/select.lua").write_text(
+                f'return {{select=function() host.bind("{pack["id"]}:alternate-interest"); return nil end}}',
+                encoding="utf-8",
+            )
+            schedule = "host.schedule(deadline + 60)"
+            if name == "interest-compat-second-error":
+                schedule = "if calls == 2 then host.schedule(deadline) else host.schedule(deadline + 60) end"
+            (directory / "scripts/alternate.lua").write_text(
+                "local calls = 0; return {initialize=function(now) return now end,"
+                "evaluate=function(deadline) calls = calls + 1;"
+                'host.charge(0,5,"hacker-elite:loan-interest.subject","hacker-elite:loan-interest.body");'
+                f"{schedule}; return nil end}}",
+                encoding="utf-8",
+            )
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/flow.lua").write_text(
             'return {accepts=function(payload) return payload=="" end,'

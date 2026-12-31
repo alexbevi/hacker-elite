@@ -38,8 +38,13 @@ declaring `bank-loan-interest-staged-v1` call
 With the earlier `bank-loan-interest-v3` contract,
 `host.charge_loan_interest()` prepares and settles in one call.
 A handler for the built-in event can use the original `host.apply()` and
-`host.next_deadline()` without declaring a feature. Each interface prepares
-against the selected provider for `hacker-elite:bank.loan-interest`.
+`host.next_deadline()` without declaring a feature. Starting in runtime
+v1255, each interface chooses the rule on preparation using the stateless
+[legacy rule selector](../../packs/hacker-elite/src/game/bank/loan_interest_compatibility.lua).
+It requires `loan-interest-rule-selector-v1` and exports `select() -> nil`.
+Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
+name in Hacker Elite or the selector provider's pack. The bundled selector
+binds `bank.loan-interest`.
 
 C++ captures up to 256 distinct Player account references in saved list order.
 Each has a signed-int32 loan and account number, a nonempty UTF-8 address of at

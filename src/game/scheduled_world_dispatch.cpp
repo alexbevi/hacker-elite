@@ -1513,6 +1513,12 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool selectsDispatchRule = handler.requirements.contains("pack-npc-dispatch-effects-v1");
         if (!sharedCadence || !selectsFineRule || !selectsSweep || !selectsDispatchRule || !selectsInterest) {
             using InterestMode = LoanInterestEvent::LegacyMode;
+            const auto selectLegacyInterest = [&content, cancellation] {
+                std::array<std::string, 1> selection;
+                selectPackPolicyTargets(content, "hacker-elite:bank.loan-interest-compatibility",
+                                        "loan-interest-rule-selector-v1", selection, cancellation);
+                return std::move(selection.front());
+            };
             std::array<RecurringCompatibilityBinding, 6> legacy{{
                 recurringEffect("recent-hack-check", actions, "update_recent_hacks", "recent_hack_deadline",
                     recentHacksApplied, applyRecentHacks,
@@ -1545,12 +1551,12 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                     [&content, cancellation, legacyNpcDispatchRule](auto date) {
                         return NpcMissionDispatchRule(content, cancellation, legacyNpcDispatchRule()).nextDeadline(date);
                     }),
-                {loanInterestEventName, [&actions, &interest](auto date) {
-                    interest.bindLegacy(actions, date ? InterestMode::Original : InterestMode::Immediate);
+                {loanInterestEventName, [&](auto date) {
+                    interest.bindLegacy(actions, date ? InterestMode::Original : InterestMode::Immediate, selectLegacyInterest);
                 }},
-                {"loan-interest-staged", [&actions, &interest](auto date) {
+                {"loan-interest-staged", [&](auto date) {
                     if (date) throw std::runtime_error("Staged interest cannot bind original aliases");
-                    interest.bindLegacy(actions, InterestMode::Staged);
+                    interest.bindLegacy(actions, InterestMode::Staged, selectLegacyInterest);
                 }},
             }};
             bindRecurringCompatibility(content, event, handler, legacy, cancellation,

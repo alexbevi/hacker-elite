@@ -117,6 +117,7 @@
     "bank-loan-interest-v3",
     "bank-loan-interest-opening-v1",
     "bank-loan-interest-staged-v1",
+    "loan-interest-rule-selector-v1",
     "pack-loan-interest-rule-v1",
     "bank-loan-interest-notice-v1",
     "bank-loan-interest-sender-v1",
@@ -2357,6 +2358,13 @@
         "select": {"function": "select", "arguments": [], "result": "nil"}
       },
       "state_schema": null
+    },
+    "bank.loan-interest-compatibility": {
+      "script": "src/game/bank/loan_interest_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
+      }
     },
     "bank.loan-interest": {
       "script": "src/game/bank/loan_interest.lua",

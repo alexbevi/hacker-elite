@@ -417,7 +417,9 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
             const auto files = disk(f.home);
             for (const std::string_view provider : {"interest-handler-legacy", "interest-handler-staged",
                                                     "interest-handler-staged-original", "interest-handler-defer",
-                                                    "interest-handler-drop"}) {
+                                                    "interest-handler-drop", "interest-compat-original",
+                                                    "interest-compat-immediate", "interest-compat-staged",
+                                                    "interest-compat-second-error"}) {
                 const auto selected = ContentSet::load({base, root / provider}, &data);
                 auto opened = prepareSession(storage, selected, f.profile, {});
                 GameSession replay;
@@ -425,7 +427,8 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
                 auto &live = *replay.state();
                 live.date = due + 1;
                 live.worldNextUpdate = due;
-                if (provider == "interest-handler-drop" || provider == "interest-handler-staged-original") {
+                if (provider == "interest-handler-drop" || provider == "interest-handler-staged-original" ||
+                    provider == "interest-compat-second-error") {
                     const auto before = encodeSessionRecord(live, selected);
                     rejects([&] { (void)replay.prepareWorldUpdate(); });
                     require(encodeSessionRecord(live, selected) == before,
@@ -433,7 +436,16 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
                 } else {
                     auto update = replay.prepareWorldUpdate();
                     replay.commitSecurity(update);
-                    if (provider != "interest-handler-defer") {
+                    if (provider.starts_with("interest-compat-")) {
+                        auto custom = expected;
+                        for (auto &event : std::span(custom.events).first(2)) event.date = due + 60;
+                        require(live.worldSchedule == custom && live.loanInterestNext == due + 60 &&
+                                    live.account.loan == 3010 && live.account.balance == charged.account.balance &&
+                                    live.randomSeed == random && live.messages.size() == messages + 2 &&
+                                    live.messages[messages].body.arguments.at("loan") == MessageArgument{std::int64_t(3005)} &&
+                                    live.messages[messages + 1].body.arguments.at("loan") == MessageArgument{std::int64_t(3010)},
+                                "Lua-selected interest diverged on charges, notice order or saved deadlines");
+                    } else if (provider != "interest-handler-defer") {
                         require(live.sameWorld(charged), "A compatibility handler diverged on tied interest");
                     } else {
                         auto deferred = expected;
