@@ -115,6 +115,52 @@ local function handle(kind, reference)
 end
 return {{open = empty, compose = empty, handle = handle}}
 """, encoding="utf-8")
+    reload_id = "error-notices-reload"
+    notices = view_pack(root, manifest["version"], reload_id, "desktop-error-notices", {
+        "title": "Reloaded notices",
+        "save": "Reloaded save warning.",
+        "clock": "Reloaded clock warning.",
+    })
+    initial = json.loads((notices / "manifest.json").read_text(encoding="utf-8"))
+    (notices / "layout.lua").write_text(
+        'return {order = function() return "save clock task-diagnostic file console view mail task" end}',
+        encoding="utf-8",
+    )
+    accepted = copy.deepcopy(initial)
+    accepted["views"]["window"]["script"] = "clock-first.lua"
+    accepted["views"]["selector"] = {
+        "script": "selector.lua", "replaces": "hacker-elite:desktop-error-notice-selection",
+    }
+    accepted["views"]["text"] = {
+        "script": "text.lua", "replaces": "hacker-elite:desktop-error-notice-text",
+    }
+    (notices / "clock-first.lua").write_text(
+        'return {order = function() return "clock save task-diagnostic file console view mail task" end}',
+        encoding="utf-8",
+    )
+    (notices / "selector.lua").write_text("""
+return {select = function(first, second)
+    assert(first == "clock" and second == "save" or first == "save" and second == nil)
+    return first
+end}
+""", encoding="utf-8")
+    (notices / "text.lua").write_text(f"""
+local function empty() return "" end
+local function handle(kind, reference)
+    assert(kind == "clock" and reference == "" or kind == "save" and reference == "HE-41")
+    host.notice("{reload_id}:title", "{reload_id}:" .. kind)
+    return "notice"
+end
+return {{open = empty, compose = empty, handle = handle}}
+""", encoding="utf-8")
+    write_json(notices / "accepted.json", accepted)
+    rejected = copy.deepcopy(accepted)
+    rejected["views"]["window"]["script"] = "layout.lua"
+    rejected["views"]["selector"]["script"] = "rejected.lua"
+    del rejected["views"]["text"]
+    (notices / "rejected.lua").write_text("return {}", encoding="utf-8")
+    write_json(notices / "rejected.json", rejected)
+
     quiet_frames = view_pack(root, manifest["version"], "quiet-frames", "desktop-frame-activity")
     (quiet_frames / "layout.lua").write_text('return { sources = function() return "" end }\n')
     frame_manifest = json.loads((quiet_frames / "manifest.json").read_text())

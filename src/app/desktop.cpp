@@ -406,7 +406,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     }
     if (!_remotePage)
         throw std::runtime_error("Desktop start did not prepare a remote page");
-    prepareErrorNotices(content);
+    _errorNoticePolicy = selectErrorNoticePolicy(content, true);
     _framePolicies = selectFramePolicies(content);
     try {
         prepareDrawLayers(content);
@@ -703,17 +703,16 @@ Desktop::DialogText Desktop::defaultActionFailureText() const {
 }
 
 namespace {
-std::pair<CatalogSelection, CatalogSelection> selectNoticeText(const CatalogLoginData &shared,
+std::pair<CatalogSelection, CatalogSelection> selectNoticeText(const ContentSet &content, std::string_view locale,
                                                                std::string_view target,
                                                                std::span<const ScriptValue> args) {
     using enum ScriptKind;
     std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
-    const auto &content = *shared.content;
     const auto result = content.invokeView(target, "handle", args, {
         {"notice", {String, String}, Nil, [&](auto values) -> ScriptValue {
             if (notice) throw std::runtime_error("Repeated error notice");
-            notice.emplace(content.viewText(target, shared.locale, ViewArguments::string(values[0])),
-                           content.viewText(target, shared.locale, ViewArguments::string(values[1])));
+            notice.emplace(content.viewText(target, locale, ViewArguments::string(values[0])),
+                           content.viewText(target, locale, ViewArguments::string(values[1])));
             return {};
         }},
     });
@@ -734,7 +733,7 @@ void Desktop::showNavigationNotice(NavigationNotice outcome, std::string_view co
         const std::array<ScriptValue, 3> args{
             std::string(outcomes[static_cast<std::size_t>(outcome)]), std::string(context), std::string(operation),
         };
-        auto [title, body] = selectNoticeText(*_shared, target, args);
+        auto [title, body] = selectNoticeText(*_shared->content, _shared->locale, target, args);
         publishNavigationMessage({std::move(title), std::move(body)}, owner, _now);
     } catch (const std::exception &) {
         record(target, "Navigation notice could not be shown");
@@ -3376,10 +3375,13 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             auto input = selectInputRouting(*candidate);
             auto frame = selectFramePolicies(*candidate, true);
             auto paneRoute = std::make_unique<PaneNavigation>(*candidate, candidate);
+            auto errors = selectErrorNoticePolicy(*candidate);
+            errors.source = candidate;
             reloadDesktopLayers(*candidate);
             _requests = std::move(requests);
             _framePolicies = std::move(frame);
             _paneRoute = std::move(paneRoute);
+            _errorNoticePolicy = std::move(errors);
             _remotePriorityResult.reset();
             _pendingInputRouting.emplace(std::move(input));
         });
@@ -6013,6 +6015,7 @@ constexpr auto desktopErrorNoticeSelectionTarget = "hacker-elite:desktop-error-n
 bool Desktop::showErrorNotice(std::uint32_t now, ErrorNotice kind, Debug::ErrorReference reference,
                               std::optional<std::string_view> taskCode) {
     const auto referenceText = reference ? Debug::errorReferenceText(reference) : std::string{};
+    const auto &source = _errorNoticePolicy.source ? *_errorNoticePolicy.source : *_shared->content;
     const auto publish = [&](const std::pair<CatalogSelection, CatalogSelection> &notice) {
         if (reference) return _messages.showDiagnostic(notice.first, notice.second, referenceText, now);
         return _messages.showError(notice.first, notice.second, now);
@@ -6020,7 +6023,7 @@ bool Desktop::showErrorNotice(std::uint32_t now, ErrorNotice kind, Debug::ErrorR
     if (taskCode) {
         try {
             const std::array<ScriptValue, 2> args{std::string(*taskCode), referenceText};
-            return publish(selectNoticeText(*_shared, taskFailureNoticeTarget, args));
+            return publish(selectNoticeText(source, _shared->locale, taskFailureNoticeTarget, args));
         } catch (const std::exception &) {
             record(taskFailureNoticeTarget, "Task failure notice selection failed");
         }
@@ -6028,7 +6031,7 @@ bool Desktop::showErrorNotice(std::uint32_t now, ErrorNotice kind, Debug::ErrorR
 
     try {
         const std::array<ScriptValue, 2> args{std::string(errorNoticeName(kind)), referenceText};
-        return publish(selectNoticeText(*_shared, desktopErrorNoticeTextTarget, args));
+        return publish(selectNoticeText(source, _shared->locale, desktopErrorNoticeTextTarget, args));
     } catch (const std::exception &) {
         record(desktopErrorNoticeTextTarget, "Error notice text could not be shown");
     }
@@ -6064,7 +6067,7 @@ constexpr Desktop::ErrorDelivery Desktop::errorDelivery() {
     };
 }
 
-void Desktop::prepareErrorNotices(const ContentSet &content) {
+Desktop::ErrorNoticePolicy Desktop::selectErrorNoticePolicy(const ContentSet &content, bool recover) {
     static constexpr DesktopOperation<ErrorDelivery> operations[]{
         {errorNoticeName(ErrorNotice::Save), errorDelivery<&Desktop::_saveFailure, ErrorNotice::Save>()},
         {errorNoticeName(ErrorNotice::Clock), errorDelivery<&Desktop::_clockFailure, ErrorNotice::Clock>()},
@@ -6076,48 +6079,48 @@ void Desktop::prepareErrorNotices(const ContentSet &content) {
         {errorNoticeName(ErrorNotice::Task), errorDelivery<&Desktop::_taskFailure, ErrorNotice::Task>()},
     };
     constexpr auto orderTarget = "hacker-elite:desktop-error-notices";
-    try {
-        _errorNotices = desktopOrder(content, orderTarget, operations);
-    } catch (const std::exception &) {
+    ErrorNoticePolicy policy;
+    policy.order = desktopOrderWithRecovery(content, orderTarget, operations, recover, [&] {
         record(orderTarget, "Invalid Desktop error notice order; using recovery order");
-        for (const auto &operation : operations)
-            _errorNotices.push_back(operation.action);
-    }
+    });
     try {
         auto selector = content.activateView(desktopErrorNoticeSelectionTarget);
         const std::array<std::string, 1> exports{"select"};
         selector->requireExports(exports);
-        _errorNoticeSelector = std::move(selector);
-    } catch (const std::exception &) {
+        policy.selector = std::move(selector);
+    } catch (const std::exception &error) {
+        if (!recover) throw std::runtime_error(std::string(desktopErrorNoticeSelectionTarget) + ": " + error.what());
         record(desktopErrorNoticeSelectionTarget, "Invalid Desktop error notice selector; using notice order");
     }
+    return policy;
 }
 
 void Desktop::serviceErrors(std::uint32_t now) {
     if (!live() || _messages.visible()) return;
 
+    auto &policy = _errorNoticePolicy;
     const auto pending = [this](const ErrorDelivery &notice) { return notice.pending(*this); };
-    const auto first = std::ranges::find_if(_errorNotices, pending);
-    if (first == _errorNotices.end()) return;
+    const auto first = std::ranges::find_if(policy.order, pending);
+    if (first == policy.order.end()) return;
 
     auto selected = first;
-    if (_errorNoticeSelector) {
+    if (policy.selector) {
         try {
             std::vector<ScriptValue> args;
-            args.reserve(_errorNotices.size());
-            for (auto notice = first; notice != _errorNotices.end(); ++notice)
+            args.reserve(policy.order.size());
+            for (auto notice = first; notice != policy.order.end(); ++notice)
                 if (pending(*notice)) args.emplace_back(std::string(errorNoticeName(notice->kind)));
-            const auto name = std::get<std::string>(_errorNoticeSelector->invoke("select", args));
+            const auto name = std::get<std::string>(policy.selector->invoke("select", args));
             if (name.empty()) return;
 
-            const auto candidate = std::ranges::find_if(_errorNotices, [&](const ErrorDelivery &notice) {
+            const auto candidate = std::ranges::find_if(policy.order, [&](const ErrorDelivery &notice) {
                 return errorNoticeName(notice.kind) == name && pending(notice);
             });
-            if (candidate == _errorNotices.end())
+            if (candidate == policy.order.end())
                 throw std::runtime_error("Expected a pending Desktop error notice");
             selected = candidate;
         } catch (const std::exception &) {
-            _errorNoticeSelector.reset();
+            policy.selector.reset();
             record(desktopErrorNoticeSelectionTarget, "Invalid Desktop error notice selection; using notice order");
         }
     }

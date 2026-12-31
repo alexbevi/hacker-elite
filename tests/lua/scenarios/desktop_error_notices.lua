@@ -11,7 +11,53 @@ local custom_bodies = {
     clock = "Pack says the clock has stopped.",
 }
 
+local function reload()
+    host.open()
+    local header = host.control("hud_location")
+    host.block(1001)
+    host.save_failure(1002, 41)
+    host.save_failure(1003, 42)
+    host.clock_failure(1004)
+    host.close()
+
+    local before = host.record()
+    host.reload("accepted", 1005)
+    local diagnostic = host.error()
+    assert(not host.visible() and diagnostic == "", diagnostic)
+    assert(host.control("hud_location") == header and host.record() == before)
+
+    host.update(1006)
+    assert(host.visible(), "Reload lost the queued clock notice")
+    host.update(21006)
+    assert(host.title() == "Reloaded notices" and host.body() == "Reloaded clock warning.",
+        host.title() .. ": " .. host.body())
+    diagnostic = host.error()
+    assert(host.reference() == "" and diagnostic == "", diagnostic)
+    host.close()
+
+    before = host.record()
+    host.reload("rejected", 21007)
+    diagnostic = host.error()
+    local selector_error = "desktop.reload: hacker-elite:desktop-error-notice-selection"
+    assert(host.visible() and diagnostic:sub(1, #selector_error) == selector_error, diagnostic)
+    assert(host.control("hud_location") == header and host.record() == before)
+    host.close()
+
+    host.update(21008)
+    assert(host.visible(), "Rejected reload lost the remaining save notice")
+    host.update(41008)
+    assert(host.title() == "Reloaded notices" and host.body() == "Reloaded save warning.",
+        host.title() .. ": " .. host.body())
+    diagnostic = host.error()
+    assert(host.reference() == "HE-41" and diagnostic == "", diagnostic)
+    host.close()
+    host.update(41009)
+    assert(not host.visible() and host.error() == "")
+    return nil
+end
+
 local function run(mode)
+    if mode == "error-notices-reload" then return reload() end
     local custom = mode == "error-notices-custom-text"
     local rejected = mode == "error-notices-rejected-text" or mode == "error-notices-unrenderable-text"
     local deferred = mode == "error-notices-deferred"

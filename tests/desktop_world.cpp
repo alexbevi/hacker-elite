@@ -72,7 +72,7 @@ struct Fixture {
             name.starts_with("world-presentation-") ||
             (name.starts_with("error-notices-") && name != "error-notices-default"))
             packs.push_back(root / name);
-        if (name == "frame-development") shared->developmentPacks = packs;
+        if (name == "frame-development" || name == "error-notices-reload") shared->developmentPacks = packs;
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
                                   {3, true},
@@ -874,7 +874,26 @@ void errorNoticeOrder(SDL_Renderer &renderer, Fixture &fixture, const fs::path &
     using enum ScriptKind;
     using Args = std::span<const ScriptValue>;
     const auto time = [](Args args) { return static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])); };
+    Test::Scenario::Snapshots<std::vector<std::uint8_t>> records;
+    Test::Scenario::Snapshots<std::shared_ptr<Button>> controls;
     ScriptProgram suite(std::string(source.begin(), source.end()), "desktop_error_notices.lua", {
+        {"reload", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
+            const auto &variant = std::get<std::string>(args[0]);
+            require(variant == "accepted" || variant == "rejected", "Unknown error notice reload fixture");
+            const auto pack = root / "error-notices-reload";
+            fs::copy_file(pack / (variant + ".json"), pack / "manifest.json", fs::copy_options::overwrite_existing);
+            SDL_Event event{};
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+            event.key.key = SDLK_F5;
+            event.key.mod = SDL_KMOD_SHIFT | SDL_KMOD_ALT;
+            desktop.event(event, static_cast<std::uint32_t>(std::get<std::int64_t>(args[1])));
+            return {};
+        }},
+        {"record", {}, Integer, [&](Args) { return records.capture(fixture.encoded()); }},
+        {"control", {String}, Integer, [&](Args args) {
+            return controls.capture(desktop.buttons().get(std::get<std::string>(args[0])));
+        }},
         {"error", {}, String, [&](Args) { return desktop.takeError().value_or(""); }},
         {"open", {}, Nil, [&](Args) -> ScriptValue { open(desktop, renderer); return {}; }},
         {"block", {Integer}, Nil, [&](Args args) -> ScriptValue {
@@ -1512,7 +1531,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
     }
     for (const std::string_view name : {"error-notices-default", "error-notices-clock-first", "error-notices-invalid",
                                        "error-notices-custom-text", "error-notices-rejected-text", "error-notices-unrenderable-text",
-                                       "error-notices-deferred", "error-notices-unavailable"}) {
+                                       "error-notices-deferred", "error-notices-unavailable", "error-notices-reload"}) {
         Fixture fixture(root, data, base, font, example, name);
         errorNoticeOrder(renderer, fixture, root, name);
     }

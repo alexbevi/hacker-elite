@@ -2812,6 +2812,12 @@ return `"notice"`. The default selects distinct save and
 clock guidance and generic text for the other kinds. Desktop keeps the
 reference on the modal. A rejected replacement uses the generic catalog text.
 
+[Desktop layer reload](#desktop-layer-order) replaces the notice order,
+selector and text source together. The candidate order and selector must
+validate before publication. Text recipes are checked when their notice
+opens. Pending notices and diagnostic references survive accepted and
+rejected reloads.
+
 ### Desktop action failures
 
 When Desktop cannot prepare an action, the

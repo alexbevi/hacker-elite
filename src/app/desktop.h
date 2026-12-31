@@ -438,7 +438,8 @@ private:
     template <typename Page, typename Request>
     void consumeMenuRequest(Request action, std::string_view component, bool &failure, std::uint32_t now);
     void request(const NavigationRequest &navigation, std::uint32_t now);
-    void prepareErrorNotices(const ContentSet &content);
+    struct ErrorNoticePolicy;
+    ErrorNoticePolicy selectErrorNoticePolicy(const ContentSet &content, bool recover = false);
     void serviceErrors(std::uint32_t now);
     enum class ErrorNotice { Save, Clock, TaskDiagnostic, File, Console, View, Mail, Task, Dialler };
     bool showErrorNotice(std::uint32_t now, ErrorNotice kind, Debug::ErrorReference reference = 0,
@@ -635,8 +636,12 @@ private:
         void (*publish)(Desktop &, std::uint32_t);
         bool operator==(const ErrorDelivery &) const = default;
     };
-    std::vector<ErrorDelivery> _errorNotices;
-    std::unique_ptr<ScriptProgram> _errorNoticeSelector;
+    struct ErrorNoticePolicy {
+        std::vector<ErrorDelivery> order;
+        std::unique_ptr<ScriptProgram> selector;
+        std::shared_ptr<const ContentSet> source;
+    };
+    ErrorNoticePolicy _errorNoticePolicy;
     std::optional<Debug::ErrorReference> _saveFailure;
     std::optional<DiagnosticNotice> _taskDiagnostic;
     bool _diagnosticFailure = false;
