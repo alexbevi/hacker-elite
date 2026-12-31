@@ -7,6 +7,7 @@ local function cases()
   host.test("missing_fee_facts", target, "")
   host.test("restored", target, "")
   host.test("disabled_fine_phase", target, "")
+  host.test("retained_fine_phase", target, "")
   return nil
 end
 
@@ -44,8 +45,12 @@ local function expect_event(kind, initial, deadline)
   end
   local cadence = stateless_cadences[kind]
   if kind == "mission-due-check" then
+    host.expect_text_result("mission_due_phase", "unknown")
     host.expect_string_flag_integer("event_initial_date", "missions.fine-expiry", initial, deadline)
-  elseif kind == "loan-interest" then
+    host.expect_flag_integer("initialize_mission_due_phase", deadline ~= 0, deadline)
+    return
+  end
+  if kind == "loan-interest" then
     host.expect_count("interest_deadline", deadline)
   else
     host.expect_string_flag_integer("event_deadline", cadence, initial, deadline)
@@ -58,7 +63,6 @@ local function opening()
   set_missing(true)
   host.stub_flag("fact", "new-world", true)
   host.expect_string_flag_result("company_growth_seed_allowed", "world.company-growth", true)
-  host.stub_flag("fact", "fine-phase-unknown", true)
   for index, kind in ipairs(opening_order) do
     expect_event(kind, true, 1200 + index)
   end
@@ -72,7 +76,7 @@ local function partial()
   host.stub_flag("fact", "new-world", false)
   host.expect_string_flag_result("company_growth_seed_allowed", "world.company-growth", false)
   host.expect_string_flag_result("mission_generation_seed_allowed", "missions.generation-opening", false)
-  host.stub_flag("fact", "fine-phase-unknown", false)
+  host.stub_text("mission_due_phase", "disabled")
   expect_event("security-reset", false, 2000)
   host.expect_string_flag_result("recent_hack_seed_allowed", "world.recent-hacks-opening", false)
   host.expect_string_flag_result("npc_dispatch_seed_allowed", "missions.npc-dispatch-opening", false)
@@ -102,8 +106,16 @@ local function disabled_fine_phase()
   set_missing(false)
   host.stub_flag("missing", "mission-due-check", true)
   host.stub_flag("fact", "new-world", false)
-  host.stub_flag("fact", "fine-phase-unknown", true)
   expect_event("mission-due-check", false, 0)
+  host.prepare()
+  return nil
+end
+
+local function retained_fine_phase()
+  set_missing(false)
+  host.stub_flag("missing", "mission-due-check", true)
+  host.stub_flag("fact", "new-world", false)
+  host.expect_text_result("mission_due_phase", "disabled")
   host.prepare()
   return nil
 end
@@ -115,4 +127,5 @@ return {
   restored = restored,
   missing_fee_facts = missing_fee_facts,
   disabled_fine_phase = disabled_fine_phase,
+  retained_fine_phase = retained_fine_phase,
 }

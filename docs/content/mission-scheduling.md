@@ -115,8 +115,9 @@ order. A replacement can change ties or omit optional registrations. Existing
 entries keep their dates and identities, including multiple entries of one kind.
 Queue insertion, reservations and due dispatch use pack and event names.
 
-The bundled schedule declares `world-schedule-stateless-v9`. This contract
-supplies `host.missing(kind)`, `host.fact(name)`, `host.date()`,
+The bundled schedule declares `world-schedule-stateless-v10`. It inherits
+the registered event operations from `world-schedule-stateless-v9`, including
+`host.missing(kind)`, `host.fact(name)`, `host.date()`,
 `host.seed_event(name, payload, date)`, the cadence queries and the prepared
 interest deadline described below. Registered event handlers define which
 identities can be seeded. Lua decides which to seed using the available world
@@ -129,6 +130,15 @@ before validating the candidate for publication.
 be requested. `host.fact(name)` supplies the booleans `company-world`,
 `npc-world`, `fine-phase-unknown` and `new-world`. Either
 saved setting of the mission due phase makes `fine-phase-unknown` false.
+
+In v10, the schedule reads `host.mission_due_phase()` as `unknown`, `disabled`
+or `enabled`. When the event is missing and the phase is unknown, Lua queries
+the selected [initializer](fines-and-investigations.md#daily-phase-initialization-and-diagnostics)
+and submits `host.initialize_mission_due_phase(enabled, date)`. The host checks
+that an enabled phase has a positive uint32 deadline and a disabled phase has
+zero. It rejects repeated requests and attempts to replace a known phase.
+V10 requires this operation for `mission-due-check`. Older schedules can
+still submit it through `seed_event`.
 
 `world-schedule-seed-selection-v1` adds
 `host.company_growth_seed_allowed(rule)`. Bare names resolve in Hacker

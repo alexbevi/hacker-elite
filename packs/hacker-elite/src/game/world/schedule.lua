@@ -22,11 +22,17 @@ local function can_seed_membership_fee()
   return host.membership_fee_seed_allowed("world.membership-fee-opening")
 end
 
+local function initialize_mission_due_phase(new_world)
+  if host.mission_due_phase() ~= "unknown" then return end
+  local deadline = host.event_initial_date("missions.fine-expiry", new_world)
+  host.initialize_mission_due_phase(deadline ~= 0, deadline)
+end
+
 local recurring = {
   { kind = "company-growth", eligible = can_seed_growth, cadence = "world.company-growth" },
   { kind = "mission-generation", eligible = can_seed_mission_generation, cadence = "missions.generate" },
   { kind = "security-reset", cadence = reset_policy.rule },
-  { kind = "mission-due-check", fact = "fine-phase-unknown", cadence = "missions.fine-expiry", initializes_phase = true },
+  { kind = "mission-due-check", initialize = initialize_mission_due_phase },
   { kind = "recent-hack-check", eligible = can_seed_recent_hack_check, calendar_start = true, cadence = "world.recent-hacks" },
   { kind = "npc-dispatch", eligible = can_seed_npc_dispatch, cadence = "missions.npc-dispatch" },
   { kind = "membership-fee", eligible = can_seed_membership_fee, calendar_start = true, cadence = "world.membership-fee" },
@@ -37,22 +43,20 @@ local recurring = {
 local function opening_deadline(event, new_world)
   if event.prepared_deadline then return host[event.prepared_deadline]() end
   local initial = new_world or event.calendar_start == true
-  local opening_date = event.initializes_phase and host.event_initial_date or host.event_deadline
-  local deadline = opening_date(event.cadence, initial)
+  local deadline = host.event_deadline(event.cadence, initial)
   if event.calendar_start then assert(deadline > host.date(), "Calendar deadline must follow opening") end
   return deadline
-end
-
-local function eligible(event)
-  if event.eligible then return event.eligible() end
-  return not event.fact or host.fact(event.fact)
 end
 
 local function prepare()
   local new_world = host.fact("new-world")
   for _, event in ipairs(recurring) do
-    if host.missing(event.kind) and eligible(event) then
-      host.seed_event(event.kind, "", opening_deadline(event, new_world))
+    if host.missing(event.kind) then
+      if event.initialize then
+        event.initialize(new_world)
+      elseif not event.eligible or event.eligible() then
+        host.seed_event(event.kind, "", opening_deadline(event, new_world))
+      end
     end
   end
   return nil

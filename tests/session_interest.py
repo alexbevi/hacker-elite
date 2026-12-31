@@ -128,6 +128,16 @@ def fixtures(root, base):
         "late-registration-failure": 'host.seed_event("security-reset", "", host.date()); '
         'error("reject after seeding")',
     }, named=True)
+    seed_interest = 'host.seed_event("loan-interest", "", host.interest_deadline()); '
+    registration_packs("world.schedule", ("world-schedule-stateless-v10",), {
+        "phase-without-deadline": seed_interest + 'host.initialize_mission_due_phase(true, 0)',
+        "disabled-with-deadline": seed_interest + 'host.initialize_mission_due_phase(false, host.date())',
+        "phase-through-event": seed_interest + 'host.seed_event("mission-due-check", "", 0)',
+        "phase-repeated": seed_interest + 'host.initialize_mission_due_phase(false, 0); '
+        'host.initialize_mission_due_phase(false, 0)',
+        "explicit-reset-fine": 'assert(host.mission_due_phase() == "disabled"); '
+        'host.initialize_mission_due_phase(true, host.date())',
+    })
     scenario = Path(__file__).parent / "lua/scenarios/opening_schedule_registration.lua"
     shutil.copyfile(scenario, root / scenario.name)
 

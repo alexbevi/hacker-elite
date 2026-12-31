@@ -370,11 +370,12 @@ presentation and retained consequences.
 
 ### Daily phase initialization and diagnostics
 
-`initialize(now, new_world)` is a host-free query. Zero explicitly disables an
-unknown phase; a positive uint32 result requests its initial `mission-due-check`
-event. The default starts at now in new worlds, following native type 4 after
-security reset and before offer expiry. Restored unknown history starts at now
-+1,440 minutes. This is standalone migration policy because native warm-up is
+`initialize(now, new_world)` is a host-free query. The
+[Lua opening schedule](mission-scheduling.md#opening-registration)
+interprets zero as a disabled phase and a positive uint32 result as an enabled
+phase with an initial `mission-due-check` deadline. The default starts at now
+in new worlds, following native type 4 after security reset and before offer
+expiry. Restored unknown history starts at now +1,440 minutes. This is standalone migration policy because native warm-up is
 absent; it does not reconstruct old checks or inspect receipts. Replacement
 policy may choose another bounded initial date or disable the phase. Known
 false/true `missionDueEnabled` history skips initialization, including under an

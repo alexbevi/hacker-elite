@@ -305,6 +305,7 @@ bool openingSeedAllowed(const ContentSet &content, std::string_view target, cons
 struct OpeningRequest {
     PackEvent event;
     std::optional<std::uint32_t> date;
+    std::optional<bool> finePhase{};
 };
 
 void verifySchedulePreparation(bool preparing) {
@@ -456,7 +457,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         return *growthAllowed;
     };
     using enum ScriptKind;
-    const bool selectsRegisteredEvents = selected.requirements.contains("world-schedule-stateless-v9");
+    const bool selectsFinePhase = selected.requirements.contains("world-schedule-stateless-v10");
+    const bool selectsRegisteredEvents = selectsFinePhase || selected.requirements.contains("world-schedule-stateless-v9");
     const bool selectsFromFacts = selectsRegisteredEvents || selected.requirements.contains("world-schedule-facts-v1");
     const bool selectsDeadlines = selectsRegisteredEvents || selected.requirements.contains("world-schedule-deadlines-v1");
     const bool seedsStateless = selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v1");
@@ -555,6 +557,23 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             return std::int64_t(state.date);
         }});
     }
+    if (selectsFinePhase) {
+        hosts.push_back({"mission_due_phase", {}, String, [&](auto) -> ScriptValue {
+            verifySchedulePreparation(preparing);
+            if (!finePhaseKnown) return std::string("unknown");
+            return std::string(*queue.missionDueEnabled ? "enabled" : "disabled");
+        }});
+        hosts.push_back({"initialize_mission_due_phase", {Boolean, Integer}, Nil, [&](auto args) -> ScriptValue {
+            verifySchedulePreparation(preparing);
+            const bool enabled = std::get<bool>(args[0]);
+            const auto date = std::get<std::int64_t>(args[1]);
+            if (finePhaseKnown || enabled != (date > 0) || date < 0)
+                throw std::runtime_error("Invalid opening mission-due phase");
+            auto [event, deadline] = named.seed(fineDueEvent, "", date, [](const PackEvent &, std::uint32_t) {});
+            requests.push_back({std::move(event), deadline, enabled});
+            return {};
+        }});
+    }
     if (seedsStateless) {
         const auto openingDate = [&](std::span<const ScriptValue> args, PackCadenceOperation operation) -> ScriptValue {
             verifySchedulePreparation(preparing);
@@ -593,6 +612,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                     const bool interest = baseEvent && event.name == loanInterestEventName;
                     if (finePhase && finePhaseKnown)
                         throw std::runtime_error("Opening cannot reset the fine-check phase");
+                    if (finePhase && selectsFinePhase)
+                        throw std::runtime_error("Opening must initialize the mission-due phase explicitly");
                     if ((finePhase || interest) && !event.payload.empty())
                         throw std::runtime_error("Unexpected opening event payload");
                     if (interest && (date == 0 || date != *state.loanInterestNext))
@@ -634,9 +655,11 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         if (seedFailure) std::rethrow_exception(seedFailure);
         throw;
     }
-    for (auto &[event, requestedDate] : requests) {
+    for (auto &[event, requestedDate, finePhase] : requests) {
         const auto date = requestedDate ? *requestedDate : legacy->deadline(event.name, newWorld, cancellation).value_or(0);
-        if (event.owner == openingScheduleOwner && event.name == fineDueEvent)
+        if (finePhase.has_value())
+            queue.missionDueEnabled = finePhase;
+        else if (event.owner == openingScheduleOwner && event.name == fineDueEvent)
             queue.missionDueEnabled = date != 0;
         if (date) queue.insertPack(date, std::move(event));
     }

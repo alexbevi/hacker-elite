@@ -203,8 +203,10 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
                 !Test::firstScheduledDeadline(*restoredPhase.worldSchedule, WorldEventKind::MissionDueCheck) &&
                 prepareWorldSchedule(content, restoredPhase, false).worldSchedule == restoredPhase.worldSchedule,
             "The disabled fine phase queued a check or was reset by the default provider");
-    const auto resetFine = ContentSet::load({base, root / "registered-reset-fine"}, &data);
-    rejects([&] { prepareWorldSchedule(resetFine, restoredPhase, false); });
+    for (const auto name : {"registered-reset-fine", "explicit-reset-fine"}) {
+        const auto resetFine = ContentSet::load({base, root / name}, &data);
+        rejects([&] { prepareWorldSchedule(resetFine, restoredPhase, false); });
+    }
     const auto invalidCompany = ContentSet::load({base, root / "registered-unknown-company"}, &data);
     std::string invalidQueue;
     try {
@@ -220,7 +222,8 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     for (const auto name : {"duplicate-event", "unknown-event", "missing-interest", "failed-registration",
                             "missing-company-input", "retimed-opening-interest", "overflowed-opening-date",
                             "stateless-interest-bypass", "stateless-unknown-membership", "stateless-unknown-growth",
-                            "stateless-unknown-company", "stateless-retimed-interest", "stateless-omitted-interest"}) {
+                            "stateless-unknown-company", "stateless-retimed-interest", "stateless-omitted-interest",
+                            "phase-without-deadline", "disabled-with-deadline", "phase-through-event", "phase-repeated"}) {
         const auto broken = ContentSet::load({base, root / name}, &data);
         rejects([&] { prepareWorldSchedule(broken, seed, true); });
     }

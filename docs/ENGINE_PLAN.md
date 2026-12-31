@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move the mission-due opening phase decision into Lua.**
-Give the selected fine-expiry rule the saved phase and queue facts it needs.
-Verify the distinction between a missing phase and an explicitly disabled
-phase, including zero deadlines, queue ordering and save/reload.
+**Move opening simulation orchestration into the Lua schedule.**
+Keep scene admission, authored simulation setup and queue insertion transactional
+while letting the pack sequence them. Verify that new and restored sessions
+retain the same queue order and that a failed setup discards the candidate.
 
 ## Desktop and core simulation priorities
 
