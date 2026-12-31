@@ -5,6 +5,7 @@ local function cases()
   host.scenario("task_services_cpu_first", "en", "task-services-cpu-first", "", "", 12345, false)
   host.scenario("task_services_invalid", "en", "task-services-invalid", "", "", 12345, false)
   host.scenario("cpu_service_default", "en", "", "", "", 12345, false)
+  host.scenario("cpu_service_legacy", "en", "cpu-service-legacy", "", "", 12345, false)
   host.scenario("cpu_service_no_reopen", "en", "cpu-service-no-reopen", "", "", 12345, false)
   host.scenario("cpu_service_invalid", "en", "cpu-service-invalid", "", "", 12345, false)
   return nil
@@ -89,7 +90,7 @@ local function cpuService(name)
 
   host.activate(row)
   host.point_at("hud_sendmail")
-  assert(host.exists(sensor) == (name == "cpu_service_default"), "Wrong reopen action")
+  assert(host.exists(sensor) == (name == "cpu_service_default" or name == "cpu_service_legacy"), "Wrong reopen action")
   assert(host.instance(program) == replacement and host.diagnostic() == "" and not host.modal())
   return nil
 end

@@ -75,11 +75,11 @@ local function service()
   local order = host.desktop_cpu_service
   assert(order("none", false) == "sync")
   assert(order("none", true) == "sync attach sync-after-presentation")
-  assert(order("show", false) == "sync request sync-after-presentation")
-  assert(order("show", true) == "sync attach request sync-after-presentation")
+  assert(order("show", false) == "sync show sync-after-presentation")
+  assert(order("show", true) == "sync attach show sync-after-presentation")
   for _, change in ipairs({"increase", "decrease"}) do
-    assert(order(change, false) == "request sync")
-    assert(order(change, true) == "request sync attach sync-after-presentation")
+    assert(order(change, false) == change .. " sync")
+    assert(order(change, true) == change .. " sync attach sync-after-presentation")
   end
   return nil
 end

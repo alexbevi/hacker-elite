@@ -784,8 +784,16 @@ private:
     OverlayEventOrders _overlayEventOrders;
     using TaskViewService = std::variant<RequestDelivery, std::string_view>;
     std::vector<TaskViewService> _taskViewServices;
-    enum class CpuPanelStep { Request, Synchronize, Attach, SynchronizeAfterPresentation };
-    std::array<std::array<std::vector<CpuPanelStep>, 2>, 4> _cpuPanelPlans;
+    enum class CpuPanelStep { Reopen, Increase, Decrease, Synchronize, Attach, SynchronizeAfterPresentation };
+    struct CpuRequestKind {
+        std::optional<HudCpu::TaskRequest::Action> action;
+        std::string_view name;
+        CpuPanelStep legacy;
+    };
+    static const std::array<CpuRequestKind, 4> cpuRequestKinds;
+    using CpuPanelPlans = std::array<std::array<std::vector<CpuPanelStep>, 2>, 4>;
+    static CpuPanelPlans selectCpuPanelService(const ContentSet &content);
+    CpuPanelPlans _cpuPanelPlans;
     std::unique_ptr<ScriptProgram> _taskViewAttachment;
     std::unique_ptr<ScriptProgram> _taskAttachmentLifecycle;
     std::optional<std::pair<EarlyFormContext, FormDelivery>> _earlyFormRoute;

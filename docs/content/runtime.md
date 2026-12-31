@@ -2747,12 +2747,14 @@ supplies `order(request, attachment_pending)`. The request is `none`, `show`,
 `increase` or `decrease` after admission by the [HUD CPU](#hud-cpu).
 The second argument reports a pending attachment. Return a whitespace-separated
 list of unique steps. Desktop validates and caches a plan for every input
-pair when it opens. An invalid plan reports a diagnostic and refreshes rows
-without delivering requests or attaching windows.
+pair at opening and during CPU HUD reload. At opening, an invalid plan reports
+a diagnostic and refreshes rows. During reload, an invalid plan rejects the
+candidate before replacing the controls or their service plan.
 
 | Step | Effect |
 | --- | --- |
-| `request` | Apply the checked priority change or reopen the requested task window. Requires an admitted request. |
+| `show`, `increase`, `decrease` | Reopen the task window or change the task's priority. A plan may use at most one of these steps, and only when a click supplies a live task. |
+| `request` | Compatibility spelling that applies the operation named by the admitted click. |
 | `sync` | Refresh CPU rows from the live task snapshot. |
 | `attach` | Offer the pending attachment to the [lifecycle policy](#desktop-task-view-attachment) and present the selected tasks if admitted. |
 | `sync-after-presentation` | Refresh rows if this pass delivered a reopen or admitted an attachment. |

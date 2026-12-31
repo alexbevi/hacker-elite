@@ -807,12 +807,13 @@ def task_service_fixtures(root):
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
     for name, order in (
+        ("cpu-service-legacy", 'return request == "show" and "sync request sync-after-presentation" or "sync"'),
         ("cpu-service-no-reopen", 'return "sync"'),
         ("cpu-service-invalid", 'return pending and "request sync" or "sync"'),
     ):
         pack = view_pack(root, "0.1.0", name, "desktop-cpu-service")
         (pack / "layout.lua").write_text(f"""
-return {{order = function(_, pending)
+return {{order = function(request, pending)
     {order}
 end}}
 """, encoding="utf-8")

@@ -146,6 +146,20 @@ return { compose = function()
     return nil
 end }
 """, encoding="utf-8")
+            for name, command in (("redirect-service", 'request == "increase" and "decrease" or request'),
+                                  ("invalid-service", '"increase decrease"')):
+                script = f"src/ui/widgets/{name}.lua"
+                candidate = dict(replacement, views=dict(replacement["views"], service={
+                    "script": script,
+                    "replaces": "hacker-elite:desktop-cpu-service",
+                }))
+                write_json(cpu / f"{name}.json", candidate)
+                (cpu / script).write_text(f"""
+return {{order = function(request)
+  if request == "none" then return "sync" end
+  return ({command}) .. " sync"
+end}}
+""", encoding="utf-8")
             invalid_gradient = "src/ui/widgets/invalid_gradient.lua"
             replacement["views"]["gradients"]["script"] = invalid_gradient
             write_json(cpu / "invalid-gradient.json", replacement)

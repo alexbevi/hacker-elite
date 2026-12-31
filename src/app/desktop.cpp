@@ -3378,7 +3378,9 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         return publish(HudCpu::operation, [&](const auto &candidate) {
             auto *tasks = _session->tasks();
             if (!tasks || !tasks->active()) throw std::runtime_error("CPU HUD requires an active task registry");
+            auto plan = selectCpuPanelService(*candidate);
             _cpu->reload(ViewSource(*_shared, *candidate), tasks->snapshot(), _now);
+            _cpuPanelPlans = std::move(plan);
         });
     }});
     offerHud(bool(_header), {HudHeader::operation, [&] { return ownsPress(*_header); }, [&] {
@@ -7293,50 +7295,51 @@ void Desktop::retireFailedTutorial(TaskHandle task, std::string_view error) {
     }
 }
 
-namespace {
-using CpuAction = HudCpu::TaskRequest::Action;
-struct CpuRequestKind {
-    std::optional<CpuAction> action;
-    std::string_view name;
-};
-constexpr std::array cpuRequestKinds{
-    CpuRequestKind{std::nullopt, "none"},
-    CpuRequestKind{CpuAction::Show, "show"},
-    CpuRequestKind{CpuAction::IncreasePriority, "increase"},
-    CpuRequestKind{CpuAction::DecreasePriority, "decrease"},
-};
+const std::array<Desktop::CpuRequestKind, 4> Desktop::cpuRequestKinds{{
+    {std::nullopt, "none", CpuPanelStep::Synchronize},
+    {HudCpu::TaskRequest::Action::Show, "show", CpuPanelStep::Reopen},
+    {HudCpu::TaskRequest::Action::IncreasePriority, "increase", CpuPanelStep::Increase},
+    {HudCpu::TaskRequest::Action::DecreasePriority, "decrease", CpuPanelStep::Decrease},
+}};
+
+Desktop::CpuPanelPlans Desktop::selectCpuPanelService(const ContentSet &content) {
+    using enum CpuPanelStep;
+    auto view = content.activateView("hacker-elite:desktop-cpu-service");
+    CpuPanelPlans plans;
+    for (std::size_t kind = 0; kind < cpuRequestKinds.size(); ++kind) {
+        const auto &request = cpuRequestKinds[kind];
+        const DesktopOperation<CpuPanelStep> operations[]{
+            {"show", Reopen},
+            {"increase", Increase},
+            {"decrease", Decrease},
+            {"sync", Synchronize},
+            {"attach", Attach},
+            {"sync-after-presentation", SynchronizeAfterPresentation},
+            {request.action ? "request" : "", request.legacy},
+        };
+        for (std::size_t pending = 0; pending < plans[kind].size(); ++pending) {
+            const std::array<ScriptValue, 2> facts{std::string(request.name), bool(pending)};
+            auto plan = desktopSelection(std::get<std::string>(view->invoke("order", facts)), operations);
+            const auto commands = std::ranges::count_if(plan, [](auto step) {
+                return step == Reopen || step == Increase || step == Decrease;
+            });
+            if (commands > (request.action ? 1 : 0) ||
+                (!pending && std::ranges::find(plan, Attach) != plan.end()))
+                throw std::runtime_error("CPU service selected an unavailable operation");
+            plans[kind][pending] = std::move(plan);
+        }
+    }
+    return plans;
 }
 
 void Desktop::prepareCpuPanelService(const ContentSet &content) {
-    using enum CpuPanelStep;
-    static constexpr DesktopOperation<CpuPanelStep> operations[]{
-        {"request", Request},
-        {"sync", Synchronize},
-        {"attach", Attach},
-        {"sync-after-presentation", SynchronizeAfterPresentation},
-    };
-    constexpr auto target = "hacker-elite:desktop-cpu-service";
     try {
-        auto view = content.activateView(target);
-        decltype(_cpuPanelPlans) plans;
-        for (std::size_t kind = 0; kind < cpuRequestKinds.size(); ++kind) {
-            for (std::size_t pending = 0; pending < plans[kind].size(); ++pending) {
-                const auto &request = cpuRequestKinds[kind];
-                const std::array<ScriptValue, 2> facts{std::string(request.name), bool(pending)};
-                auto result = view->invoke("order", facts);
-                auto plan = desktopSelection(std::get<std::string>(std::move(result)), operations);
-                if ((!request.action && std::ranges::find(plan, Request) != plan.end()) ||
-                    (!pending && std::ranges::find(plan, Attach) != plan.end()))
-                    throw std::runtime_error("CPU service selected an unavailable operation");
-                plans[kind][pending] = std::move(plan);
-            }
-        }
-        _cpuPanelPlans = std::move(plans);
+        _cpuPanelPlans = selectCpuPanelService(content);
     } catch (const std::exception &) {
         for (auto &plans : _cpuPanelPlans)
             for (auto &plan : plans)
-                plan = {Synchronize};
-        record(target, "Invalid Desktop CPU service order; refreshing rows only");
+                plan = {CpuPanelStep::Synchronize};
+        record("hacker-elite:desktop-cpu-service", "Invalid Desktop CPU service order; refreshing rows only");
     }
 }
 
@@ -7356,15 +7359,15 @@ void Desktop::serviceCpuPanel(std::uint32_t now) {
         for (const auto step : plan) {
             using enum CpuPanelStep;
             switch (step) {
-            case Request:
-                if (request->action == CpuAction::Show) {
-                    presentTaskWindow(request->task, now, TaskWindowEntry::Reopen);
-                    presented = true;
-                } else {
-                    const auto change = request->action == CpuAction::DecreasePriority
-                        ? TaskPriorityChange::Decrease : TaskPriorityChange::Increase;
-                    tasks->changePriority(request->task, change);
-                }
+            case Reopen:
+                presentTaskWindow(request->task, now, TaskWindowEntry::Reopen);
+                presented = true;
+                break;
+            case Increase:
+                tasks->changePriority(request->task, TaskPriorityChange::Increase);
+                break;
+            case Decrease:
+                tasks->changePriority(request->task, TaskPriorityChange::Decrease);
                 break;
             case Synchronize:
                 _cpu->synchronize(tasks->snapshot(), now);
