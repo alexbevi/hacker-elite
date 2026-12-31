@@ -175,6 +175,8 @@ def fixtures(root, base):
         "legacy-eligibility-duplicate": register,
         "legacy-inventory-duplicate": register,
         "legacy-inventory-unknown": register,
+        "legacy-requests-out-of-order": f'{register}; host.register("offer-expiry")',
+        "legacy-requests-omitted": register,
     })
     for name, events in {
         "legacy-deadline-selection": ("loan-interest", "offer-expiry", "mission-due-check"),
@@ -213,6 +215,26 @@ def fixtures(root, base):
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/deadline.lua").write_text(
             f"return {{deadline = function(event, initial) {body} end}}", encoding="utf-8"
+        )
+
+    for name, script in {
+        "legacy-deadline-selection": """
+for index = count, 1, -1 do host.resolve_deadline(index) end
+for index = 1, count do host.apply_request(index) end
+""",
+        "legacy-requests-out-of-order": "host.resolve_deadline(2); host.apply_request(2)",
+        "legacy-requests-omitted": "host.resolve_deadline(1)",
+    }.items():
+        directory = root / name
+        path = directory / "manifest.json"
+        pack = json.loads(path.read_text())
+        target = "world.legacy-opening-requests"
+        pack["requires"].append("legacy-opening-requests-v1")
+        pack["behaviors"]["requests"] = dict(manifest["behaviors"][target], script="scripts/requests.lua")
+        pack["replacements"][f"hacker-elite:{target}"] = "requests"
+        write_json(path, pack)
+        (directory / "scripts/requests.lua").write_text(
+            f"return {{run = function(count)\n{script}\nreturn nil end}}", encoding="utf-8"
         )
 
     for name, source in {

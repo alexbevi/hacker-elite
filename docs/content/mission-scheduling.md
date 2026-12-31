@@ -249,8 +249,17 @@ flag. Submit the chosen date with `host.register(kind, date)`. Use a positive
 32-bit unsigned date, or zero for `mission-due-check` to persist a disabled
 phase. The `loan-interest` date must match its prepared deadline.
 
-Older providers use `host.register(kind)` and the host resolves their dates
-after the rule returns. Both interfaces reject unknown or repeated events,
+Older providers use `host.register(kind)`. The
+[legacy request flow](../../packs/hacker-elite/src/game/world/legacy_opening_requests.lua)
+runs after registration and requires `legacy-opening-requests-v1` with a
+stateless `run(count) -> nil` export. It calls `host.resolve_deadline(index)`
+once for each one-based request, using the selected legacy deadline rule.
+It calls `host.apply_request(index)` in registration order after resolving
+each date. The bundled flow resolves and applies each request before moving
+to the next. A replacement may resolve dates in a different order.
+The host rejects missing or out-of-order applications.
+
+Both registration interfaces reject unknown or repeated events,
 missing state required by a deadline operation and attempts to reset a known
 fine phase. Registration order determines insertion order on the private queue.
 Cancellation, a failed provider or a queue without interest discards the candidate.

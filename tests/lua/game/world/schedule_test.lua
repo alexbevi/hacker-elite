@@ -10,6 +10,7 @@ local function cases()
   host.test("retained_fine_phase", target, "")
   host.test("legacy_completion", "hacker-elite:world.legacy-opening-completion", "")
   host.test("legacy_deadlines", "hacker-elite:world.legacy-opening-deadline", "")
+  host.test("legacy_requests", "hacker-elite:world.legacy-opening-requests", "")
   return nil
 end
 
@@ -97,6 +98,15 @@ local function legacy_deadlines()
   return nil
 end
 
+local function legacy_requests()
+  host.expect_integer("resolve_deadline", 1)
+  host.expect_integer("apply_request", 1)
+  host.expect_integer("resolve_deadline", 2)
+  host.expect_integer("apply_request", 2)
+  host.run(2)
+  return nil
+end
+
 local function opening()
   set_missing(true)
   host.stub_flag("fact", "new-world", true)
@@ -168,4 +178,5 @@ return {
   retained_fine_phase = retained_fine_phase,
   legacy_completion = legacy_completion,
   legacy_deadlines = legacy_deadlines,
+  legacy_requests = legacy_requests,
 }

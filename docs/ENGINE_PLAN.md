@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy opening deadline resolution order into Lua.**
-Let the pack complete undated legacy registration requests before publishing
-the recurring queue. Preserve insertion order, the prepared interest deadline
-and the saved mission-due phase.
+**Select opening schedule host capabilities in Lua.**
+Use the selected schedule provider's feature declarations to choose the
+registration and completion operations available to it. Preserve signatures
+and save behavior for legacy, mixed and named providers.
 
 ## Desktop and core simulation priorities
 

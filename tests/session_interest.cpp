@@ -227,7 +227,11 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
         rejects([&] { prepareWorldSchedule(broken, seed, true); });
     }
     const auto cancelled = std::make_shared<std::atomic_bool>(true);
-    for (const auto name : {"legacy-inventory-duplicate", "legacy-inventory-unknown"}) {
+    for (const auto &[name, reason] : {
+             std::pair{"legacy-inventory-duplicate", "Invalid or duplicate legacy opening event declaration"},
+             std::pair{"legacy-inventory-unknown", "Invalid or duplicate legacy opening event declaration"},
+             std::pair{"legacy-requests-out-of-order", "Opening requests must apply in registration order"},
+             std::pair{"legacy-requests-omitted", "Legacy opening flow omitted requests"}}) {
         const auto broken = ContentSet::load({base, root / name}, &data);
         std::string diagnostic;
         try {
@@ -235,8 +239,7 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
         } catch (const std::exception &error) {
             diagnostic = error.what();
         }
-        require(diagnostic.find("Invalid or duplicate legacy opening event declaration") != diagnostic.npos,
-                "Invalid inventory reached opening registration");
+        require(diagnostic.find(reason) != diagnostic.npos, "Opening registration did not reject the invalid policy");
     }
     rejects([&] { prepareWorldSchedule(custom, seed, true, cancelled); });
     require(seed.sameWorld(original), "Schedule preparation changed the caller's world");

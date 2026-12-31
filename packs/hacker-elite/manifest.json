@@ -26,6 +26,7 @@
     "legacy-opening-eligibility-v1",
     "opening-event-inventory-v1",
     "legacy-opening-completion-v1",
+    "legacy-opening-requests-v1",
     "opening-campaign-rule-v1",
     "legacy-campaign-initializer-v1",
     "world-schedule-stateless-v11",
@@ -1796,6 +1797,14 @@
       "exports": {
         "run": {"function": "complete", "arguments": [], "result": "nil"}
       }
+    },
+    "world.legacy-opening-requests": {
+      "script": "src/game/world/legacy_opening_requests.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["integer"], "result": "nil"}
+      },
+      "limits": {"heap_bytes": 1048576, "instructions": 100000, "host_calls": 1024}
     },
     "world.opening-event-inventory": {
       "script": "src/game/world/opening_compatibility.lua",
