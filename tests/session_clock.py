@@ -28,6 +28,7 @@ def fixtures(root, base):
     admission = Path(__file__).with_name("fixtures") / "campaign-scene-admission.txt"
     (root / admission.name).write_bytes(admission.read_bytes())
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/world_queue.lua", root / "world_queue.lua")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/recurring_clock.lua", root / "recurring_clock.lua")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/plot_scene_selection.lua", root / "plot_scene_selection.lua")
 
     sources = {
@@ -47,12 +48,26 @@ def fixtures(root, base):
         "feature": "return {advance=function() host.step(7,false,false); return nil end}",
         "signature": "return {advance=function() host.step(7,false,false); return nil end}",
     }
+    explicit_dates = {
+        "offsets": """return {advance = function(speed, elapsed, date, head)
+          if speed == 4 and elapsed > 150 and head > 0 then
+            if head >= date then host.step(head - date + 5, 3, 2)
+            else host.step(1, 0, 2) end
+          end
+          return nil
+        end}""",
+        "offset-late-failure": 'return {advance=function() host.step(15,3,2); error("late step") end}',
+        "offset-underflow": 'return {advance=function() host.step(1,3,102); return nil end}',
+        "offset-overflow": 'return {advance=function() host.step(15,4294967295,2); return nil end}',
+        "offset-inversion": 'return {advance=function() host.step(15,3,2); return nil end}',
+    }
+    sources.update(explicit_dates)
     for name, source in sources.items():
         pack = root / name
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.clock"
         if name != "feature":
-            manifest["requires"].append("session-clock-v2")
+            manifest["requires"].append("session-clock-v3" if name in explicit_dates else "session-clock-v2")
         manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         manifest["behaviors"] = {
             "clock": {

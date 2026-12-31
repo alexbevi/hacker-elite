@@ -80,7 +80,8 @@ The default places the new entry before the first later date and breaks
 ties by insertion sequence. C++ checks the position and the queue's date
 bound before publishing the entry or consuming a sequence.
 
-The fast clock can shift the head one second in place.
+The default [fast clock](sessions.md#session-clock) can shift the head one
+second in place.
 A subsequent insertion leaves existing rows in their original order. A new
 event at the old deadline can precede the shifted row, while the older tied
 event remains behind it. The scheduler detaches only the strictly due prefix,

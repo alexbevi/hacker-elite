@@ -3580,24 +3580,30 @@ session uses a fixed gameplay selection. Pack edits take effect on the next open
 
 ## Session clock
 
-Selected `hacker-elite:session.clock` uses session-clock-v2, API 1/Lua 5.5
-and null state_schema. Its sole export is
+The bundled `hacker-elite:session.clock` uses `session-clock-v3`, API 1/Lua 5.5
+and a null state schema. Its sole export is
 `advance(speed, elapsed, date, head_date: integer) -> nil`. The head is zero when
-no event queue is available. Host `step(seconds: integer, shift_head: boolean,
-force_world: boolean) -> nil` declares at most one candidate. No declaration or a
-zero step suppresses advancement without consuming elapsed time. A zero step
-cannot shift the head or force the world. Seconds are 0..UINT32_MAX. A positive
-step consumes now even at the date limit; date addition saturates at UINT32_MAX.
+the queue is absent or empty. `host.step(seconds, head_delay, world_lag)`
+declares at most one candidate. Each argument is an integer in 0..UINT32_MAX.
+A nonzero head delay adds seconds to the live head in place. A nonzero world
+lag sets the cursor to the resulting date minus the lag. Zero leaves the
+corresponding fact alone. No declaration or a zero step preserves elapsed time.
+A zero step requires both offsets to be zero. A positive step consumes now
+even at the date limit, where date addition saturates.
+
+Replacement providers declaring only `session-clock-v2` keep
+`step(seconds, shift_head, force_world)` with boolean flags. Each true flag
+supplies an offset of one second.
 
 C++ creates one clock instance before session publication and invokes it only
 after boot completion. Speed is 0..4; elapsed wraps as uint32 milliseconds from
 the last positive step, initially zero. Date/speed persist; elapsed and VM locals
-reset on open. A candidate head shift requires a real, incrementable head and
-changes that exact event by one second without sorting. force_world requires a
-world cursor and a nonzero resulting date, and sets the cursor to date-1.
-Date, head, interest view and cursor publish together after validation. Errors,
-wrong types/ranges, budgets or cancellation preserve all these facts and retire
-the clock. There is no fallback after custom failure or suppression.
+reset on open. A proposed head delay requires a real head, a representable date
+and a valid queue in its existing order. A world lag requires a cursor and
+cannot exceed the resulting date. Date, head, interest view and cursor publish
+together after validation. Errors, wrong types or ranges, budgets and
+cancellation preserve those facts and retire the clock. There is no fallback
+after custom failure or suppression.
 
 The default preserves strict elapsed >1000 at speed 1 and >150 at speeds 2..4,
 with steps 1/303/3903/86583. Pause declares no step. Normal speed ignores events.
@@ -3616,7 +3622,7 @@ A custom slower clock uses the same interface:
 
 ```lua
 return {advance=function(speed, elapsed, date, head)
-  if speed > 0 and elapsed > 2000 then host.step(1, false, false) end
+  if speed > 0 and elapsed > 2000 then host.step(1, 0, 0) end
   return nil
 end}
 ```

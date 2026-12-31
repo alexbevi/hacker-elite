@@ -333,18 +333,21 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                     state.loanInterestNext == queue.firstLoanInterestDeadline(),
                 "Fast clock lost the first pending built-in interest deadline");
     }
-    {
-        const auto selected = ContentSet::load({base, root / "late-head"}, &data);
+    for (const auto variant : {"late-head", "offset-late-failure", "offset-underflow",
+                               "offset-overflow", "offset-inversion"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &data);
         SessionClock clock(selected);
         SessionState state;
         state.date = 100; state.speed = 4; state.worldNextUpdate = 900;
         state.worldSchedule.emplace();
         state.worldSchedule->insertPack(110, Test::basePackEvent("loan-interest"));
+        state.worldSchedule->insertPack(110, Test::basePackEvent("offer-expiry"));
         state.loanInterestNext = 110;
         const auto before = state.worldSchedule;
         rejects([&] { clock.update(state, 151); });
         require(state.date == 100 && state.worldSchedule == before && state.loanInterestNext == 110 &&
-                    state.worldNextUpdate == 900, "Late clock error published a head, mirror or force candidate");
+                    state.worldNextUpdate == 900 && clock.failed(),
+                "Rejected clock step published a head, mirror or world cursor");
     }
     for (const auto variant : {"feature", "signature", "module"}) {
         rejects([&] {
@@ -449,6 +452,56 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         return profile;
     };
+    for (const bool custom : {false, true}) {
+        const auto packs = custom ? std::vector{base, root / "offsets"} : std::vector{base};
+        const auto selected = ContentSet::load(packs, &data);
+        const auto home = root / (custom ? "custom-recurring-clock" : "default-recurring-clock");
+        const auto profile = checkpoint(selected, home);
+        const SessionStorage storage(home);
+        auto opening = prepareSession(storage, selected, profile, [&](ScriptCancellation cancellation) {
+            return createSession(selected, profile, mask, SessionRandom(12345), std::move(cancellation));
+        });
+        GameSession session;
+        session.publish(opening, selected);
+        auto &state = *session.state();
+        state.bootComplete = true;
+        state.speed = 4;
+        const auto first = state.date + 10;
+        state.loanInterestNext = first;
+        state.worldSchedule.emplace();
+        state.worldSchedule->insertPack(first, Test::basePackEvent("loan-interest"));
+
+        using enum ScriptKind;
+        std::uint32_t wall = 0;
+        const auto source = Detail::readFile(root / "recurring_clock.lua", maxScriptSourceBytes);
+        ScriptProgram scenario(std::string_view(reinterpret_cast<const char *>(source.data()), source.size()),
+                               "recurring clock continuation", {
+            {"deadline", {}, Integer, [&](auto) { return std::int64_t(*session.state()->loanInterestNext); }},
+            {"date", {}, Integer, [&](auto) { return std::int64_t(session.state()->date); }},
+            {"cursor", {}, Integer, [&](auto) { return std::int64_t(session.state()->worldNextUpdate); }},
+            {"loan", {}, Integer, [&](auto) { return std::int64_t(session.state()->account.loan); }},
+            {"tick", {}, Nil, [&](auto) -> ScriptValue {
+                wall += 151;
+                session.updateClock(wall);
+                return {};
+            }},
+            {"restore", {}, Nil, [&](auto) -> ScriptValue {
+                session.save(storage, selected);
+                auto reopened = prepareSession(storage, selected, profile, {});
+                session.publish(reopened, selected);
+                session.state()->bootComplete = true;
+                wall = 0;
+                return {};
+            }},
+            {"dispatch", {}, Nil, [&](auto) -> ScriptValue {
+                auto change = session.prepareWorldUpdate();
+                session.commitSecurity(change);
+                return {};
+            }},
+        }, {.hostCalls = 4096});
+        const std::array<ScriptValue, 1> args{custom};
+        scenario.invoke("run", args);
+    }
     {
         const auto selected = ContentSet::load({base, root / "retained-first-on-tie"}, &data);
         const auto sceneHome = root / "retained-order-profile";

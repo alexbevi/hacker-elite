@@ -14,18 +14,28 @@ SessionClock::SessionClock(const ContentSet &content, ScriptCancellation cancell
     : _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(behavior);
     const auto operation = selected.declaration.exports.find("advance");
-    if (!selected.requirements.contains("session-clock-v2") || selected.declaration.exports.size() != 1 ||
+    const bool explicitOffsets = selected.requirements.contains("session-clock-v3");
+    if ((!explicitOffsets && !selected.requirements.contains("session-clock-v2")) ||
+        selected.declaration.exports.size() != 1 ||
         operation == selected.declaration.exports.end() ||
         operation->second.arguments != std::vector{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer} ||
         operation->second.result != ScriptKind::Nil || selected.declaration.stateSchema)
         throw std::runtime_error("Session clock provider '" + selected.provider +
-                                 "' requires session-clock-v2 and stateless advance(speed, elapsed, date, head) -> nil");
-    _instance = content.activate(behavior, {{"step", {ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Boolean},
-        ScriptKind::Nil, [this](std::span<const ScriptValue> args) -> ScriptValue {
-            const auto seconds = std::get<std::int64_t>(args[0]);
-            if (!_invoking || _pending || seconds < 0 || seconds > UINT32_MAX)
-                throw std::runtime_error("Invalid clock step declaration");
-            _pending = Step{static_cast<std::uint32_t>(seconds), std::get<bool>(args[1]), std::get<bool>(args[2])};
+                                 "' requires session-clock-v2 or v3 and stateless advance(speed, elapsed, date, head) -> nil");
+    using enum ScriptKind;
+    const auto offsetKind = explicitOffsets ? Integer : Boolean;
+    _instance = content.activate(behavior, {{"step", {Integer, offsetKind, offsetKind}, Nil,
+        [this, explicitOffsets](std::span<const ScriptValue> args) -> ScriptValue {
+            if (!_invoking || _pending) throw std::runtime_error("Invalid clock step declaration");
+            const auto bounded = [](const ScriptValue &arg) {
+                const auto value = std::get<std::int64_t>(arg);
+                if (value < 0 || value > UINT32_MAX) throw std::runtime_error("Invalid clock step value");
+                return static_cast<std::uint32_t>(value);
+            };
+            const auto offset = [&](const ScriptValue &arg) {
+                return explicitOffsets ? bounded(arg) : std::uint32_t(std::get<bool>(arg));
+            };
+            _pending = Step{bounded(args[0]), offset(args[1]), offset(args[2])};
             return {};
         }}}, _cancellation);
 }
@@ -54,22 +64,21 @@ void SessionClock::advance(std::uint32_t &date, unsigned speed, std::uint32_t no
             throw std::runtime_error("Session clock cancelled");
         if (_pending) {
             const auto step = *_pending;
-            if ((!step.seconds && (step.shiftHead || step.forceWorld)) ||
-                (step.shiftHead && (!head || head == UINT32_MAX)) ||
-                (step.forceWorld && !worldNextUpdate))
-                throw std::runtime_error("Clock step requires a representable head and world cursor");
             const auto next = date + std::min(step.seconds, UINT32_MAX - date);
-            if (step.forceWorld && !next) throw std::runtime_error("Clock cannot force a zero world date");
-            if (step.shiftHead) {
+            if ((!step.seconds && (step.headDelay || step.worldLag)) ||
+                (step.headDelay && (!head || step.headDelay > UINT32_MAX - head)) ||
+                (step.worldLag && (!worldNextUpdate || step.worldLag > next)))
+                throw std::runtime_error("Clock step requires a representable head and world cursor");
+            if (step.headDelay) {
                 auto checked = *schedule;
-                ++checked.events.front().date;
+                checked.events.front().date += step.headDelay;
                 checked.validate();
                 schedule->events.front().date = checked.events.front().date;
                 if (interest && isLoanInterestEvent(schedule->events.front()))
                     *interest = checked.events.front().date;
             }
             date = next;
-            if (step.forceWorld) *worldNextUpdate = date - 1;
+            if (step.worldLag) *worldNextUpdate = next - step.worldLag;
             if (step.seconds) _lastUpdate = now;
         }
     } catch (...) {

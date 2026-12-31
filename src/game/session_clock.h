@@ -22,7 +22,7 @@ public:
     const std::string &provider() const { return _instance->provider(); }
 
 private:
-    struct Step { std::uint32_t seconds; bool shiftHead, forceWorld; };
+    struct Step { std::uint32_t seconds, headDelay, worldLag; };
     void advance(std::uint32_t &date, unsigned speed, std::uint32_t now, WorldSchedule *schedule,
                  std::uint32_t *worldNextUpdate, std::optional<std::uint32_t> *interest);
     ScriptCancellation _cancellation;

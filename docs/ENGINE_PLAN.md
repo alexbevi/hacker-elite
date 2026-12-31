@@ -265,10 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move an event's recurrence decision into the pack.** Choose a recurring
-world event whose next date or stopping condition still comes from its C++
-dispatcher. Compare the queued dates, effects and continuation through a
-save and reload for the default and a replacement rule.
+**Move a desktop pane's action routing into the pack.** Use the existing
+view input and checked command primitives to remove a native route. Verify
+default and replacement actions, focus, and retirement during reload.
 
 ## Desktop and core simulation priorities
 
