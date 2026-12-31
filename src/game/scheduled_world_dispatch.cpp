@@ -1271,6 +1271,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<RecentHackCounters> recentCounters;
     std::optional<RecentHackCounters> pendingRecentCounters;
     std::optional<std::string> recentHackProvider;
+    std::optional<std::string> legacyResetProvider;
     LoanInterestEvent interest(_security._interest, _after, event, _interestAccounts);
     std::optional<MissionExpiryPlan> offerExpiry;
     std::optional<std::string> legacyExpiryProvider;
@@ -1370,15 +1371,19 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             notice.bind(actions, _after, target, namedNotice);
         bindCompanyStockEvent(actions, companyGrowth, content, _after, event, handler, cancellation);
         bindActorAccountEvent(actions, actorAccounts, content, _after, event, handler, cancellation);
-        const auto legacyRecentHackRule = [&content, cancellation, &recentHackProvider]() -> std::string_view {
-            if (!recentHackProvider) {
-                std::array<std::string, 1> selection;
-                selectPackPolicyTargets(content, "hacker-elite:world.recent-hacks-compatibility",
-                                        "recent-hack-rule-selector-v1", selection, cancellation);
-                recentHackProvider.emplace(std::move(selection.front()));
-            }
-            return *recentHackProvider;
+        const auto legacyRule = [&content, cancellation](std::optional<std::string> &provider,
+                                                         std::string_view selector, std::string_view feature) {
+            return [&content, cancellation, &provider, selector, feature]() -> std::string_view {
+                if (!provider) {
+                    std::array<std::string, 1> selection;
+                    selectPackPolicyTargets(content, selector, feature, selection, cancellation);
+                    provider.emplace(std::move(selection.front()));
+                }
+                return *provider;
+            };
         };
+        const auto legacyRecentHackRule = legacyRule(recentHackProvider, "hacker-elite:world.recent-hacks-compatibility",
+                                                     "recent-hack-rule-selector-v1");
         const auto applyRecentHacks = [this, &content, cancellation, &recentCounters, legacyRecentHackRule] {
             if (recentCounters && recentCounters->changed())
                 throw std::runtime_error("Recent-hack rule cannot follow direct writes");
@@ -1473,6 +1478,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (selectsFineRule || handler.requirements.contains("fine-expiry-effects-v1"))
             fineExpiry.bind(actions, event.pack->owner, handler, selectsFineRule,
                             handler.requirements.contains("pack-fine-followup-rule-v1"));
+        const auto legacyResetRule = legacyRule(legacyResetProvider, "hacker-elite:world.security-reset-compatibility",
+                                                "security-reset-rule-selector-v1");
         const bool selectsSweep = handler.requirements.contains("pack-security-reset-effects-v1");
         if (selectsSweep || handler.requirements.contains("security-reset-effects-v1")) {
             using enum ScriptKind;
@@ -1485,8 +1492,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 actions.push_back(packRuleOperation("select_security_reset", Nil, event.pack->owner, handler,
                                                    "Unavailable security reset provider", prepare));
             } else {
-                actions.push_back({"prepare_security_reset", {}, Nil, [prepare](auto) {
-                    return prepare(securityResetTarget);
+                actions.push_back({"prepare_security_reset", {}, Nil, [prepare, legacyResetRule](auto) {
+                    return prepare(legacyResetRule());
                 }});
             }
             actions.push_back({"complete_security_reset", {}, Nil, [this, &pendingReset](auto) -> ScriptValue {
@@ -1510,11 +1517,17 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                     [this] { applyMissionDueCheck(); },
                     [&content, cancellation](auto date) { return fineExpiryDeadline(content, date, false, cancellation); }),
                 recurringEffect("security-reset", actions, "sweep_security", "security_reset_deadline", resetApplied,
-                    [this] {
-                        (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read);
+                    [this, legacyResetRule] {
+                        (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read,
+                                                     legacyResetRule());
                         _effects.reset = true;
                     },
-                    [this](auto date) { return _security._reset.nextDeadline(date); }),
+                    [this, &content, cancellation, legacyResetRule](auto date) {
+                        const auto target = legacyResetRule();
+                        if (target == securityResetTarget) return _security._reset.nextDeadline(date);
+                        if (!_security._reset.checkActive()) throw std::runtime_error("Selected reset cadence is unavailable");
+                        return SecurityResetRule(content, cancellation, target).nextDeadline(date);
+                    }),
                 recurringEffect("npc-dispatch", actions, "dispatch_npc_mission", "npc_dispatch_deadline", npcDispatchApplied,
                     [this, &event, &content, cancellation] {
                         auto observed = stageNpcMission(event);

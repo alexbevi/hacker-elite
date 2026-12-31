@@ -78,6 +78,13 @@ end''')
         'dispatch=function(_, date) host.prepare_security_reset(); '
         'host.reschedule(host.security_reset_deadline(date)); return nil end}',
     )
+    scripts['reset-compat-immediate'] = scripts['reset-handler-legacy']
+    scripts['reset-compat-staged'] = (
+        'events.security-reset', 'security-reset-effects-v1',
+        scripts['reset-handler-incomplete'][2].replace(
+            'host.reschedule', 'host.complete_security_reset(); host.reschedule'),
+    )
+    scripts['reset-compat-bad-cadence'] = scripts['reset-compat-staged']
     selected_reset = """
 local rule = "org.example.flow:alternate.sweep"
 return {
@@ -209,7 +216,8 @@ end}''')
             exports['update' if legacy else 'update_hosts'].pop('optional')
         manifest['behaviors'] = {'rule': declaration}
         manifest['replacements'] = {f'hacker-elite:{target}': 'rule'}
-        if feature == 'pack-security-reset-effects-v1':
+        reset_compatibility = name.startswith('reset-compat-')
+        if feature == 'pack-security-reset-effects-v1' or reset_compatibility:
             alternate = copy.deepcopy(model['behaviors']['world.security-reset'])
             alternate['script'] = 'scripts/sweep.lua'
             manifest['behaviors']['alternate.sweep'] = alternate
@@ -217,7 +225,17 @@ end}''')
             if name == 'reset-handler-selected-failure':
                 sweep = sweep.replace('host.enable_all(1);return nil',
                                       'host.enable_all(1);error("reset-publication-private-marker")')
+            if name == 'reset-compat-bad-cadence':
+                sweep = sweep.replace('return d+(i and 3 or 9)', 'return d')
             (folder / alternate['script']).write_text(sweep)
+        if reset_compatibility:
+            selector = 'world.security-reset-compatibility'
+            manifest['requires'].append('security-reset-rule-selector-v1')
+            manifest['behaviors']['compatibility'] = dict(model['behaviors'][selector], script='scripts/compatibility.lua')
+            manifest['replacements'][f'hacker-elite:{selector}'] = 'compatibility'
+            (folder / 'scripts/compatibility.lua').write_text(
+                'return {select = function() host.bind("org.example.flow:alternate.sweep"); return nil end}',
+                encoding='utf-8')
         compatibility = name.startswith('recent-hacks-compat-')
         if feature == 'pack-recent-hack-effects-v1' or compatibility:
             alternate = copy.deepcopy(model['behaviors']['world.recent-hacks'])

@@ -175,6 +175,7 @@
     "pack-security-reset-effects-v1",
     "recent-hacks-v1",
     "recent-hack-rule-selector-v1",
+    "security-reset-rule-selector-v1",
     "pack-recent-hack-effects-v1",
     "computer-shutdown-order-v2",
     "computer-activity-order-v1",
@@ -3201,6 +3202,13 @@
       },
       "state_schema": null,
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 4096}
+    },
+    "world.security-reset-compatibility": {
+      "script": "src/game/world/security_reset_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
+      }
     },
     "world.security-reset": {
       "script": "src/game/world/security_reset.lua",

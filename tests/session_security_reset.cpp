@@ -1258,7 +1258,8 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
             for (auto &event : std::span(deferredQueue.events).first(2)) event.date += 45;
             for (const std::string_view provider : {"reset-handler-legacy", "reset-handler-defer", "reset-handler-error",
                                                     "reset-handler-incomplete", "reset-handler-selected",
-                                                    "reset-handler-selected-failure"}) {
+                                                    "reset-handler-selected-failure", "reset-compat-immediate",
+                                                    "reset-compat-staged", "reset-compat-bad-cadence"}) {
                 const auto selected = ContentSet::load({base, root / provider}, &data);
                 auto opened = prepareSession(storage, selected, fixture.profile, {}, {}, nullptr, reader(root));
                 GameSession replay;
@@ -1267,7 +1268,7 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
                 state.date = due + 1;
                 state.worldNextUpdate = due;
                 if (provider == "reset-handler-error" || provider == "reset-handler-incomplete" ||
-                    provider == "reset-handler-selected-failure") {
+                    provider == "reset-handler-selected-failure" || provider == "reset-compat-bad-cadence") {
                     const auto snapshot = encodeSessionRecord(state, selected);
                     rejects([&] { (void)replay.prepareWorldUpdate(); });
                     require(encodeSessionRecord(state, selected) == snapshot, "Rejected reset handler published the sweep");
@@ -1276,7 +1277,8 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
                     replay.commitSecurity(change);
                     if (provider == "reset-handler-legacy") {
                         require(state.sameWorld(reference), "Legacy handler diverged on the saved reset tie");
-                    } else if (provider == "reset-handler-selected") {
+                    } else if (provider == "reset-handler-selected" || provider == "reset-compat-immediate" ||
+                               provider == "reset-compat-staged") {
                         auto selectedQueue = queue;
                         for (auto &event : std::span(selectedQueue.events).first(2)) event.date = due + 9;
                         const auto &custom = expected.at("recurring")[1];

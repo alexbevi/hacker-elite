@@ -93,12 +93,13 @@ class SessionSecurity {
     PreparedReset prepareResetEffects(SessionState &after, std::optional<std::int32_t> cursor,
                                       std::span<const std::int32_t> accounts, WorldSchedule *schedule,
                                       const SecurityResetSource *eventSource,
-                                      std::string_view target = securityResetTarget);
+                                      std::string_view target);
     void completeReset(SessionState &after, PreparedReset &prepared, std::vector<SecurityBreachObservation> *breaches);
     std::vector<std::string> prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
                                         std::span<const std::int32_t> accounts = {},
                                         std::vector<SecurityBreachObservation> *breaches = nullptr,
-                                        WorldSchedule *schedule = nullptr, const SecurityResetSource *eventSource = nullptr);
+                                        WorldSchedule *schedule = nullptr, const SecurityResetSource *eventSource = nullptr,
+                                        std::string_view target = securityResetTarget);
     struct Connection;
     ScriptCancellation _cancellation;
     WorldSecurity _rule;

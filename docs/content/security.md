@@ -1399,11 +1399,18 @@ supplies the same rule to opening registration and dispatch. By default
 `world.security-reset` owns the sweep and deadline, and packs can replace that
 behavior through the usual selection rules.
 
-Legacy handlers keep the fixed `world.security-reset` target. With
-`security-reset-effects-v1` they can prepare with
-`host.prepare_security_reset()` and then complete. They can also call
-`host.sweep_security()` and `host.security_reset_deadline(date)`, or use
-the original event's `host.apply()` and `host.next_deadline()`.
+Legacy handlers with `security-reset-effects-v1` can prepare with
+`host.prepare_security_reset()` and then complete. Earlier handlers use
+`host.sweep_security()` and `host.security_reset_deadline(date)`, or the
+original event's `host.apply()` and `host.next_deadline()`. Starting in
+runtime v1252, those sweep and cadence callbacks share one lazy selection
+per dispatch from the stateless
+[compatibility policy](../../packs/hacker-elite/src/game/world/security_reset_compatibility.lua).
+It requires `security-reset-rule-selector-v1` and exports `select() -> nil`.
+Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
+name in Hacker Elite or the selector provider's pack. The bundled policy
+binds `world.security-reset`. An invalid selection, sweep or successor
+rejects the world update.
 
 World admission processes mail before the strictly due event prefix in saved
 order. Each reset sees current candidate facts and RNG, including changes from

@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy security-reset provider selection into Lua.**
-Let the [recurring compatibility policy](content/mission-scheduling.md#legacy-recurring-operations)
-choose the rule used by older reset effects and cadence callbacks. Preserve
-checked sweep publication and the saved event date.
+**Move legacy NPC dispatch provider selection into Lua.**
+Let pack policy select the rule used by older assignment effects and cadence
+callbacks. Preserve attempt scheduling, candidate rollback and the saved
+event date.
 
 ## Desktop and core simulation priorities
 
