@@ -2769,11 +2769,11 @@ uses the event's stored date plus `0x2760` minutes. None of these operations
 draws RNG.
 
 The [selected expiry rule](../content/mission-scheduling.md#type-8-housekeeping)
-requests the log cutoff and selects the news removals in the scheduled
-transaction. Tests cover
-the exact age limit, visible/original date disagreements, compaction, and
-default and replacement retention across two saved boundaries. The same
-news reader shows the two outcomes using the committed archive. The
+selects the log banks, their cutoffs and the news removals in the scheduled
+transaction. Tests cover the exact age limit, visible/original date
+disagreements, compaction, retention across two saved boundaries, and different
+bank selections from one pending save. The same news reader shows the two
+news outcomes using the committed archive. The
 [retail opening replay](session-start-date.md#matched-retail-housekeeping-replay)
 compares five housekeeping callbacks on captured board, news and log dates.
 

@@ -30,4 +30,15 @@ local function verify_registration()
     return nil
 end
 
-return { verify = verify, verify_registration = verify_registration }
+local function verify_log_selection()
+    assert(host.public_log_count(false) == 2, "The default rule skipped a captured bank")
+    assert(host.public_log_count(true) == 5, "The replacement aged the bank it skipped")
+    assert(host.matches_selected_world(), "Log selection changed other housekeeping effects")
+    return nil
+end
+
+return {
+    verify = verify,
+    verify_registration = verify_registration,
+    verify_log_selection = verify_log_selection,
+}

@@ -271,11 +271,11 @@ return {
             'return {accepts=function(payload) return payload=="" end,'
             f'dispatch=function(_, deadline) {body}; return nil end}}', encoding="utf-8")
 
-    upkeep = """
-host.expire_logs(now - 40 * 86400)
-host.expire_news(now - 30 * 86400, true)
-"""
-    native = upkeep + remove_old_offers(30 * 86400)
+    log_expiry = "host.expire_logs(now - 40 * 86400)\n"
+    news_expiry = "host.expire_news(now - 30 * 86400, true)\n"
+    upkeep = log_expiry + news_expiry
+    native_offers_and_news = news_expiry + remove_old_offers(30 * 86400)
+    native = log_expiry + native_offers_and_news
     custom = """
 host.expire_logs(now - 86400)
 for index = host.news_count(), 1, -1 do
@@ -331,7 +331,22 @@ return {
 }
 """, encoding="utf-8")
 
+    selected_logs = """
+for index = 1, host.log_bank_count() do
+    if host.log_bank_address(index) == "10.20.30.41" then
+        host.expire_log_bank(index, now - 40 * 86400)
+    end
+end
+"""
+    log_variants = {
+        'selected-logs': expiry_script(selected_logs + native_offers_and_news + "return nil"),
+        'invalid-log-index': expiry_script('host.expire_log_bank(host.log_bank_count() + 1, now); return nil'),
+        'duplicate-log-index': expiry_script('host.expire_log_bank(1, now); host.expire_log_bank(1, now); return nil'),
+        'mixed-log-selection': expiry_script('host.expire_logs(now); host.expire_log_bank(1, now); return nil'),
+        'mixed-log-bulk': expiry_script('host.expire_log_bank(1, now); host.expire_logs(now); return nil'),
+    }
     variants = {
+        **log_variants,
         'custom': expiry_script(custom + "return nil", "initial and date or date + 7"),
         'silent': expiry_script('return nil'),
         'late-error': expiry_script('host.remove(host.offer_id(1)); error("late expiry failure")'),
@@ -374,10 +389,12 @@ return {
         requires = ['catalogs-v1', 'messageformat-v1', 'behaviors-v1', 'mission-expiry-v1']
         selects_news = name in {'custom', 'joint-error', 'duplicate-news-index', 'invalid-news-index',
                                 'mixed-news-selection'}
-        if selects_news or name.startswith(('joint', 'duplicate-')):
+        if selects_news or name in log_variants or name.startswith(('joint', 'duplicate-')):
             requires.append('world-housekeeping-v1')
         if selects_news:
             requires.append('world-news-selection-v1')
+        if name in log_variants:
+            requires.append('world-log-selection-v1')
         if name == 'custom':
             event = 'events.offer-expiry'
             requires.extend(['world-event-handlers-v1', 'pack-board-housekeeping-v2', 'pack-event-cadence-v1'])

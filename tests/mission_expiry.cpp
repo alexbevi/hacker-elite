@@ -496,6 +496,9 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     initial.bootComplete = true;
     const auto due = initial.date;
     seedHousekeeping(initial, due + 1);
+    const auto publicBank = std::ranges::find(initial.companyWorld->computers, Test::companyPublic,
+                                              &SessionComputer::address);
+    publicBank->logs = logComputer(initial).logs;
     auto &offers = initial.missionBoard->offers;
     for (auto &offer : offers) offer.date = due - 40 * day;
     offers[1].date = due + 1 - 30 * day;
@@ -564,7 +567,21 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     const auto registered = ContentSet::load({base, root / "offer-handler-registered"}, &data);
     const auto script = Detail::readFile(root / "board_housekeeping.lua", maxScriptSourceBytes);
     using enum ScriptKind;
+    const auto selectedLogs = ContentSet::load({base, root / "selected-logs"}, &data);
+    const auto selectedWorld = replay(selectedLogs);
+    const auto publicLogs = [&](const SessionState &world) -> const AccessLogBank & {
+        return *world.findComputer(Test::companyPublic)->logs;
+    };
+    auto expectedSelection = reference;
+    const auto expectedBank = std::ranges::find(expectedSelection.companyWorld->computers, Test::companyPublic,
+                                                &SessionComputer::address);
+    expectedBank->logs = publicLogs(tied);
     ScriptProgram registration(std::string(script.begin(), script.end()), "board_housekeeping.lua", {
+        {"public_log_count", {Boolean}, Integer, [&](auto args) -> ScriptValue {
+            const auto &world = std::get<bool>(args[0]) ? selectedWorld : reference;
+            return std::int64_t(publicLogs(world).entries().size());
+        }},
+        {"matches_selected_world", {}, Boolean, [&](auto) { return selectedWorld.sameWorld(expectedSelection); }},
         {"inherited_effect", {}, Boolean, [&](auto) { return replay(registered).sameWorld(reference); }},
         {"registered_effect", {}, Boolean, [&](auto) {
             const auto actual = replay(registered, false, "registered");
@@ -583,6 +600,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
         }},
     });
     registration.invoke("verify_registration");
+    registration.invoke("verify_log_selection");
     const auto defer = ContentSet::load({base, root / "offer-handler-defer"}, &data);
     const auto deferred = replay(defer);
     auto deferredQueue = *reference.worldSchedule;
@@ -609,7 +627,8 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
                                "offer-handler-duplicate", "offer-handler-mixed", "offer-handler-early-deadline",
                                "offer-handler-staged-partial", "offer-handler-staged-duplicate",
                                "offer-handler-invalid-binding", "offer-handler-selected-bad-cadence",
-                               "offer-handler-flow-incomplete", "offer-handler-flow-failed"})
+                               "offer-handler-flow-incomplete", "offer-handler-flow-failed",
+                               "invalid-log-index", "duplicate-log-index", "mixed-log-selection", "mixed-log-bulk"})
         (void)replay(ContentSet::load({base, root / handler}, &data), true);
 
     initial.generation = tied.generation;

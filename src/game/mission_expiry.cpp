@@ -54,6 +54,8 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
         const auto &offers = state.missionBoard->offers;
         MissionExpiryPlan plan;
         plan._newsCount = state.news ? state.news->size() : 0;
+        std::vector<std::string_view> logBanks;
+        bool legacyLogsRequested = false;
         bool legacyNewsRequested = false;
         bool invoking = false;
         const auto active = [&] {
@@ -85,11 +87,17 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
         };
         const auto provider = expiryProvider(*_content, target);
         if (provider.requirements.contains("world-housekeeping-v1")) {
+            if (state.companyWorld) {
+                for (const auto &computer : state.companyWorld->computers)
+                    if (computer.logs) logBanks.push_back(computer.address);
+            }
             hosts.push_back({"expire_logs", {ScriptKind::Integer}, ScriptKind::Nil,
                 [&](auto args) -> ScriptValue {
                     active();
-                    require(!plan._logCutoff, "Duplicate log housekeeping request");
-                    plan._logCutoff = std::get<std::int64_t>(args[0]);
+                    require(!legacyLogsRequested && plan._logCutoffs.empty(), "Conflicting log housekeeping request");
+                    legacyLogsRequested = true;
+                    const auto cutoff = std::get<std::int64_t>(args[0]);
+                    for (const auto bank : logBanks) plan._logCutoffs.emplace(bank, cutoff);
                     return {};
                 }});
             hosts.push_back({"expire_news", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
@@ -101,6 +109,30 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
                     const std::size_t first = std::get<bool>(args[1]) ? 1 : 0;
                     for (std::size_t slot = first; slot < plan._newsCount; ++slot)
                         if ((*state.news)[slot].date < cutoff) plan._newsRemovals.insert(slot);
+                    return {};
+                }});
+        }
+        if (provider.requirements.contains("world-log-selection-v1")) {
+            const auto logAddress = [&logBanks](const ScriptValue &value) {
+                const auto ordinal = std::get<std::int64_t>(value);
+                require(ordinal > 0 && std::uint64_t(ordinal) <= logBanks.size(), "Invalid captured log bank index");
+                return logBanks[ordinal - 1];
+            };
+            hosts.push_back({"log_bank_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
+                active();
+                return std::int64_t(logBanks.size());
+            }});
+            hosts.push_back({"log_bank_address", {ScriptKind::Integer}, ScriptKind::String,
+                [&, logAddress](auto args) -> ScriptValue {
+                    active();
+                    return std::string(logAddress(args[0]));
+                }});
+            hosts.push_back({"expire_log_bank", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+                [&, logAddress](auto args) -> ScriptValue {
+                    active();
+                    require(!legacyLogsRequested &&
+                                plan._logCutoffs.emplace(logAddress(args[0]), std::get<std::int64_t>(args[1])).second,
+                            "Conflicting or duplicate log bank request");
                     return {};
                 }});
         }
@@ -140,9 +172,17 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
 bool MissionExpiryPlan::pruneLogs(SessionState &state) {
     require(!_logsPruned, "Duplicate log pruning");
     bool changed = false;
-    if (_logCutoff && state.companyWorld) {
-        for (auto &computer : state.companyWorld->computers)
-            if (computer.logs) changed |= computer.logs->compactBefore(*_logCutoff);
+    if (!_logCutoffs.empty()) {
+        require(state.companyWorld.has_value(), "Prepared log pruning requires a company world");
+        std::size_t matched = 0;
+        for (auto &computer : state.companyWorld->computers) {
+            const auto cutoff = _logCutoffs.find(computer.address);
+            if (cutoff == _logCutoffs.end()) continue;
+            require(computer.logs.has_value(), "Prepared log pruning no longer matches its bank");
+            changed |= computer.logs->compactBefore(cutoff->second);
+            ++matched;
+        }
+        require(matched == _logCutoffs.size(), "Prepared log bank is missing");
     }
     _logsPruned = true;
     return changed;

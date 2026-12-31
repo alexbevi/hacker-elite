@@ -772,10 +772,22 @@ code.
 The owning `offer-expiry` event registers the
 [board-housekeeping effect](sessions.md#event-board-housekeeping).
 
-Providers declaring `world-housekeeping-v1` can request
-`expire_logs(cutoff: integer) -> nil` once during `expire`. The host compacts
-known computer log banks in place, removing visible and original pairs whose
-visible date is strictly below the signed cutoff.
+Providers declaring `world-log-selection-v1` alongside
+`world-housekeeping-v1` can inspect captured computer log banks during
+`expire` and choose a signed cutoff for each bank:
+
+```text
+log_bank_count() -> integer
+log_bank_address(index: integer) -> string
+expire_log_bank(index: integer, cutoff: integer) -> nil
+```
+
+Indices are one-based and follow the captured computer order. An uncaptured
+bank has no index. The host rejects duplicate and out-of-range selections and
+compacts selected banks in place, removing visible and original pairs whose
+visible date is strictly below the requested cutoff. The legacy
+`expire_logs(cutoff: integer) -> nil` operation applies one cutoff to every
+captured bank. A rule can call it once or select banks individually.
 
 Providers also declaring `world-news-selection-v1` can inspect and select
 entries from the captured archive during `expire`:
@@ -793,8 +805,9 @@ Legacy providers can call `expire_news(cutoff: integer, keep_first: boolean)`
 once instead of selecting individual entries. The cutoff removes older
 entries and can protect the first entry regardless of its date.
 
-The default Lua rule uses 40 days for logs, then scans news and offers
-backward with a strict 30-day boundary and skips the first entry in each list.
+The default Lua rule selects every captured log bank with a 40-day cutoff,
+then scans news and offers backward with a strict 30-day boundary and skips
+the first entry in each list.
 
 These effects share the same private world update as earlier due work. A save
 can retain multiple pending housekeeping events within ordinary queue capacity.

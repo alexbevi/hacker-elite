@@ -15,7 +15,10 @@ local function expire_after_first(count, date_at, remove_at, cutoff)
 end
 
 local function expire(now)
-  host.expire_logs(now - log_age)
+  local log_cutoff = now - log_age
+  for index = 1, host.log_bank_count() do
+    host.expire_log_bank(index, log_cutoff)
+  end
   expire_after_first(host.news_count(), host.news_date, host.remove_news, now - news_age)
   expire_after_first(host.offer_count(), host.offer_date, function(index)
     host.remove(host.offer_id(index))

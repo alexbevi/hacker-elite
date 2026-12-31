@@ -2,6 +2,7 @@
 #pragma once
 #include "game/session_state.h"
 #include "content/content_set.h"
+#include <map>
 #include <set>
 
 namespace HackerElite {
@@ -23,7 +24,7 @@ private:
     MissionExpiryPlan() = default;
 
     std::set<std::uint32_t> _removals;
-    std::optional<std::int64_t> _logCutoff;
+    std::map<std::string, std::int64_t, std::less<>> _logCutoffs;
     std::size_t _newsCount = 0;
     std::set<std::size_t> _newsRemovals;
     bool _logsPruned = false;
