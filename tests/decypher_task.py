@@ -112,9 +112,14 @@ def task_panel_pack(root, base):
     manifest["views"]["progress"] = {
         "script": "progress.lua", "imports": ["extended_progress"], "replaces": "hacker-elite:decypher-progress",
     }
+    follow = "decypher-pointer-follow"
+    manifest["views"]["follow"] = {"script": "follow.lua", "replaces": "hacker-elite:" + follow}
+    follow_source = (base / model["views"][follow]["script"]).read_text(encoding="utf-8")
+    (panel / "follow.lua").write_text(follow_source.replace('host.follow("running", 3, 0)',
+                                                           'host.follow("running", 160, 150)'), encoding="utf-8")
     write_json(panel / "manifest.json", manifest)
     policy = (base / model["views"]["decypher-progress"]["script"]).read_text(encoding="utf-8")
-    (panel / "progress.lua").write_text(policy.replace("host.move_in(1000)", "host.move_in(1250)"), encoding="utf-8")
+    (panel / "progress.lua").write_text(policy.replace('host.move_with("float-rate", 1000)', 'host.move_with("absolute", 1250)'), encoding="utf-8")
     source = (base / model["views"][target]["script"]).read_text()
     (panel / "layout.lua").write_text(
         source.replace('control("title", 265,', 'control("title", 255,')

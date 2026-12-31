@@ -40,7 +40,8 @@ class ProgressSurface final : public TaskPanel::Surface, public SecurityDisableP
     ProgressWorldPublisher world;
     TaskWindowActionHandler routeAction;
     struct ProgressUpdate {
-        std::optional<int> width, duration;
+        std::optional<int> width;
+        std::optional<TaskProgressPolicy::Motion> motion;
         std::optional<PlaySound> cue;
         std::shared_ptr<std::unique_ptr<TaskProgressView::Caption>> caption;
     };
@@ -76,7 +77,7 @@ private:
     }
     ProgressUpdate prepareProgress(std::span<const ScriptValue> args) {
         auto selected = progressPolicy->prepare(args);
-        ProgressUpdate update{selected.width, selected.duration, std::move(selected.cue), {}};
+        ProgressUpdate update{selected.width, selected.motion, std::move(selected.cue), {}};
         if (!selected.caption.empty())
             update.caption = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>(
                 panel->prepareCaption(selected.caption, now));
@@ -104,7 +105,11 @@ private:
         if (!opening) next->restorePresentation(*panel, tick, positioned);
         const bool useLanPolicy = isLanTool();
         auto policy = std::make_unique<TaskProgressPolicy>(source, selectedProgram,
-            TaskProgressPolicy::Capabilities{.extended = !useLanPolicy, .motion = useLanPolicy, .sound = useLanPolicy});
+            TaskProgressPolicy::Capabilities{
+                .extended = !useLanPolicy,
+                .legacyMotion = useLanPolicy ? std::optional(PanelMotion::Sampling::Absolute) : std::nullopt,
+                .sound = useLanPolicy,
+            });
 
         panel = std::move(next);
         progressPolicy = std::move(policy);
@@ -141,11 +146,11 @@ private:
             bool(placement), sound == LanDiscoveryCue::Discovery};
         auto update = prepareProgress(args);
         std::optional<PanelMotion> motion;
-        if (update.duration) {
+        if (update.motion) {
             if (!placement) throw std::runtime_error("Progress movement requires a destination");
             const auto origin = panel->controls()[Title]->bounds;
             motion.emplace(SDL_Point{origin.x, origin.y}, SDL_Point{placement->x, placement->y},
-                           now, static_cast<std::uint32_t>(*update.duration), PanelMotion::Sampling::Absolute);
+                           now, update.motion->duration, update.motion->sampling);
         }
         return std::make_unique<Commit<LanDiscoveryCommit>>(
             [self = shared_from_this(), update = std::move(update), motion]() mutable {

@@ -32,11 +32,11 @@ end
 local function placement()
   local step = host.step_lan_progress
   host.expect_integer("set_width", 0)
-  host.expect_integer("move_in", 300)
+  host.expect_string_integer("move_with", "absolute", 300)
   assert(step("LAN_Probe", "idle", "targeted", "targeted", 70, 0, true, false) == "")
-  host.expect_integer("move_in", 300)
+  host.expect_string_integer("move_with", "absolute", 300)
   assert(step("LAN_Probe", "finished", "finished", "finished", 70, 0, true, false) == "")
-  host.expect_integer("move_in", 300)
+  host.expect_string_integer("move_with", "absolute", 300)
   assert(step("LAN_Spoof", "failed", "failed", "failed", 100, 0, true, false) == "")
   return nil
 end

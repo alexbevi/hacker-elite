@@ -19,7 +19,7 @@ local function geometry()
 end
 
 local function landing()
-  host.expect_integer("move_in", 1000)
+  host.expect_string_integer("move_with", "float-rate", 1000)
   assert(host.step_decypher_progress(false, true, 300, 0) == "working")
   assert(host.step_decypher_progress(false, false, 300, 0) == "")
   return nil

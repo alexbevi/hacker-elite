@@ -1713,9 +1713,15 @@ starts Probe's link stage, these still report the preceding system work. The
 policy can omit `host.set_width(width)` to retain the current width and return
 an empty string to retain the caption. The bundled policy uses both when a
 finished node tool accepts another placement. `host.play(sample, volume)`
-stages one WAV cue with volume from 0 to 100. `host.move_in(ms)` stages movement
-to the checked target in 0 to 10000 ms and requires `placing`. The bundled
-policy plays the discovery cue when `discovered` is true and moves in 300 ms.
+stages one WAV cue with volume from 0 to 100. The bundled policy plays it
+when `discovered` is true. On placement it stages 300 ms of `absolute` motion.
+
+For LAN tools and Decypher, `host.move_with(profile, ms)` stages one motion to
+the checked destination. Duration ranges from 0 to 10000 ms. The available
+profiles truncate the interpolated absolute position (`absolute`), sample a
+binary32 rate (`float-rate`), or truncate a rational displacement
+(`integer-offset`). Older policies can call `host.move_in(ms)` with the legacy
+profile for each tool. The shared sampler snaps to the destination at the deadline.
 
 The adapter preflights the policy result and any new caption before publishing
 work. Reload validates the replacement policy's entry point and retains the

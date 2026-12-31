@@ -93,7 +93,7 @@ private:
         const auto nextOffsets = compose(*next, program);
         if (!opening) next->restorePresentation(*panel, tick, false);
         auto nextPolicy = std::make_unique<TaskProgressPolicy>(source, program,
-            TaskProgressPolicy::Capabilities{.extended = true, .motion = true});
+            TaskProgressPolicy::Capabilities{.extended = true, .legacyMotion = PanelMotion::Sampling::FloatRate});
         const auto nextFollow = composePointerFollow(source);
         auto nextMovement = movement;
         if (positioned) {
@@ -135,14 +135,13 @@ private:
         std::array<SDL_Rect, ControlCount> before;
         for (unsigned i = 0; i < ControlCount; ++i)
             before[i] = panel->controls()[i]->bounds;
-        if (update.duration) {
+        if (update.motion) {
             if (!change.position) throw std::runtime_error("Progress movement requires a destination");
             const auto &p = *change.position;
             motion = std::array<PanelMotion, ControlCount>{};
             for (unsigned i = 0; i < ControlCount; ++i) {
                 const auto to = offsetPanelPoint({p.x, p.y}, offsets[i].x, offsets[i].y);
-                (*motion)[i] = PanelMotion({before[i].x, before[i].y}, to, now, static_cast<std::uint32_t>(*update.duration),
-                                           PanelMotion::Sampling::FloatRate);
+                (*motion)[i] = PanelMotion({before[i].x, before[i].y}, to, now, update.motion->duration, update.motion->sampling);
             }
         }
         const auto expected = serial;
@@ -162,7 +161,7 @@ private:
             return true;
         };
         return std::make_unique<Commit>(std::move(valid),
-                                        [weak, next, width = update.width, motion, positioned = update.duration.has_value(),
+                                        [weak, next, width = update.width, motion, positioned = update.motion.has_value(),
                                          retired = change.retired]() mutable {
                                             const auto self = weak.lock();
                                             if (width) self->panel->controls()[Progress]->bounds.w = *width;

@@ -28,6 +28,15 @@ constexpr unsigned dispatchCase(bool blocked, bool close, bool work) {
     return (unsigned(blocked) << 2) | (unsigned(close) << 1) | unsigned(work);
 }
 
+PanelMotion::Sampling motionSampling(const ScriptValue &value) {
+    using enum PanelMotion::Sampling;
+    const auto &profile = ViewArguments::string(value);
+    if (profile == "absolute") return Absolute;
+    if (profile == "float-rate") return FloatRate;
+    if (profile == "integer-offset") return IntegerOffset;
+    throw std::runtime_error("Unknown progress panel motion profile");
+}
+
 constexpr std::string_view workCommand(std::optional<TaskProgressView::Action> action) {
     using enum TaskProgressView::Action;
     if (action == Start) return "start";
@@ -61,11 +70,17 @@ TaskProgressPolicy::TaskProgressPolicy(const ContentSet &content, std::string_vi
         return {};
     }});
     if (capabilities.sound) bindings.push_back(ViewAudio::cue("play", _staged.cue));
-    if (capabilities.motion) {
-        bindings.push_back({"move_in", {Integer}, Nil, [this](auto args) -> ScriptValue {
-            if (_staged.duration) throw std::runtime_error("Progress movement duration was already supplied");
-            _staged.duration = number(args[0], 0, 10000);
+    if (capabilities.legacyMotion) {
+        const auto move = [this](const ScriptValue &duration, PanelMotion::Sampling sampling) -> ScriptValue {
+            if (_staged.motion) throw std::runtime_error("Progress movement duration was already supplied");
+            _staged.motion = Motion{static_cast<std::uint32_t>(number(duration, 0, 10000)), sampling};
             return {};
+        };
+        bindings.push_back({"move_in", {Integer}, Nil, [move, sampling = *capabilities.legacyMotion](auto args) {
+            return move(args[0], sampling);
+        }});
+        bindings.push_back({"move_with", {String, Integer}, Nil, [move](auto args) {
+            return move(args[1], motionSampling(args[0]));
         }});
     }
     _program = content.activateView(target, std::move(bindings));

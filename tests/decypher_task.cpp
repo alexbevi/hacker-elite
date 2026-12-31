@@ -6,7 +6,9 @@
 #include "profiles/onboarding_identity.h"
 #include "app/decypher_panel.h"
 #include "sdl_wide_main.h"
+#include "ui/panel_motion.h"
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <source_location>
 
@@ -738,7 +740,21 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         require(f.session.decypher(h)->phase == DecypherPhase::Work && !f.session.tasks()->selected() &&
                     f.session.security()->progress.tracing,
                 "Desktop target did not publish work/trace/drop selection");
-        t.advance(100);
+        const auto title = t.button("decypher_title" + suffix);
+        const auto launch = title->bounds;
+        const auto sample = replacementPanel ? 101u : 100u;
+        t.advance(sample);
+        if (replacementPanel) {
+            const auto expected = [sample](int from, int to) {
+                return static_cast<int>(std::lerp(double(from), double(to), sample / 1250.0));
+            };
+            const PanelMotion legacy({launch.x, launch.y}, {130, 380}, 0, 1250, PanelMotion::Sampling::FloatRate);
+            const auto previous = legacy.position(sample);
+            require(previous.x != expected(launch.x, 130) || previous.y != expected(launch.y, 380),
+                    "Decypher fixture did not distinguish the replacement profile");
+            require(title->bounds.x == expected(launch.x, 130) && title->bounds.y == expected(launch.y, 380),
+                    "Decypher did not sample the replacement motion profile");
+        }
         if (name == "early") {
             require(f.session.decypher(h)->phase == DecypherPhase::Finished &&
                         desktop.currentCypher()->unlocked() == 420,
@@ -786,7 +802,7 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         }
         t.advance(700);
         if (name != "fill-early") {
-            t.advance(replacementPanel ? 449 : 199);
+            t.advance(replacementPanel ? 448 : 199);
             require(t.button("decypher_title" + suffix)->bounds.x != 130 ||
                         t.button("decypher_title" + suffix)->bounds.y != 380,
                     "Target movement finished before its selected duration");

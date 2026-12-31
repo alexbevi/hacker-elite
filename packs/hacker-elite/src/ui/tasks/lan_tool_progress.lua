@@ -13,7 +13,7 @@ local function handle(program, before, after, displayed, required, completed, pl
     host.set_width(width(program, displayed, finished, required, completed))
   end
   if discovered then host.play("done.wav", 100) end
-  if placing then host.move_in(300) end
+  if placing then host.move_with("absolute", 300) end
   if before ~= after and after ~= "targeted" then return after end
   return ""
 end

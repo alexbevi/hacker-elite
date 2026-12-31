@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move progress-panel motion selection into Lua.** Let the pack select
-the interpolation profile used by LAN tools and Decypher. Keep interpolation,
-control lifetimes and checked publication in the shared host. Verify the
-default trajectories, reload continuity and a replacement profile.
+**Move Decypher selection reactions into Lua.** Let the view decide
+whether an accepted selection cancels landing motion and raises controls.
+Keep task selection authority and movement publication native. Verify
+reselection during landing, blocked input and a replacement reaction.
 
 ## Desktop and core simulation priorities
 

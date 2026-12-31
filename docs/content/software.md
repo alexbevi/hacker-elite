@@ -536,10 +536,10 @@ The [progress policy](../../packs/hacker-elite/src/ui/tasks/decypher_progress.lu
 receives `handle(work, landing, required, completed)` during prepared work or
 target placement. It may set one signed 32-bit width with `host.set_width(width)`
 and returns a declared caption or an empty string to keep the current one.
-With a landing destination it may set one movement duration from 0 to 10000 ms
-with `host.move_in(ms)`. The bundled policy uses extended division and truncation
-for the 120-pixel bar and selects the `working` caption and 1000 ms when landing.
-The native adapter samples that movement and checks grid, work and panel publication.
+With a landing destination it may stage [progress-panel motion](security.md#progress-tool-view).
+The bundled policy uses extended division and truncation for the 120-pixel
+bar. On landing it selects the `working` caption and 1000 ms of
+`float-rate` motion. The native adapter checks grid, work and panel publication.
 
 With development reload enabled, F5 over the panel updates the layout and
 its policies while preserving live work, progress width, motion timing and

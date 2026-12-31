@@ -5,6 +5,7 @@
 #include "scripts/extended_math.h"
 #include "ui/button_manager.h"
 #include "ui/caption_reveal.h"
+#include "ui/panel_motion.h"
 #include "ui/progress_fills.h"
 #include "ui/remote_text.h"
 #include <array>
@@ -23,11 +24,16 @@ class TaskProgressPolicy {
 public:
     struct Capabilities {
         bool extended = false;
-        bool motion = false;
+        std::optional<PanelMotion::Sampling> legacyMotion;
         bool sound = false;
     };
+    struct Motion {
+        std::uint32_t duration;
+        PanelMotion::Sampling sampling;
+    };
     struct Update {
-        std::optional<int> width, duration;
+        std::optional<int> width;
+        std::optional<Motion> motion;
         std::optional<PlaySound> cue;
         std::string caption;
     };
