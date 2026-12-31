@@ -3810,6 +3810,7 @@
       "state_schema": null
     },
     "events.npc-dispatch": {
+      "event_effect": "npc-dispatch",
       "script": "src/game/missions/npc_dispatch_event.lua",
       "imports": ["npc_dispatch_effects"],
       "exports": {

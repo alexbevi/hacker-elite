@@ -4,6 +4,7 @@ import copy
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,8 @@ from tiff_probe import tiff
 def fixtures(root, base):
     dataset = root / 'dataset'
     dataset.mkdir()
+    scenario = Path(__file__).parent / "lua/scenarios/npc_uptake_dispatch.lua"
+    shutil.copyfile(scenario, root / scenario.name)
     data = [('data/wordlist.txt', b'amber birch cedar dawn ember'),
             ('data/fornames.txt', b'Ada Robin discarded'),
             ('data/surnames.txt', ' '.join(f'Surname{i}' for i in range(160)).encode() + b' discarded'),
@@ -31,14 +34,7 @@ def fixtures(root, base):
     def wrap(body):
         return 'local m=(function() ' + dispatch + ' end)();' + body + ';return m'
 
-    replacements_by_pack = {
-        'custom': {
-            'alternate.npc-dispatch': ('npc-mission-dispatch-v3', wrap('''m.choose_agent=function()return 1 end;
-m.choose_mission=function(now,notified)host.assign(0);host.attempt(notified+17);return nil end;
-m.next_deadline=function(date)return date+28813 end''')),
-            'missions.npc-assignment': ('npc-mission-assignment-v1', '''return {assign=function()
-host.pay(host.random(-7,-7),"hacker-elite:mail.payment.description");return nil end}'''),
-            'events.npc-dispatch': ('pack-npc-dispatch-effects-v1', '''local rule = "org.example.uptake-custom:alternate.npc-dispatch"
+    named_handler = '''local rule = "org.example.uptake-custom:alternate.npc-dispatch"
 return {
     accepts = function(payload) return payload == "" end,
     dispatch = function()
@@ -47,7 +43,22 @@ return {
         host.reschedule(host.event_deadline(rule))
         return nil
     end
-}'''),
+}'''
+
+    replacements_by_pack = {
+        'custom': {
+            'alternate.npc-dispatch': ('npc-mission-dispatch-v3', wrap('''m.choose_agent=function()return 1 end;
+m.choose_mission=function(now,notified)host.assign(0);host.attempt(notified+17);return nil end;
+m.next_deadline=function(date)return date+28813 end''')),
+            'missions.npc-assignment': ('npc-mission-assignment-v1', '''return {assign=function()
+host.pay(host.random(-7,-7),"hacker-elite:mail.payment.description");return nil end}'''),
+            'events.npc-dispatch': ('pack-npc-dispatch-effects-v1', named_handler),
+        },
+        'registered': {
+            'alternate.npc-dispatch': ('npc-mission-dispatch-v3', wrap(
+                'm.next_deadline=function(date)return date+28813 end')),
+            'events.npc-dispatch': ('pack-npc-dispatch-effects-v1',
+                named_handler.replace('org.example.uptake-custom', 'org.example.uptake-registered')),
         },
         'handler-legacy': {'events.npc-dispatch': (None, '''return {
 accepts=function(p)return p=="" end,
@@ -130,9 +141,12 @@ end}'''),
             original = 'missions.npc-dispatch' if alternate else target
             declaration = copy.deepcopy(model['behaviors'][original])
             declaration.pop('imports', None)
+            declaration.pop('event_effect', None)
             declaration['script'] = f'scripts/rule{index}.lua'
             key = target if alternate else f'rule{index}'
             pack['behaviors'][key] = declaration
+            if name == 'registered' and target == 'events.npc-dispatch':
+                pack['behaviors']['events.alternate-uptake'] = dict(declaration, event_effect='npc-dispatch')
             if not alternate:
                 pack['replacements']['hacker-elite:' + target] = key
             (folder / declaration['script']).write_text(code)

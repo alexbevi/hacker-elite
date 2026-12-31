@@ -327,38 +327,12 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
 
                 const auto checkpoint = storage.load(f.profile, content);
                 require(checkpoint.has_value(), "Paired NPC dispatch checkpoint is missing");
-                for (const std::string_view provider : {"handler-legacy", "handler-cadence", "incomplete-event",
-                                                         "compat-immediate", "compat-staged", "compat-bad-cadence",
-                                                         "compat-flow-incomplete", "compat-flow-failed"}) {
+                for (const std::string_view provider : {"handler-legacy", "handler-cadence",
+                                                         "compat-immediate", "compat-staged"}) {
                     const auto selected = ContentSet::load({base, root.parent_path() / provider}, &data);
                     auto restored = prepareSession(storage, selected, f.profile, {}, {}, nullptr, reader);
                     GameSession replacement;
                     replacement.publish(restored, selected);
-                    const bool badCadence = provider == "compat-bad-cadence";
-                    const bool incompleteFlow = provider == "compat-flow-incomplete";
-                    const bool failedFlow = provider == "compat-flow-failed";
-                    if (provider == "incomplete-event" || badCadence || incompleteFlow || failedFlow) {
-                        const auto before = hash(*replacement.state(), selected);
-                        const auto expectedReason = failedFlow ? ScriptFailure::Instructions : ScriptFailure::Runtime;
-                        std::string failure;
-                        try {
-                            (void)replacement.prepareWorldUpdate();
-                        } catch (const ScriptError &error) {
-                            if (error.reason == expectedReason) failure = error.what();
-                        }
-                        std::string_view expectedFailure = "Prepared NPC dispatch was not completed";
-                        if (badCadence)
-                            expectedFailure = "NPC dispatch deadline failed: org.example.uptake-compat-bad-cadence:alternate.npc-dispatch";
-                        if (incompleteFlow) expectedFailure = "Incomplete legacy NPC dispatch";
-                        if (failedFlow) expectedFailure = "NPC dispatch effects evaluation failed";
-                        if (failure != expectedFailure)
-                            throw std::runtime_error("Unexpected rejected NPC dispatch outcome: " + failure);
-                        require(hash(*replacement.state(), selected) == before,
-                                "Rejected NPC dispatch published an assignment, attempt, successor or RNG draw");
-                        const auto saved = storage.load(f.profile, content);
-                        require(saved && saved->record == checkpoint->record, "Rejected NPC dispatch wrote the checkpoint");
-                        continue;
-                    }
                     auto expected = change.state();
                     const bool compatibility = provider.starts_with("compat-");
                     if (provider == "handler-cadence" || compatibility) {
@@ -379,6 +353,62 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                 }
                 const auto saved = storage.load(f.profile, content);
                 require(saved && saved->record == checkpoint->record, "Replacement NPC dispatch wrote the checkpoint");
+
+                const auto script = Detail::readFile(root.parent_path() / "npc_uptake_dispatch.lua", maxScriptSourceBytes);
+                bool worldUnchanged = false;
+                using enum ScriptKind;
+                ScriptProgram replay(std::string(script.begin(), script.end()), "npc_uptake_dispatch.lua", {
+                    {"prepare", {String}, String, [&](auto args) -> ScriptValue {
+                        const auto &provider = std::get<std::string>(args[0]);
+                        const auto selected = ContentSet::load({base, root.parent_path() / provider}, &data);
+                        auto restored = prepareSession(storage, selected, f.profile, {}, {}, nullptr, reader);
+                        GameSession replacement;
+                        replacement.publish(restored, selected);
+                        const auto before = hash(*replacement.state(), selected);
+                        std::string failure;
+                        try {
+                            (void)replacement.prepareWorldUpdate();
+                        } catch (const ScriptError &error) {
+                            const auto expected = provider == "compat-flow-failed"
+                                ? ScriptFailure::Instructions : ScriptFailure::Runtime;
+                            if (error.reason == expected) failure = error.what();
+                        }
+                        worldUnchanged = hash(*replacement.state(), selected) == before;
+                        return failure;
+                    }},
+                    {"world_unchanged", {}, Boolean, [&](auto) { return worldUnchanged; }},
+                    {"save_unchanged", {}, Boolean, [&](auto) {
+                        const auto saved = storage.load(f.profile, content);
+                        return saved && saved->record == checkpoint->record;
+                    }},
+                    {"registered_equivalent", {}, Boolean, [&](auto) -> ScriptValue {
+                        const auto selected = ContentSet::load({base, root.parent_path() / "registered"}, &data);
+                        const auto prepare = [&](bool rename) {
+                            GameSession replay;
+                            auto restored = prepareSession(storage, selected, f.profile, {}, {}, nullptr, reader);
+                            replay.publish(restored, selected);
+                            if (rename) {
+                                for (auto &event : replay.state()->worldSchedule->events) {
+                                    if (event.date >= now || !Test::matchesScheduledEvent(kind)(event)) continue;
+                                    event.pack->owner = "org.example.uptake-registered";
+                                    event.pack->name = "alternate-uptake";
+                                }
+                            }
+                            return replay.prepareWorldUpdate().state();
+                        };
+                        const auto canonical = prepare(false);
+                        auto registered = prepare(true);
+                        std::size_t successors = 0;
+                        for (auto &event : registered.worldSchedule->events) {
+                            if (!isStatelessPackEvent(event, "org.example.uptake-registered", "alternate-uptake")) continue;
+                            event.pack->owner = "hacker-elite";
+                            event.pack->name = "npc-dispatch";
+                            ++successors;
+                        }
+                        return successors == dispatches && registered.sameWorld(canonical);
+                    }},
+                });
+                replay.invoke("run");
             }
             f.game.commitSecurity(change);
             return *f.game.state();

@@ -1482,6 +1482,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         const bool selectsInterest = interest.bindSelected(actions, handler);
         const auto effect = content.eventEffect(target);
+        const bool npcDispatchEffect = effect == "npc-dispatch";
         if (effect == "assignment-expiry")
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
         else if (effect == "gateway-exchange")
@@ -1499,7 +1500,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
         else if (effect == "npc-attempt")
             addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
-        else if (!effect.empty())
+        else if (!effect.empty() && !npcDispatchEffect)
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
@@ -1745,8 +1746,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             bindRecurringCompatibility(content, event, handler, legacy, cancellation,
                                        "hacker-elite:world.recurring-compatibility");
         }
-        if ((selectsDispatchRule || handler.requirements.contains("npc-dispatch-effects-v1")) &&
-            isStatelessPackEvent(event, "hacker-elite", "npc-dispatch")) {
+        if (npcDispatchEffect && (selectsDispatchRule || handler.requirements.contains("npc-dispatch-effects-v1"))) {
             if (selectsDispatchRule)
                 actions.push_back(packRuleOperation("select_npc_dispatch", ScriptKind::Boolean, event.pack->owner, handler,
                                                    "Unavailable NPC dispatch provider", prepareNpcDispatch));

@@ -1220,8 +1220,12 @@ assignment budget is 1 MiB, 20000 instructions and 1024 host calls.
 A later `npc-attempt` resolves the current queue head by the saved investigator
 name.
 The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_dispatch_event.lua)
-runs as `hacker-elite:events.npc-dispatch`. Handlers declaring
-`pack-npc-dispatch-effects-v1`, `npc-mission-dispatch-v3` and
+runs as `hacker-elite:events.npc-dispatch`. Its owning declaration registers
+`"event_effect": "npc-dispatch"`, which replacement handlers inherit. Packs
+can register the same effect for their own stateless events. The recurrence
+retains the queued event's owner and name.
+
+Handlers declaring `pack-npc-dispatch-effects-v1`, `npc-mission-dispatch-v3` and
 `pack-event-cadence-v1` can call `host.select_npc_dispatch(rule)` once.
 The rule follows the [event cadence namespace rules](sessions.md#recurring-cadence).
 The selected stateless provider supplies investigator and mission selection to

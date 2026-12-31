@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register the checked NPC mission uptake effect on its pack event.**
-Preserve selected dispatch providers, attempt handoff, recurrence and queue
-order. Keep legacy recurring operations available to existing handlers.
+**Register the recent-hack update effect on its pack event.**
+Preserve the checked counter batch, event cadence and legacy fallback
+operations. Move the original event's remaining effect admission into pack
+registration.
 
 ## Desktop and core simulation priorities
 
