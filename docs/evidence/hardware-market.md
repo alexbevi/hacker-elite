@@ -119,8 +119,10 @@ as the other categories.
 
 Hacker Elite uses the existing installed security list and file bank.
 The market rule owns the checks and outcomes through
-`hardware-market-v2`. Body 117 retains the distinct model and paid price
-in the scheduled order. The Drivers menu lists the installed file.
+`hardware-market-v2`. The bundled Lua delivery rule explicitly accepts a
+missing driver when placement fails. Body 117 retains the distinct model
+and paid price in the scheduled order. The Drivers menu lists the installed
+file.
 
 ### Security device drivers
 

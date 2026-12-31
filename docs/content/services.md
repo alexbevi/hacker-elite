@@ -452,7 +452,14 @@ calls `host.security_driver(title, size, version)` once. Supply the size as
 an integer and the version as a floating-point number such as `1.0`. The
 host validates the file fields and attempts to place the file
 as an unencrypted, uncompressed executable in the Drivers category.
-The device still installs if the file cannot fit at delivery.
+
+With `hardware-driver-placement-v1`, a security installation must call
+`host.require_driver_placement(required: boolean)` once after describing the
+file. With `true`, a failed placement rolls back the pending world update,
+including earlier due effects and notices. The queued order can retry when
+space is available. The bundled rule passes `false`, retaining the device and
+its completion notice if the driver cannot fit. Older providers retain that
+behavior and the saved order format is unchanged.
 
 With `hardware-default-driver-v1`, a delivery provider can use
 `host.default_security_driver()` in place of `host.security_driver(...)`.

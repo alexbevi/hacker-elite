@@ -175,6 +175,41 @@ local function run()
   return nil
 end
 
+local function driver_placement()
+  local function open(pack)
+    host.restore(pack)
+    local saved = host.saved()
+    local install = host.deadline(false)
+    host.at(host.deadline(true) + 1)
+    assert(host.dispatch())
+    host.grow_storage(32)
+    host.fill_storage()
+    host.remove_storage_filler()
+    host.at(install + 1)
+    return saved, host.queue(), host.file_bank(), host.messages()
+  end
+
+  local saved, queue, files, messages = open("")
+  local orders = host.pending()
+  assert(host.dispatch() and host.pending() == 0 and host.security_devices() == 2)
+  assert(host.driver_count("Motion_Sensor", 1, 1.0) == 1)
+  assert(host.driver_count("Gateway_Nuke", 1, 1.0) == 0)
+  assert(host.messages() == messages + orders and host.saved() == saved)
+  local notices, balance = host.delivery_notices(messages), host.balance()
+
+  local replacement_save, replacement_queue, replacement_files = open("hardware-required-driver")
+  assert(replacement_save == saved and replacement_queue == queue and replacement_files == files)
+  local before = host.record()
+  assert(not host.dispatch(), "Required placement accepted a delivery with only one free slot")
+  assert(host.record() == before and host.saved() == saved, "Failed placement published part of the batch")
+  host.remove_storage_filler()
+  assert(host.dispatch() and host.pending() == 0 and host.security_devices() == 2)
+  assert(host.driver_count("Motion_Sensor", 1, 1.0) == 1)
+  assert(host.driver_count("Gateway_Nuke", 1, 1.0) == 1)
+  assert(host.delivery_notices(messages) == notices and host.balance() == balance and host.saved() == saved)
+  return nil
+end
+
 local function partial_refunds()
   host.restore("hardware-partial-overcharge")
   local saved, hardware = host.saved(), host.hardware()
@@ -221,5 +256,6 @@ end
 return {
   run = run,
   partial_refunds = partial_refunds,
+  driver_placement = driver_placement,
   reject_renamed_orders = reject_renamed_orders,
 }

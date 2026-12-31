@@ -123,6 +123,23 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
                 require(files.insert({"Driver fixture filler", 0, 1}).has_value(), "Cannot fill delivery fixture file bank");
             return {};
         }},
+        {"grow_storage", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            auto &gateway = world().gateway;
+            const auto capacity = std::get<std::int64_t>(args[0]);
+            require(capacity >= gateway.memory && capacity <= std::int64_t(FileBank::maxCapacity),
+                    "Invalid delivery fixture capacity");
+            gateway.files.grow(static_cast<std::size_t>(capacity));
+            gateway.memory = static_cast<std::uint32_t>(capacity);
+            return {};
+        }},
+        {"remove_storage_filler", {}, Nil, [&](Args) -> ScriptValue {
+            auto &files = world().gateway.files;
+            const auto filler = std::ranges::find_if(files.entries(), [](const auto &entry) {
+                return entry && entry->data.title == "Driver fixture filler";
+            });
+            require(filler != files.entries().end() && files.erase((*filler)->id), "Cannot free delivery fixture slot");
+            return {};
+        }},
         {"security_devices", {}, Integer, [&](Args) -> std::int64_t { return world().gateway.security.size(); }},
         {"has_device", {String}, Boolean, [&](Args args) {
             const auto &name = std::get<std::string>(args[0]);
@@ -214,6 +231,7 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
     }, {.hostCalls = 640});
     suite.invoke("run");
     suite.invoke("partial_refunds");
+    suite.invoke("driver_placement");
     suite.invoke("reject_renamed_orders");
 }
 

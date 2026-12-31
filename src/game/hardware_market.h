@@ -48,6 +48,7 @@ private:
     };
     std::optional<Refund> _refund;
     std::optional<FileData> _driver;
+    bool _requiresDriverPlacement = false;
 };
 
 void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,

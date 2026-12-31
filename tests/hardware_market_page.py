@@ -283,6 +283,21 @@ end}}
     stock_market = stock_market.replace(
         '        host.refund_hardware_order(host.order_price(), "hacker-elite:hardware.market.refund")\n', "")
     stock_market = stock_market.replace("        host.default_security_driver()\n", "")
+    stock_market = stock_market.replace("        host.require_driver_placement(false)\n", "")
+    required_driver = root / "hardware-required-driver"
+    required = gameplay_pack(required_driver)
+    required["requires"].extend([
+        "hardware-market-v2", "hardware-order-effects-v1", "hardware-delivery-refund-v1",
+        "hardware-delivery-driver-v1", "hardware-default-driver-v1", "hardware-driver-placement-v1",
+    ])
+    required["dependencies"] = {"hacker-elite": base_manifest["version"]}
+    required["behaviors"] = {"market": dict(base_manifest["behaviors"]["hardware.market"], script="scripts/market.lua")}
+    required["replacements"] = {"hacker-elite:hardware.market": "market"}
+    write_json(required_driver / "manifest.json", required)
+    source = behavior_script(base, "hardware.market").read_text(encoding="utf-8")
+    assert source.count("host.require_driver_placement(false)") == 1
+    (required_driver / "scripts/market.lua").write_text(
+        source.replace("host.require_driver_placement(false)", "host.require_driver_placement(true)"), encoding="utf-8")
     legacy = root / "legacy-order"
     older = gameplay_pack(legacy)
     older["requires"].append("hardware-market-v2")

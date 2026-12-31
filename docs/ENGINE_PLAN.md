@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move another queued simulation decision into a pack rule.** Reuse the
-checked publication path and exercise the bundled and replacement rules on
-the same pending save. Preserve event and effect order.
+**Move a desktop pane or map presentation decision into its reloadable
+view.** Verify a replacement on the same running session, including redraw,
+input ownership and rollback when the candidate is rejected.
 
 ## Desktop and core simulation priorities
 

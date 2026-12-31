@@ -239,6 +239,7 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
     const auto selected = content.behavior(target);
     const bool scriptedRefund = selected.requirements.contains("hardware-delivery-refund-v1");
     const bool scriptedDriver = selected.requirements.contains("hardware-delivery-driver-v1");
+    const bool scriptedPlacement = selected.requirements.contains("hardware-driver-placement-v1");
     const bool partialRefunds = selected.requirements.contains("hardware-delivery-refund-v2");
     const auto &order = _order;
     bool running = false;
@@ -248,6 +249,7 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
         std::int32_t proximity;
     };
     std::optional<Delivery> delivery;
+    std::optional<bool> requireDriverPlacement;
     std::vector<ScriptHostFunction> hosts{
         {"cpu_speed", {Kind::Integer}, Kind::Integer, [&](auto args) -> ScriptValue {
             require(running && !warning && order.kind == HardwareKind::Cpu);
@@ -284,6 +286,13 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
                                      std::get<double>(args[2]));
             return {};
         }});
+        if (scriptedPlacement) {
+            hosts.push_back({"require_driver_placement", {Kind::Boolean}, Kind::Nil, [&](auto args) -> ScriptValue {
+                require(running && _driver && !requireDriverPlacement.has_value());
+                requireDriverPlacement = std::get<bool>(args[0]);
+                return {};
+            }});
+        }
         if (selected.requirements.contains(defaultSecurityDriverFeature)) {
             hosts.push_back({"default_security_driver", {}, Kind::Nil, [&](auto) -> ScriptValue {
                 require(running && delivery && delivery->action == "security" && !_driver);
@@ -317,7 +326,8 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
         if (!scriptedDriver) {
             _driver = defaultSecurityDriver(content, static_cast<GatewaySecurityDevice>(order.amount), cancellation);
         }
-        require(_driver.has_value());
+        require(_driver.has_value() && (!scriptedPlacement || requireDriverPlacement.has_value()));
+        _requiresDriverPlacement = requireDriverPlacement.value_or(false);
     } else {
         require(warning || action == "refund");
     }
@@ -353,7 +363,9 @@ void PreparedHardwareDelivery::apply(const ContentSet &content, SessionState &ca
         case HardwareKind::Security: {
             const auto device = static_cast<GatewaySecurityDevice>(_order.amount);
             gateway.security.push_back(gatewayDeviceName(content, device, cancellation));
-            gateway.files.insert(*_driver);
+            const auto installed = gateway.files.insert(*_driver);
+            if (_requiresDriverPlacement && !installed)
+                throw std::runtime_error("Required hardware driver could not be placed");
             break;
         }
         }
