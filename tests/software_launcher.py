@@ -415,12 +415,17 @@ local function compose(program)
 end
 return { open = empty, compose = compose, handle = empty }
 '''
-    for name, command in (("ignore-close", "start"), ("invalid-input", "select")):
+    for name, command in (("ignore-close", "start"), ("invalid-input", "unknown"), ("select-on-primary", "select")):
         progress_manifest["views"]["input"] = {
             "script": name + ".lua", "replaces": "hacker-elite:progress-panel-input",
         }
         (progress_pack / (name + ".lua")).write_text(progress_input % command, encoding="utf-8")
         write_json(progress_pack / (name + ".json"), progress_manifest)
+    progress_manifest["views"]["input"]["script"] = "mixed-work.lua"
+    (progress_pack / "mixed-work.lua").write_text(
+        (progress_input % "start").replace('  return "input"', '  host.on_release("close", "select")\n  return "input"'),
+        encoding="utf-8")
+    write_json(progress_pack / "mixed-work.json", progress_manifest)
     invalid_dispatch = json.loads((progress_pack / "moved.json").read_text(encoding="utf-8"))
     invalid_dispatch["views"]["dispatch"] = {
         "script": "invalid-dispatch.lua", "replaces": "hacker-elite:progress-panel-dispatch",

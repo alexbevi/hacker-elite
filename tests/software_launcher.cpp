@@ -964,10 +964,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(bar->bounds.w > 0, "Progress reload fixture did not start visible work");
         model.speed = 0;
 
-        const Test::InspectionScenario reload(*renderer, *window, root, "progress_tool_reload.lua");
+        const Test::InspectionScenario reload(*renderer, *window, root, "progress_tool_reload.lua",
+                                              {.hostCalls = 320});
         using enum ScriptKind;
         reload("play", desktop, *shared, now, {
             {"instance", {}, String, [&](auto) { return std::to_string(task.instance); }},
+            {"selected", {}, Boolean, [&](auto) { return session.tasks()->selected() == task; }},
+            {"deselect", {}, Nil, [&](auto) -> ScriptValue {
+                session.tasks()->deselect();
+                return {};
+            }},
             {"progress", {}, String, [&](auto) {
                 const auto *work = session.securityDisable(task);
                 if (!work) return std::string{};

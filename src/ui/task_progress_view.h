@@ -47,7 +47,7 @@ public:
     using Controls = std::array<std::shared_ptr<Button>, ControlCount>;
     enum class Action { Start, Select, Close };
     struct Input {
-        Action workAction;
+        bool canStart = false;
         std::function<std::optional<std::uint32_t>()> activeTime;
     };
     struct Caption {
@@ -95,7 +95,7 @@ private:
         int millisPerGrapheme;
     };
 
-    void composeInputOrder(const std::string &program, Action workAction);
+    void composeInputOrder(const std::string &program, std::optional<Action> workAction);
     void remove() noexcept;
     void shape(Caption &value);
     void drawIcon();

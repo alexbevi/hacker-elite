@@ -28,8 +28,11 @@ constexpr unsigned dispatchCase(bool blocked, bool close, bool work) {
     return (unsigned(blocked) << 2) | (unsigned(close) << 1) | unsigned(work);
 }
 
-constexpr std::string_view workCommand(TaskProgressView::Action action) {
-    return action == TaskProgressView::Action::Start ? "start" : "select";
+constexpr std::string_view workCommand(std::optional<TaskProgressView::Action> action) {
+    using enum TaskProgressView::Action;
+    if (action == Start) return "start";
+    if (action == Select) return "select";
+    return {};
 }
 
 } // namespace
@@ -88,7 +91,7 @@ TaskProgressView::TaskProgressView(SDL_Renderer &renderer, ViewSource source, Bu
 
 TaskProgressView::~TaskProgressView() { remove(); }
 
-void TaskProgressView::composeInputOrder(const std::string &program, Action workAction) {
+void TaskProgressView::composeInputOrder(const std::string &program, std::optional<Action> workAction) {
     using enum ScriptKind;
     const auto command = workCommand(workAction);
     std::vector<Action> staged;
@@ -100,7 +103,7 @@ void TaskProgressView::composeInputOrder(const std::string &program, Action work
             if (request == "close" && std::exchange(mayClose, false))
                 staged.push_back(Action::Close);
             else if (request == command && std::exchange(mayWork, false))
-                staged.push_back(workAction);
+                staged.push_back(*workAction);
             else
                 throw std::runtime_error("Unavailable or duplicate progress panel dispatch command");
             return {};
@@ -111,7 +114,7 @@ void TaskProgressView::composeInputOrder(const std::string &program, Action work
     for (unsigned state = 0; state < _inputOrders.size(); ++state) {
         const bool blocked = (state & dispatchCase(true, false, false)) != 0;
         const bool close = (state & dispatchCase(false, true, false)) != 0;
-        const bool work = (state & dispatchCase(false, false, true)) != 0;
+        const bool work = workAction && (state & dispatchCase(false, false, true)) != 0;
         mayClose = !blocked && close;
         mayWork = !blocked && work;
         const std::array<ScriptValue, 4> args{program, blocked, close, work ? std::string(command) : std::string{}};
@@ -142,21 +145,31 @@ void TaskProgressView::compose(std::string instance, std::string program, Input 
     };
     const std::array<ScriptValue, 3> args{layout, std::move(instance), std::move(program)};
     std::array<std::optional<Action>, releaseInputs.size()> requests;
-    const auto commandName = workCommand(input.workAction);
+    std::optional<Action> workAction;
     const auto inputResult = _source.content.invokeView("hacker-elite:progress-panel-input", "compose",
         std::span(args).last<1>(), {
             {"on_release", {String, String}, Nil, [&](auto a) -> ScriptValue {
                 auto &request = requests[indexOf(releaseInputs, a[0])];
                 const auto &command = string(a[1]);
                 if (request) throw std::runtime_error("Duplicate progress panel release input");
-                if (command != "close" && command != commandName)
-                    throw std::runtime_error("Unavailable progress panel command");
-                request = command == "close" ? Action::Close : input.workAction;
+                if (command == "close") {
+                    request = Action::Close;
+                    return {};
+                }
+
+                Action action;
+                if (command == "select") action = Action::Select;
+                else if (command == "start" && input.canStart) action = Action::Start;
+                else throw std::runtime_error("Unavailable progress panel command");
+                if (workAction && workAction != action)
+                    throw std::runtime_error("Progress panel inputs must use the same work command");
+                request = action;
+                workAction = action;
                 return {};
             }},
         });
     if (inputResult != "input") throw std::runtime_error("Invalid progress panel input composition");
-    composeInputOrder(string(args[2]), input.workAction);
+    composeInputOrder(string(args[2]), workAction);
 
     struct Layer {
         std::string_view name;

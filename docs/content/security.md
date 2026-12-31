@@ -1613,7 +1613,11 @@ receives `compose(program)` at attachment and reload. It uses
 An unbound input still supports hover and press. The bundled policy binds
 `primary` to `start` for disablers and Scan, and to `select` for Decypher
 and LAN-node tools. It binds `close` to `close` for every panel.
-The task adapter checks the available commands before publication.
+A replacement can select or close any live panel and can start work on
+disablers and Scan. The task adapter checks that capability before publishing
+the view. Both inputs can share one work command. The candidate is rejected
+if they request different work commands, because dispatch receives a single
+pending work command.
 
 The [dispatch view](../../packs/hacker-elite/src/ui/tasks/progress_panel_dispatch.lua)
 receives `handle(program, blocked, close, work)`. The close and blocked flags

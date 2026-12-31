@@ -67,7 +67,7 @@ private:
     void compose(TaskProgressView &view, const std::string &selectedProgram) {
         const auto weak = weak_from_this();
         view.compose(std::to_string(handle.instance), selectedProgram, {
-            .workAction = lan && lan != LanDiscoveryKind::Scan ? PanelAction::Select : PanelAction::Start,
+            .canStart = !lan || lan == LanDiscoveryKind::Scan,
             .activeTime = [weak]() -> std::optional<std::uint32_t> {
                 if (const auto self = weak.lock(); self && self->active()) return self->now;
                 return {};

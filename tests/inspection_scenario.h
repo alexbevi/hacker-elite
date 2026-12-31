@@ -8,8 +8,8 @@ namespace HackerElite::Test {
 class InspectionScenario {
 public:
     InspectionScenario(SDL_Renderer &renderer, SDL_Window &window, const std::filesystem::path &root,
-                       std::string filename)
-        : _renderer(renderer), _window(window), _root(root), _filename(std::move(filename)) {
+                       std::string filename, ScriptLimits limits = {})
+        : _renderer(renderer), _window(window), _root(root), _filename(std::move(filename)), _limits(limits) {
         const auto script = Detail::readFile(root / _filename, maxScriptSourceBytes);
         _source.assign(script.begin(), script.end());
     }
@@ -87,7 +87,7 @@ public:
             return {};
         }});
         host.insert(host.end(), extra.begin(), extra.end());
-        ScriptProgram suite(_source, _filename, std::move(host));
+        ScriptProgram suite(_source, _filename, std::move(host), _limits);
         std::get<std::monostate>(suite.invoke(name));
         return now;
     }
@@ -97,5 +97,6 @@ private:
     SDL_Window &_window;
     const std::filesystem::path _root;
     std::string _filename, _source;
+    ScriptLimits _limits;
 };
 } // namespace HackerElite::Test

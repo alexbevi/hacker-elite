@@ -65,7 +65,6 @@ private:
     std::array<SDL_Point, ControlCount> compose(TaskProgressView &view, const std::string &program) {
         const auto weak = weak_from_this();
         view.compose(std::to_string(handle.instance), program, {
-            .workAction = TaskProgressView::Action::Select,
             .activeTime = [weak]() -> std::optional<std::uint32_t> {
                 if (const auto self = weak.lock(); self && self->active()) return self->now;
                 return {};

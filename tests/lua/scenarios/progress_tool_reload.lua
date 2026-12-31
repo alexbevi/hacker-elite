@@ -56,6 +56,7 @@ local function play()
   reject("invalid-layers", "Unknown or repeated progress panel draw order entry")
   reject("invalid-caption-placement", "Progress caption clip exceeds its panel")
   reject("invalid-input", "Unavailable progress panel command")
+  reject("mixed-work", "Progress panel inputs must use the same work command")
   reject("invalid-dispatch", "Unavailable or duplicate progress panel dispatch command")
   reject("bad-program", "Invalid progress panel program key")
 
@@ -81,6 +82,13 @@ local function play()
   assert(caption_ink(5, 24) == 0 and caption_ink(30, 5) > 0 and caption_ink(35, 60) == 0,
     "Reload did not apply the selected caption origin and clip")
   reload("moved")
+
+  reload("select-on-primary")
+  host.deselect()
+  assert(not host.selected())
+  host.mouse(title, false)
+  host.tick(1)
+  assert(host.selected() and host.progress() == work, "Lua did not remap the primary control to selection")
 
   reload("ignore-close")
   host.mouse(dismiss, false)

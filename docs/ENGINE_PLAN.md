@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move progress-tool action selection into Lua.** Let the pack choose
-which action a progress control requests for LAN tools and security
-disablers. Keep task authority and publication native. Verify the
-default actions, live reload and a replacement action mapping.
+**Move security-disabler retirement timing into Lua.** Give the selected
+task policy the sampled clock and captured outcome. Keep clock validation,
+endpoint checks and task retirement native. Verify the default boundary and
+check that a replacement can change how long a completed panel stays open.
 
 ## Desktop and core simulation priorities
 
