@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move the next desktop presentation decision into its reloadable Lua view.**
-Exercise live replacement and confirm that an invalid candidate preserves
-the accepted controls and session state.
+**Move the next queued simulation decision into its pack rule.**
+Replay the default and replacement from the same pending save. Check the
+ordered effects and verify rollback after a rejected candidate.
 
 ## Desktop and core simulation priorities
 

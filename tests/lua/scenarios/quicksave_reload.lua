@@ -39,6 +39,31 @@ local function run()
   host.edit("replacement")
   host.reload()
   assert(host.tooltip(edited_filled) == filled_tip and host.tooltip(edited_empty) == new_tip)
+
+  local saved = host.saves()
+  local seconds = host.saved_date(1)
+  local day = seconds // 86400
+  local short = string.format("%02d:%02d, %d-%d-%d", seconds // 3600 % 24, seconds // 60 % 60,
+    day % 30 + 1, day // 30 % 12 + 1, 1970 + day // 360)
+  host.edit("compact-date")
+  host.reload()
+  assert(not host.modal() and host.saves() == saved)
+  local short_tip = host.tooltip(edited_filled)
+  local prefix = "Quicksave slot 1 - " .. short
+  assert(short_tip:sub(1, #prefix) == prefix and short_tip ~= filled_tip)
+  host.click(edited_filled)
+  assert(host.modal() and host.caption("msgbox_title") == "Agent State Save - " .. short)
+  host.click("msgbox_choice 3")
+
+  local accepted = host.control(edited_filled)
+  host.edit("invalid-date")
+  host.reload()
+  assert(host.modal() and host.control(edited_filled) == accepted and host.tooltip(edited_filled) == short_tip)
+  host.dismiss()
+  host.click(edited_filled)
+  assert(host.modal() and host.caption("msgbox_title") == "Agent State Save - " .. short)
+  host.click("msgbox_choice 3")
+  assert(not host.modal() and host.saves() == saved)
   return nil
 end
 

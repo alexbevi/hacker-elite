@@ -40,7 +40,11 @@ local function dialogs()
 
   for _, dated in ipairs({ true, false }) do
     local title = dated and "title" or "damaged-title"
-    host.expect_strings("dialog", key .. title, key .. "actions")
+    if dated then
+      host.stub_string("dialog_date", "long", "Saved date")
+      host.expect_three_strings("dialog_text_arg", "title", "timestamp", "Saved date")
+    end
+    host.expect_strings("dialog_with_args", key .. title, key .. "actions")
     host.expect_strings("choice", key .. "load", "load")
     host.expect_strings("choice", key .. "save", "save")
     host.expect_strings("choice", key .. "delete", "delete")
@@ -48,7 +52,11 @@ local function dialogs()
     send("selected", true, dated)
   end
 
-  host.expect_strings("dialog", key .. "title", key .. "saved")
+  host.stub_string("dialog_date", "long", "Saved date")
+  host.expect_three_strings("dialog_text_arg", "title", "timestamp", "Saved date")
+  host.stub_count("dialog_slot", 3)
+  host.expect_string_string_integer("dialog_integer_arg", "body", "slot", 3)
+  host.expect_strings("dialog_with_args", key .. "title", key .. "saved")
   host.expect_strings("choice", key .. "close", "")
   send("confirmation", false, true)
   return nil

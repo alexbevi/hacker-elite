@@ -359,6 +359,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             using Test::Scenario::Args;
             using Test::Scenario::text;
             Test::Scenario::Snapshots<std::shared_ptr<Button>> controls;
+            Test::Scenario::Snapshots<QuicksaveSlots> saves;
             const auto control = [&](Args a) {
                 return frontend.desktop()->buttons().get(text(a[0]));
             };
@@ -395,6 +396,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 }},
                 {"control", {String}, Integer, [&](Args a) { return controls.capture(control(a)); }},
                 {"exists", {String}, Boolean, [&](Args a) { return bool(control(a)); }},
+                {"caption", {String}, String, [&](Args a) {
+                    const auto button = control(a);
+                    require(bool(button), "Missing quicksave caption");
+                    return button->caption;
+                }},
+                {"saved_date", {Integer}, Integer, [&](Args a) {
+                    const auto slot = std::get<std::int64_t>(a[0]);
+                    require(slot > 0 && std::uint64_t(slot) <= before.size(), "Invalid quicksave test slot");
+                    return std::int64_t(storage.quicksaves(profile).at(slot - 1).value().date);
+                }},
+                {"saves", {}, Integer, [&](Args) { return saves.capture(storage.quicksaves(profile)); }},
                 {"tooltip", {String}, String, [&](Args a) {
                     const auto button = control(a);
                     require(bool(button), "Missing quicksave tooltip");

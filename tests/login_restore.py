@@ -51,7 +51,10 @@ def quicksave_reload_fixture(root, base):
                               'for i = 1, count do slot(i, layout, recovery) end\n'
                               '    host.shape("outside", "button", 1024, 3, 15, 15, "", "")')
     hidden = layout.replace("if not recovery or has_save(count) then", "if recovery and has_save(count) then")
-    for name, source in [("replacement", layout), ("hidden", hidden), ("invalid", rejected)]:
+    compact_date = layout.replace('"game_date_long"', '"game_date_short"').replace('dialog_date("long")', 'dialog_date("short")')
+    invalid_date = compact_date.replace('"game_date_short"', '"game_date_missing"')
+    for name, source in [("replacement", layout), ("hidden", hidden), ("invalid", rejected),
+                         ("compact-date", compact_date), ("invalid-date", invalid_date)]:
         variant = path.with_name(name + ".lua")
         (pack / variant).write_text(source, encoding="utf-8")
         view["script"] = variant.as_posix()

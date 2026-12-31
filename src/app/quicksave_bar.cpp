@@ -19,6 +19,17 @@ std::int64_t metadata(const std::optional<QuicksaveInfo> &slot, std::string_view
     if (field == "day") return unsigned(day.day());
     throw std::runtime_error("Unknown quicksave field");
 }
+
+CatalogSelection quicksaveDate(const ContentSet &content, std::string_view locale, std::uint32_t seconds,
+                               bool shortDate) {
+    const auto fields = GameDate(seconds).fields();
+    const auto &catalogs = content.catalogs();
+    if (shortDate)
+        return catalogs.format(locale, "hacker-elite:calendar.short", gameDateArguments(fields));
+
+    const auto month = formatGameMonth(catalogs, locale, fields.month);
+    return catalogs.format(locale, "hacker-elite:calendar.long", gameDateArguments(fields, month.message.text));
+}
 }
 
 struct QuicksaveBar::Display {
@@ -90,8 +101,10 @@ void QuicksaveBar::replace(const ContentSet &content, const QuicksaveSlots &slot
     model.number = [&](int row, std::string_view field) { return metadata(slots.at(row - 1), field); };
     model.cell = [&](int row, std::string_view field) {
         const auto &slot = slots.at(row - 1);
-        if (field != "game_date" || !slot || !slot->date) throw std::runtime_error("Invalid quicksave date");
-        return formatGameDate(content.catalogs(), _shared.locale, GameDate(slot->date)).longText;
+        const bool shortDate = field == "game_date_short";
+        if ((!shortDate && field != "game_date_long" && field != "game_date") || !slot || !slot->date)
+            throw std::runtime_error("Invalid quicksave date");
+        return quicksaveDate(content, _shared.locale, slot->date, shortDate);
     };
     next->view->compose(next->form.page, "", model, now);
     if (reloadPage) reloadPage();
@@ -151,15 +164,46 @@ std::optional<QuicksaveBar::Dialog> QuicksaveBar::prompt(unsigned slot, const st
                                           false, info.has_value(), date != 0};
     std::optional<Dialog> dialog;
     std::optional<ViewCommand> command;
+    MessageArguments titleArguments, bodyArguments;
+    const auto addArgument = [&](auto args, MessageArgument value) {
+        const auto &part = string(args[0]);
+        if (dialog || (part != "title" && part != "body")) throw std::runtime_error("Invalid quicksave dialog argument");
+        auto &arguments = part == "title" ? titleArguments : bodyArguments;
+        const auto &name = string(args[1]);
+        if (name.empty() || name.size() > 64 || arguments.size() >= 16 ||
+            !arguments.emplace(name, std::move(value)).second)
+            throw std::runtime_error("Invalid or duplicate quicksave dialog argument");
+    };
     const auto state = form.content.invokeView(form.target, "handle", args, {
         Engine::commandBinding(command),
-        {"dialog", {String, String}, Nil, [&](auto a) -> ScriptValue {
+        {"dialog_date", {String}, String, [&](auto a) -> ScriptValue {
+            const auto &format = string(a[0]);
+            if (!date || (format != "short" && format != "long"))
+                throw std::runtime_error("Invalid quicksave dialog date");
+            return quicksaveDate(form.content, _shared.locale, date, format == "short").message.text;
+        }},
+        {"dialog_slot", {}, Integer, [&](auto) -> ScriptValue { return std::int64_t(slot + 1); }},
+        {"dialog_text_arg", {String, String, String}, Nil, [&](auto a) -> ScriptValue {
+            addArgument(a, string(a[2]));
+            return {};
+        }},
+        {"dialog_integer_arg", {String, String, Integer}, Nil, [&](auto a) -> ScriptValue {
+            addArgument(a, std::get<std::int64_t>(a[2]));
+            return {};
+        }},
+        {"dialog_with_args", {String, String}, Nil, [&](auto a) -> ScriptValue {
             if (dialog) throw std::runtime_error("Duplicate quicksave dialog");
+            dialog.emplace(Dialog{text(string(a[0]), titleArguments), text(string(a[1]), bodyArguments), {}});
+            titleArguments.clear();
+            bodyArguments.clear();
+            return {};
+        }},
+        {"dialog", {String, String}, Nil, [&](auto a) -> ScriptValue {
+            if (dialog || !titleArguments.empty() || !bodyArguments.empty())
+                throw std::runtime_error("Invalid legacy quicksave dialog");
             MessageArguments title, body;
-            if (date) {
-                const auto time = formatGameDate(form.content.catalogs(), _shared.locale, GameDate(date));
-                title.emplace("timestamp", time.longText.message.text);
-            }
+            if (date)
+                title.emplace("timestamp", quicksaveDate(form.content, _shared.locale, date, false).message.text);
             if (savedDate) body.emplace("slot", std::int64_t(slot + 1));
             dialog.emplace(Dialog{text(string(a[0]), title), text(string(a[1]), body), {}});
             return {};
@@ -170,7 +214,8 @@ std::optional<QuicksaveBar::Dialog> QuicksaveBar::prompt(unsigned slot, const st
             return {};
         }}
     });
-    if (state != form.page || (dialog && dialog->choices.empty()))
+    if (state != form.page || (dialog && dialog->choices.empty()) ||
+        !titleArguments.empty() || !bodyArguments.empty())
         throw std::runtime_error("Invalid quicksave dialog");
     if (command) {
         if (dialog || info || savedDate || command->name != "save" || !command->argument.empty())

@@ -179,9 +179,6 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"transition", {String, String}, String, handle},
         {"handle", {String, String, Boolean}, String, handle},
         {"handle_with_bindings", {String, String, Boolean}, String, handleWithBindings},
-        {"expect_viewport", {String, Boolean, Integer, Integer, Integer}, Nil, cues.expect()},
-        {"expect_node_edit", {String, Boolean, Boolean, Boolean, Integer, Integer}, Nil, cues.expect()},
-        {"stub_path_index", {String, Integer, Boolean, Integer}, Nil, cues.stub()},
         {"handle_with_flags", {String, String, Boolean, Boolean, Boolean}, String, handle},
         {"handle_site_flags", {String, Boolean, Boolean, Boolean}, String, handle},
         {"handle_with_kind", {String, String, Boolean, Boolean, Boolean, String}, String, handleWithBindings},
@@ -499,6 +496,20 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         hosts.push_back({"progress_input_order", {String, Boolean, Boolean, String}, String, [&](Args args) {
             return callRetainedView("handle", args);
         }});
+    }
+    if (test.target == "hacker-elite:lan-preview") {
+        hosts.insert(hosts.end(), {
+            {"expect_viewport", {String, Boolean, Integer, Integer, Integer}, Nil, cues.expect()},
+            {"expect_node_edit", {String, Boolean, Boolean, Boolean, Integer, Integer}, Nil, cues.expect()},
+            {"stub_path_index", {String, Integer, Boolean, Integer}, Nil, cues.stub()},
+        });
+    }
+    if (test.target == "hacker-elite:quicksaves") {
+        hosts.insert(hosts.end(), {
+            {"stub_count", {String, Integer}, Nil, cues.stub()},
+            {"expect_three_strings", {String, String, String, String}, Nil, cues.expect()},
+            {"expect_string_string_integer", {String, String, String, Integer}, Nil, cues.expect()},
+        });
     }
     ScriptProgram suite(source, file, std::move(hosts));
     invoke(suite, test.name);

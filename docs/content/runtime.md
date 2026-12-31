@@ -3127,8 +3127,10 @@ and the saved report share this view. Connection Lost has no recovery slots.
 - `compose(state, "", true, count, false, false, recovery)` receives a fixed
   snapshot. Rows are one-based. `host.number(i, "present")` is 0 or 1.
   A present slot with `date` equal to zero has an unreadable header.
-  Otherwise `date` is the game time, `host.cell(i, "game_date")` is its long
-  label and `year`, `month`, `day` give the UTC file date.
+  Otherwise `date` is the game time. Read its long or short label with
+  `host.cell(i, "game_date_long")` or `host.cell(i, "game_date_short")`.
+  `game_date` remains an alias for the long label. `year`, `month` and `day`
+  give the UTC file date.
 - `handle(state, action, recovery)` can issue `host.command("select", index)`
   with a one-based decimal string. The host checks the index and requires
   a readable header for [recovery](sessions.md#quicksaves). The default
@@ -3151,13 +3153,19 @@ Return the current state from both desktop dialog events.
 | `handle(state, "selected", false, present, dated)` | The host rereads the slot on click. Offer a dialog, do nothing or issue `host.command("save", "")` for an empty slot. |
 | `handle(state, "confirmation", false, false, dated)` | Prepare an optional dismissal-only dialog from the candidate snapshot before writing. The host displays it after a successful save. |
 
-Use `host.dialog(titleKey, bodyKey)` once, followed by one to four
-`host.choice(labelKey, action)` calls in display order. Keys use the view's
-catalog dependencies. A dated title receives `timestamp` and the confirmation
-body receives the one-based `slot`. An empty action dismisses the dialog.
-The other actions are `save`, `load` and `delete`. Load and Delete require
-a present slot. Storage rechecks the header captured on selection before
-applying a choice. See the [Lua checks](../../tests/lua/ui/widgets/quicksaves_test.lua).
+`host.dialog_date("long")` or `host.dialog_date("short")` formats the captured
+game time when the header is dated. `host.dialog_slot()` supplies the one-based
+slot. Before calling `host.dialog_with_args(titleKey, bodyKey)`, add any named
+arguments with `host.dialog_text_arg(part, name, value)` and
+`host.dialog_integer_arg(part, name, value)`. The part is `title` or `body`.
+The bundled view passes the long date as `timestamp` and the slot as `slot`
+in the confirmation body. Keys resolve through the view's catalog dependencies.
+Older views can use `host.dialog(titleKey, bodyKey)` for those implicit arguments.
+
+After declaring a dialog, call `host.choice(labelKey, action)` one to four
+times in display order. An empty action dismisses it. The other actions are
+`save`, `load` and `delete`. Load and Delete require a present slot. Storage
+rechecks the captured header before applying a choice. See the [Lua checks](../../tests/lua/ui/widgets/quicksaves_test.lua).
 Desktop and terminal slot failures use the [quicksave feedback view](#quicksave-feedback).
 
 ### Standalone forms

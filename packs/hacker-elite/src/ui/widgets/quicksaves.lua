@@ -13,7 +13,7 @@ end
 local function tooltip(i, status)
   host.integer_arg("slot", i)
   if status == "filled" or status == "recover" then
-    host.text_arg("game_date", host.cell(i, "game_date"))
+    host.text_arg("game_date", host.cell(i, "game_date_long"))
     host.string_arg("saved_date", string.format("%04d-%02d-%02d",
       host.number(i, "year"), host.number(i, "month"), host.number(i, "day")))
   end
@@ -41,12 +41,17 @@ local function compose(_, _, _, count, _, _, recovery)
   return "form"
 end
 
+local function timestamp()
+  host.dialog_text_arg("title", "timestamp", host.dialog_date("long"))
+end
+
 local function selected(present, dated)
   if not present then
     host.command("save", "")
     return
   end
-  host.dialog(key .. (dated and "title" or "damaged-title"), key .. "actions")
+  if dated then timestamp() end
+  host.dialog_with_args(key .. (dated and "title" or "damaged-title"), key .. "actions")
   for _, action in ipairs({ "load", "save", "delete" }) do
     host.choice(key .. action, action)
   end
@@ -54,7 +59,9 @@ local function selected(present, dated)
 end
 
 local function confirmation()
-  host.dialog(key .. "title", key .. "saved")
+  timestamp()
+  host.dialog_integer_arg("body", "slot", host.dialog_slot())
+  host.dialog_with_args(key .. "title", key .. "saved")
   host.choice(key .. "close", "")
 end
 
