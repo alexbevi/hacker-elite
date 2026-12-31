@@ -1480,8 +1480,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                     }
                 }));
         }
-        const bool selectsInterest = interest.bindSelected(actions, handler);
         const auto effect = content.eventEffect(target);
+        const bool loanInterestEffect = effect == "loan-interest";
+        const bool selectsInterest = interest.bindSelected(actions, handler, loanInterestEffect);
         const bool npcDispatchEffect = effect == "npc-dispatch";
         const bool recentHackEffect = effect == "recent-hack-update";
         const bool fineExpiryEffect = effect == "fine-expiry";
@@ -1503,7 +1504,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
         else if (effect == "npc-attempt")
             addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
-        else if (!effect.empty() && !npcDispatchEffect && !recentHackEffect && !fineExpiryEffect && !securityResetEffect)
+        else if (!effect.empty() && !npcDispatchEffect && !recentHackEffect && !fineExpiryEffect &&
+                 !securityResetEffect && !loanInterestEffect)
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))

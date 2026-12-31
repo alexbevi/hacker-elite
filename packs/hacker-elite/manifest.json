@@ -294,6 +294,7 @@
     "pack-gateway-delivery-rule-v1": ["gateway-ready-effects-v1", "world-event-handlers-v1"],
     "pack-hardware-delivery-rule-v1": ["hardware-delivery-effects-v1", "world-event-handlers-v1"],
     "pack-loan-interest-rule-v1": ["bank-loan-interest-staged-v1"],
+    "pack-loan-interest-rule-v2": ["pack-loan-interest-rule-v1"],
     "pack-mission-deadline-rule-v1": ["mission-deadline-v1", "world-event-handlers-v1"],
     "pack-mission-offer-effects-v2": ["behaviors-v1", "world-event-handlers-v1"],
     "pack-npc-attempt-effects-v1": ["npc-mission-attempt-v1"],
@@ -649,6 +650,7 @@
     "bank-loan-interest-staged-v1",
     "loan-interest-rule-selector-v1",
     "pack-loan-interest-rule-v1",
+    "pack-loan-interest-rule-v2",
     "bank-loan-interest-notice-v1",
     "bank-loan-interest-sender-v1",
     "world-event-handlers-v1",
@@ -3809,6 +3811,7 @@
       "state_schema": null
     },
     "events.loan-interest": {
+      "event_effect": "loan-interest",
       "script": "src/game/bank/loan_interest_event.lua",
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},

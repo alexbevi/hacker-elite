@@ -13,11 +13,15 @@ state schema and two exports, `initialize(now: integer) -> integer` and
 [live handler](../../packs/hacker-elite/src/game/bank/loan_interest_event.lua)
 both choose `hacker-elite:bank.loan-interest`.
 
-A [stateless handler](sessions.md#stateless-pack-events) declaring
-`pack-loan-interest-rule-v1` and `bank-loan-interest-staged-v1` calls
-`host.select_loan_interest(rule)` once to prepare settlement. Bare rule IDs
-resolve in the event's owning pack. Qualified IDs can also name rules in
-the handler provider's pack. The host activates a rule on its first use
+The owning [stateless event](sessions.md#stateless-pack-events) declares
+`"event_effect": "loan-interest"`, which replacement handlers inherit. Packs
+can register the same effect on their own events. The bundled handler uses
+`pack-loan-interest-rule-v2`, which requires registration to call
+`host.select_loan_interest(rule)`. Handlers declaring
+`pack-loan-interest-rule-v1` alone retain feature-based access. Both versions
+use `bank-loan-interest-staged-v1`. Call the selector once to prepare
+settlement. Bare rule IDs resolve in the event's owning pack. Qualified IDs
+can also name rules in the handler provider's pack. The host activates a rule on its first use
 and when the target changes. It evaluates the rule at the saved event
 deadline, including when the captured account list is empty. The resulting
 notice recipes carry the selected rule target's catalog authority.

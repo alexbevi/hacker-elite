@@ -1144,8 +1144,33 @@ def interest_events(root):
     run(home, "reject", pack, invalid)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/selected_loan_interest.lua",
                     home / "selected_loan_interest.lua")
+    registered_home = root / "registered-interest-save"
+    shutil.copytree(home, registered_home)
     run(home, "advance", pack, chosen)
     run(home, "check-interest-rule", pack, chosen)
+
+    registered_handler = root / "registered-interest-handler"
+    shutil.copytree(chosen, registered_handler)
+    chosen_manifest["requires"].append("pack-loan-interest-rule-v2")
+    (registered_handler / "manifest.json").write_text(json.dumps(chosen_manifest))
+    run(registered_home, "reject", pack, registered_handler)
+
+    registered_pack = root / "registered-interest-owner"
+    shutil.copytree(pack, registered_pack)
+    manifest["behaviors"]["events.pulse"]["event_effect"] = "loan-interest"
+    (registered_pack / "manifest.json").write_text(json.dumps(manifest))
+    late_failure = root / "failed-registered-interest-handler"
+    shutil.copytree(registered_handler, late_failure)
+    script = late_failure / "scripts/pulse.lua"
+    script.write_text(script.read_text().replace("host.reschedule(next_date)", 'error("after settlement")'))
+    run(registered_home, "reject", registered_pack, late_failure)
+
+    run(registered_home, "advance", registered_pack, registered_handler)
+    run(registered_home, "check-interest-rule", registered_pack, registered_handler)
+    legacy_state = latest(home)["state"]
+    registered_state = latest(registered_home)["state"]
+    for field in ("account", "financial", "messages", "world_schedule"):
+        assert registered_state[field] == legacy_state[field], field
 
 
 def captured_event_admission(root):

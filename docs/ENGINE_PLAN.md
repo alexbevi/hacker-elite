@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register the loan-interest effect on its pack event.**
-Preserve checked settlement, the outstanding-loan wakeup, and compatibility
-with immediate and staged handlers.
+**Register the actor-account settlement effect on the membership-fee event.**
+Preserve recipient order, saved debit and notice publication, and the older
+collection callbacks.
 
 ## Desktop and core simulation priorities
 
