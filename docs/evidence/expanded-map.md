@@ -96,8 +96,10 @@ before publication. Invalid commands retain the prepared presentation,
 clear pending effects and report an error without a default fallback.
 
 The [location module](../content/runtime.md#map-locations) selects markers,
-colors, account outlines, hover fields and polling cadence. The adapter
-reuses its presentation until location inputs or remembered levels change.
+colors, account outlines, hover fields and polling cadence. It combines
+separate mail and mission references for the native green priority. The
+adapter tracks each source and reuses its presentation until location
+inputs or remembered levels change.
 The [bundled order views](../content/runtime.md#map-locations) select
 route-first labels and register newly visible permanent saved markers in
 link order before temporary markers. A copied solver preserves existing

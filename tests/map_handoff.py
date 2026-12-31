@@ -41,6 +41,26 @@ if __name__ == "__main__":
         del replacement["views"]["alternate-map"]["replaces"]
         original = copy.deepcopy(replacement)
         del original["views"]["expanded"]["replaces"]
+        widgets = Path(base) / "src/ui/widgets"
+        locations = (widgets / "map_locations.lua").read_text(encoding="utf-8")
+        combined = "host.mail_link(index) or host.mission_link(index)"
+        assert locations.count(combined) == 1
+        shutil.copyfile(widgets / "map_controls.lua", pack / "reference_controls.lua")
+        shutil.copyfile(widgets / "expanded_map.lua", pack / "reference_expanded.lua")
+        for name, predicate in (("mission-emphasis", "host.mission_link(index)"),
+                                ("legacy-emphasis", "host.referenced(index)")):
+            manifest = copy.deepcopy(original)
+            module = f"{name}.lua"
+            manifest["view_modules"].update({
+                "map_controls": {"script": "reference_controls.lua"},
+                "map_locations": {"script": module},
+            })
+            manifest["views"]["expanded"] = {
+                "script": "reference_expanded.lua", "imports": ["map_controls", "map_locations"],
+                "replaces": "hacker-elite:expanded-map",
+            }
+            (pack / module).write_text(locations.replace(combined, predicate), encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         for name, result in (("poll-paused", 'elapsed >= interval and "due" or false'),
                              ("poll-invalid", '"invalid"')):
             manifest = copy.deepcopy(original)

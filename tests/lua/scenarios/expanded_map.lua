@@ -269,6 +269,36 @@ local function reload_account_poll()
   return nil
 end
 
+local function reload_reference_emphasis()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  local saved = "worldmap " .. host.hop(false, 1)
+  local temporary = "worldmaptempcon 0"
+  local green, orange, white = 0x00ff00, 0xff7f00, 0xffffff
+  local function color(marker)
+    return host.rgb(host.bounds(marker, "x") + 1, host.bounds(marker, "y") + 1)
+  end
+  assert(color(saved) == green and color(temporary) == green, "Bundled map did not emphasize both sources")
+
+  local function reload(manifest)
+    host.select_manifest("map-reload", manifest)
+    host.key("F5", false)
+    local accepted = host.diagnostic()
+    assert(not host.modal() and accepted == "", accepted)
+  end
+  reload("mission-emphasis")
+  assert(color(saved) == orange and color(temporary) == green, "Replacement emphasized mail links")
+  local saved_control, temporary_control = host.control(saved), host.control(temporary)
+  host.swap_reference_links()
+  host.tick(1)
+  assert(color(saved) == green and color(temporary) == white, "Live map did not track which source linked each host")
+  assert(host.control(saved) == saved_control and host.control(temporary) == temporary_control)
+
+  reload("legacy-emphasis")
+  assert(color(saved) == green and color(temporary) == green, "Combined reference binding changed")
+  return nil
+end
+
 local function reload_account_level()
   click("worldmap_smallmap")
   host.expect_cue("sounds/close.wav", 25)
@@ -851,6 +881,7 @@ return {
   reload_compact = reload_compact,
   reload_account_poll = reload_account_poll,
   reload_account_level = reload_account_level,
+  reload_reference_emphasis = reload_reference_emphasis,
   reload_motion = reload_motion,
   reload_pan = reload_pan,
   reload_order = reload_order,

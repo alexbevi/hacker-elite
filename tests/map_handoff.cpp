@@ -460,6 +460,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             session.commitConnection(offline);
             return {};
         }});
+        if (name == "reload_reference_emphasis") {
+            host.push_back({"swap_reference_links", {}, Nil, [&](Args) -> ScriptValue {
+                auto &model = *session.state();
+                model.messages[0].links.swap(model.missions[0].links);
+                return {};
+            }});
+        }
         ScriptProgram suite(std::string(script.begin(), script.end()), "expanded_map.lua", std::move(host));
         std::get<std::monostate>(suite.invoke(name));
     };
@@ -547,7 +554,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                         "reload_order", "reload_marker_order", "reload_route_edit", "reload_zoom",
                                         "reload_layers", "reload_hover", "reload_outline", "reload_labels",
                                         "reload_marker_geometry", "reload_pan", "reload_camera", "reload_surface",
-                                        "reload_account_level"}) {
+                                        "reload_account_level", "reload_reference_emphasis"}) {
         fs::copy_file(root / "map-reload/original.json", root / "map-reload/manifest.json",
                       fs::copy_options::overwrite_existing);
         auto shared = sharedData("reload");
@@ -566,6 +573,15 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             session.state()->hosts[1].location = {579, 298};
         if (name == "reload_outline" || name == "reload_marker_geometry")
             session.state()->hosts[1].location = {3, 180};
+        if (name == "reload_reference_emphasis") {
+            auto &model = *session.state();
+            for (auto &message : model.messages)
+                message.links.clear();
+            for (auto &mission : model.missions)
+                mission.links.clear();
+            model.messages.at(0).links = {model.hosts[1].address};
+            model.missions.at(0).links = {model.hosts[2].address};
+        }
         if (name == "reload_account_level") {
             auto &model = *session.state();
             const auto address = model.hosts[1].address;

@@ -41,11 +41,11 @@ struct Input {
     WorldPoint point;
     SessionText name, owner;
     unsigned display;
-    bool local, saved, routed, referenced;
+    bool local, saved, routed, mailLinked, missionLinked;
     bool operator==(const Input &b) const {
         return address == b.address && point == b.point && same(name, b.name) && same(owner, b.owner) &&
                display == b.display && local == b.local && saved == b.saved && routed == b.routed &&
-               referenced == b.referenced;
+               mailLinked == b.mailLinked && missionLinked == b.missionLinked;
     }
 };
 std::vector<Input> inputs(const SessionState &model) {
@@ -60,11 +60,14 @@ std::vector<Input> inputs(const SessionState &model) {
         if (host.display > 2 || host.location.x < 0 || host.location.x >= 594 || host.location.y < 0 ||
             host.location.y >= 315)
             throw std::runtime_error("Invalid expanded map location");
-    std::set<std::string_view, std::less<>> references;
-    for (const auto &message : model.messages)
-        references.insert(message.links.begin(), message.links.end());
-    for (const auto &mission : model.missions)
-        references.insert(mission.links.begin(), mission.links.end());
+    const auto linkedLocations = [](const auto &entries) {
+        std::set<std::string_view, std::less<>> links;
+        for (const auto &entry : entries)
+            links.insert(entry.links.begin(), entry.links.end());
+        return links;
+    };
+    const auto mailLinks = linkedLocations(model.messages);
+    const auto missionLinks = linkedLocations(model.missions);
     std::vector<Input> result;
     result.reserve(addresses.size());
     for (const auto address : addresses) {
@@ -76,7 +79,7 @@ std::vector<Input> inputs(const SessionState &model) {
         }
         result.push_back({host->address, host->location, host->name, host->owner, host->display,
                           address == "127.0.0.1", saved.contains(address), routed.contains(address),
-                          references.contains(address)});
+                          mailLinks.contains(address), missionLinks.contains(address)});
     }
     return result;
 }
@@ -975,7 +978,12 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                                                   std::int64_t(first), std::int64_t(last)};
             const auto result = form.content.invokeView(form.target, "compose", args, {
                 flag("localhost", &Input::local), flag("saved", &Input::saved),
-                flag("routed", &Input::routed), flag("referenced", &Input::referenced),
+                flag("routed", &Input::routed), flag("mail_link", &Input::mailLinked),
+                flag("mission_link", &Input::missionLinked),
+                {"referenced", {Integer}, Boolean, [&](Args a) {
+                    const auto &input = values[index(a)];
+                    return input.mailLinked || input.missionLinked;
+                }},
                 {"display", {Integer}, Integer, [&](Args a) { return std::int64_t(values[index(a)].display); }},
                 {"access", {Integer}, Integer, [&](Args a) { return std::int64_t(levels[index(a)]); }},
                 {"marker", {Integer, Boolean, Integer, String, String, String, String}, Nil, marker}});

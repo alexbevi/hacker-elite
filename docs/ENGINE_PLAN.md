@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map referenced-location emphasis into Lua.**
-Expose separate mail and mission link facts and let the pack decide which
-references change marker emphasis. Keep checked location snapshots in C++.
-Verify the bundled colors and a replacement using one source after reload.
+**Move expanded-map marker activation routing into Lua.**
+Let the pack choose the action bound to each marker, including hover-only
+markers. Keep pointer capture, viewport bounds and checked command dispatch
+in C++. Verify per-marker actions, focus retention and rollback on reload.
 
 ## Desktop and core simulation priorities
 

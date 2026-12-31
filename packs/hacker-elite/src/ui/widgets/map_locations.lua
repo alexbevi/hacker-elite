@@ -8,7 +8,7 @@ local function configure()
 end
 
 local function color(index, display)
-  if host.referenced(index) then return 0x00ff00 end
+  if host.mail_link(index) or host.mission_link(index) then return 0x00ff00 end
   if display == 2 then return 0xff7f00 end
   return 0xffffff
 end

@@ -985,9 +985,12 @@ Subsequent calls cover one-based inclusive ranges of up to 96 locations
 in the selected order. Return `"form"` from each call.
 
 - Read the current range with `host.localhost(i)`, `host.saved(i)`,
-  `host.routed(i)`, `host.referenced(i)`, `host.display(i)` and `host.access(i)`.
-  References come from messages or missions. Display is 0, 1 or 2.
-  Access is the selected remembered-account security level or −1 when absent.
+  `host.routed(i)`, `host.display(i)` and `host.access(i)`. Display is
+  0, 1 or 2. Access is the selected remembered-account security level or −1.
+- `host.mail_link(i)` and `host.mission_link(i)` report whether any current
+  message or mission links to the location, respectively. The bundled view
+  uses either source to give the marker green priority. Existing views can
+  still use `host.referenced(i)` for the combined fact.
 - Emit `host.marker(i, temporary, rgb, outline, captionKey, tipKey, tipField)`
   in ascending index order. Include localhost as a permanent marker. Skip
   other indices to hide them. Temporary controls follow the selected order
