@@ -145,11 +145,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         using enum ScriptKind;
         using Test::Scenario::Args;
         using Test::Scenario::number;
+        Test::Scenario::Snapshots<std::vector<std::uint8_t>> records;
         scenario(name, desktop, shared, now, {
             {"account", {}, Integer, [&](Args) -> std::int64_t { return state.account.number; }},
             {"bank", {}, String, [&](Args) { return state.account.bank; }},
             {"route_size", {}, Integer, [&](Args) -> std::int64_t { return state.route.size(); }},
             {"connected", {}, Boolean, [&](Args) { return state.connected; }},
+            {"record", {}, Integer, [&](Args) { return records.capture(encodeSessionRecord(state, *shared.content)); }},
             {"set_balance", {Integer}, Nil, [&](Args args) -> ScriptValue {
                 state.account.balance = number(args[0]);
                 return {};

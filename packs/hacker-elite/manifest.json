@@ -1199,6 +1199,7 @@
     "mission-details": {"script": "src/ui/panes/mission.lua", "imports": ["document"]},
     "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "gateway-files"},
     "finance-account-order": {"script": "src/ui/panes/finance_account_order.lua"},
+    "finance-animation": {"script": "src/ui/panes/finance_animation.lua"},
     "finance-poll": {"script": "src/ui/panes/finance_poll.lua", "imports": ["view_poll"]},
     "finance-pane": {"script": "src/ui/panes/finance.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "player-accounts"},
     "file-copier-window": { "script": "src/ui/tasks/file_copier.lua", "imports": ["file_tool_window", "file_tool_work_captions", "file_tool_work_progress"] },

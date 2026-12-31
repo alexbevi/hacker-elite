@@ -34,6 +34,26 @@ def fixtures(root, base):
         (reload_pack / script).write_text(
             f"return {{ready = function(speed, elapsed, delay) return {result} end}}", encoding="utf-8")
         write_json(reload_pack / f"{name}.json", manifest)
+    animation = json.loads((reload_pack / "replacement.json").read_text())
+    view = animation["views"]["alternate-finance"]
+    original = reload_pack / view["script"]
+    animated = original.with_name("animated.lua")
+    animated.write_text(original.read_text(encoding="utf-8").replace(
+        '    host.keyed_list(',
+        '    host.text("animation_probe", "hacker-elite:desktop.finance.title", "local-text", '
+        '740, 300, 180, 20, "", "")\n    host.reveal(1000)\n    host.keyed_list(',
+        1,
+    ), encoding="utf-8")
+    view["script"] = animated.relative_to(reload_pack).as_posix()
+    write_json(reload_pack / "animation-default.json", animation)
+    for name, source in (
+        ("animation-paused", "return {enabled = function(speed) return speed == 0 end}"),
+        ("animation-invalid", 'return {enabled = function(speed) if speed == 4 then return "invalid" end return true end}'),
+    ):
+        script = f"{name}.lua"
+        animation["views"]["animation"] = {"script": script, "replaces": "hacker-elite:finance-animation"}
+        (reload_pack / script).write_text(source, encoding="utf-8")
+        write_json(reload_pack / f"{name}.json", animation)
     failure = root / "alternate-finance/src/ui/panes/failed.lua"
     failure.write_text("""
 return {

@@ -8,6 +8,7 @@
 #include "app/view_form.h"
 #include "app/view_poll_policy.h"
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <utility>
 
@@ -104,8 +105,20 @@ struct LocalFormPane::HardwareSnapshot {
 struct LocalFormPane::AccountTable {
     explicit AccountTable(const GameSession &session) : session(session) {}
 
-    void selectPollPolicy(const ContentSet &content) {
+    void selectPresentationPolicies(const ContentSet &content) {
         pollPolicy.emplace(content, "hacker-elite:finance-poll", session.state()->speed, delay);
+        auto rule = content.activateView("hacker-elite:finance-animation");
+        for (std::size_t speed = 0; speed < animation.size(); ++speed) {
+            const std::array<ScriptValue, 1> args{std::int64_t(speed)};
+            const auto result = rule->invoke("enabled", args);
+            const auto *enabled = std::get_if<bool>(&result);
+            if (!enabled) throw std::runtime_error("Finance animation policy must return a boolean");
+            animation[speed] = *enabled;
+        }
+    }
+
+    bool animatesAtCurrentSpeed() const {
+        return animation.at(session.state()->speed);
     }
 
     bool pollDue(std::uint32_t now) {
@@ -203,6 +216,7 @@ struct LocalFormPane::AccountTable {
 private:
     std::vector<FinancialAccountReference> sourceReferences;
     std::optional<ViewPollPolicy> pollPolicy;
+    std::array<bool, 5> animation{};
     std::optional<std::uint32_t> delay;
     std::uint32_t start = 0;
 };
@@ -367,7 +381,7 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
         _registeredForm = std::get<RegisteredForm>(std::move(source));
     _view = compose(content, ratings(), _closeSound, now, _accounts.get(), _files.get(), _connection.get(), _document.get(),
                     notification ? notification->candidate : nullptr);
-    if (_accounts) _accounts->selectPollPolicy(content);
+    if (_accounts) _accounts->selectPresentationPolicies(content);
     if (!_current()) throw std::runtime_error("Local form cancelled during preparation");
 }
 
@@ -649,7 +663,7 @@ void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     }
     if (_accounts && !_accounts->balances.empty())
         accounts->refresh(*next, *accounts->session.state(), now, false, _current);
-    if (accounts) accounts->selectPollPolicy(content);
+    if (accounts) accounts->selectPresentationPolicies(content);
     if (!_current()) throw std::runtime_error("Local form cancelled during reload");
 
     if (editor) editor->retainReveals(*_editor);
@@ -711,7 +725,7 @@ void LocalFormPane::update(std::uint32_t now, bool animateButtons) {
             if (bank != _files->bank) refreshFiles(bank, _view->listOffset());
             return;
         }
-        if (!_accounts || _accounts->session.state()->speed != 0)
+        if (!_accounts || _accounts->animatesAtCurrentSpeed())
             _view->update(now, animateButtons);
         if (_document && _document->poll(now))
             _request = _document->act(*_view, {{"action", "poll"}}, now, _error);

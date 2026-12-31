@@ -154,6 +154,36 @@ local function reload_manifest(name)
   host.key("F5", false)
 end
 
+local function animation_reload()
+  local caption = "animation_probe"
+  local remote = host.control("linksscreen_link 0")
+  host.set_speed(0)
+  local before = host.record()
+
+  reload_manifest("animation-default")
+  local initial = host.caption(caption)
+  tick(1200)
+  assert(initial ~= "FINANCIAL" and host.caption(caption) == initial)
+
+  reload_manifest("animation-paused")
+  local retained = host.control(caption)
+  local row = host.control("my_account")
+  tick(450)
+  local partial = host.caption(caption)
+  assert(#partial > #initial and partial ~= "FINANCIAL", partial)
+
+  reload_manifest("animation-invalid")
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "Finance animation policy must return a boolean"), rejected)
+  assert(host.control(caption) == retained and host.caption(caption) == partial)
+  assert(host.control("my_account") == row and host.control("linksscreen_link 0") == remote)
+  host.dismiss()
+  tick(1200)
+  assert(host.caption(caption) == "FINANCIAL" and host.control(caption) == retained)
+  assert(host.record() == before)
+  host.set_speed(1)
+end
+
 local function reload()
   tick(1)
   assert(host.caption(total) == "Balance : 3000 credits")
@@ -218,6 +248,7 @@ local function reload()
   tick(100)
   assert(host.caption("my_account") == "4100c")
 
+  animation_reload()
   reload_manifest("original")
   assert(host.caption(total) == "Balance : 4100 credits")
   click(title)

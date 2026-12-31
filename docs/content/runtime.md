@@ -1708,8 +1708,14 @@ receives `ready(speed, elapsed_ms, delay_ms)`. Elapsed time is unsigned 32-bit
 UI time since the refresh was armed. The bundled policy returns true at
 positive speed once the delay elapses. A false result leaves the timer armed.
 A true result requests one checked row refresh. Successful composition
-publishes the rows and arms the next timer. Finance animation updates pause
-at zero speed. A replacement poll policy can choose different admission timing.
+publishes the rows and arms the next timer. A replacement poll policy can
+choose different admission timing.
+
+The [Finance animation view](../../packs/hacker-elite/src/ui/panes/finance_animation.lua)
+exports `enabled(speed) -> boolean`. The bundled view advances captions and
+animations at positive speed. Pane preparation evaluates it once for each
+supported speed (0 through 4) and retains the choices for frame updates.
+Balance polling uses its own policy.
 
 A [selection or world change](financial-world.md#current-account-selection-candidates)
 previews the candidate through the same composition without advancing the
@@ -1717,8 +1723,9 @@ clock or publishing captions, callbacks or previous balances. During
 [development reload](#development-reload), F5 prepares a new frame and reads
 current account values if the old pane had already completed a poll. The
 new form chooses its next refresh from the reload time. The replacement poll
-policy is checked against that staged timer before publication. A rejected
-reload preserves the previous controls, policy, and timer.
+policy is checked against that staged timer and the animation choices are
+validated before publication. A rejected reload preserves the previous
+controls, policies, caption progress and timer.
 
 `handle(state, action, current, row)` receives the current-account flag and
 one-based clicked row, or zero for a static control. Return the original
