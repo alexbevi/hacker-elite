@@ -43,8 +43,9 @@ local function compose(_, instance)
   host.timing(50, 1000)
   host.source_motion("float-rate")
   for _, phase in ipairs(phases) do
-    host.caption(phase, key("status." .. phase))
+    host.caption_template(phase, key("status." .. phase))
   end
+  host.caption_argument("downloading", "percentage", "percentage")
   return "window"
 end
 

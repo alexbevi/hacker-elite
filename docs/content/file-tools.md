@@ -779,10 +779,14 @@ and returns `"window"`. Use the instance in each registration ID.
   control, call `anchor(role, dx, dy)` once for its role. The offsets position
   the control during pointer movement and source targeting.
 - Use `live_body()` after anchoring `status`. It receives the revealed body
-  caption. Register `caption(phase, key)` for `awaiting-voice`,
+  caption. Register `caption_template(recipe, key)` for `awaiting-voice`,
   `awaiting-data`, `recording`, `analysing`, `analysed`, `playing`,
-  `played`, `downloading`, and `downloaded`. The downloading key receives
-  the integer `percentage`.
+  `played`, `downloading`, and `downloaded`. After declaring a template,
+  call `caption_argument(recipe, name, source)` for each named catalog
+  argument. The available integer sources are `percentage` and `work_units`
+  from the observation that selected the recipe. The host validates each
+  recipe during layout preparation. Legacy `caption(recipe, key)` still binds
+  `percentage` for `downloading`.
 - Use `sample_plot` on the waveform region to style the task's current sample
   data. The selected Play policy controls drawing and hit testing for the
   `play` anchor.

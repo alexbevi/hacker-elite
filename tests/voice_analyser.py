@@ -26,25 +26,42 @@ def packs(root, base):
                     .replace('  if action == "close"', '  if action == "dismiss" then action = "close" end\n  if action == "close"'))
     (folder / "layout.lua").write_text(layout, encoding="utf-8")
     folder = view_pack(root, model["version"], "voice-incomplete", view)
-    (folder / "layout.lua").write_text(source.replace('    host.caption(phase, key("status." .. phase))',
-                                                       '    if phase ~= "played" then host.caption(phase, key("status." .. phase)) end'),
+    (folder / "layout.lua").write_text(source.replace('    host.caption_template(phase, key("status." .. phase))',
+                                                       '    if phase ~= "played" then host.caption_template(phase, key("status." .. phase)) end'),
                                        encoding="utf-8")
     legacy_motion = view_pack(root, model["version"], "voice-legacy-motion", view)
-    (legacy_motion / "layout.lua").write_text(source.replace('  host.source_motion("float-rate")\n', ''),
-                                              encoding="utf-8")
-    folder = view_pack(root, model["version"], "voice-reload", view, {"title": message("Reloaded analyser")})
+    legacy = (source.replace('  host.source_motion("float-rate")\n', '')
+                    .replace('host.caption_template(', 'host.caption(')
+                    .replace('  host.caption_argument("downloading", "percentage", "percentage")\n', ''))
+    (legacy_motion / "layout.lua").write_text(legacy, encoding="utf-8")
+    folder = view_pack(root, model["version"], "voice-reload", view, {
+        "title": message("Reloaded analyser"),
+        "recording": {
+            "format": "icu-mf1",
+            "text": "Recording {progress,number,::precision-integer group-off}%",
+            "arguments": {"progress": "integer"},
+        },
+    })
     reload_manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    reload_manifest["requires"].append("messageformat-v1")
     moved = (source.replace("200, 400, 275, 13", "219, 400, 256, 13")
                    .replace("200, 413, 188, 50", "230, 413, 178, 50")
                    .replace("host.timing(50, 1000)", "host.timing(10, 400)")
                    .replace('host.source_motion("float-rate")', 'host.source_motion("absolute")')
                    .replace('return text .. suffix',
-                            'if suffix == "title" then return "voice-reload:title" end\n  return text .. suffix'))
+                            'if suffix == "title" then return "voice-reload:title" end\n'
+                            '  if suffix == "status.recording" then return "voice-reload:recording" end\n'
+                            '  return text .. suffix')
+                   .replace('host.caption_argument("downloading", "percentage", "percentage")',
+                            'host.caption_argument("downloading", "percentage", "percentage")\n'
+                            '  host.caption_argument("recording", "progress", "percentage")'))
     rejected = source.replace('"software/play_h.tif"', '"software/missing-reload.tif"')
     bad_timing = moved.replace("host.timing(10, 400)", "host.timing(0, 400)")
     bad_motion = moved.replace('host.source_motion("absolute")', 'host.source_motion("invalid")')
+    bad_caption = moved.replace('host.caption_argument("recording", "progress", "percentage")',
+                                'host.caption_argument("recording", "wrong_progress", "percentage")')
     for variant, script in (("moved", moved), ("rejected", rejected), ("bad-timing", bad_timing),
-                            ("bad-motion", bad_motion)):
+                            ("bad-motion", bad_motion), ("bad-caption-argument", bad_caption)):
         reload_manifest["views"]["window"]["script"] = variant + ".lua"
         write_json(folder / (variant + ".json"), reload_manifest)
         (folder / (variant + ".lua")).write_text(script, encoding="utf-8")

@@ -727,6 +727,8 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
                 f.game.voiceAnalyser(task)->completed > 0, "The restart check did not receive download work");
     tick(downloadStart + 21);
     require(status->caption == "Re", "Replacement view did not retain its active caption reveal");
+    tick(downloadStart + 200);
+    require(status->caption == "Recording 0%", "Replacement caption lost progress from the observation that started its reveal");
 }
 void remote(Fixture &f, bool holdsOnDisconnect = false) {
     stage="remote file bank";

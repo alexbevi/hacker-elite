@@ -242,11 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser caption arguments into the layout.** Let the pack
-declare which observed task facts populate each caption recipe. Reuse the
-checked catalog formatting and keep the current reveal and its deadline
-during reload. Verify a replacement that displays progress in a different
-caption recipe.
+**Let Voice Analyser layouts declare their caption recipes.** Validate recipe
+IDs and catalog entries at layout preparation and resolve the selected recipe
+from that declaration. Keep the current reveal across reload and verify
+a replacement recipe plus rollback when its declaration is missing.
 
 ## Desktop and core simulation priorities
 
