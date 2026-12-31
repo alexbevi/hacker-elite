@@ -597,9 +597,10 @@ the following month at 01:01:01 and advances each recurrence by one 30-day
 calendar month. The current date-only opening seeds from its resulting date.
 
 `collect(actor_count) -> nil` runs when the handler requests collection. `host.rank(index)`
-reads the signed Uplink rating at a one-based index in the reconstructed name
-tree order. The default sends a 300-credit notice to each actor with a positive
-rating and debits the actor if `host.has_account(index)` is true.
+reads the signed Uplink rating at a one-based index. The bundled rule
+selects name preorder before collecting. It sends a 300-credit notice to each
+actor with a positive rating and debits the actor if `host.has_account(index)`
+is true.
 
 The behavior can request one `host.debit(index, fee, receipt)` per actor.
 It requires a current account, a positive signed-32 fee and a qualified

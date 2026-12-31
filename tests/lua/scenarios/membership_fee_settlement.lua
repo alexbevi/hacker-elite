@@ -3,6 +3,7 @@
 local function run()
   for _, provider in ipairs({
     "membership-split-error",
+    "membership-late-order",
     "membership-partial-event",
     "membership-partial-account-effects",
     "membership-mixed-account-effects",

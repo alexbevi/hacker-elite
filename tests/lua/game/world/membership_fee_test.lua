@@ -29,6 +29,7 @@ local function positive_ranks()
   end
   host.stub_index_flag("has_account", 2, true)
   host.stub_index_flag("has_account", 4, false)
+  host.expect_string("actor_order", "name-preorder")
   host.expect_two_integers_string("debit", 2, 300, receipt)
   host.expect_notice_recipe("send_notice", 2, identity, sender, subject, body, "fee", 300)
   host.expect_notice_recipe("send_notice", 4, identity, sender, subject, body, "fee", 300)
@@ -37,6 +38,7 @@ local function positive_ranks()
 end
 
 local function empty_cohort()
+  host.expect_string("actor_order", "name-preorder")
   host.collect(0)
   return nil
 end

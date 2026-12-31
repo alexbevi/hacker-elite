@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move a queued world update into the pack scheduler.** Use a recurring
-update with a saved deadline and an existing replay. Move eligibility, effects
-and recurrence into a pack event handler. Compare event order and saved state
-across restart before retiring the native dispatch branch.
+**Move a desktop publication decision into the pack.** Use an existing
+Lua route and move its remaining view selection or handoff policy. Verify that
+a replacement can change the decision and a rejected preparation preserves
+the live route and controls.
 
 ## Desktop and core simulation priorities
 

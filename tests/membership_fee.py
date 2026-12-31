@@ -16,9 +16,11 @@ from gameplay_pack_fixture import gameplay_pack
 from links import scroll_images
 
 
-def replacement(root, model, source, *, notice=False):
+def replacement(root, model, source, *, notice=False, chooses_order=False):
     manifest = gameplay_pack(root)
     manifest["requires"].append("membership-fee-v1")
+    if chooses_order:
+        manifest["requires"].append("actor-account-order-v1")
     if notice:
         manifest["requires"].extend(["membership-fee-notice-v1", "messageformat-v1"])
     manifest["dependencies"] = {"hacker-elite": model["version"]}
@@ -39,7 +41,7 @@ def send_notice(amount, body, argument):
             f'"{body}", "{argument}", {amount})')
 
 
-def fee_rule(effects, finish="return nil", cadence=19):
+def fee_rule(effects, finish="return nil", cadence=19, *, setup=""):
     return f"""
 local month = 30 * 86400
 local text = "hacker-elite:membership-fee."
@@ -49,6 +51,7 @@ return {{
     return date + month + {cadence}
   end,
   collect = function(count)
+    {setup}
     for actor = 1, count do
       if host.rank(actor) > 0 then
         {effects}
@@ -72,7 +75,11 @@ if __name__ == "__main__":
         custom = root / "membership-custom"
         custom_debit = 'if host.has_account(actor) then host.debit(actor, 125, "org.example.flow:receipt") end'
         custom_notice = send_notice(125, "org.example.flow:body", "amount")
-        replacement(custom, model, fee_rule(custom_debit + "\n        " + custom_notice), notice=True)
+        custom_rule = fee_rule(
+            custom_debit + "\n        " + custom_notice,
+            setup='host.actor_order("storage"); assert(host.rank(4) == 0 and host.rank(5) > 0)',
+        )
+        replacement(custom, model, custom_rule, notice=True, chooses_order=True)
         custom_manifest = json.loads((custom / "manifest.json").read_text())
         custom_manifest["requires"].extend(["pack-actor-account-effects-v1", "pack-event-cadence-v1"])
         custom_manifest["behaviors"]["event"] = dict(model["behaviors"]["events.membership-fee"],
@@ -130,6 +137,11 @@ return {
         notice = send_notice(300, "hacker-elite:membership-fee.body", "fee")
         duplicate = "\n        ".join([debit, notice, notice])
         replacement(root / "membership-split-error", model, fee_rule(duplicate, cadence=0), notice=True)
+        late_order = fee_rule(
+            legacy_charge(300), 'host.actor_order("name-preorder")', cadence=0,
+            setup='host.actor_order("storage")',
+        )
+        replacement(root / "membership-late-order", model, late_order, chooses_order=True)
         replacement(root / "membership-error", model,
                     fee_rule(legacy_charge(125), 'error("private membership fixture failure")'))
         combined = 'host.collect_actor_account_effects("world.membership-fee"); '

@@ -19,6 +19,7 @@ local function collect_from(actor)
 end
 
 local function collect(count)
+  host.actor_order("name-preorder")
   for actor = 1, count do
     if host.rank(actor) > 0 then
       collect_from(actor)

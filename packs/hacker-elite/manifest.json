@@ -7,6 +7,7 @@
     "access-logs-file-row-v1": ["access-logs-v5"],
     "access-logs-v5": ["behaviors-v1"],
     "account-change-mission-v1": ["behaviors-v1"],
+    "actor-account-order-v1": ["behaviors-v1"],
     "actor-connections-v1": ["behaviors-v1"],
     "actor-history-preservation-v1": ["behaviors-v1"],
     "actor-ratings-v1": ["behaviors-v1"],
@@ -747,6 +748,7 @@
     "membership-fee-v1",
     "legacy-actor-account-flow-v1",
     "membership-fee-notice-v1",
+    "actor-account-order-v1",
     "pack-actor-account-effects-v1",
     "pack-actor-account-effects-v2",
     "company-stock-v1",
@@ -4015,6 +4017,7 @@
     },
     "world.membership-fee": {
       "script": "src/game/world/membership_fee.lua",
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 4096},
       "exports": {
         "next_deadline": {"function": "next_deadline", "arguments": ["integer", "boolean"], "result": "integer"},
         "collect": {"function": "collect", "arguments": ["integer"], "result": "nil"}

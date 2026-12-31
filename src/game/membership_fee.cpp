@@ -100,7 +100,12 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
     candidate.validate(content);
     require(candidate.actorWorld && candidate.financial && candidate.mail);
     const auto actors = candidate.actorWorld->order;
-    const auto order = namePreorder(actors.size(), [&](std::size_t index) { return candidate.actorFacts(actors[index])->name; });
+    const auto namesPreorder = [&] {
+        return namePreorder(actors.size(), [&](std::size_t index) { return candidate.actorFacts(actors[index])->name; });
+    };
+    const bool selectsOrder = selected.requirements.contains("actor-account-order-v1");
+    auto order = selectsOrder ? std::vector<std::size_t>{} : namesPreorder();
+    bool orderSelected = !selectsOrder;
     struct Settlement {
         bool debited = false;
         bool notified = false;
@@ -109,8 +114,8 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
     bool invoking = false;
     const auto index = [&](const ScriptValue &input) {
         const auto value = std::get<std::int64_t>(input);
-        require(invoking && value > 0 && std::uint64_t(value) <= order.size());
-        return order[value - 1];
+        require(invoking && orderSelected && value > 0 && std::uint64_t(value) <= actors.size());
+        return order.empty() ? std::size_t(value - 1) : order[value - 1];
     };
     const auto hasAccount = [&](std::size_t i) {
         if (std::holds_alternative<PlayerActor>(actors[i])) return !candidate.pendingPlayerBank;
@@ -157,6 +162,16 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
             return {};
         }}
     };
+    if (selectsOrder) {
+        hosts.push_back({"actor_order", {String}, Nil, [&](auto args) -> ScriptValue {
+            require(invoking && !orderSelected);
+            const auto &traversal = std::get<std::string>(args[0]);
+            if (traversal == "name-preorder") order = namesPreorder();
+            else require(traversal == "storage");
+            orderSelected = true;
+            return {};
+        }});
+    }
     if (!selected.requirements.contains("membership-fee-v1") ||
         selected.requirements.contains("membership-fee-notice-v1")) {
         hosts.push_back({"send_notice", {Integer, String, String, String, String, String, Integer}, Nil,
@@ -194,8 +209,9 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
     }
     auto rule = content.activate(target, std::move(hosts), cancellation);
     invoking = true;
-    const std::array<ScriptValue, 1> args{std::int64_t(order.size())};
+    const std::array<ScriptValue, 1> args{std::int64_t(actors.size())};
     (void)rule->invoke("collect", args, cancellation);
+    require(orderSelected);
 }
 
 void ActorAccountEffects::applyNext(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {

@@ -2996,8 +2996,12 @@ exposes the named actor-account operations. Handlers declaring
 `host.prepare_actor_account_effects(behavior) -> integer` once.
 Names use the same pack scope as recurring cadence. The
 selected stateless behavior exports `collect(actor_count) -> nil`. It sees
-the signed rank and current account availability for actors in reconstructed
-name order and can request one debit and one catalog notice per actor.
+the signed rank and current account availability and can request one debit
+and one catalog notice per actor. A rule declaring `actor-account-order-v1`
+must call `host.actor_order(order)` once before reading or settling any actor.
+Use `name-preorder` for the reconstructed name tree or `storage` for saved
+actor order. The selection defines the one-based indices for the entire
+collection. Earlier rules receive name preorder automatically.
 
 Preparation validates recipients, charges and text authority, then returns
 the number of staged effects. `host.apply_actor_account_effect()` applies
