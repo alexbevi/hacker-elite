@@ -7,6 +7,8 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "app/hud_header.h"
+#include "ui/button_background.h"
+#include "ui/remote_text.h"
 #include <SDL3/SDL_main.h>
 #include <iostream>
 #include <map>
@@ -140,6 +142,34 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         check(bool(image));
         return image;
     };
+    const auto checkStrip = [&](const Surface &actual, const CatalogLoginData &shared, const Button &strip,
+                                ButtonState state, bool referenceEnglish) {
+        const auto bounds = strip.bounds;
+        const auto &fonts = shared.assets->fonts;
+        const auto &theme = shared.assets->theme;
+        check(SDL_SetRenderClipRect(renderer.get(), &bounds));
+        ButtonBackgrounds(*renderer, theme).button(bounds, state);
+        if (referenceEnglish) {
+            const auto &font = fonts.get(FontRole::Small);
+            const auto width = font.layoutLegacy(strip.caption).width;
+            TextRenderer(*renderer, font).drawLegacy(strip.caption,
+                bounds.x + bounds.w / 2 - width / 2, bounds.y + bounds.h / 2 + 2, theme.color("DefaultText").rgb());
+        } else {
+            const auto caption = shared.content->catalogs().lookup(shared.locale, "hacker-elite:map.disconnect.label");
+            RemoteTextPainter(*renderer, fonts, theme).draw(
+                prepareRemoteText(shared.data, fonts, caption, RemoteTextStyle::Button, bounds, false));
+        }
+        check(SDL_SetRenderClipRect(renderer.get(), nullptr));
+        const Surface expected(SDL_RenderReadPixels(renderer.get(), &bounds), SDL_DestroySurface);
+        check(bool(expected));
+        for (int y = 0; y < bounds.h; ++y)
+            for (int x = 0; x < bounds.w; ++x)
+                require(same(pixel(actual, bounds.x + x, bounds.y + y), pixel(expected, x, y)),
+                        "Connection strip differs from the reference button paint");
+        require(same(pixel(actual, bounds.x + bounds.w / 2, bounds.y - 1), {10, 20, 30}) &&
+                    same(pixel(actual, bounds.x + bounds.w / 2, bounds.y + bounds.h), {10, 20, 30}),
+                "Connection strip drew outside its bounds");
+    };
     if (dataset) {
         auto shared = sharedData();
         GameSession session;
@@ -151,7 +181,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         CompactMap map(*renderer, ViewSource(shared->data, *shared->content, {shared->assets->fonts, shared->assets->theme},
                                                 retail, "en"), buttons, messages, session,
                        *session.state(), 1024, compactForm);
-        CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
+        CompactMapView view(map);
         draw(view, map);
         map.start();
         map.update(0);
@@ -240,7 +270,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         CompactMap map(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session,
                        initial, 1024, compactForm);
         HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, sessionHudHeader(initial));
-        CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
+        CompactMapView view(map);
         const Rgb imageColor = defcon ? Rgb{70, 90, 110} : Rgb{20, 40, 60};
         auto image = draw(view, map);
         require(same(pixel(image, 900, 100), imageColor) && same(pixel(image, 782, 52), imageColor),
@@ -275,6 +305,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         random.draw(0, 10);
         m.randomSeed = random.state();
         require(map.takeRequest() == CompactMapAction::Expand, "RNG advancement invalidated map lifetime");
+        if (!defcon) {
+            const auto strip = buttons.get("worldmap_connect");
+            checkStrip(draw(view, map), *shared, *strip, ButtonState::Normal, true);
+            buttons.highlight(strip);
+            checkStrip(draw(view, map), *shared, *strip, ButtonState::Highlighted, true);
+            buttons.press(strip);
+            checkStrip(draw(view, map), *shared, *strip, ButtonState::Pressed, true);
+        }
         scenario("connected", map, view, buttons, m);
         image = draw(view, map);
         require(same(pixel(image, 783, 52), imageColor), "Disconnected map painted planned hops");
@@ -317,7 +355,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         session.state()->connected = true;
         CompactMap map(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session,
                        *session.state(), 1024, compactForm);
-        CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
+        CompactMapView view(map);
         map.start();
         scenario("replacement", map, view, buttons, *session.state());
     }
@@ -340,7 +378,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         CompactMap map(*renderer, ViewSource(shared->data, *shared->content, {shared->assets->fonts, shared->assets->theme},
                                                 *shared->resources, locale, true), buttons, messages, session,
                        *session.state(), 1024, compactForm, token);
-        CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
+        CompactMapView view(map);
         map.start();
         require(buttons.get("worldmap_connect")->caption == (french ? "Déconnecter" : "Disconnect"),
                 "Map caption ignored the frozen catalog");
@@ -351,6 +389,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         map.update(101);
         map.update(202);
         auto image = draw(view, map);
+        checkStrip(image, *shared, *buttons.get("worldmap_connect"), ButtonState::Normal, false);
         require(same(pixel(image, 783, 52), {255, 255, 255}) &&
                     !same(pixel(image, 782, 52), {255, 255, 255}),
                 "Translation changed fixed stipple pacing");
@@ -420,7 +459,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto token = std::make_shared<std::atomic_bool>(false);
         CompactMap map(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session,
                        *session.state(), 640, compactForm, token);
-        CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
+        CompactMapView view(map);
         map.start();
         const auto b = buttons.get("worldmap_smallmap")->bounds;
         require(b.x == 452 && b.w == 185 && b.h == 98, "Alternate viewport geometry differs");
@@ -440,7 +479,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         map.cancel();
         CompactMap current(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session,
                        *session.state(), 640, compactForm);
-        CompactMapView currentView(*renderer, shared->assets->fonts, shared->assets->theme, current);
+        CompactMapView currentView(current);
         current.start();
         buttons.activate("worldmap_smallmap");
         auto reopening =

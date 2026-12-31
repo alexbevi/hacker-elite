@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move compact map connection-strip drawing onto the shared canvas.**
-Use the shared button and caption primitives for connected, hovered and pressed
-states. Verify the reference English centering, localized clipping and
-disconnect/reload behavior with the bundled and replacement views.
+**Move compact map surface painting onto the shared canvas.**
+Let Lua compose the bitmap, route and border layers with shared drawing
+operations. Preserve the route projection, markers at the bitmap edges and
+caller clip restoration. Verify replacement layer order and reload rollback.
 
 ## Desktop and core simulation priorities
 

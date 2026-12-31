@@ -379,7 +379,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             large->start();
             CompactMap small(*renderer, ViewSource(*shared, *shared->content), smallButtons, smallMessages,
                              session, state, 1024, "hacker-elite:compact-map");
-            CompactMapView smallView(*renderer, fonts, shared->assets->theme, small);
+            CompactMapView smallView(small);
             small.start();
             std::vector<Frame> frames;
             using enum ScriptKind;

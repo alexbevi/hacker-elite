@@ -58,7 +58,8 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
         value.shaped = insetCaption || label || style == Style::ClippedText || style == Style::ClippedTitle
             ? prepareTextLine(data,value.text,selected.message.locale,"remote.text",fonts,region,role)
             : prepareTextBox(data, value.text, selected.message.locale, "publicserver.text", fonts, region,
-                                      role, style == Style::Button ? TextAlignment::Center : TextAlignment::Start);
+                                      role, style == Style::Button || style == Style::CenteredButton
+                                          ? TextAlignment::Center : TextAlignment::Start);
         if (style == Style::ClippedButton || centered || centeredButton) value.shaped->alignment = TextAlignment::Center;
         const bool clipped = label || panel || style == Style::InsetWrapped || style == Style::ClippedText ||
                              style == Style::ClippedTitle || style == Style::ClippedBody;
@@ -175,7 +176,8 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
                                                                                        : _foreground;
     const bool centered = part.style == Style::CenteredCaption;
     const bool clippedButton = part.style == Style::ClippedButton || part.style == Style::CenteredClippedButton;
-    const bool button = part.style == Style::Button || clippedButton || centered;
+    const bool centeredButton = part.style == Style::CenteredButton;
+    const bool button = part.style == Style::Button || centeredButton || clippedButton || centered;
     const bool column = part.style == Style::Column || part.style == Style::DimmedColumn;
     const bool insetCaption = part.style == Style::InsetLarge || part.style == Style::InsetMedium;
     const bool inset = insetCaption || part.style == Style::ClippedStatus || part.style == Style::PanelText || part.style == Style::InsetWrapped || part.style == Style::Body ||
@@ -197,7 +199,8 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
             int x = part.bounds.x + (inset ? 10 : 0);
             if (button) {
                 const int width = _fonts->get(part.role).layoutLegacy(line).width;
-                x += clippedButton || centered ? part.bounds.w / 2 - width / 2 : (part.bounds.w - width) / 2;
+                x += clippedButton || centered || centeredButton ? part.bounds.w / 2 - width / 2
+                                                                : (part.bounds.w - width) / 2;
             }
             text.drawLegacy(line, x + origin.x, baseline + origin.y, color, opacity);
             baseline += 15;

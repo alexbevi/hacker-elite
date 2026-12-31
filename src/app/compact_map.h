@@ -2,11 +2,9 @@
 #pragma once
 #include "audio/sound_command.h"
 #include "game/game_session.h"
-#include "resources/resources.h"
-#include "ui/button_background.h"
+#include "ui/image_texture.h"
 #include "ui/map_route.h"
 #include "ui/message_box.h"
-#include "ui/remote_text.h"
 #include <functional>
 
 namespace HackerElite {
@@ -53,16 +51,12 @@ private:
 };
 class CompactMapView {
 public:
-    CompactMapView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const CompactMap &map);
+    explicit CompactMapView(const CompactMap &map);
     void draw(const CompactMap &map);
 
 private:
     SDL_Renderer *_renderer;
-    const FontSet *_fonts;
+    std::weak_ptr<CompactMap::State> _owner;
     ImageTexture _image;
-    ButtonBackgrounds _backgrounds;
-    RemoteTextPainter _text;
-    TextRenderer _legacy;
-    Rgb _foreground;
 };
 } // namespace HackerElite

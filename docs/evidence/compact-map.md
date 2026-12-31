@@ -46,7 +46,10 @@ the image, text, geometry and control ownership during composition. A failed
 view drops its registrations without selecting a fallback. The renderer draws
 the bitmap opaquely, then the route, markers and border. Its integer line
 walker carries stipple phase across segments, excludes final endpoints and
-covers two minor-axis pixels. Drawing restores caller clip and blend state.
+covers two minor-axis pixels. The shared canvas draws the connection strip
+and clips its caption to the button. Reference English uses separate integer
+halves for the button and text widths. Drawing restores caller clip and blend
+state.
 
 Candidate drawing uses a copied projection even if the stable owner has an older
 live session. After destination preflight/publication, scalar-only start() binds
@@ -69,8 +72,10 @@ Changing the RNG state does not retire the map or
 selection, bounds and actions. [Scenarios](../../tests/lua/scenarios/compact_map.lua)
 exercise timing, pause, disconnected input, stale routes and a replacement.
 The [SDL harness](../../tests/compact_map.cpp) checks projection, border and
-marker pixels, clock wrap, localized text, modal ownership, rejected offline
-disconnects, cancellation, publication lifetime and unchanged storage.
+marker pixels, clock wrap, modal ownership, rejected offline disconnects,
+cancellation, publication lifetime and unchanged storage. It compares the
+strip's normal, highlighted and pressed pixels with the reference centering
+formula and checks localized paint and clipping.
 The observed Revelation branch and upgrade overlays beyond Map Show Trace
 remain outside this adapter. Synthetic data does not establish retail GL,
 input or font parity.

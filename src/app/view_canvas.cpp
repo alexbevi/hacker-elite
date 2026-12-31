@@ -868,6 +868,20 @@ void ViewCanvas::bindRegionCaption(const std::shared_ptr<Button> &control, const
     bindRegionCaption(controlIndex(control), source, style);
 }
 
+void ViewCanvas::bindRegionButton(const std::shared_ptr<Button> &control, const std::string &labelKey) {
+    const auto index = controlIndex(control);
+    auto &item = _items[index];
+    if (!item.region || item.text || item.duration)
+        throw std::runtime_error("Button caption requires an unlabeled stationary region");
+    publishCaption(prepareCaption(index, lookup(labelKey), Style::CenteredButton));
+    item.button = true;
+}
+
+std::string_view ViewCanvas::captionText(const std::shared_ptr<Button> &control) const {
+    const auto &text = _items[controlIndex(control)].text;
+    return text ? text->text : std::string_view{};
+}
+
 ViewCanvas::Caption ViewCanvas::prepareRegionCaption(const std::shared_ptr<Button> &control, std::string_view text) const {
     const auto index = controlIndex(control);
     const auto &item = _items[index];

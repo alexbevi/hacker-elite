@@ -43,8 +43,7 @@ struct Pending {
 } // namespace
 struct CompactMap::State : std::enable_shared_from_this<State> {
     GameEntry::Form form;
-    const FontSet *fonts;
-    std::string locale, agent;
+    std::string agent;
     std::uint64_t revision = 0;
     GatewaySelection gateway;
     ButtonManager &buttons;
@@ -59,7 +58,6 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     MapRouteAnimation routeAnimation;
     MapFailureFeedback failureFeedback;
     Image image;
-    RemoteText disconnect;
     Rgb border{}, highlight{};
     float radius = 0;
     std::uint32_t interval = 0;
@@ -72,10 +70,10 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     State(const ViewSource &source, ButtonManager &manager, MessageBox &dialogs, const GameSession &owner,
           const SessionState &model, ScriptCancellation token, std::string_view route)
         : form(source.content, route, GameEntry::Form::Direct::Desktop, snapshot),
-          fonts(&source.assets.fonts), locale(source.locale), agent(model.profile.registration.name),
+          agent(model.profile.registration.name),
           gateway(model.profile.gateway), buttons(manager), messages(dialogs), session(&owner),
           cancellation(std::move(token)), routeAnimation(source.content),
-          failureFeedback(source.content, locale, MapFailureFeedback::Mode::Compact) {}
+          failureFeedback(source.content, source.locale, MapFailureFeedback::Mode::Compact) {}
 
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     const SessionState *live() const {
@@ -97,7 +95,8 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
         canvas->showError(title, body, now);
     }
     void sync(const SessionState &model) {
-        if (buttons.contains(strip)) strip->caption = model.connected ? disconnect.text : "";
+        if (buttons.contains(strip))
+            strip->caption = model.connected ? canvas->captionText(strip) : std::string_view{};
     }
     void activate(const std::string &action, const SessionState &model) {
         if (failed || pending) return;
@@ -157,9 +156,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
         auto connectedButton = [&](Args a) -> ScriptValue {
             if (!last || strip) throw std::runtime_error("Expected one connection button");
             strip = std::move(last);
-            const auto text = form.content.viewText(form.target, locale, string(a[0]));
-            disconnect = prepareRemoteText(source.data, *fonts, text, RemoteTextStyle::Button, strip->bounds,
-                                           !source.localized && locale == "en");
+            canvas->bindRegionButton(strip, string(a[0]));
             return {};
         };
         const std::array<ScriptValue, 3> args{form.page, std::int64_t(width), gateway.defcon};
@@ -232,7 +229,7 @@ std::vector<std::shared_ptr<Button>> CompactMap::registrations() const {
 const std::optional<PlaySound> &CompactMap::transitionSound() const noexcept { return _state->transition; }
 MapAnimation CompactMap::animation() const noexcept { return _state->routeAnimation.state; }
 std::string CompactMap::connectionCaption(bool connected) const {
-    return connected ? _state->disconnect.text : std::string{};
+    return connected ? std::string(_state->canvas->captionText(_state->strip)) : std::string{};
 }
 void CompactMap::publishConnectionCaption(std::string caption) noexcept {
     _state->strip->caption = std::move(caption);
@@ -251,7 +248,7 @@ std::unique_ptr<CompactMapView> CompactMap::reload(SDL_Renderer &renderer, const
     next.setEventTime(now);
     next._state->routeView.prepare(next._state->form, model->gateway.upgrades, model->connected, model->route.size(),
                                    old.session->displayedTraceCursor().value_or(-1));
-    auto output = std::make_unique<CompactMapView>(renderer, view.assets.fonts, view.assets.theme, next);
+    auto output = std::make_unique<CompactMapView>(next);
     output->draw(next);
 
     _state.swap(next._state);
@@ -272,14 +269,13 @@ void CompactMap::clearDisconnectCaption() noexcept { _state->strip->caption.clea
 void CompactMap::setAnimation(MapAnimation value) noexcept {
     _state->routeAnimation.state = value;
 }
-CompactMapView::CompactMapView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const CompactMap &map)
-    : _renderer(&renderer), _fonts(&fonts), _image(renderer, map._state->image), _backgrounds(renderer, theme),
-      _text(renderer, fonts, theme), _legacy(renderer, fonts.get(FontRole::Small)),
-      _foreground(theme.color("DefaultText").rgb()) {}
+CompactMapView::CompactMapView(const CompactMap &map)
+    : _renderer(&map._state->canvas->renderer()), _owner(map._state), _image(*_renderer, map._state->image) {}
 void CompactMapView::draw(const CompactMap &map) {
-    auto &state = *map._state;
-    if (state.fonts != _fonts)
-        throw std::invalid_argument("Compact map view requires its preparation's fonts");
+    const auto owner = _owner.lock();
+    if (owner != map._state)
+        throw std::invalid_argument("Compact map view requires its prepared map");
+    auto &state = *owner;
     if (state.stopped())
         return;
     const auto *model = state.live();
@@ -320,14 +316,8 @@ void CompactMapView::draw(const CompactMap &map) {
         check(SDL_RenderFillRects(_renderer, edges.data(), edges.size()));
     }
     if (presentation.connected && buttons.contains(state.strip)) {
-        check(SDL_SetRenderClipRect(_renderer, &state.disconnect.bounds));
-        _backgrounds.button(state.disconnect.bounds, buttons.state(state.strip));
-        if (state.disconnect.legacy) {
-            const auto b = state.disconnect.bounds;
-            const auto width = _fonts->get(FontRole::Small).layoutLegacy(state.disconnect.text).width;
-            _legacy.drawLegacy(state.disconnect.text, b.x + b.w / 2 - width / 2, b.y + b.h / 2 + 2, _foreground);
-        } else
-            _text.draw(state.disconnect);
+        check(SDL_SetRenderClipRect(_renderer, &state.strip->bounds));
+        state.canvas->drawClippedControl(state.strip, state.strip->bounds);
     }
 }
 } // namespace HackerElite

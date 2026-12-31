@@ -375,7 +375,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _notifications = std::make_unique<HudNotifications>(content, shared.locale, _buttons, _messages,
                                                         sessionHudNotifications(initial), *shared.resources, 1024, 768,
                                                         now);
-    _mapView = std::make_unique<CompactMapView>(renderer, fonts, shared.assets->theme, *_map);
+    _mapView = std::make_unique<CompactMapView>(*_map);
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
     prepareOverlayStacking(content);
     _candidate = &initial;

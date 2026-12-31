@@ -841,7 +841,7 @@ callbacks. The map supplies the viewport limits and connection state.
 | `host.region(id, x, y, w, h, action, tipKey)` | Declare a hit area and its action. An empty tooltip key omits hover text. Keep `worldmap_smallmap` and `worldmap_connect` for tutorial highlights. |
 | `host.route_map(image, intervalMs, radius, border, highlight)` | Use the preceding region for an opaque TIFF from `graphics/` and the route overlay. Set the phase threshold in ms (0–60000), marker radius (0–8 pixels) and two RGB integers. |
 | `host.transition_sound(sample, percent)` | Optional WAV under `sounds/` with gain 0–100. Play once after a successful expansion. |
-| `host.connected_button(labelKey)` | Turn the preceding region into a labeled button that draws and accepts input only while connected. |
+| `host.connected_button(labelKey)` | Bind a catalog caption and shared button painter to the preceding region. The button draws and accepts input only while connected. |
 
 [Switching maps](../evidence/map-handoff.md#standalone-ownership) preserves the
 [animation](#map-route-animation) phase and time boundary. On release the selected form receives

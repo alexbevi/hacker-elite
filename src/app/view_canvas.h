@@ -30,6 +30,7 @@ public:
     ViewCanvas(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                std::string target, std::uint32_t now, Bind bind);
     std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
+    SDL_Renderer &renderer() const { return _renderer; }
     const auto &registrations() const { return _controls.registrations(); }
     std::shared_ptr<Button> registerControl(std::string id, SDL_Rect bounds) {
         return _controls.addNew(std::move(id), bounds);
@@ -67,6 +68,8 @@ public:
                            RemoteTextStyle style = RemoteTextStyle::ClippedButton) const;
     Caption prepareLiveCaption(std::size_t index, const CatalogSelection &value, RemoteTextStyle style);
     void bindRegionCaption(const std::shared_ptr<Button> &control, const CatalogSelection &source, RemoteTextStyle style);
+    void bindRegionButton(const std::shared_ptr<Button> &control, const std::string &labelKey);
+    std::string_view captionText(const std::shared_ptr<Button> &control) const;
     Caption prepareRegionCaption(const std::shared_ptr<Button> &control, std::string_view text) const;
     std::array<Caption, 2> alternateCaptions(const std::shared_ptr<Button> &control,
                                             const CatalogSelection &alternate) const;

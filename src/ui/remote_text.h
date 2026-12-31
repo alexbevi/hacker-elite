@@ -32,6 +32,7 @@ enum class RemoteTextStyle {
     PanelText,
     InsetLarge,
     InsetMedium,
+    CenteredButton,
     CenteredCaption,
     CenteredClippedButton,
     ClippedStatus
