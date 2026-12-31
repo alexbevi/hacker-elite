@@ -1435,6 +1435,12 @@ name in Hacker Elite or the selector provider's pack. The bundled policy
 binds `world.security-reset`. An invalid selection, sweep or successor
 rejects the world update.
 
+Starting in runtime v1272, the immediate sweep operations run the
+[legacy Lua flow](../../packs/hacker-elite/src/game/world/security_reset_legacy_flow.lua).
+It requires `legacy-security-reset-flow-v1` and exports stateless `run() -> nil`.
+It uses the same preparation and completion sequence as the bundled event
+handler. The host rejects an incomplete sweep before the event can reschedule.
+
 World admission processes mail before the strictly due event prefix in saved
 order. Each reset sees current candidate facts and RNG, including changes from
 earlier sweeps in the same batch. The default handler requests its successor

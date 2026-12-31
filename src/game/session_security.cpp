@@ -954,9 +954,8 @@ void SessionSecurity::completeReset(SessionState &after, PreparedReset &prepared
 }
 
 std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
-    std::span<const std::int32_t> accounts, std::vector<SecurityBreachObservation> *breaches, WorldSchedule *schedule,
-    const SecurityResetSource *eventSource, std::string_view target) {
-    auto prepared = prepareResetEffects(after, cursor, accounts, schedule, eventSource, target);
+    std::span<const std::int32_t> accounts, std::vector<SecurityBreachObservation> *breaches) {
+    auto prepared = prepareResetEffects(after, cursor, accounts, nullptr, nullptr, securityResetTarget);
     completeReset(after, prepared, breaches);
     return std::move(prepared.lostLogins);
 }

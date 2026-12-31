@@ -1338,7 +1338,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     FineExpiryEffects fineExpiry(*_security._content, _after, _schedule, _security._cancellation);
     std::optional<std::string> legacyFineExpiryProvider;
     std::optional<std::string> legacyFineFollowupProvider;
-    bool resetApplied = false;
+    bool resetStarted = false;
     std::optional<PreparedReset> pendingReset;
     bool npcDispatchApplied = false;
     std::optional<std::string> legacyNpcDispatchProvider;
@@ -1553,29 +1553,29 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         const auto legacyResetRule = legacyRule(legacyResetProvider, "hacker-elite:world.security-reset-compatibility",
                                                 "security-reset-rule-selector-v1");
-        const bool selectsSweep = handler.requirements.contains("pack-security-reset-effects-v1");
-        if (selectsSweep || handler.requirements.contains("security-reset-effects-v1")) {
-            using enum ScriptKind;
-            const auto prepare = [this, &resetApplied, &pendingReset](std::string_view rule) -> ScriptValue {
-                if (std::exchange(resetApplied, true)) throw std::runtime_error("Duplicate security reset preparation");
-                pendingReset.emplace(_security.prepareResetEffects(_after, std::nullopt, {}, &_schedule, &_source.read, rule));
-                return {};
-            };
-            if (selectsSweep) {
-                actions.push_back(packRuleOperation("select_security_reset", Nil, event.pack->owner, handler,
-                                                   "Unavailable security reset provider", prepare));
-            } else {
-                actions.push_back({"prepare_security_reset", {}, Nil, [prepare, legacyResetRule](auto) {
-                    return prepare(legacyResetRule());
-                }});
-            }
-            actions.push_back({"complete_security_reset", {}, Nil, [this, &pendingReset](auto) -> ScriptValue {
+        const auto prepareReset = [this, &resetStarted, &pendingReset](std::string_view rule) -> ScriptValue {
+            if (std::exchange(resetStarted, true)) throw std::runtime_error("Duplicate security reset preparation");
+            pendingReset.emplace(_security.prepareResetEffects(_after, std::nullopt, {}, &_schedule, &_source.read, rule));
+            return {};
+        };
+        const ScriptHostFunction prepareLegacyReset{"prepare_security_reset", {}, ScriptKind::Nil,
+            [prepareReset, legacyResetRule](auto) { return prepareReset(legacyResetRule()); }};
+        const ScriptHostFunction completeReset{"complete_security_reset", {}, ScriptKind::Nil,
+            [this, &pendingReset](auto) -> ScriptValue {
                 if (!pendingReset) throw std::runtime_error("Security reset requires a prepared sweep");
                 _security.completeReset(_after, *pendingReset, &_breaches);
                 pendingReset.reset();
                 _effects.reset = true;
                 return {};
-            }});
+            }};
+        const bool selectsSweep = handler.requirements.contains("pack-security-reset-effects-v1");
+        if (selectsSweep || handler.requirements.contains("security-reset-effects-v1")) {
+            if (selectsSweep)
+                actions.push_back(packRuleOperation("select_security_reset", ScriptKind::Nil, event.pack->owner, handler,
+                                                   "Unavailable security reset provider", prepareReset));
+            else
+                actions.push_back(prepareLegacyReset);
+            actions.push_back(completeReset);
         }
         const auto legacyNpcDispatchRule = legacyRule(legacyNpcDispatchProvider, "hacker-elite:missions.npc-dispatch-compatibility",
                                                        "npc-dispatch-rule-selector-v1");
@@ -1603,18 +1603,24 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                             return fineExpiryDeadline(content, legacyFineExpiryRule(), previous, false, cancellation);
                         }}, date);
                 }},
-                recurringEffect("security-reset", actions, "sweep_security", "security_reset_deadline", resetApplied,
-                    [this, legacyResetRule] {
-                        (void)_security.prepareReset(_after, std::nullopt, {}, &_breaches, &_schedule, &_source.read,
-                                                     legacyResetRule());
-                        _effects.reset = true;
-                    },
-                    [this, &content, cancellation, legacyResetRule](auto date) {
-                        const auto target = legacyResetRule();
-                        if (target == securityResetTarget) return _security._reset.nextDeadline(date);
-                        if (!_security._reset.checkActive()) throw std::runtime_error("Selected reset cadence is unavailable");
-                        return SecurityResetRule(content, cancellation, target).nextDeadline(date);
-                    }),
+                {"security-reset", [&](auto date) {
+                    bindLegacyRecurringEvent(actions, {"sweep_security", "security_reset_deadline",
+                        [&content, cancellation, &resetStarted, &pendingReset, prepareLegacyReset, completeReset] {
+                            runEventEffectFlow(content, "hacker-elite:world.security-reset-legacy-flow",
+                                               "legacy-security-reset-flow-v1", {prepareLegacyReset, completeReset},
+                                               cancellation);
+                            if (!resetStarted || pendingReset)
+                                throw std::runtime_error("Incomplete legacy security reset");
+                        },
+                        [&resetStarted] { return resetStarted; },
+                        [this, &content, cancellation, legacyResetRule](auto previous) {
+                            const auto target = legacyResetRule();
+                            if (target == securityResetTarget) return _security._reset.nextDeadline(previous);
+                            if (!_security._reset.checkActive())
+                                throw std::runtime_error("Selected reset cadence is unavailable");
+                            return SecurityResetRule(content, cancellation, target).nextDeadline(previous);
+                        }}, date);
+                }},
                 recurringEffect("npc-dispatch", actions, "dispatch_npc_mission", "npc_dispatch_deadline", npcDispatchApplied,
                     [this, &event, &content, cancellation, legacyNpcDispatchRule] {
                         auto observed = stageNpcMission(event, legacyNpcDispatchRule());

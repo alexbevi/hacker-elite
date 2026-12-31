@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy security reset sequencing into Lua.**
-Use the shared preparation and completion operations for the scheduled
-compatibility path. Preserve the selected sweep, cadence, published effects
-and rollback.
+**Move legacy NPC mission dispatch sequencing into Lua.**
+Share assignment preparation, attempt scheduling and completion between
+scheduled providers. Preserve selected rules, RNG, recurrence and rollback.
 
 ## Desktop and core simulation priorities
 

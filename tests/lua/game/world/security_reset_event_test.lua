@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("sweep_and_reschedule", "hacker-elite:events.security-reset", "")
+  host.test("sweep_legacy", "hacker-elite:world.security-reset-legacy-flow", "")
   return nil
 end
 
@@ -17,4 +18,11 @@ local function sweep_and_reschedule()
   return nil
 end
 
-return { cases = cases, sweep_and_reschedule = sweep_and_reschedule }
+local function sweep_legacy()
+  host.expect_call("prepare_security_reset")
+  host.expect_call("complete_security_reset")
+  host.run()
+  return nil
+end
+
+return {cases = cases, sweep_and_reschedule = sweep_and_reschedule, sweep_legacy = sweep_legacy}

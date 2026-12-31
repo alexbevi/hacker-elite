@@ -1259,7 +1259,8 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
             for (const std::string_view provider : {"reset-handler-legacy", "reset-handler-defer", "reset-handler-error",
                                                     "reset-handler-incomplete", "reset-handler-selected",
                                                     "reset-handler-selected-failure", "reset-compat-immediate",
-                                                    "reset-compat-staged", "reset-compat-bad-cadence"}) {
+                                                    "reset-compat-staged", "reset-compat-bad-cadence",
+                                                    "reset-compat-flow-incomplete", "reset-compat-flow-failed"}) {
                 const auto selected = ContentSet::load({base, root / provider}, &data);
                 auto opened = prepareSession(storage, selected, fixture.profile, {}, {}, nullptr, reader(root));
                 GameSession replay;
@@ -1268,7 +1269,8 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
                 state.date = due + 1;
                 state.worldNextUpdate = due;
                 if (provider == "reset-handler-error" || provider == "reset-handler-incomplete" ||
-                    provider == "reset-handler-selected-failure" || provider == "reset-compat-bad-cadence") {
+                    provider == "reset-handler-selected-failure" || provider == "reset-compat-bad-cadence" ||
+                    provider.starts_with("reset-compat-flow-")) {
                     const auto snapshot = encodeSessionRecord(state, selected);
                     rejects([&] { (void)replay.prepareWorldUpdate(); });
                     require(encodeSessionRecord(state, selected) == snapshot, "Rejected reset handler published the sweep");

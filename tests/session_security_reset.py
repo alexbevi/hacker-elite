@@ -85,6 +85,13 @@ end''')
             'host.reschedule', 'host.complete_security_reset(); host.reschedule'),
     )
     scripts['reset-compat-bad-cadence'] = scripts['reset-compat-staged']
+    legacy_flows = {
+        'reset-compat-flow-incomplete': 'host.prepare_security_reset()',
+        'reset-compat-flow-failed': 'host.prepare_security_reset(); host.complete_security_reset(); '
+                                    'error("reset-publication-private-marker")',
+    }
+    for name in legacy_flows:
+        scripts[name] = scripts['reset-handler-legacy']
     selected_reset = """
 local rule = "org.example.flow:alternate.sweep"
 return {
@@ -236,6 +243,15 @@ end}''')
             (folder / 'scripts/compatibility.lua').write_text(
                 'return {select = function() host.bind("org.example.flow:alternate.sweep"); return nil end}',
                 encoding='utf-8')
+        if name in legacy_flows:
+            target = 'world.security-reset-legacy-flow'
+            flow = dict(model['behaviors'][target], script='scripts/legacy-reset.lua')
+            flow.pop('imports', None)
+            manifest['requires'].append('legacy-security-reset-flow-v1')
+            manifest['behaviors']['legacy-reset'] = flow
+            manifest['replacements'][f'hacker-elite:{target}'] = 'legacy-reset'
+            (folder / flow['script']).write_text(
+                f'return {{run = function() {legacy_flows[name]}; return nil end}}', encoding='utf-8')
         compatibility = name.startswith('recent-hacks-compat-')
         if feature == 'pack-recent-hack-effects-v1' or compatibility:
             alternate = copy.deepcopy(model['behaviors']['world.recent-hacks'])

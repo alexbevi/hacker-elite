@@ -191,6 +191,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "recent-hack-event-counters-v1",
     "recent-hack-rule-selector-v1",
     "security-reset-rule-selector-v1",
+    "legacy-security-reset-flow-v1",
     "recent-hack-effects-v1",
     "pack-recent-hack-effects-v1",
     "world-mail-v8",
@@ -581,6 +582,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "pack-npc-dispatch-effects-v1 requires npc-mission-dispatch-v3 and pack-event-cadence-v1");
     if (features.contains("security-reset-effects-v1") && !features.contains("security-reset-v3"))
         fail(context, "security-reset-effects-v1 requires security-reset-v3");
+    if (features.contains("legacy-security-reset-flow-v1") && !features.contains("security-reset-v3"))
+        fail(context, "legacy-security-reset-flow-v1 requires security-reset-v3");
     if (features.contains("pack-security-reset-effects-v1") &&
         (!features.contains("security-reset-v3") || !features.contains("pack-event-cadence-v1")))
         fail(context, "pack-security-reset-effects-v1 requires security-reset-v3 and pack-event-cadence-v1");
@@ -1109,7 +1112,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1271";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1272";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,
