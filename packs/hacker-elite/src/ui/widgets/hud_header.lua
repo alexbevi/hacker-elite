@@ -5,14 +5,15 @@ local speeds = { "paused", "normal", "fast", "veryfast" }
 
 local function label(field, x, width)
   host.shape("hud_" .. field, "button", x, 3, width, 15, "", key .. field .. ".tooltip")
-  host.bind_caption(field)
 end
 
 local function compose()
   icon("hud_mainmenu", "close", 3, 4, 13, "logoff", "logoff")
   host.region("hud_topleftclick", 0, 0, 3, 3, "logoff", key .. "logoff.tooltip")
   label("date", 20, 147)
+  host.date_caption("hacker-elite:calendar.long", true)
   label("location", 170, 90)
+  host.location_caption(key .. "location.caption")
   for index, name in ipairs(speeds) do
     local speed = index - 1
     icon("hud_speed " .. speed, "hud/speed" .. speed, 263 + 17 * speed, 3, 15, name, "speed." .. name)

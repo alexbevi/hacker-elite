@@ -1864,13 +1864,17 @@ for tutorial highlights.
 
 | Composition operation | Effect |
 | --- | --- |
-| `host.bind_caption(field)` | Bind the preceding `button` shape to `date` or `location` once per field. The host centers and clips the live label. |
+| `host.date_caption(key, named_month)` | Bind the preceding button to a date message with integer `year`, `day`, `hour` and `minute`. Pass true for integer `second` and localized string `month_name`, or false for integer `month`. |
+| `host.location_caption(key)` | Bind the preceding button to a message with one string argument, `address`. |
+| `host.bind_caption(field)` | Compatibility binding for the long date message or the unformatted address. |
 | `host.pressed_when(speed)` | Use the preceding image's pressed texture at speed 0 through 4, independently of pointer state. |
 | `host.refresh_fields(speed, date, location)` | Select which captions receive frame updates at speed 0 through 4. Pass one boolean for each field. Declare at most one policy per speed. |
 | `host.dialog(titleKey, bodyKey, action)` | Declare one pause dialog. Its title and Close button dispatch the same action. |
 
-The host seeds both bound captions when the view opens or reloads. Later frame
-updates follow the policy captured during composition. An undeclared speed
+Bind each field at most once using a catalog key the view can read. The host
+centers and clips each caption and populates it when the view opens or reloads.
+A missing key or argument mismatch rejects the candidate. Later frame updates
+follow the policy captured during composition. An undeclared speed
 uses the legacy policy. Speed zero holds both captions and other speeds
 refresh both. A committed navigation can still publish the location immediately.
 

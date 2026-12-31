@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move the next desktop routing decision into its reloadable pack view.**
-Verify default and replacement commands in a live session, including
-rollback on a rejected candidate.
+**Move the next queued world decision into its Lua handler.**
+Compare default and replacement effects after a restart and check that a
+rejected rule preserves the world and its pending events.
 
 ## Desktop and core simulation priorities
 

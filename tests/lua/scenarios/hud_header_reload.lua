@@ -57,6 +57,22 @@ local function run()
   assert(host.fact("speed") == 4 and host.control(login) == page)
   click(fast)
   assert(host.fact("speed") == 2)
+
+  local seconds = host.fact("date")
+  local day = seconds // 86400
+  local short = string.format("%02d:%02d, %d-%d-%d", seconds // 3600 % 24, seconds // 60 % 60,
+    day % 30 + 1, day // 30 % 12 + 1, 1970 + day // 360)
+  reload_manifest("caption-format")
+  local diagnostic = host.diagnostic()
+  assert(diagnostic == "" and not host.modal(), diagnostic)
+  assert(host.caption("clock") == short and host.caption("endpoint") == "Node " .. location)
+  local clock = host.control("clock")
+
+  reload_manifest("caption-format-invalid")
+  assert(host.modal() and host.contains(host.diagnostic(), "calendar.long"))
+  assert(host.control("clock") == clock and host.control(login) == page)
+  assert(host.caption("clock") == short and host.caption("endpoint") == "Node " .. location)
+  host.dismiss()
   return nil
 end
 

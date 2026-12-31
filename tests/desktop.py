@@ -1020,6 +1020,27 @@ return {
 }
 """, encoding="utf-8")
 
+    replacement = json.loads((pack / "replacement.json").read_text())
+    replacement["requires"].append("messageformat-v1")
+    replacement["default_locale"] = "en"
+    replacement["catalogs"] = {"en": "en.json"}
+    write_json(pack / "en.json", {
+        "format_version": 1,
+        "locale": "en",
+        "messages": {"address": {"format": "icu-mf1", "text": "Node {address}", "arguments": {"address": "string"}}},
+    })
+    view = replacement["views"][name]
+    source = (pack / view["script"]).read_text(encoding="utf-8")
+    captions = source.replace('host.bind_caption("location")', 'host.location_caption("compact-header:address")')
+    captions = captions.replace('host.bind_caption("date")', 'host.date_caption("hacker-elite:calendar.short", false)')
+    for label, layout in (
+        ("caption-format", captions),
+        ("caption-format-invalid", captions.replace("calendar.short", "calendar.long")),
+    ):
+        view["script"] = label + ".lua"
+        (pack / view["script"]).write_text(layout, encoding="utf-8")
+        write_json(pack / (label + ".json"), replacement)
+
 
 def input_reload_fixtures(root, base):
     scripts = base / "src/app/desktop"

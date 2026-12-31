@@ -785,6 +785,7 @@
     "ui.load.destination-failed.body": "Could not open the agent screen. Check game files and content packs, then try Proceed again.",
     "hud.logoff.tooltip": "Close any connections and log off",
     "hud.date.tooltip": "Shows the current Date and Time",
+    "hud.location.caption": {"format": "icu-mf1", "text": "{address}", "arguments": {"address": "string"}},
     "hud.location.tooltip": "Shows your current Uplink location",
     "hud.speed.paused.tooltip": "Run at PAUSED speed",
     "hud.speed.normal.tooltip": "Run at NORMAL speed",

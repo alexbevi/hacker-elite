@@ -15,7 +15,12 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
     std::string locale;
     ScriptCancellation cancellation;
     std::unique_ptr<ViewCanvas> view;
-    std::optional<std::size_t> date, location;
+    struct CaptionBinding {
+        std::size_t control;
+        std::string key;
+    };
+    std::optional<CaptionBinding> date, location;
+    bool namedMonth = true;
     struct RefreshFields {
         bool date, location;
     };
@@ -42,11 +47,25 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
                 });
             });
         auto host = view->bindings();
-        host.push_back({"bind_caption", {String}, Nil, [this](auto a) -> ScriptValue {
+        const auto bind = [this](auto &field, std::string key) {
+            if (field) throw std::runtime_error("Duplicate header caption");
+            field = CaptionBinding{view->bindCaption(), std::move(key)};
+        };
+        host.push_back({"bind_caption", {String}, Nil, [this, bind](auto a) -> ScriptValue {
             const auto &field = string(a[0]);
-            if (field == "date" && !date) date = view->bindCaption();
-            else if (field == "location" && !location) location = view->bindCaption();
+            if (field == "date") bind(date, "hacker-elite:calendar.long");
+            else if (field == "location") bind(location, "");
             else throw std::runtime_error("Invalid header field");
+            return {};
+        }});
+        host.push_back({"date_caption", {String, Boolean}, Nil, [this, bind](auto args) -> ScriptValue {
+            bind(date, string(args[0]));
+            namedMonth = std::get<bool>(args[1]);
+            return {};
+        }});
+        host.push_back({"location_caption", {String}, Nil, [this, bind](auto args) -> ScriptValue {
+            if (string(args[0]).empty()) throw std::runtime_error("Expected a location caption key");
+            bind(location, string(args[0]));
             return {};
         }});
         host.push_back({"pressed_when", {Integer}, Nil, [this](auto a) -> ScriptValue {
@@ -71,6 +90,15 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
         if (form.content.invokeView(form.target, "compose", args, std::move(host)) != "form" ||
             view->registrations().empty() || resume.empty())
             throw std::runtime_error("Incomplete HUD header");
+    }
+
+    ViewCanvas::Caption prepareDate(std::uint32_t seconds) const {
+        const auto fields = GameDate(seconds).fields();
+        std::optional<CatalogSelection> month;
+        if (namedMonth) month = formatGameMonth(form.content.catalogs(), locale, fields.month);
+        const auto args = gameDateArguments(fields, month ? std::optional<std::string_view>(month->message.text)
+                                                        : std::nullopt);
+        return view->prepareCaption(date->control, form.content.viewText(form.target, locale, date->key, args));
     }
 
     bool stopped() const { return !view || (cancellation && cancellation->load()); }
@@ -192,8 +220,7 @@ void HudHeader::update(std::uint32_t now, const HudHeaderState &published) {
     if (fields.date) {
         if (!published.date) throw std::runtime_error("HUD date is unavailable");
         if (state.date && published.date != state.lastDate)
-            date = state.view->prepareCaption(*state.date,
-                formatGameDate(state.form.content.catalogs(), state.locale, GameDate(published.date)).longText);
+            date = state.prepareDate(published.date);
     }
     std::optional<LocationPresentation> location;
     if (fields.location) {
@@ -212,9 +239,13 @@ HudHeader::LocationPresentation HudHeader::prepareLocation(std::string_view loca
     if (_state->stopped() || _state->failed || location.empty())
         throw std::runtime_error("HUD location is unavailable");
     LocationPresentation value{std::string(location), {}};
-    if (_state->location)
-        value.caption = _state->view->prepareCaption(*_state->location,
-            {{value.address, _state->locale, false}, "hacker-elite", "hacker-elite"});
+    if (const auto &field = _state->location) {
+        const auto &state = *_state;
+        auto text = field->key.empty()
+            ? CatalogSelection{{value.address, state.locale, false}, "hacker-elite", "hacker-elite"}
+            : state.form.content.viewText(state.form.target, state.locale, field->key, {{"address", value.address}});
+        value.caption = state.view->prepareCaption(field->control, text);
+    }
     return value;
 }
 void HudHeader::publishLocation(LocationPresentation value) noexcept {
