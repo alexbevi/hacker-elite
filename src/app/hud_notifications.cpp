@@ -32,9 +32,29 @@ struct Strip {
     std::uint32_t arrival = 0, reflow = 0;
     std::optional<PlaySound> sound;
     std::array<Image, 3> images;
+    std::array<std::array<std::size_t, 3>, 2> appearances{};
 
     std::string controlId(std::uint32_t index) const { return prefix + std::to_string(index); }
 };
+
+void composeAppearances(const ContentSet &content, std::span<Strip> strips) {
+    constexpr std::array<std::string_view, 3> states{"normal", "highlighted", "pressed"};
+    const auto view = content.activateView("hacker-elite:hud-notification-appearance");
+    for (auto &strip : strips) {
+        for (std::size_t selected = 0; selected < strip.appearances.size(); ++selected) {
+            for (std::size_t pointer = 0; pointer < states.size(); ++pointer) {
+                const std::array<ScriptValue, 3> facts{
+                    std::string(name(strip.kind)), std::string(states[pointer]), bool(selected)};
+                const auto value = view->invoke("select", facts);
+                const auto *result = std::get_if<std::string>(&value);
+                if (!result) throw std::runtime_error("Invalid notification appearance");
+                const auto texture = std::ranges::find(states, *result);
+                if (texture == states.end()) throw std::runtime_error("Invalid notification appearance");
+                strip.appearances[selected][pointer] = std::size_t(texture - states.begin());
+            }
+        }
+    }
+}
 
 std::array<Strip, 2> compose(const GameEntry::Form &form, const Resources &resources, int width, int height) {
     using enum ScriptKind;
@@ -86,6 +106,7 @@ std::array<Strip, 2> compose(const GameEntry::Form &form, const Resources &resou
             {"flow", {Integer, Integer, Integer, Integer, String}, Nil, flow},
             {"sound", {String, Integer}, Nil, sound}}) != "form" || count != strips.size() || !strips.back().arrival)
         throw std::runtime_error("Incomplete notification layout");
+    composeAppearances(form.content, strips);
     return strips;
 }
 
@@ -560,9 +581,10 @@ void HudNotificationsView::draw(const HudNotifications &notifications) {
     const RestoreClip restore(_renderer);
     for (const auto &row : state.rows)
         if (state.buttons->contains(row.button)) {
-            auto appearance = static_cast<unsigned>(state.buttons->state(row.button));
-            if (state.selected == row.entry && state.current(row.entry))
-                appearance = appearance == 2 ? 0 : 2;
+            const auto &strip = state.stripFor(row.entry.kind);
+            const auto pointer = static_cast<std::size_t>(state.buttons->state(row.button));
+            const bool selected = state.selected == row.entry && state.current(row.entry);
+            const auto appearance = strip.appearances[selected][pointer];
             check(SDL_SetRenderClipRect(_renderer, &row.button->bounds));
             _images[static_cast<unsigned>(row.entry.kind)][appearance]->draw(row.button->bounds.x, row.button->bounds.y,
                                                                              ImageDrawMode::Opaque);

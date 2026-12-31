@@ -17,6 +17,7 @@ from catalog_fixture import message, replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures as desktop_fixtures
 from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
 from view_fixture import reader_field_fixture, reload_fixture, view_pack
 
 
@@ -123,6 +124,10 @@ def event_notice_pack(root, base, variant, body_key, after_notice="", *,
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    for suffix, color in (("", (220, 0, 0)), ("_h", (0, 0, 220)), ("_c", (0, 220, 0))):
+        (root / f"graphics/hud/email{suffix}.tif").write_bytes(
+            tiff(24, 24, 3, bytes(color) * 24 * 24)
+        )
     deletion = view_pack(root, "0.1.0", "mail-reject-deletion", "desktop-world-refresh")
     (deletion / "layout.lua").write_text("""
 local function empty() return "" end
@@ -172,7 +177,28 @@ return {open = empty, compose = empty, handle = handle}
         "script": "src/notice_strip.lua",
         "replaces": "hacker-elite:hud-notifications",
     }
+    appearance = "src/notice_appearance.lua"
+    manifest["views"]["notice-appearance"] = {
+        "script": appearance,
+        "replaces": "hacker-elite:hud-notification-appearance",
+    }
+    (pack / appearance).write_text("""
+return {select = function(kind, pointer, selected)
+  if kind == "message" and selected then return "highlighted" end
+  return pointer
+end}
+""", encoding="utf-8")
     write_json(manifest_path, manifest)
+    invalid_appearance = copy.deepcopy(manifest)
+    bad_appearance = "src/bad_notice_appearance.lua"
+    invalid_appearance["views"]["notice-appearance"]["script"] = bad_appearance
+    (pack / bad_appearance).write_text("""
+return {select = function(kind, pointer, selected)
+  if kind == "mission" and selected and pointer == "pressed" then return "missing" end
+  return pointer
+end}
+""", encoding="utf-8")
+    write_json(pack / "invalid-appearance.json", invalid_appearance)
     strip_source = """
 return {
   open = function() return "strip" end,

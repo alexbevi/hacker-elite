@@ -95,8 +95,8 @@ failure. Accepted movement can finish. No fallback action runs.
 Hover formats current SessionText through its saved producer's catalog authority.
 The base ICU subject/sender pattern preserves native quotes with string arguments;
 mission hover uses the localized description. Generic tooltips and the pattern
-live in base catalogs, including en-xa. Images copy RGB opaquely, selected states
-use the native swap and the caller's clip is restored. The owner services/draws
+live in base catalogs, including en-xa. Images copy RGB opaquely, the bundled
+Lua appearance selects the native texture swap and drawing restores the caller's clip. The owner services/draws
 shared overlays once. This code never saves, changes time/RNG, mutates mail/mission
 content or creates a fake reader.
 

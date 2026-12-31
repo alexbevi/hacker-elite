@@ -1912,6 +1912,14 @@ Existing views can use an empty hover value to keep the generic tooltip,
 `"description"` for a mission description, or a qualified catalog key.
 This last form supplies `subject` and `sender` arguments for mail.
 
+The [appearance view](../../packs/hacker-elite/src/ui/widgets/hud_notification_appearance.lua)
+receives `select(kind, pointer, selected)`. The pointer and result use
+`normal`, `highlighted` or `pressed`. The result names one of the strip's
+three declared textures. The bundled rule uses the pointer texture for an
+unselected icon. For the open document it uses the pressed texture, with
+the normal texture shown while held. The host evaluates all combinations
+during preparation and reload. Invalid results reject the replacement.
+
 On release, `handle(state, action, selected)` receives the list kind through
 the entry route. Return the same state with one `host.command("open", route)`
 or `host.command("close", route)`, or omit the command to suppress the click.
