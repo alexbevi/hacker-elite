@@ -4,11 +4,15 @@ local function empty()
   return ""
 end
 
-local function handle(_, pending)
+local function handle(capability, pending)
+  local allowed
   if pending == "start" then
-    return host.start_allowed() and pending or ""
+    allowed = host.start_allowed()
+  else
+    allowed = host.window_allowed()
   end
-  return host.window_allowed() and pending or ""
+  if allowed then host.command(pending, "") end
+  return capability
 end
 
 return {open = empty, handle = handle, compose = empty}

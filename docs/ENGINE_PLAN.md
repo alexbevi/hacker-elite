@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move file-tool control release routing to the shared canvas command path.**
-Keep command authorization and held-input cleanup in the host. Verify
-modifier submission, focus and close, and release during reload.
+**Move file-tool progress and caption application into the shared canvas.**
+Use accepted Lua observations to drive the shared controls. Verify work in
+progress, completion, and retained captions across a rejected reload.
 
 ## Desktop and core simulation priorities
 

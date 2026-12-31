@@ -134,17 +134,30 @@ end}
         manifest['views']['release'] = {'script': 'release.lua', 'replaces': 'hacker-elite:file-tool-release'}
         write_json(folder / 'manifest.json', manifest)
         manifest['views']['window']['script'] = 'allow.lua'
-        write_json(folder / 'allow.json', manifest)
-        (folder / 'bad-action.lua').write_text('''local function empty() return "" end
-local function handle(capability, pending, running, started)
-    assert(capability == "defrag" and pending == "start" and running and not started)
+        for name, action in (
+            ('bad-action', 'assert(host.start_allowed()); return "close"'),
+            ('legacy-action', """
+    if pending == "start" then return host.start_allowed() and pending or "" end
+    return host.window_allowed() and pending or ""
+"""),
+            ('command-with-argument', 'assert(host.start_allowed()); host.command(pending, "unexpected"); return capability'),
+            ('command-without-permission', 'host.command(pending, ""); return capability'),
+            ('duplicate-command', """
     assert(host.start_allowed())
-    return "close"
+    host.command(pending, "")
+    host.command(pending, "")
+    return capability
+"""),
+        ):
+            (folder / (name + '.lua')).write_text(f'''local function empty() return "" end
+local function handle(capability, pending, running, started)
+    assert(capability == "defrag")
+    {action}
 end
-return {open = empty, handle = handle, compose = empty}
-''')
-        manifest['views']['action'] = {'script': 'bad-action.lua', 'replaces': 'hacker-elite:file-tool-action'}
-        write_json(folder / 'bad-action.json', manifest)
+return {{open = empty, handle = handle, compose = empty}}
+''', encoding='utf-8')
+            manifest['views']['action'] = {'script': name + '.lua', 'replaces': 'hacker-elite:file-tool-action'}
+            write_json(folder / (name + '.json'), manifest)
         router = 'task-window-routing'
         routes = (base / model['views'][router]['script']).read_text()
         prefix = 'local function handle(capability, phase, visible, following, running, device_kind)\n'

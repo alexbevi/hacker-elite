@@ -4,6 +4,7 @@
 #include "app/view_canvas.h"
 #include "app/view_order.h"
 #include "content/content_set.h"
+#include "content/view_action.h"
 #include "math/extended_float.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
@@ -61,6 +62,11 @@ constexpr ToolProfile profile(FileToolKind kind) {
     }
     throw std::logic_error("Unknown file tool");
 }
+
+struct AuthorizedRelease {
+    FileToolAction action;
+    std::optional<TaskWindowCommand> windowCommand;
+};
 
 struct ReleaseBinding {
     std::string_view name;
@@ -1222,19 +1228,18 @@ struct FileToolWindow::State final : FileToolPresentation,
         if (!isDefrag()) return {};
         return activateControlPolicy(views, defragStartTarget, "start");
     }
-    std::optional<FileToolAction> routeRelease(FileToolAction pending,
-                                               std::optional<TaskWindowCommand> &windowCommand) {
+    std::optional<AuthorizedRelease> routeRelease(FileToolAction pending) {
         const auto &binding = releaseBinding(pending);
         const auto &views = viewContent();
+        const auto capability = profile(values.kind).catalogs;
         const bool running = values.interaction.running;
         const bool started = defragCompleted.has_value();
-        const std::array<ScriptValue, 4> args{
-            std::string(profile(values.kind).catalogs), std::string(binding.name), running, started,
-        };
+        const std::array<ScriptValue, 4> args{std::string(capability), std::string(binding.name), running, started};
         std::optional<bool> permitted;
+        std::optional<TaskWindowCommand> windowCommand;
         using enum ScriptKind;
         try {
-            const auto command = views.invokeView(actionTarget, "handle", args, {
+            const auto result = handleView(views, actionTarget, args, {
                 {"window_allowed", {}, Boolean, [&](auto) {
                     if (!binding.windowAction || permitted.has_value())
                         throw std::runtime_error("Unexpected file tool window permission query");
@@ -1250,10 +1255,12 @@ struct FileToolWindow::State final : FileToolPresentation,
                     return *permitted;
                 }},
             });
-            if (command.empty()) return {};
-            if (command != binding.name || !permitted.value_or(false))
+            const auto &command = result.command;
+            if (!command && (result.state.empty() || result.state == capability)) return {};
+            const auto &name = command ? command->name : result.state;
+            if (name != binding.name || (command && !command->argument.empty()) || !permitted.value_or(false))
                 throw std::runtime_error("File tool command was not authorized for the pending release");
-            return pending;
+            return AuthorizedRelease{pending, windowCommand};
         } catch (const std::exception &error) {
             options.reportViewFailure(actionTarget, error.what());
             return {};
@@ -1803,11 +1810,10 @@ void FileToolWindow::serviceUpdate(std::uint32_t now, bool blocked) {
         s.retire();
         return;
     }
-    auto action = std::exchange(s.requestedAction, std::nullopt);
-    std::optional<TaskWindowCommand> windowCommand;
-    action = action && !blocked ? s.routeRelease(*action, windowCommand) : std::nullopt;
+    const auto pending = std::exchange(s.requestedAction, std::nullopt);
+    const auto release = pending && !blocked ? s.routeRelease(*pending) : std::nullopt;
     try {
-        if (action == FileToolAction::Close) {
+        if (release && release->action == FileToolAction::Close) {
             s.options.execute({s.values.interaction.identity, FileToolAction::Close});
             s.retire();
             return;
@@ -1821,10 +1827,11 @@ void FileToolWindow::serviceUpdate(std::uint32_t now, bool blocked) {
             s.options.execute({s.values.interaction.identity, SubmitLogModification{s.editorDraft()}});
         if (s.input)
             s.input->updateCaptions(now, !blocked && s.values.interaction.running);
-        if (action) {
+        if (release) {
             using enum TaskWindowCommand;
+            const auto windowCommand = release->windowCommand;
             if (windowCommand != Raise) {
-                s.options.execute({s.values.interaction.identity, *action});
+                s.options.execute({s.values.interaction.identity, release->action});
                 if (windowCommand) s.values.interaction.selected = true;
             }
             if (windowCommand == Raise || windowCommand == SelectAndRaise)

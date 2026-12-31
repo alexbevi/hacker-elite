@@ -954,15 +954,20 @@ counters. Invalid composition or art retires candidate controls before the
 window can be published.
 
 The [action controller](../../packs/hacker-elite/src/ui/tasks/file_tool_action.lua)
-receives `handle(capability, pending, running, started) -> string` when the
-window services an unblocked release. It uses a fresh view from the window's
-accepted selection and may decline the release by returning an empty string.
+receives `handle(capability, pending, running, started)` when the window
+services an unblocked release. It uses a fresh view from the window's
+accepted selection. Return `capability` and issue `host.command(pending, "")`
+to request the action. Returning the capability without a command declines
+the release. Existing views can still return a matching action or an empty
+string.
+
 For `select` or `close`, `host.window_allowed()` consults the selected
 [desktop task router](runtime.md#desktop-task-window-routing). For Defrag's
-`start`, `host.start_allowed()` consults the selected start view. A command
-must match the pending release and its permission query must have succeeded.
-A mismatched command, repeated query or script error reports a view failure.
-C++ applies the authorized command through the checked session operation.
+`start`, `host.start_allowed()` consults the selected start view. The host
+accepts one command with an empty argument. The command must match the
+pending release. The handler must make a successful permission query in the
+same call. Invalid commands and script errors report a view failure. C++ applies an authorized command
+through the checked session operation.
 
 When a second valid release arrives before service, the
 [release view](../../packs/hacker-elite/src/ui/tasks/file_tool_release.lua)
