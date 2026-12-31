@@ -3806,14 +3806,18 @@ snapshot. Return a unique ID in pack ID format or `""` to omit the owner.
 The bundled registry maps the Status and Hardware pane snapshots to
 `inspection` and otherwise uses the owner as the ID.
 
-Each page candidate supplies its own route and replacement operation.
-The default Lua policy chooses
-the LAN candidate first when both are offered. Replacement policies can choose
-either ID explicitly. Reloading the lower page keeps its controls in their
-previous layer. An expanded map suppresses both page candidates. During a held
-press, only the chosen target that owns the pressed control can reload.
+[Contextual page reload visibility](../../packs/hacker-elite/src/app/desktop/context_page_reload_visibility.lua)
+receives `eligible(owner, operation, expanded_map) -> boolean` for each live
+remote or LAN page before contextual registration. The bundled policy omits
+both page candidates while the map is expanded. A replacement policy can offer
+them in that layout.
+
+The default shortcut policy chooses the LAN page first when both are offered.
+Reloading either page preserves its control layer and keeps the expanded map
+open. During a held press, only the chosen target that owns the pressed control
+can reload.
 The active shortcut policy selects the
-`layers` reload. Desktop evaluates candidate HUD eligibility and validates
+`layers` reload. Desktop evaluates candidate HUD and page eligibility and validates
 the candidate registrations against the eligible live owners, then probes the candidate shortcut policy with all eight
 modifier combinations and its resulting targets. The policies publish
 with the layers. The next shortcut uses the accepted policies and that

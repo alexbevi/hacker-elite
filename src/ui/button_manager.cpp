@@ -98,6 +98,37 @@ void ButtonManager::Replacement::placeLayers(std::span<const Layer> layers) {
         if (std::ranges::find(ordered, control) == ordered.end()) ordered.push_back(control);
     controls.swap(ordered);
 }
+void ButtonManager::Replacement::commitPreservingLayer(
+        std::span<const std::shared_ptr<Button>> previousOwner) noexcept {
+    auto &controls = _manager->_buttons;
+    const auto owned = [&](const auto &button) {
+        return std::ranges::find(previousOwner, button) != previousOwner.end();
+    };
+    const auto removed = std::ranges::find_if(_previous, [&](const auto &button) {
+        return owned(button) && std::ranges::find(controls, button) == controls.end();
+    });
+    const auto lastOwned = std::find_if(_previous.rbegin(), _previous.rend(), owned);
+    auto insertion = removed;
+    if (insertion == _previous.end() && lastOwned != _previous.rend())
+        insertion = lastOwned.base();
+
+    auto next = controls.begin();
+    for (auto previous = _previous.begin(); previous != _previous.end(); ++previous) {
+        if (previous == insertion) {
+            for (auto candidate = next; candidate != controls.end(); ++candidate) {
+                if (std::ranges::find(_previous, *candidate) != _previous.end()) continue;
+                std::rotate(next, candidate, candidate + 1);
+                ++next;
+            }
+        }
+        const auto survivor = std::find(next, controls.end(), *previous);
+        if (survivor == controls.end()) continue;
+        std::rotate(next, survivor, survivor + 1);
+        ++next;
+    }
+    _committed = true;
+}
+
 void ButtonManager::Replacement::commit(Interaction interaction, Placement placement) noexcept {
     if (placement == Placement::PreviousLayer) {
         auto &controls = _manager->_buttons;

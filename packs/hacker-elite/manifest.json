@@ -485,6 +485,7 @@
     "desktop-reload": {"script": "src/app/desktop/reload.lua"},
     "hud-reload-visibility": {"script": "src/app/desktop/hud_reload_visibility.lua"},
     "hud-reload-registration": {"script": "src/app/desktop/hud_reload_registration.lua"},
+    "context-page-reload-visibility": {"script": "src/app/desktop/context_page_reload_visibility.lua"},
     "context-reload-registration": {"script": "src/app/desktop/context_reload_registration.lua"},
     "desktop-input": {"script": "src/app/desktop/input.lua"},
     "desktop-pointer-capture": {"script": "src/app/desktop/pointer_capture.lua"},

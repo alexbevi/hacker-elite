@@ -1204,6 +1204,43 @@ end}
         'return {resolve = function() return "layers" end}', encoding="utf-8")
     write_json(pack / "page-conflict.json", aliases)
 
+    visible = copy.deepcopy(original)
+    visible["views"]["page-first"]["script"] = "page_visible_shortcuts.lua"
+    visible["views"]["page-visibility"] = {
+        "script": "page_visibility.lua",
+        "replaces": "hacker-elite:context-page-reload-visibility",
+    }
+    (pack / "page_visible_shortcuts.lua").write_text("""
+local function empty() return "" end
+local function handle(shift, control, alt, ...)
+    if shift and alt and not control then return "layers" end
+    local target
+    if control and not alt and not shift then target = "page" end
+    if alt and not shift and not control then target = "lan-overlay" end
+    for _, offered in ipairs({...}) do
+        if offered == target then return target end
+    end
+    return ""
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+    (pack / "page_visibility.lua").write_text("""
+return {eligible = function(owner, operation, expanded_map)
+    if not expanded_map then return false end
+    if owner == "lan-overlay" then return operation == "lan.preview" end
+    return owner == "page" and operation == "lan-main-server.challenges"
+end}
+""", encoding="utf-8")
+    write_json(pack / "page-visible.json", visible)
+    broken_preview = json.loads((pack / "invalid-overlay.json").read_text())
+    visible["views"]["failed-reload"] = broken_preview["views"]["failed-reload"]
+    write_json(pack / "page-visible-invalid-overlay.json", visible)
+    malformed = copy.deepcopy(visible)
+    malformed["views"]["page-visibility"]["script"] = "page_visibility_invalid.lua"
+    (pack / "page_visibility_invalid.lua").write_text(
+        'return {eligible = function() return "invalid" end}', encoding="utf-8")
+    write_json(pack / "page-visible-malformed.json", malformed)
+
 
 if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])

@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move contextual page reload visibility into Lua.**
-Let the pack decide when live remote and LAN page owners are eligible for
-reload. Preserve stacked controls, held-input ownership and atomic
-replacement.
+**Move legacy recent-hack update sequencing into Lua.**
+Use the same counter preparation and application sequence for bundled and
+legacy scheduled providers. Preserve selected rules, captured dates, shared
+cadence and rollback.
 
 ## Desktop and core simulation priorities
 

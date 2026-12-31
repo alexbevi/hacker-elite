@@ -2541,7 +2541,8 @@ std::optional<Desktop::PageReload> Desktop::ActiveRemotePage::reloadTarget(Deskt
             return {};
         } else if constexpr (std::is_same_v<Page, RemoteView>) {
             return PageReload{*page, page->routeName(), [&desktop, page](const ContentSet &candidate) {
-                desktop.installRemoteView({.destination = page->destination(), .reload = RemoteReload{*page, candidate}});
+                desktop.installRemoteView({.destination = page->destination(), .reload = RemoteReload{*page, candidate},
+                                           .map = ExpandedMapHandoff::Keep});
             }};
         } else if constexpr (std::is_same_v<Page, FilteredList>) {
             return PageReload{*page, page->form().operation, [&desktop, page](const ContentSet &candidate) {
@@ -3202,7 +3203,7 @@ bool Desktop::installRemoteView(RemoteEntry entry) {
     auto next = std::make_unique<RemoteView>(*_renderer, view, _buttons, _messages, *_session, _now,
                                              target, std::move(route), previous, remoteActions(), std::move(branch), grant,
                                              choice);
-    replacement.layerPage(*next);
+    if (!previous) replacement.layerPage(*next);
     if (!live()) throw std::logic_error("Session changed before view publication");
     if (grant) login.commit(*_session);
     else if (!previous && next->fileView()) _session->recordFileServerEntry(choice);
@@ -3256,7 +3257,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         return std::ranges::any_of(owner.registrations(), pressed);
     };
 
-    enum class Registration { Fixed, Hud, Context };
+    enum class Registration { Fixed, Hud, Context, Page };
     struct ReloadTarget {
         std::string_view owner;
         std::function<bool()> ownsPress;
@@ -3295,7 +3296,8 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         std::set<std::string_view> reservedForContext{"inspection"};
         for (const auto &target : targets) {
             if (target.registration == Registration::Fixed) ids.emplace(target.owner);
-            if (target.registration == Registration::Context) reservedForContext.emplace(target.owner);
+            if (target.registration == Registration::Context || target.registration == Registration::Page)
+                reservedForContext.emplace(target.owner);
             if (target.registration != Registration::Hud || !target.available) continue;
             const std::array<ScriptValue, 3> args{
                 std::string(target.owner), _expandedActive, bool(_layout)};
@@ -3321,6 +3323,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             throw std::runtime_error("Unexpected HUD reload registration result");
 
         auto context = content.activateView("hacker-elite:context-reload-registration");
+        auto pageVisibility = content.activateView("hacker-elite:context-page-reload-visibility");
         std::vector<OfferedReload> offered;
         for (const auto &target : targets) {
             if (!target.available) continue;
@@ -3330,6 +3333,14 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
                 if (const auto registered = registrations.find(target.owner); registered != registrations.end())
                     offered.push_back({registered->second, &target});
             } else {
+                if (target.registration == Registration::Page) {
+                    const std::array<ScriptValue, 3> facts{
+                        std::string(target.owner), std::string(target.operation), _expandedActive};
+                    const auto eligible = pageVisibility->invoke("eligible", facts);
+                    const auto *visible = std::get_if<bool>(&eligible);
+                    if (!visible) throw std::runtime_error("Invalid page reload visibility result");
+                    if (!*visible) continue;
+                }
                 const std::array<ScriptValue, 3> args{
                     std::string(target.owner), std::string(target.operation), std::string(target.snapshot)};
                 auto result = context->invoke("resolve", args);
@@ -3432,19 +3443,24 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         });
     }});
     const auto offerPage = [&](std::string_view id, const std::optional<PageReload> &page) {
-        offerContext(page ? page->operation : std::string_view{}, {id, [&ownsPress, &page] { return ownsPress(page->owner); },
-            [&publish, &page] {
-                return publish(page->operation, [&](const auto &candidate) { page->apply(*candidate); });
-            }});
+        ReloadTarget target{id, [&ownsPress, &page] { return ownsPress(page->owner); }, [&] {
+            return publish(page->operation, [&](const auto &candidate) {
+                const auto previous = page->owner.registrations();
+                ButtonManager::Replacement layer(_buttons, {});
+                page->apply(*candidate);
+                layer.commitPreservingLayer(previous);
+            });
+        }};
+        target.registration = Registration::Page;
+        if (page) target.operation = page->operation;
+        offer(!target.operation.empty(), std::move(target));
     };
-    const auto remotePage = _expandedActive ? std::optional<PageReload>{} : _remotePage.reloadTarget(*this);
+    const auto remotePage = _remotePage.reloadTarget(*this);
     std::optional<PageReload> lanPage;
-    if (!_expandedActive) {
-        if (auto *lan = _lanNavigation.get(); lan && !lan->reloadRouteName().empty()) {
-            lanPage.emplace(PageReload{*lan, lan->reloadRouteName(), [this, lan](const ContentSet &candidate) {
-                lan->reload(candidate, _now);
-            }});
-        }
+    if (auto *lan = _lanNavigation.get(); lan && !lan->reloadRouteName().empty()) {
+        lanPage.emplace(PageReload{*lan, lan->reloadRouteName(), [this, lan](const ContentSet &candidate) {
+            lan->reload(candidate, _now);
+        }});
     }
     offerPage("page", remotePage);
     offerPage("lan-overlay", lanPage);

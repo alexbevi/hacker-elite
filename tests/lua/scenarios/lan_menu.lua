@@ -22,6 +22,7 @@ local function cases()
         host.scenario(name, "en", "", "", reload and "shortcuts" or "", 12345, false)
     end
     host.scenario("reload-page-handoff", "en", "", "", "shortcuts", 12345, false)
+    host.scenario("reload-page-visibility", "en", "", "", "shortcuts", 12345, false)
     host.scenario("update-priority", "en", "lan-update-priority", "", "", 12345, false)
     host.scenario("invalid-priority", "en", "lan-invalid-priority", "", "", 12345, false)
     host.scenario("lan-view-default", "en", "", "", "", 12345, false)
@@ -285,6 +286,55 @@ local function reload_page_handoff()
     host.manifest("original")
 end
 
+local function reload_page_visibility()
+    host.set("speed", 0)
+    click("hud_lanview")
+    local overlay = host.control("lan_scale")
+    local page = host.control(finish)
+    click("worldmap_smallmap")
+    local expanded = host.control("worldmap_largemap")
+    local hit = host.hit_target(finish)
+    local state = host.record()
+
+    host.manifest("page-visible")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal(), host.diagnostic())
+    host.mouse("worldmap_largemap", true)
+    host.key("Ctrl+F5", false)
+    assert(host.control(finish) == page)
+    host.mouse("worldmap_largemap", false)
+    host.key("Ctrl+F5", false)
+    assert(not host.modal() and host.control(finish) ~= page, host.diagnostic())
+    assert(host.control("lan_scale") == overlay and host.control("worldmap_largemap") == expanded)
+    assert(host.hit_target(finish) == hit and host.record() == state)
+    page = host.control(finish)
+
+    host.key("Alt+F5", false)
+    assert(not host.modal() and host.control(finish) == page, host.diagnostic())
+    assert(host.control("lan_scale") == overlay and host.control("worldmap_largemap") == expanded)
+    assert(host.hit_target(finish) == hit and host.record() == state)
+
+    host.manifest("page-visible-invalid-overlay")
+    host.key("Alt+F5", false)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "Rejected LAN preview"), diagnostic)
+    host.dismiss()
+    assert(host.control(finish) == page and host.control("lan_scale") == overlay)
+    assert(host.control("worldmap_largemap") == expanded and host.hit_target(finish) == hit and host.record() == state)
+
+    host.manifest("page-visible-malformed")
+    host.key("Shift+Alt+F5", false)
+    diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "Invalid page reload visibility result"), diagnostic)
+    host.dismiss()
+    host.manifest("page-visible")
+    host.key("Ctrl+F5", false)
+    assert(not host.modal() and host.control(finish) ~= page, host.diagnostic())
+    assert(host.control("lan_scale") == overlay and host.control("worldmap_largemap") == expanded)
+    assert(host.hit_target(finish) == hit and host.record() == state)
+    host.manifest("original")
+end
+
 local function priority_handoff(address, services, connection, invalid)
     click(services[1].row)
     local close = "fileserverscreen_click 3 " .. address
@@ -380,6 +430,10 @@ local function run(name)
     if name == "lan-view-open-only" then
         check_open_only()
         assert(host.disk() == disk)
+        return nil
+    end
+    if name == "reload-page-visibility" then
+        reload_page_visibility()
         return nil
     end
     if name == "reload-page-handoff" then
