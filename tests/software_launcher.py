@@ -564,6 +564,17 @@ end}
     ''', encoding="utf-8")
     reload_pack = root / "software-reload"
     shutil.copytree(base, reload_pack)
+    locale_path = reload_pack / "locales/en.json"
+    locale = json.loads(locale_path.read_text(encoding="utf-8"))
+    labels = locale["messages"]
+    labels["desktop.software.program.file_copier"] = replace_text(
+        labels["desktop.software.program.file_copier"], "Copier")
+    write_json(locale_path, locale)
+    for name, source in (
+        ("view-label-choice", 'return {select = function(_, _, view) return view and "view" or "file" end}'),
+        ("bad-label-choice", 'return {select = function() return "missing" end}'),
+    ):
+        (root / (name + ".lua")).write_text(source, encoding="utf-8")
     launcher = reload_pack / "src/ui/widgets/software_launcher.lua"
     original = launcher.read_text(encoding="utf-8")
     edited = original.replace('"hud_software "', '"edited_software "').replace('"hud_version "', '"edited_version "')

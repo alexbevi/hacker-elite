@@ -388,6 +388,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                               fs::copy_options::overwrite_existing);
                 return {};
             }},
+            {"edit_label", {String}, Nil, [&](Args a) -> ScriptValue {
+                const auto source = root / (Test::Scenario::leaf(Test::Scenario::text(a[0])) + ".lua");
+                fs::copy_file(source, pack / "src/ui/widgets/software_label_source.lua",
+                              fs::copy_options::overwrite_existing);
+                return {};
+            }},
             {"launched_version", {}, Number, [&](Args) {
                 const auto &tasks = *session.tasks();
                 const auto tool = tasks.first("File_Copier");

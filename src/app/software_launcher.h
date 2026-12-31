@@ -46,13 +46,14 @@ private:
     bool live() const;
     void fail(const std::exception &why);
     void dispatch(const std::string &action, Button &button, ViewMenu::Event event);
-    void bindInventory(std::vector<ScriptHostFunction> &host, ViewMenu::Batch &batch, const FileBank &bank) const;
+    void bindInventory(std::vector<ScriptHostFunction> &host, ViewMenu::Batch &batch, const FileBank &bank,
+                       std::unique_ptr<ScriptProgram> &labelPolicy) const;
     void invoke(const std::string &action, const ViewMenu::Row *row, ViewMenu::Event event,
                 Composition composition = Composition::Open, const FileBank *initialBank = nullptr);
     struct NoticeKeys { std::string title, body; };
     std::optional<NoticeKeys> unavailableNotice(const ViewMenu::Row &row) const;
     void launch(const ViewMenu::Row &row, std::optional<NoticeKeys> notice, std::vector<PlaySound> cues);
-    CatalogSelection caption(const std::string &title, const std::string &fallback) const;
+    CatalogSelection caption(ScriptProgram &policy, const std::string &title, const std::string &fallback) const;
 
     SDL_Renderer &_renderer;
     ButtonManager &_buttons;

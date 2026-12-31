@@ -3001,7 +3001,7 @@ the first menu and return `"menu"`. Each invocation sees the current
 | `host.menu(level)` | Replace one column and remove its descendants. Levels 1–4 require a nonempty parent except at the root. Emit up to 256 rows. Leave a submenu empty to remove it. |
 | `host.row(id, label, tip, x, y, w, h, targetY, ms, hover, release, pressable, opacity)` | Use a unique control ID and qualified catalog keys. Empty tip disables the tooltip. Height is 1–64. The row slides vertically from y to targetY over 0–2147483647 ms. Empty hover keeps normal pointer feedback. Empty release does nothing. The last argument is the idle text alpha byte. |
 | `host.rounded_version(i)` | Read the native one-decimal selection version for file slot `i`. |
-| `host.item_with_launch(i, candidate, fallback, suffix, inset, suffixWidth)` | Bind file slot `i` to the next row's display and bind its launch to `candidate`. The candidate must be a live program with the same title and the rounded version. Pass zero for a row with no launch candidate. Leave the row label empty. The market name takes priority over the fallback key. Empty fallback uses the saved title. The suffix key receives numeric `version`. |
+| `host.item_with_launch(i, candidate, fallback, suffix, inset, suffixWidth)` | Bind file slot `i` to the next row's display and bind its launch to `candidate`. The candidate must be a live program with the same title and the rounded version. Pass zero for a row with no launch candidate. Leave the row label empty. The fallback key offers a label to the Lua source policy. The suffix key receives numeric `version`. |
 | `host.item(i, fallback, suffix, inset, suffixWidth)` | Existing views can use this form to let the host resolve the launch copy under the same rounding rules. |
 | `host.size(level)`, `host.selected(level)` | Read the published row count and retained ID, or zero and an empty string for an absent column. |
 | `host.retain(level, id, highlight, delay, action)` | Retain an existing row in an unchanged column. Brighten its text and optionally highlight its background. Empty ID clears focus. A nonempty action schedules one callback after the delay in UI milliseconds. Pause defers delivery. Replacing the focus or column cancels it. |
@@ -3009,6 +3009,14 @@ the first menu and return `"menu"`. Each invocation sees the current
 | `host.row_installed()` | Check that the current row's bound file ID, type, title and version are still present. Returns false without a program row. |
 | `host.request_launch()` | Request the program bound to the released row and return `"close"`. The host attempts launch after the menu result validates. |
 | `host.launch(titleKey, bodyKey)` | Existing views can request launch and supply the unavailable notice keys in advance. |
+
+The [label source view](../../packs/hacker-elite/src/ui/widgets/software_label_source.lua)
+receives `select(title, has_market_label, has_view_label)` while preparing
+program rows. Return `market` for the selected catalogue name, `view` for
+the offered fallback key, or `file` for the saved title. The bundled rule
+tries them in that order. Returning an unavailable source rejects the
+candidate menu. Labels stay separate from the canonical title, rounded
+version and file ID used for launch.
 
 `handle(state, count, action, id, x, y, width, title, version, current)` receives
 the row's live bounds, canonical title and rounded selection version.

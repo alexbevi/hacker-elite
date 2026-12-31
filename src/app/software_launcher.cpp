@@ -120,16 +120,24 @@ void SoftwareLauncher::fail(const std::exception &why) {
         _dialog = _buttons.get("msgbox_title");
 }
 
-CatalogSelection SoftwareLauncher::caption(const std::string &title, const std::string &fallback) const {
+CatalogSelection SoftwareLauncher::caption(ScriptProgram &policy, const std::string &title,
+                                             const std::string &fallback) const {
     const auto &products = _session.softwareCatalogue();
     const auto product = std::ranges::find(products, title, &SoftwareProduct::title);
-    if (product != products.end()) return _form->content.lookup(softwareMarketTarget, _locale, product->name);
-    if (!fallback.empty()) return _menu.text(fallback);
-    return CatalogSelection{{title, _locale, false}, {}, "hacker-elite"};
+    const std::array<ScriptValue, 3> facts{title, product != products.end(), !fallback.empty()};
+    const auto result = policy.invoke("select", facts);
+    const auto *choice = std::get_if<std::string>(&result);
+    if (choice) {
+        if (*choice == "market" && product != products.end())
+            return _form->content.lookup(softwareMarketTarget, _locale, product->name);
+        if (*choice == "view" && !fallback.empty()) return _menu.text(fallback);
+        if (*choice == "file") return CatalogSelection{{title, _locale, false}, {}, "hacker-elite"};
+    }
+    throw std::runtime_error("Unavailable software label source");
 }
 
 void SoftwareLauncher::bindInventory(std::vector<ScriptHostFunction> &host, ViewMenu::Batch &batch,
-                                     const FileBank &bank) const {
+                                     const FileBank &bank, std::unique_ptr<ScriptProgram> &labelPolicy) const {
     using enum ScriptKind;
     const auto entry = [&bank](Args a) {
         return bank.at(number(a[0], 1, int(bank.entries().size())) - 1);
@@ -155,8 +163,9 @@ void SoftwareLauncher::bindInventory(std::vector<ScriptHostFunction> &host, View
         if (!stored || stored->data.type != 2) throw std::runtime_error("Expected an installed program");
         return *stored;
     };
-    const auto bind = [this, &batch](const FileData &data, float version, FileId identity, Args labels) {
-        batch.item({caption(data.title, string(labels[0])),
+    const auto bind = [this, &batch, &labelPolicy](const FileData &data, float version, FileId identity, Args labels) {
+        if (!labelPolicy) labelPolicy = _form->content.activateView("hacker-elite:software-label-source");
+        batch.item({caption(*labelPolicy, data.title, string(labels[0])),
                     _menu.text(string(labels[1]), {{"version", double(data.version)}}),
                     number(labels[2], 0, 1023), number(labels[3], 1, 1024), data.title, version, identity});
     };
@@ -232,8 +241,9 @@ void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *ro
     const auto &bank = initialBank ? *initialBank : _session.state()->gateway.files;
     const bool restoring = composition == Composition::Restore;
     ViewMenu::Batch batch(_menu, _now, restoring);
+    std::unique_ptr<ScriptProgram> labelPolicy;
     auto host = batch.bindings();
-    bindInventory(host, batch, bank);
+    bindInventory(host, batch, bank, labelPolicy);
     bool launchRequested = false;
     std::optional<NoticeKeys> legacyNotice;
     std::vector<PlaySound> cues;
