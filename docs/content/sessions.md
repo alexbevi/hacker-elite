@@ -1486,11 +1486,16 @@ captured faction leaves the key absent. Runtime v415 adds pack-owned state to
 the opening rule and uses it for the default alignment.
 
 The v1 opening adapter seeds the base unaligned value for existing providers.
-The legacy `campaign_faction() -> string` host reads the same base key and
-returns `arc`, `unaligned`, `arunmor` or `unknown`. The compatible reply host
-`set_campaign_faction(faction) -> nil` accepts `arc` or `arunmor` in an
-initialized campaign and writes the base key immediately. The reply rule
-owns the objective and phase checks for selecting a side.
+The legacy hosts use the stateless
+[`hacker-elite:world.legacy-campaign-faction`](../../packs/hacker-elite/src/game/campaign/legacy_faction.lua)
+behavior with `legacy-campaign-faction-v1`. For `campaign_faction()`,
+`name(captured, alignment) -> string` receives the stored integer or zero if
+absent, with a flag that distinguishes absence from unaligned. The bundled
+rule returns `arc`, `unaligned`, `arunmor` or `unknown`. For
+`set_campaign_faction(faction)`, `alignment(faction) -> integer` maps a name
+to the value written to the base key. The bundled rule accepts `arc` and
+`arunmor`. The host requires an initialized campaign. The reply rule owns
+the objective and phase checks for selecting a side.
 
 The value publishes with the reply's other effects and the consumed
 submission. A rejected candidate leaves the saved faction and submission

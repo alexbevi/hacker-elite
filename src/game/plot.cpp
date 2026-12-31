@@ -377,6 +377,22 @@ bool readPlotSiteVisit(const ContentSet &content, const CampaignState &state,
     return std::get<bool>(rule->invoke("visited", args, cancellation));
 }
 
+std::unique_ptr<BehaviorInstance> activateCampaignFaction(const ContentSet &content,
+                                                          const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.legacy-campaign-faction";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto name = exports.find("name");
+    const auto alignment = exports.find("alignment");
+    require(selected.requirements.contains("legacy-campaign-faction-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 2 && name != exports.end() &&
+                name->second.arguments == std::vector{Boolean, Integer} && name->second.result == String &&
+                alignment != exports.end() && alignment->second.arguments == std::vector{String} &&
+                alignment->second.result == Integer, "Invalid legacy campaign faction contract");
+    return content.activate(target, {}, cancellation);
+}
+
 std::string selectAdmissionRule(const ContentSet &content, bool requestsFilter, const ScriptCancellation &cancellation) {
     if (!content.providers().contains(admissionSelector))
         return std::string(requestsFilter ? legacyAdmissionTarget : "admit-all");
@@ -896,19 +912,18 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         hosts.push_back({"campaign_faction", {}, String, [&](auto) -> ScriptValue {
             active();
             const auto faction = candidate.campaignState.get(baseCampaignOwner, campaignFactionKey);
-            if (faction == -1) return std::string("arc");
-            if (faction == 0) return std::string("unaligned");
-            if (faction == 1) return std::string("arunmor");
-            return std::string("unknown");
+            const std::array<ScriptValue, 2> args{faction.has_value(), faction.value_or(0)};
+            auto rule = activateCampaignFaction(content, cancellation);
+            return rule->invoke("name", args, cancellation);
         }});
     }
     if (capabilities.chooseFaction) {
         hosts.push_back({"set_campaign_faction", {String}, Nil, [&](auto args) -> ScriptValue {
             active();
-            const auto &faction = std::get<std::string>(args[0]);
-            require(candidate.campaignPrograms && (faction == "arc" || faction == "arunmor"),
-                    "Invalid campaign faction selection");
-            candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction == "arc" ? -1 : 1);
+            require(candidate.campaignPrograms.has_value(), "Faction selection requires an initialized campaign");
+            auto rule = activateCampaignFaction(content, cancellation);
+            const auto alignment = std::get<std::int64_t>(rule->invoke("alignment", args, cancellation));
+            candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, alignment);
             return {};
         }});
     }

@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "behaviors-v1", "legacy-campaign-faction-v1"],
+  "id": "legacy-campaign-faction",
+  "version": "1.0.0",
+  "title": "Campaign faction fixture",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "faction": {
+      "script": "faction.lua",
+      "state_schema": null,
+      "exports": {
+        "name": {"function": "name", "arguments": ["boolean", "integer"], "result": "string"},
+        "alignment": {"function": "alignment", "arguments": ["string"], "result": "integer"}
+      }
+    }
+  },
+  "replacements": {"hacker-elite:world.legacy-campaign-faction": "faction"},
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture"
+  }
+}

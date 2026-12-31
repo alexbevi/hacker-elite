@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move campaign faction interpretation into Lua.**
-Let the pack interpret the saved alignment for older campaign callbacks.
-Preserve the legacy faction names and the current saved campaign state.
+**Move campaign recovery phase selection into Lua.**
+Let the pack select which recovery phases a provider receives. Preserve
+the shutdown, offline sweep and program recovery ordering and expose the
+provider's supported phases as checked facts.
 
 ## Desktop and core simulation priorities
 

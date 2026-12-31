@@ -405,6 +405,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "plot-site-visit-v2",
     "legacy-plot-site-visit-v1",
     "plot-site-visit-fact-v1",
+    "legacy-campaign-faction-v1",
     "plot-tracer-install-v1",
     "plot-transmission-v1",
     "plot-transmission-v2",
@@ -681,7 +682,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     if (features.contains("repeatable-program-delivery-v1") && (!gameplay || sceneVersion < 35))
         fail(context, "repeatable-program-delivery-v1 requires behaviors-v1 and plot-scene-v35 or later");
     requireGameplay({"plot-opening-v1", "legacy-plot-opening-values-v1", "legacy-plot-opening-scene-v1",
-                     "pack-plot-admission-policy-v1", "legacy-plot-site-visit-v1", "plot-site-visit-fact-v1"});
+                     "pack-plot-admission-policy-v1", "legacy-plot-site-visit-v1", "plot-site-visit-fact-v1",
+                     "legacy-campaign-faction-v1"});
     if (features.contains("campaign-version-report-v1") && (!gameplay || sceneVersion < 34))
         fail(context, "campaign-version-report-v1 requires behaviors-v1 and plot-scene-v34 or later");
     if ((features.contains("special-objectives-v1") || features.contains("protovision-completion-v2")) && !gameplay)
@@ -1137,7 +1139,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1289";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1290";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

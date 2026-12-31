@@ -348,6 +348,7 @@
     "plot-site-visit-v2",
     "legacy-plot-site-visit-v1",
     "plot-site-visit-fact-v1",
+    "legacy-campaign-faction-v1",
     "campaign-state-v1",
     "campaign-state-text-v1",
     "campaign-winning-code-v1",
@@ -5418,6 +5419,14 @@
       "script": "src/game/campaign/plot_site_visit.lua",
       "exports": {
         "visited": {"function": "visited", "arguments": ["integer"], "result": "boolean"}
+      },
+      "state_schema": null
+    },
+    "world.legacy-campaign-faction": {
+      "script": "src/game/campaign/legacy_faction.lua",
+      "exports": {
+        "name": {"function": "name", "arguments": ["boolean", "integer"], "result": "string"},
+        "alignment": {"function": "alignment", "arguments": ["string"], "result": "integer"}
       },
       "state_schema": null
     },
