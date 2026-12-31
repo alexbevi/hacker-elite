@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register the actor-account settlement effect on the membership-fee event.**
-Preserve recipient order, saved debit and notice publication, and the older
-collection callbacks.
+**Register the company-stock effect on the company-growth event.**
+Preserve selected growth and stock rules, effect order, RNG publication, and
+legacy monthly-growth callbacks.
 
 ## Desktop and core simulation priorities
 

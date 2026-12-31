@@ -215,7 +215,7 @@ void ActorAccountEffects::applyNext(const ContentSet &content, SessionState &can
 
 void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::optional<ActorAccountEffects> &plan,
                            const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-                           const ResolvedBehavior &handler, ScriptCancellation cancellation) {
+                           const ResolvedBehavior &handler, bool effectRegistered, ScriptCancellation cancellation) {
     using enum ScriptKind;
     const auto prepare = [&plan, &content, &candidate, cancellation](std::string_view target) -> ScriptValue {
         require(!plan);
@@ -237,7 +237,9 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
         require(plan && plan->finished());
         return {};
     };
-    if (handler.requirements.contains("pack-actor-account-effects-v1")) {
+    const bool selectsRule = handler.requirements.contains("pack-actor-account-effects-v2") ? effectRegistered
+        : handler.requirements.contains("pack-actor-account-effects-v1");
+    if (selectsRule) {
         constexpr auto failure = "Invalid actor account effect or recipient";
         actions.push_back(packRuleOperation("prepare_actor_account_effects", Integer, event.pack->owner, handler,
                                            failure, prepare));

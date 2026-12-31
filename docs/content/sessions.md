@@ -2986,9 +2986,12 @@ the candidate.
 
 #### Event actor account effects
 
-A stateless handler declaring `pack-actor-account-effects-v1` can call
-`host.prepare_actor_account_effects(behavior) -> integer` once as of
-runtime v1089. Names use the same pack scope as recurring cadence. The
+A stateless event can register `"event_effect": "actor-account-settlement"`.
+For handlers declaring `pack-actor-account-effects-v2`, this registration
+exposes the named actor-account operations. Handlers declaring
+`pack-actor-account-effects-v1` alone retain feature-based access. Call
+`host.prepare_actor_account_effects(behavior) -> integer` once.
+Names use the same pack scope as recurring cadence. The
 selected stateless behavior exports `collect(actor_count) -> nil`. It sees
 the signed rank and current account availability for actors in reconstructed
 name order and can request one debit and one catalog notice per actor.

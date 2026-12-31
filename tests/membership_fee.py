@@ -78,6 +78,7 @@ if __name__ == "__main__":
         custom_manifest["behaviors"]["event"] = dict(model["behaviors"]["events.membership-fee"],
                                                      script="scripts/event.lua")
         custom_manifest["behaviors"]["event"].pop("imports", None)
+        custom_manifest["behaviors"]["event"].pop("event_effect", None)
         custom_manifest["replacements"]["hacker-elite:events.membership-fee"] = "event"
         write_json(custom / "manifest.json", custom_manifest)
         (custom / "scripts/event.lua").write_text("""
@@ -98,6 +99,33 @@ return {
             "body": body,
         }})
         replacement(root / "membership-compat", model, fee_rule(legacy_charge(300), cadence=0))
+        registered = root / "membership-registered"
+        shutil.copytree(root / "membership-compat", registered)
+        registered_manifest = json.loads((registered / "manifest.json").read_text())
+        registered_manifest["requires"].extend([
+            "pack-actor-account-effects-v1", "pack-actor-account-effects-v2", "pack-event-cadence-v1",
+        ])
+        handler = dict(model["behaviors"]["events.membership-fee"], script="scripts/event.lua")
+        handler.pop("imports", None)
+        handler.pop("event_effect", None)
+        registered_manifest["behaviors"].update({
+            "event": handler,
+            "events.alternate-fee": dict(handler, event_effect="actor-account-settlement"),
+            "events.unregistered-fee": dict(handler),
+        })
+        registered_manifest["replacements"]["hacker-elite:events.membership-fee"] = "event"
+        write_json(registered / "manifest.json", registered_manifest)
+        (registered / handler["script"]).write_text("""
+local rule = "org.example.flow:fee"
+return {
+  accepts = function(payload) return payload == "" end,
+  dispatch = function()
+    for _ = 1, host.prepare_actor_account_effects(rule) do host.apply_actor_account_effect() end
+    host.reschedule(host.event_deadline(rule))
+    return nil
+  end,
+}
+""", encoding="utf-8")
         debit = 'if host.has_account(actor) then host.debit(actor, 300, text .. "receipt") end'
         notice = send_notice(300, "hacker-elite:membership-fee.body", "fee")
         duplicate = "\n        ".join([debit, notice, notice])
@@ -135,6 +163,7 @@ return {
             manifest["dependencies"] = {"hacker-elite": model["version"]}
             handler = dict(model["behaviors"]["events.membership-fee"], script="scripts/event.lua")
             handler.pop("imports", None)
+            handler.pop("event_effect", None)
             manifest["behaviors"] = {"event": handler}
             manifest["replacements"] = {"hacker-elite:events.membership-fee": "event"}
             if name in legacy_checks:
@@ -166,8 +195,9 @@ return {{seed_allowed = function(ratings, accounts, inboxes)
   return {decision}
 end}}
 """, encoding="utf-8")
-        scenario = Path(__file__).parent / "lua/scenarios/membership_fee_settlement.lua"
-        shutil.copyfile(scenario, root / scenario.name)
+        scenarios = Path(__file__).parent / "lua/scenarios"
+        for name in ("membership_fee_settlement.lua", "registered_membership_fee.lua"):
+            shutil.copyfile(scenarios / name, root / name)
         translations = {
             "membership-fee.subject": "Localized monthly membership fee",
             "membership-fee.receipt": "Localized membership receipt",

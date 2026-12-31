@@ -495,6 +495,48 @@ void checkMembershipWorld(const SessionState &state, int fee, int payments, Sess
             "Membership notices lost accountless members or reached zero-rank recipients");
 }
 
+void checkRegisteredMembership(Fixture &fixture) {
+    const auto root = fixture.home.parent_path();
+    const auto selected = root / "membership-registered";
+    const auto saved = disk(fixture.home);
+    const auto script = Detail::readFile(root / "registered_membership_fee.lua", maxScriptSourceBytes);
+    Fixture canonical(*fixture.shared, {fixture.packs.front(), selected}, fixture.home, false);
+    auto &reference = *canonical.session->state();
+    const auto due = scheduledEvent(reference, isMembershipFee).date;
+    reference.date = due + 1;
+    reference.worldNextUpdate = due;
+    canonical.world();
+    using enum ScriptKind;
+    ScriptProgram scenario(std::string(script.begin(), script.end()), "registered_membership_fee.lua", {
+        {"balance", {}, Integer, [&](auto) { return std::int64_t(reference.account.balance); }},
+        {"replay", {Boolean}, Boolean, [&](auto args) {
+            const bool registered = std::get<bool>(args[0]);
+            Fixture replay(*fixture.shared, {fixture.packs.front(), selected}, fixture.home, false);
+            auto &state = *replay.session->state();
+            auto &event = state.worldSchedule->events[1];
+            require(isMembershipFee(event) && event.date == due, "The second saved fee is missing");
+            const PackEvent identity{"org.example.flow", registered ? "alternate-fee" : "unregistered-fee", "", true};
+            event.pack = identity;
+            state.date = due + 1;
+            state.worldNextUpdate = due;
+            const auto before = replay.encoded();
+            if (!registered) {
+                rejects([&] { (void)replay.session->prepareWorldUpdate(); });
+                return replay.encoded() == before && disk(fixture.home) == saved;
+            }
+
+            auto candidate = replay.session->prepareWorldUpdate();
+            require(replay.encoded() == before, "Preparing a registered fee changed the live world");
+            replay.session->commitSecurity(candidate);
+            auto expected = reference;
+            expected.worldSchedule->events[1].pack = identity;
+            const auto decoded = decodeSessionRecord(replay.encoded(), state.profile, *replay.content);
+            return state.sameWorld(expected) && decoded.sameWorld(expected) && disk(fixture.home) == saved;
+        }},
+    });
+    scenario.invoke("run");
+}
+
 void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path &icu, const fs::path &base,
                    const fs::path &font, bool resume) {
     using enum WorldEventKind;
@@ -693,6 +735,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                     "The legacy combined charge diverged on the saved tied fees");
 
             checkSettlementRejections(insolvent, "membership_fee_settlement.lua", isMembershipFee);
+            checkRegisteredMembership(insolvent);
 
             insolvent.save();
             insolvent.restart();

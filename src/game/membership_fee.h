@@ -41,5 +41,5 @@ private:
 };
 void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::optional<ActorAccountEffects> &plan,
                            const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-                           const ResolvedBehavior &handler, ScriptCancellation cancellation);
+                           const ResolvedBehavior &handler, bool effectRegistered, ScriptCancellation cancellation);
 }

@@ -283,6 +283,7 @@
     "opening-schedule-selection-v1": ["behaviors-v1"],
     "opening-sweep-selection-v1": ["behaviors-v1"],
     "ordered-fixed-locations-v1": ["fixed-site-opening-v1", "opening-registration-v1"],
+    "pack-actor-account-effects-v2": ["pack-actor-account-effects-v1"],
     "pack-board-housekeeping-v2": ["mission-expiry-v1", "world-event-handlers-v1"],
     "pack-caught-legal-rule-v1": ["behaviors-v1", "caught-legal-v1"],
     "pack-event-cadence-v1": ["behaviors-v1"],
@@ -732,6 +733,7 @@
     "legacy-actor-account-flow-v1",
     "membership-fee-notice-v1",
     "pack-actor-account-effects-v1",
+    "pack-actor-account-effects-v2",
     "company-stock-v1",
     "company-growth-v1",
     "legacy-company-growth-flow-v1",
@@ -3670,6 +3672,7 @@
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 1027}
     },
     "events.membership-fee": {
+      "event_effect": "actor-account-settlement",
       "script": "src/game/world/membership_fee_event.lua",
       "imports": ["actor_account_effects"],
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 2048},

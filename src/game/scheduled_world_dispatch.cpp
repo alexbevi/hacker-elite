@@ -1487,6 +1487,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool recentHackEffect = effect == "recent-hack-update";
         const bool fineExpiryEffect = effect == "fine-expiry";
         const bool securityResetEffect = effect == "security-reset";
+        const bool actorAccountEffect = effect == "actor-account-settlement";
         if (effect == "assignment-expiry")
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
         else if (effect == "gateway-exchange")
@@ -1505,13 +1506,13 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         else if (effect == "npc-attempt")
             addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
         else if (!effect.empty() && !npcDispatchEffect && !recentHackEffect && !fineExpiryEffect &&
-                 !securityResetEffect && !loanInterestEffect)
+                 !securityResetEffect && !loanInterestEffect && !actorAccountEffect)
             throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
         if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
             notice.bind(actions, _after, target, namedNotice);
         bindCompanyStockEvent(actions, companyGrowth, content, _after, event, handler, cancellation);
-        bindActorAccountEvent(actions, actorAccounts, content, _after, event, handler, cancellation);
+        bindActorAccountEvent(actions, actorAccounts, content, _after, event, handler, actorAccountEffect, cancellation);
         const auto legacyRule = [&content, cancellation](std::optional<std::string> &provider,
                                                          std::string_view selector, std::string_view feature) {
             return [&content, cancellation, &provider, selector, feature]() -> std::string_view {
