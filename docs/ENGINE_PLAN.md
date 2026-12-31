@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move notification polling admission into Lua.**
-Offer the pack the pending interval, elapsed presentation time and pause
-state. Preserve live notification checks and the deferred poll across a reload.
-Exercise a paused reader, a mission update and a rejected policy.
+**Move expanded-map account poll admission into Lua.**
+Expose account overlay visibility, the armed interval and elapsed
+presentation time to a pack policy. Preserve snapshot validation and
+exercise remembered balances across pause, resume and reload.
 
 ## Desktop and core simulation priorities
 

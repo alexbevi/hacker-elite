@@ -22,6 +22,22 @@ def mission_fixtures(root, base):
     shutil.copyfile(tests / "lua/scenarios/mission.lua", root / "mission.lua")
     shutil.copytree(tests / "fixtures/view-packs/alternate-mission", root / "mission-alternate")
     reload_fixture(root, "alternate-mission")
+    editable = root / "alternate-mission"
+    for name, result in (
+        ("paused-poll", "first or elapsed >= interval"),
+        ("invalid-poll", '"invalid"'),
+    ):
+        manifest = json.loads((editable / "original.json").read_text())
+        script = f"{name}.lua"
+        manifest["views"]["poll"] = {"script": script, "replaces": "hacker-elite:notification-poll"}
+        (editable / script).write_text(f"""
+return {{ready = function(speed, elapsed, interval, first, while_paused)
+  assert(speed == 0 and interval == 2 and not first and not while_paused,
+      ("Unexpected poll facts: %s %s %s %s %s"):format(speed, elapsed, interval, tostring(first), tostring(while_paused)))
+  return {result}
+end}}
+""", encoding="utf-8")
+        write_json(editable / f"{name}.json", manifest)
     reader_field_fixture(root, "alternate-mission", field="description", wrong_field="subject",
                          key="hacker-elite:desktop.mission.description", argument="description", reply_field="employer")
     version = json.loads((base / "manifest.json").read_text())["version"]

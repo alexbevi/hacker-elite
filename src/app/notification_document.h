@@ -3,6 +3,7 @@
 
 #include "app/local_pane.h"
 #include "app/view_form.h"
+#include "app/view_poll_policy.h"
 
 namespace HackerElite {
 class GameSession;
@@ -19,6 +20,7 @@ public:
     void compose(ViewForm &view, std::uint32_t now, std::optional<PlaySound> &closeSound,
                  const SessionState *candidate);
     void restore(ViewForm &view, const NotificationDocument &previous);
+    void selectPollPolicy(const ContentSet &content, std::uint32_t now);
     bool poll(std::uint32_t now);
     std::optional<LocalPane::Command> act(ViewForm &view, const ViewForm::Event &event, std::uint32_t now,
                                          std::optional<std::string> &error);
@@ -34,6 +36,7 @@ private:
     };
 
     std::string text(const ViewForm &view, const SessionText &value) const;
+    std::array<ScriptValue, 5> pollFacts(std::uint32_t seconds) const;
     bool matches(const SessionState &state) const;
     std::string hostName(const ViewForm &view, const SessionState &state, const std::string &address) const;
     ScriptHostFunction fieldText(const ViewForm &view, const SessionMessage &message) const;
@@ -51,6 +54,7 @@ private:
     bool _namedFields = false, _composeReply = false, _alternateShown = false;
     std::optional<ViewCanvas::Caption> _alternate;
     std::optional<Reply> _reply;
+    std::optional<ViewPollPolicy> _poll;
     std::optional<std::uint32_t> _lastPoll;
     std::uint32_t _interval = 0;
     bool _pollPaused = false;

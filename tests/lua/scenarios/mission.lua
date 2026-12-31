@@ -132,6 +132,33 @@ local function stale()
   return nil
 end
 
+local function poll_reload()
+  open()
+  host.tick(100)
+  host.set_speed(0)
+  host.tick(1000)
+
+  host.select_manifest("alternate-mission", "paused-poll")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  local reader = host.control(title)
+  host.select_manifest("alternate-mission", "invalid-poll")
+  host.key("F5", false)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "View poll policy must return a boolean"), diagnostic)
+  assert(host.control(title) == reader)
+  host.dismiss()
+
+  host.shift()
+  local record = host.record()
+  host.tick(850)
+  assert(host.exists(title) and host.control(title) == reader)
+  host.tick(150)
+  assert(not host.exists(title) and host.record() == record and not host.modal(), host.diagnostic())
+  return nil
+end
+
 local function localized()
   start()
   click("hud_hardware")
@@ -382,6 +409,6 @@ end
 return {
   invalid_reader_form = invalid_reader_form, reload_confirmation = reload_confirmation,
   details = details, translated_claim = translated_claim, reload_claim = reload_claim,
-  stale = stale, localized = localized, replacement = replacement, timed = timed,
+  stale = stale, poll_reload = poll_reload, localized = localized, replacement = replacement, timed = timed,
   failure = failure, resumed = resumed, notification_handoff = notification_handoff
 }

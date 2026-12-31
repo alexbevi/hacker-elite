@@ -1202,9 +1202,13 @@ and current draft in place.
   the two. Use `host.line_pitch()` in pixels to compute the visible window.
   Set `host.scroll_range(count, window)` once. The renderer clips and handles
   pointer input, including dragging outside the track.
-- `host.poll(seconds, whilePaused)` requests a check on the first eligible
-  update and then at whole-second intervals. A poll can only close the pane.
-  Header reveals continue during pause. A modal defers the close.
+- `host.poll(seconds, whilePaused)` arms reader polling at a whole-second
+  interval. The [poll policy](../../packs/hacker-elite/src/ui/panes/notification_poll.lua)
+  receives `ready(speed, elapsed_seconds, interval_seconds, first, while_paused)`.
+  It returns a boolean. The bundled rule admits the first eligible update and
+  subsequent updates once the interval elapses. At zero speed it requires
+  `while_paused`. A reader poll can only request closure. Header reveals
+  continue during pause. A modal defers the close.
 - `host.close_sound(file, gain)` selects the close cue and percentage gain.
   The default views use `close.wav` at 25 percent.
 
@@ -1221,7 +1225,8 @@ The third argument of a reader view's `handle` reports whether the captured
 index and ID still match. Default views close on a stale entry. Commands take an empty
 argument. The [adapter](../../src/app/notification_document.cpp) checks identity
 again before a mutation or reply handoff. **F5** recomposes the same entry
-and retains the last poll time. An open mission's alternate caption stays open
+and retains the last poll time. Desktop validates the candidate poll policy
+before it replaces the live reader. An open mission's alternate caption stays open
 and must also be supplied by the replacement. Caption reveal and document
 scrolling start from the new layout.
 

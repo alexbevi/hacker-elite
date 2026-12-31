@@ -210,10 +210,18 @@ void NotificationDocument::restore(ViewForm &view, const NotificationDocument &p
     _alternateShown = true;
 }
 
+std::array<ScriptValue, 5> NotificationDocument::pollFacts(std::uint32_t seconds) const {
+    return {std::int64_t(_session.state()->speed), std::int64_t(seconds - _lastPoll.value_or(seconds)),
+            std::int64_t(_interval), !_lastPoll.has_value(), _pollPaused};
+}
+
+void NotificationDocument::selectPollPolicy(const ContentSet &content, std::uint32_t now) {
+    if (_interval) _poll.emplace(content, "hacker-elite:notification-poll", pollFacts(now / 1000));
+}
+
 bool NotificationDocument::poll(std::uint32_t now) {
     const auto seconds = now / 1000;
-    const bool due = !_lastPoll || seconds - *_lastPoll >= _interval;
-    if (!_interval || !due || (!_pollPaused && !_session.state()->speed)) return false;
+    if (!_poll || !_poll->ready(pollFacts(seconds))) return false;
     _lastPoll = seconds;
     return true;
 }

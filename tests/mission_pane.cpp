@@ -294,6 +294,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         inspect("reload_confirmation", *shared, session);
     }
     {
+        const auto pack = root / "alternate-mission";
+        fs::copy_file(pack / "original.json", pack / "manifest.json", fs::copy_options::overwrite_existing);
+        auto shared = load("reload");
+        GameSession session;
+        prepare(*shared, session);
+        inspect("poll_reload", *shared, session);
+    }
+    {
         auto shared = load("reader-form");
         GameSession session;
         prepare(*shared, session);

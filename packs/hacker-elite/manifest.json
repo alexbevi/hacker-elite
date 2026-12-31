@@ -511,6 +511,7 @@
     "mission-abandonment-handoff": {"script": "src/app/desktop/mission_abandonment_handoff.lua", "imports": ["close_mail_handoff"]},
     "composer-send-handoff": {"script": "src/app/desktop/composer_send_handoff.lua", "imports": ["close_mail_handoff"]},
     "mail-deletion-handoff": {"script": "src/app/desktop/mail_deletion_handoff.lua", "imports": ["close_mail_handoff"]},
+    "notification-poll": {"script": "src/ui/panes/notification_poll.lua", "imports": ["view_poll"]},
     "notification-reader-form": {"script": "src/app/notification_reader_form.lua"},
     "desktop-pane-form": {"script": "src/app/desktop/pane_form.lua", "imports": ["toolbar_panes"]},
     "desktop-pane-phase": {"script": "src/app/desktop/pane_phase.lua"},
