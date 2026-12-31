@@ -23,6 +23,7 @@
     "opening-authored-events-flow-v1",
     "opening-schedule-selection-v1",
     "legacy-opening-eligibility-v1",
+    "legacy-opening-completion-v1",
     "opening-campaign-rule-v1",
     "world-schedule-stateless-v11",
     "world-schedule-seed-selection-v5",
@@ -763,6 +764,7 @@
     "npc_dispatch_effects": {"script": "src/game/missions/npc_dispatch_effects.lua"},
     "fine_expiry_effects": {"script": "src/game/missions/fine_expiry_effects.lua"},
     "security_reset_effects": {"script": "src/game/world/security_reset_effects.lua"},
+    "opening_schedule_completion": {"script": "src/game/world/opening_schedule_completion.lua"},
     "security_reset_policy": {"script": "src/game/world/security_reset_policy.lua"}
   },
   "behaviors": {
@@ -1752,6 +1754,14 @@
         "run": {"function": "run", "arguments": [], "result": "nil"}
       }
     },
+    "world.legacy-opening-completion": {
+      "script": "src/game/world/legacy_opening_completion.lua",
+      "imports": ["opening_schedule_completion"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "complete", "arguments": [], "result": "nil"}
+      }
+    },
     "world.opening-compatibility": {
       "script": "src/game/world/opening_compatibility.lua",
       "exports": {
@@ -1768,7 +1778,7 @@
     },
     "world.schedule": {
       "script": "src/game/world/schedule.lua",
-      "imports": ["security_reset_policy"],
+      "imports": ["security_reset_policy", "opening_schedule_completion"],
       "state_schema": null,
       "exports": {
         "prepare": { "function": "prepare", "arguments": [], "result": "nil" }

@@ -8,6 +8,7 @@ local function cases()
   host.test("restored", target, "")
   host.test("disabled_fine_phase", target, "")
   host.test("retained_fine_phase", target, "")
+  host.test("legacy_completion", "hacker-elite:world.legacy-opening-completion", "")
   return nil
 end
 
@@ -59,11 +60,21 @@ local function expect_event(kind, initial, deadline)
   host.expect_string_string_integer("seed_event", kind, "", deadline)
 end
 
-local function run_schedule()
+local function expect_completion()
   host.expect_call("apply_recurring_events")
   host.expect_call("admit_campaign_scenes")
   host.expect_call("prepare_pack_simulations")
+end
+
+local function run_schedule()
+  expect_completion()
   host.prepare()
+end
+
+local function legacy_completion()
+  expect_completion()
+  host.run()
+  return nil
 end
 
 local function opening()
@@ -135,4 +146,5 @@ return {
   missing_fee_facts = missing_fee_facts,
   disabled_fine_phase = disabled_fine_phase,
   retained_fine_phase = retained_fine_phase,
+  legacy_completion = legacy_completion,
 }

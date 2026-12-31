@@ -240,6 +240,34 @@ def opening_orchestration(root):
     run(home, "save", schedule_pack, delivery)
     assert latest(home)["state"]["world_schedule"] == seeded
 
+    manifest["requires"].remove("world-schedule-stateless-v11")
+    manifest["requires"].extend(["world-schedule-stateless-v9", "legacy-opening-completion-v1"])
+    completion = model["behaviors"]["world.legacy-opening-completion"]
+    completion.pop("imports")
+    completion["script"] = "completion.lua"
+    manifest["behaviors"]["completion"] = completion
+    manifest["replacements"]["hacker-elite:world.legacy-opening-completion"] = "completion"
+    (schedule_pack / "manifest.json").write_text(json.dumps(manifest))
+    schedule("")
+    completion_source = schedule_pack / "completion.lua"
+
+    def legacy_completion(steps):
+        completion_source.write_text("return {complete = function()\n" + steps + "\nreturn nil\nend}")
+
+    legacy_completion(complete)
+    run(home, "save", schedule_pack, delivery)
+    assert latest(home)["state"]["world_schedule"] == seeded
+
+    legacy_completion("host.apply_recurring_events()")
+    run(home, "open", schedule_pack, delivery, reject=True, error_contains="flow omitted required steps")
+
+    legacy_completion(complete + 'error("discard completed legacy opening")')
+    failed_legacy_home = root / "failed-legacy-opening"
+    failed_legacy_home.mkdir()
+    run(failed_legacy_home, "new", schedule_pack, delivery, reject=True,
+        error_contains="discard completed legacy opening")
+    run(home, "open", schedule_pack, delivery, reject=True, error_contains="discard completed legacy opening")
+
 
 def scheduler_policy(folder, operation, source, *, dispatch=False, rules=None,
                      feature="world-scheduler-flow-rules-v1"):

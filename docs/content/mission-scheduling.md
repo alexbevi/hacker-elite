@@ -191,7 +191,11 @@ and runnable scene entries against the selected admission rule. Finally,
 `host.prepare_pack_simulations()` validates the resulting queue and prepares
 each selected stateful simulation. The host rejects omitted, repeated and
 out-of-order steps. If any step fails, the entire candidate is discarded.
-Earlier schedule contracts receive the same completion sequence automatically.
+Earlier schedule contracts hand the staged requests to
+[`hacker-elite:world.legacy-opening-completion`](../../packs/hacker-elite/src/game/world/legacy_opening_completion.lua).
+The stateless provider requires `legacy-opening-completion-v1` and exports
+`run() -> nil`. The bundled provider and V11 schedule invoke the same Lua
+completion module with the same checked operations.
 
 `world-schedule-seed-selection-v1` adds
 `host.company_growth_seed_allowed(rule)`. Bare names resolve in Hacker

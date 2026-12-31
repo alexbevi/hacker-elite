@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy opening completion order into Lua.**
-Share recurring registration, campaign admission and pack simulation
-preparation with the bundled schedule. Keep candidate validation and
-rollback in the host.
+**Move legacy authored opening event seeding into Lua.**
+Let the pack invoke authored event seeding after an older session opening
+schedule finishes. Keep queue validation and rollback in the host.
 
 ## Desktop and core simulation priorities
 

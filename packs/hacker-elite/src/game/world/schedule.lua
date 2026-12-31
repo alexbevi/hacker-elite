@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local completion = (...).opening_schedule_completion
 local reset_policy = (...).security_reset_policy
 
 local function can_seed_growth()
@@ -59,10 +60,7 @@ local function prepare()
       end
     end
   end
-  host.apply_recurring_events()
-  host.admit_campaign_scenes()
-  host.prepare_pack_simulations()
-  return nil
+  return completion.complete()
 end
 
 return { prepare = prepare }

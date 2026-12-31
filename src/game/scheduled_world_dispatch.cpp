@@ -34,6 +34,7 @@
 #include <bit>
 #include <exception>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <span>
 #include <stdexcept>
@@ -774,11 +775,13 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
 
     constexpr unsigned recurring = 1u << 0, scenes = 1u << 1, simulations = 1u << 2;
     OpeningSteps steps("World schedule completion", recurring | scenes | simulations, cancellation);
-    if (sequencesOpening) {
-        hosts.push_back(steps.bind("apply_recurring_events", recurring, 0, applyRequests));
-        hosts.push_back(steps.bind("admit_campaign_scenes", scenes, recurring, admitScenes));
-        hosts.push_back(steps.bind("prepare_pack_simulations", simulations, scenes, prepareSimulations));
-    }
+    std::vector<ScriptHostFunction> completionHosts{
+        steps.bind("apply_recurring_events", recurring, 0, applyRequests),
+        steps.bind("admit_campaign_scenes", scenes, recurring, admitScenes),
+        steps.bind("prepare_pack_simulations", simulations, scenes, prepareSimulations),
+    };
+    if (sequencesOpening)
+        std::ranges::move(completionHosts, std::back_inserter(hosts));
 
     auto rule = content.activate(target, std::move(hosts), cancellation);
     preparing = true;
@@ -787,9 +790,17 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             steps.invoke(*rule, "prepare");
         } else {
             rule->invoke("prepare", {}, cancellation);
-            applyRequests();
-            admitScenes();
-            prepareSimulations();
+            preparing = false;
+            constexpr auto completion = "hacker-elite:world.legacy-opening-completion";
+            const auto provider = content.behavior(completion);
+            const auto &exports = provider.declaration.exports;
+            const auto run = exports.find("run");
+            if (!provider.requirements.contains("legacy-opening-completion-v1") || provider.declaration.stateSchema ||
+                exports.size() != 1 || run == exports.end() || !run->second.arguments.empty() || run->second.result != Nil)
+                throw std::runtime_error("Invalid legacy world schedule completion contract");
+
+            auto flow = content.activate(completion, std::move(completionHosts), cancellation);
+            steps.invoke(*flow, "run");
         }
     } catch (...) {
         if (seedFailure) std::rethrow_exception(seedFailure);
