@@ -11,6 +11,7 @@ local function cases()
   host.test("legacy_completion", "hacker-elite:world.legacy-opening-completion", "")
   host.test("legacy_deadlines", "hacker-elite:world.legacy-opening-deadline", "")
   host.test("legacy_requests", "hacker-elite:world.legacy-opening-requests", "")
+  host.test("capabilities", "hacker-elite:world.opening-capabilities", "")
   return nil
 end
 
@@ -107,6 +108,31 @@ local function legacy_requests()
   return nil
 end
 
+local function capabilities()
+  local function check(stateless, seeds, dated, expected)
+    for version = 1, 11 do
+      host.stub_flag("has_feature", "world-schedule-stateless-v" .. version, version == stateless)
+    end
+    for version = 1, 5 do
+      host.stub_flag("has_feature", "world-schedule-seed-selection-v" .. version, version == seeds)
+    end
+    host.stub_flag("has_feature", "world-schedule-facts-v1", dated)
+    host.stub_flag("has_feature", "world-schedule-deadlines-v1", dated)
+    for _, capability in ipairs(expected) do host.expect_string("enable", capability) end
+    host.run()
+  end
+  host.fresh_invocations()
+  check(0, 0, false, {})
+  check(6, 2, true, {"facts", "dated-registration", "stateless-events", "initial-date",
+    "growth-seed", "membership-fee-seed"})
+  check(9, 0, false, {"facts", "dated-registration", "stateless-events", "initial-date",
+    "calendar", "prepared-interest", "named-registration"})
+  check(11, 5, false, {"facts", "dated-registration", "stateless-events", "initial-date",
+    "calendar", "prepared-interest", "named-registration", "fine-phase", "completion",
+    "growth-seed", "membership-fee-seed", "recent-hacks-seed", "mission-seed", "npc-seed"})
+  return nil
+end
+
 local function opening()
   set_missing(true)
   host.stub_flag("fact", "new-world", true)
@@ -179,4 +205,5 @@ return {
   legacy_completion = legacy_completion,
   legacy_deadlines = legacy_deadlines,
   legacy_requests = legacy_requests,
+  capabilities = capabilities,
 }

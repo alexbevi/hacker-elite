@@ -27,6 +27,7 @@
     "opening-event-inventory-v1",
     "legacy-opening-completion-v1",
     "legacy-opening-requests-v1",
+    "opening-host-capabilities-v1",
     "opening-campaign-rule-v1",
     "legacy-campaign-initializer-v1",
     "world-schedule-stateless-v11",
@@ -1827,6 +1828,13 @@
       "state_schema": null,
       "exports": {
         "select": { "function": "select", "arguments": [], "result": "nil" }
+      }
+    },
+    "world.opening-capabilities": {
+      "script": "src/game/world/opening_capabilities.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
       }
     },
     "world.schedule": {

@@ -231,7 +231,9 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
              std::pair{"legacy-inventory-duplicate", "Invalid or duplicate legacy opening event declaration"},
              std::pair{"legacy-inventory-unknown", "Invalid or duplicate legacy opening event declaration"},
              std::pair{"legacy-requests-out-of-order", "Opening requests must apply in registration order"},
-             std::pair{"legacy-requests-omitted", "Legacy opening flow omitted requests"}}) {
+             std::pair{"legacy-requests-omitted", "Legacy opening flow omitted requests"},
+             std::pair{"opening-capability-conflict", "Incompatible opening schedule capabilities"},
+             std::pair{"opening-capability-duplicate", "Unknown or duplicate opening schedule capability"}}) {
         const auto broken = ContentSet::load({base, root / name}, &data);
         std::string diagnostic;
         try {
@@ -247,6 +249,8 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     for (const auto &[acceptedPack, rejectedPack] : {
              std::pair{"selected-registration", "late-registration-failure"},
              std::pair{"compatibility-registration", "compatibility-registration-failure"},
+             std::pair{"opening-capability-selection", "opening-capability-conflict"},
+             std::pair{"opening-capability-legacy-only", "opening-capability-conflict"},
              std::pair{"legacy-deadline-selection", "legacy-deadline-rejected"},
              std::pair{"legacy-eligibility-selection", "legacy-eligibility-rejected"}}) {
         Fixture namedFixture(content, root / (std::string(acceptedPack) + "-profile"));

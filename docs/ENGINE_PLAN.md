@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Select opening schedule host capabilities in Lua.**
-Use the selected schedule provider's feature declarations to choose the
-registration and completion operations available to it. Preserve signatures
-and save behavior for legacy, mixed and named providers.
+**Move opening schedule feature prerequisites into pack data.**
+Let the pack declare which schedule feature versions require earlier
+versions. Keep validation during pack loading, and preserve the accepted
+combinations for old and current providers.
 
 ## Desktop and core simulation priorities
 

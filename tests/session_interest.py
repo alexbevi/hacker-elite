@@ -139,6 +139,21 @@ def fixtures(root, base):
         'host.initialize_mission_due_phase(true, host.date())',
     })
     registration_packs("world.schedule", ("world-schedule-facts-v1", "world-schedule-deadlines-v1",
+                                          "world-schedule-stateless-v1", "world-schedule-stateless-v2"), {
+        "opening-capability-selection": 'assert(host.interest_deadline and not host.event_initial_date); '
+        'if host.missing("loan-interest") then host.register("loan-interest", host.interest_deadline()) end; '
+        'if host.missing("offer-expiry") then '
+        'host.seed_event("offer-expiry", "", host.date() + (host.fact("new-world") and 90 or 120)) end; '
+        'if host.fact("fine-phase-unknown") then host.register("mission-due-check", 0) end',
+        "opening-capability-legacy-only": 'assert(host.deadline and not host.seed_event); '
+        f'if host.missing("loan-interest") then host.register("loan-interest", {prepared_interest}) end; '
+        'if host.missing("offer-expiry") then '
+        'host.register("offer-expiry", host.date() + (host.fact("new-world") and 90 or 120)) end; '
+        'if host.fact("fine-phase-unknown") then host.register("mission-due-check", 0) end',
+        "opening-capability-conflict": '',
+        "opening-capability-duplicate": '',
+    })
+    registration_packs("world.schedule", ("world-schedule-facts-v1", "world-schedule-deadlines-v1",
                                           "world-schedule-stateless-v1"), {
         "compatibility-registration": 'local initial = host.fact("new-world"); '
         'if host.missing("loan-interest") then host.register("loan-interest", host.deadline("loan-interest", initial)) end; '
@@ -148,6 +163,24 @@ def fixtures(root, base):
         "compatibility-registration-failure": 'host.register("security-reset", host.date() + 45); '
         'host.seed_event("offer-expiry", "", host.date() - 1)',
     })
+    for name, capabilities in {
+        "opening-capability-selection": ("facts", "dated-registration", "stateless-events", "prepared-interest"),
+        "opening-capability-legacy-only": ("facts", "dated-registration"),
+        "opening-capability-conflict": ("named-registration",),
+        "opening-capability-duplicate": ("facts", "facts"),
+    }.items():
+        directory = root / name
+        path = directory / "manifest.json"
+        pack = json.loads(path.read_text())
+        target = "world.opening-capabilities"
+        pack["requires"].append("opening-host-capabilities-v1")
+        pack["behaviors"]["capabilities"] = dict(manifest["behaviors"][target], script="scripts/capabilities.lua")
+        pack["replacements"][f"hacker-elite:{target}"] = "capabilities"
+        write_json(path, pack)
+        operations = "; ".join(f'host.enable("{capability}")' for capability in capabilities)
+        (directory / "scripts/capabilities.lua").write_text(
+            f"return {{run = function() {operations}; return nil end}}", encoding="utf-8"
+        )
     for name in ("compatibility-registration", "compatibility-registration-failure"):
         directory = root / name
         pack = json.loads((directory / "manifest.json").read_text())

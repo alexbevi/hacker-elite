@@ -162,6 +162,16 @@ initial calendar cadence for recent hacks and membership fees even on
 restore. Zero disables a missing fine phase. C++ rejects changes to the
 prepared interest date and invalid deadlines.
 
+The [opening capability policy](../../packs/hacker-elite/src/game/world/opening_capabilities.lua)
+exports a stateless `run() -> nil` and requires `opening-host-capabilities-v1`.
+It reads the selected schedule provider's declarations through
+`host.has_feature(name)` and chooses capabilities with `host.enable(name)`.
+The host validates each name, rejects duplicate or incompatible choices,
+and supplies operations with their established signatures. The bundled
+policy maps the historical schedule versions to the capabilities below.
+When the policy omits stateless event seeding, the legacy adapter retains
+registration for events that would otherwise use the named path.
+
 The bundled schedule declares `world-schedule-stateless-v11`. It inherits the
 registered event operations from `world-schedule-stateless-v9`, including
 `host.missing(kind)`, `host.fact(name)`, `host.date()`,

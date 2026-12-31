@@ -329,13 +329,50 @@ void verifySchedulePreparation(bool preparing) {
     if (!preparing) throw std::runtime_error("World schedule is inactive");
 }
 
+enum class OpeningCapability {
+    Facts, DatedRegistration, StatelessEvents, InitialDate, Calendar, PreparedInterest,
+    NamedRegistration, FinePhase, Completion, GrowthSeed, FeeSeed, RecentHacksSeed, MissionSeed, NpcSeed, Count
+};
+
+auto selectOpeningCapabilities(const ContentSet &content, const ResolvedBehavior &provider,
+                               const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    using enum OpeningCapability;
+    constexpr auto names = std::to_array<std::string_view>({
+        "facts", "dated-registration", "stateless-events", "initial-date", "calendar", "prepared-interest",
+        "named-registration", "fine-phase", "completion", "growth-seed", "membership-fee-seed",
+        "recent-hacks-seed", "mission-seed", "npc-seed",
+    });
+    static_assert(names.size() == static_cast<std::size_t>(Count));
+    std::array<bool, names.size()> enabled{};
+    invokeCheckedPackEffect(content, "hacker-elite:world.opening-capabilities", "opening-host-capabilities-v1", {
+        {"has_feature", {String}, Boolean, [&](auto args) -> ScriptValue {
+            return provider.requirements.contains(std::get<std::string>(args[0]));
+        }},
+        {"enable", {String}, Nil, [&](auto args) -> ScriptValue {
+            const auto name = std::ranges::find(names, std::get<std::string>(args[0]));
+            if (name == names.end() || std::exchange(enabled[name - names.begin()], true))
+                throw std::runtime_error("Unknown or duplicate opening schedule capability");
+            return {};
+        }},
+    }, cancellation);
+    const auto has = [&](OpeningCapability capability) { return enabled[static_cast<std::size_t>(capability)]; };
+    if ((has(DatedRegistration) && !has(Facts)) ||
+        (has(StatelessEvents) && !has(DatedRegistration)) ||
+        ((has(InitialDate) || has(Calendar) || has(PreparedInterest) || has(NamedRegistration)) && !has(StatelessEvents)) ||
+        (has(FinePhase) && !has(NamedRegistration)) || (has(Completion) && !has(FinePhase)))
+        throw std::runtime_error("Incompatible opening schedule capabilities");
+    return enabled;
+}
+
 class LegacyOpeningRegistration {
 public:
     LegacyOpeningRegistration(const ContentSet &content, const SessionState &state, const WorldSchedule &queue,
-                              const ResolvedBehavior &provider, bool growthAllowed, const ScriptCancellation &cancellation)
-        : _content(content), _state(state), _selectsDeadlines(provider.requirements.contains("world-schedule-deadlines-v1")) {
+                              const ResolvedBehavior *namedProvider, bool dated, bool growthAllowed,
+                              const ScriptCancellation &cancellation)
+        : _content(content), _state(state), _selectsDeadlines(dated) {
         declareEvents(cancellation);
-        selectNamed(provider, cancellation);
+        if (namedProvider) selectNamed(*namedProvider, cancellation);
         for (auto &entry : _events) {
             entry.queued = std::ranges::any_of(queue.events, [&](const auto &event) {
                 return isStatelessPackEvent(event, openingScheduleOwner, entry.name);
@@ -591,18 +628,16 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         return *growthAllowed;
     };
     using enum ScriptKind;
-    const bool sequencesOpening = selected.requirements.contains("world-schedule-stateless-v11");
-    const bool selectsFinePhase = sequencesOpening || selected.requirements.contains("world-schedule-stateless-v10");
-    const bool selectsRegisteredEvents = selectsFinePhase || selected.requirements.contains("world-schedule-stateless-v9");
-    const bool selectsFromFacts = selectsRegisteredEvents || selected.requirements.contains("world-schedule-facts-v1");
-    const bool selectsDeadlines = selectsRegisteredEvents || selected.requirements.contains("world-schedule-deadlines-v1");
-    const bool seedsStateless = selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v1");
-    const bool supportsCalendarCadence =
-        selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v7");
+    using enum OpeningCapability;
+    const auto capabilities = selectOpeningCapabilities(content, selected, cancellation);
+    const auto has = [&](OpeningCapability capability) { return capabilities[static_cast<std::size_t>(capability)]; };
 
     std::optional<LegacyOpeningRegistration> legacy;
-    if (!selectsRegisteredEvents)
-        legacy.emplace(content, state, queue, selected, selectsFromFacts || growthSeedAllowed(), cancellation);
+    if (!has(NamedRegistration)) {
+        const auto *namedProvider = has(StatelessEvents) ? &selected : nullptr;
+        legacy.emplace(content, state, queue, namedProvider, has(DatedRegistration),
+                       has(Facts) || growthSeedAllowed(), cancellation);
+    }
     std::optional<MembershipFeeOpeningFacts> feeFacts;
     const auto feeOpeningFacts = [&] {
         if (!feeFacts) feeFacts = membershipFeeOpeningFacts(state);
@@ -634,16 +669,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                 }
             }));
     };
-    const bool selectsNpcDispatchSeed = selected.requirements.contains("world-schedule-seed-selection-v5");
-    const bool selectsMissionSeed = selectsNpcDispatchSeed || selected.requirements.contains("world-schedule-seed-selection-v4");
-    const bool selectsRecentHackSeed = selectsMissionSeed || selected.requirements.contains("world-schedule-seed-selection-v3");
-    const bool selectsFeeSeed = selectsRecentHackSeed || selected.requirements.contains("world-schedule-seed-selection-v2");
-    if (selectsFeeSeed || selected.requirements.contains("world-schedule-seed-selection-v1")) {
+    if (has(GrowthSeed)) {
         bindSeedRule("company_growth_seed_allowed", "Unavailable company growth seed rule", [&](std::string_view rule) {
             return companyGrowthSeedAllowed(content, rule, state, cancellation);
         });
     }
-    if (selectsFeeSeed) {
+    if (has(FeeSeed)) {
         bindSeedRule("membership_fee_seed_allowed", "Unavailable membership fee seed rule", [&](std::string_view rule) {
             const auto fee = feeOpeningFacts();
             const std::array<ScriptValue, 3> args{fee.ratings, fee.accounts, fee.inboxes};
@@ -652,7 +683,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             return allowed;
         });
     }
-    if (selectsRecentHackSeed) {
+    if (has(RecentHacksSeed)) {
         bindSeedRule("recent_hack_seed_allowed", "Unavailable recent-hack seed rule", [&](std::string_view rule) {
             const bool known = state.companyWorld.has_value();
             const auto count = known ? state.companyWorld->computers.size() : 0;
@@ -663,7 +694,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             return allowed;
         });
     }
-    if (selectsMissionSeed) {
+    if (has(MissionSeed)) {
         bindSeedRule("mission_generation_seed_allowed", "Unavailable mission-generation seed rule", [&](std::string_view rule) {
             const bool companyKnown = state.companyWorld.has_value();
             const bool boardKnown = state.missionBoard.has_value();
@@ -675,7 +706,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             return allowed;
         });
     }
-    if (selectsNpcDispatchSeed) {
+    if (has(NpcSeed)) {
         bindSeedRule("npc_dispatch_seed_allowed", "Unavailable NPC dispatch seed rule", [&](std::string_view rule) {
             const bool known = state.npcWorld.has_value();
             const auto count = known ? state.npcWorld->people.size() : 0;
@@ -686,13 +717,13 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             return allowed;
         });
     }
-    if (selectsDeadlines) {
+    if (has(DatedRegistration)) {
         hosts.push_back({"date", {}, Integer, [&](auto) -> ScriptValue {
             verifySchedulePreparation(preparing);
             return std::int64_t(state.date);
         }});
     }
-    if (selectsFinePhase) {
+    if (has(FinePhase)) {
         hosts.push_back({"mission_due_phase", {}, String, [&](auto) -> ScriptValue {
             verifySchedulePreparation(preparing);
             if (!finePhaseKnown) return std::string("unknown");
@@ -709,12 +740,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             return {};
         }});
     }
-    if (seedsStateless) {
+    if (has(StatelessEvents)) {
         const auto openingDate = [&](std::span<const ScriptValue> args, PackCadenceOperation operation) -> ScriptValue {
             verifySchedulePreparation(preparing);
             try {
                 const PackCadenceRequest request{state.date, std::get<bool>(args[1]), operation};
-                const auto *calendar = supportsCalendarCadence ? &eventCalendar : nullptr;
+                const auto *calendar = has(Calendar) ? &eventCalendar : nullptr;
                 return std::int64_t(named.cadence(std::get<std::string>(args[0]), request, calendar, cancellation));
             } catch (const ScriptError &) {
                 seedFailure = std::current_exception();
@@ -724,12 +755,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         hosts.push_back({"event_deadline", {String, Boolean}, Integer, [openingDate](auto args) {
             return openingDate(args, PackCadenceOperation::Deadline);
         }});
-        if (selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v6")) {
+        if (has(InitialDate)) {
             hosts.push_back({"event_initial_date", {String, Boolean}, Integer, [openingDate](auto args) {
                 return openingDate(args, PackCadenceOperation::InitializePhase);
             }});
         }
-        if (selectsRegisteredEvents || selected.requirements.contains("world-schedule-stateless-v8")) {
+        if (has(PreparedInterest)) {
             hosts.push_back({"interest_deadline", {}, Integer, [&](auto) -> ScriptValue {
                 verifySchedulePreparation(preparing);
                 return std::int64_t(*state.loanInterestNext);
@@ -747,7 +778,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                     const bool interest = baseEvent && event.name == loanInterestEventName;
                     if (finePhase && finePhaseKnown)
                         throw std::runtime_error("Opening cannot reset the fine-check phase");
-                    if (finePhase && selectsFinePhase)
+                    if (finePhase && has(FinePhase))
                         throw std::runtime_error("Opening must initialize the mission-due phase explicitly");
                     if ((finePhase || interest) && !event.payload.empty())
                         throw std::runtime_error("Unexpected opening event payload");
@@ -760,11 +791,11 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             return {};
         }});
     }
-    if (selectsFromFacts) {
+    if (has(Facts)) {
         hosts.push_back({"missing", {String}, Boolean, [&](auto args) -> ScriptValue {
             verifySchedulePreparation(preparing);
             const auto &name = std::get<std::string>(args[0]);
-            return (legacy && legacy->missing(name)) || (seedsStateless && named.missing(name));
+            return (legacy && legacy->missing(name)) || (has(StatelessEvents) && named.missing(name));
         }});
         hosts.push_back({"fact", {String}, Boolean, [&](auto args) -> ScriptValue {
             verifySchedulePreparation(preparing);
@@ -834,13 +865,13 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         steps.bind("admit_campaign_scenes", scenes, recurring, admitScenes),
         steps.bind("prepare_pack_simulations", simulations, scenes, prepareSimulations),
     };
-    if (sequencesOpening)
+    if (has(Completion))
         std::ranges::move(completionHosts, std::back_inserter(hosts));
 
     auto rule = content.activate(target, std::move(hosts), cancellation);
     preparing = true;
     try {
-        if (sequencesOpening) {
+        if (has(Completion)) {
             steps.invoke(*rule, "prepare");
         } else {
             rule->invoke("prepare", {}, cancellation);
