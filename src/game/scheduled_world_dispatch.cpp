@@ -338,25 +338,25 @@ void verifySchedulePreparation(bool preparing) {
 class LegacyOpeningRegistration {
 public:
     LegacyOpeningRegistration(const ContentSet &content, const SessionState &state, const WorldSchedule &queue,
-                              const ResolvedBehavior &provider, bool growthAllowed)
-        : _content(content), _state(state), _selectsDeadlines(provider.requirements.contains("world-schedule-deadlines-v1")) {
-        const auto add = [&](std::string_view name, const char *feature, bool eligible) {
-            const bool named = provider.requirements.contains(feature);
-            const bool missing = !named && std::ranges::none_of(queue.events, [&](const auto &event) {
-                return isStatelessPackEvent(event, openingScheduleOwner, name);
+                              const ResolvedBehavior &provider, bool growthAllowed, const ScriptCancellation &cancellation)
+        : _content(content), _state(state), _selectsDeadlines(provider.requirements.contains("world-schedule-deadlines-v1")),
+          _events{{
+              {"company-growth", companyGrowthFactsKnown(state) && growthAllowed},
+              {"mission-generation", state.companyWorld.has_value()},
+              {"recent-hack-check", state.companyWorld.has_value()},
+              {"security-reset", true},
+              {fineDueEvent, !queue.missionDueEnabled.has_value()},
+              {"npc-dispatch", state.npcWorld.has_value()},
+              {"membership-fee", membershipFeeOpeningFacts(state).complete()},
+              {"offer-expiry", true},
+              {loanInterestEventName, true},
+          }} {
+        selectNamed(provider, cancellation);
+        for (auto &entry : _events) {
+            entry.missing = !entry.named && std::ranges::none_of(queue.events, [&](const auto &event) {
+                return isStatelessPackEvent(event, openingScheduleOwner, entry.name);
             });
-            _events.push_back({name, named, eligible, missing});
-        };
-        const bool companyWorld = state.companyWorld.has_value();
-        add("company-growth", "world-schedule-stateless-v1", companyGrowthFactsKnown(state) && growthAllowed);
-        add("mission-generation", "world-schedule-stateless-v3", companyWorld);
-        add("recent-hack-check", "world-schedule-stateless-v7", companyWorld);
-        add("security-reset", "world-schedule-stateless-v4", true);
-        add(fineDueEvent, "world-schedule-stateless-v6", !queue.missionDueEnabled.has_value());
-        add("npc-dispatch", "world-schedule-stateless-v5", state.npcWorld.has_value());
-        add("membership-fee", "world-schedule-stateless-v1", membershipFeeOpeningFacts(state).complete());
-        add("offer-expiry", "world-schedule-stateless-v2", true);
-        add(loanInterestEventName, "world-schedule-stateless-v8", true);
+        }
     }
 
     bool allowsNamedEvent(std::string_view name) const {
@@ -425,8 +425,32 @@ public:
 private:
     struct Event {
         std::string_view name;
-        bool named, eligible, missing;
+        bool eligible;
+        bool named = false, missing = false;
     };
+
+    void selectNamed(const ResolvedBehavior &provider, const ScriptCancellation &cancellation) {
+        using enum ScriptKind;
+        constexpr auto target = "hacker-elite:world.opening-compatibility";
+        if (_content.behavior(target).declaration.stateSchema)
+            throw std::runtime_error("Opening compatibility selection must be stateless");
+
+        bool selecting = false;
+        auto rule = _content.activate(target, {
+            {"has_feature", {String}, Boolean, [&](auto args) -> ScriptValue {
+                return provider.requirements.contains(std::get<std::string>(args[0]));
+            }},
+            {"allow_named", {String}, Nil, [&](auto args) -> ScriptValue {
+                const auto entry = std::ranges::find(_events, std::get<std::string>(args[0]), &Event::name);
+                if (!selecting || entry == _events.end() || entry->named)
+                    throw std::runtime_error("Invalid named opening compatibility binding");
+                entry->named = true;
+                return {};
+            }},
+        }, cancellation);
+        selecting = true;
+        rule->invoke("select", {}, cancellation);
+    }
 
     Event &requested(const ScriptValue &name, bool preparing) {
         verifySchedulePreparation(preparing);
@@ -439,7 +463,7 @@ private:
     const ContentSet &_content;
     const SessionState &_state;
     bool _selectsDeadlines;
-    std::vector<Event> _events;
+    std::array<Event, 9> _events;
 };
 } // namespace
 
@@ -491,7 +515,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
 
     std::optional<LegacyOpeningRegistration> legacy;
     if (!selectsRegisteredEvents)
-        legacy.emplace(content, state, queue, selected, selectsFromFacts || growthSeedAllowed());
+        legacy.emplace(content, state, queue, selected, selectsFromFacts || growthSeedAllowed(), cancellation);
     std::optional<MembershipFeeOpeningFacts> feeFacts;
     const auto feeOpeningFacts = [&] {
         if (!feeFacts) feeFacts = membershipFeeOpeningFacts(state);

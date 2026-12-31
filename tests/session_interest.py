@@ -138,6 +138,29 @@ def fixtures(root, base):
         "explicit-reset-fine": 'assert(host.mission_due_phase() == "disabled"); '
         'host.initialize_mission_due_phase(true, host.date())',
     })
+    registration_packs("world.schedule", ("world-schedule-facts-v1", "world-schedule-deadlines-v1",
+                                          "world-schedule-stateless-v1"), {
+        "compatibility-registration": 'local initial = host.fact("new-world"); '
+        'if host.missing("loan-interest") then host.register("loan-interest", host.deadline("loan-interest", initial)) end; '
+        'if host.missing("offer-expiry") then '
+        'host.seed_event("offer-expiry", "", host.date() + (initial and 90 or 120)) end; '
+        'if host.fact("fine-phase-unknown") then host.register("mission-due-check", 0) end',
+        "compatibility-registration-failure": 'host.register("security-reset", host.date() + 45); '
+        'host.seed_event("offer-expiry", "", host.date() - 1)',
+    })
+    for name in ("compatibility-registration", "compatibility-registration-failure"):
+        directory = root / name
+        pack = json.loads((directory / "manifest.json").read_text())
+        selector = "world.opening-compatibility"
+        pack["behaviors"]["compatibility"] = dict(manifest["behaviors"][selector], script="scripts/compatibility.lua")
+        pack["replacements"][f"hacker-elite:{selector}"] = "compatibility"
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/compatibility.lua").write_text(
+            'return {select = function() assert(host.has_feature("world-schedule-stateless-v1")); '
+            'assert(not host.has_feature("world-schedule-stateless-v2")); '
+            'host.allow_named("company-growth"); host.allow_named("membership-fee"); '
+            'host.allow_named("offer-expiry"); return nil end}', encoding="utf-8"
+        )
     scenario = Path(__file__).parent / "lua/scenarios/opening_schedule_registration.lua"
     shutil.copyfile(scenario, root / scenario.name)
 

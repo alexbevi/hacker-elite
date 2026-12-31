@@ -119,6 +119,16 @@ order. A replacement can change ties or omit optional registrations. Existing
 entries keep their dates and identities, including multiple entries of one kind.
 Queue insertion, reservations and due dispatch use pack and event names.
 
+For schedules older than `world-schedule-stateless-v9`, the stateless
+[opening compatibility selector](../../packs/hacker-elite/src/game/world/opening_compatibility.lua)
+`hacker-elite:world.opening-compatibility` exports `select() -> nil`.
+It reads the selected schedule's declarations through
+`host.has_feature(feature)` and calls `host.allow_named(event)` once for
+each legacy event that uses named seeding. Other legacy events use
+`host.register`. Unknown or duplicate selections reject preparation.
+The host checks queue membership, eligibility, deadlines and insertion
+identities for both routes.
+
 The bundled schedule declares `world-schedule-stateless-v11`. It inherits the
 registered event operations from `world-schedule-stateless-v9`, including
 `host.missing(kind)`, `host.fact(name)`, `host.date()`,

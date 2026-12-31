@@ -93,10 +93,8 @@ void armCaught(GameSession &session, const ContentSet &content) {
     session.commitSecurity(target);
     session.state()->date += 3;
 }
-void selectedRegistration(const IcuData &data, const fs::path &base, const fs::path &root,
+void selectedRegistration(const ContentSet &selected, const ContentSet &rejected, const fs::path &root,
                           Fixture &fixture, const SessionState &seed) {
-    const auto selected = ContentSet::load({base, root / "selected-registration"}, &data);
-    const auto rejected = ContentSet::load({base, root / "late-registration-failure"}, &data);
     const SessionStorage storage(fixture.home);
     auto input = seed;
     std::optional<SessionState> candidate;
@@ -231,11 +229,17 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     rejects([&] { prepareWorldSchedule(custom, seed, true, cancelled); });
     require(seed.sameWorld(original), "Schedule preparation changed the caller's world");
 
-    Fixture namedFixture(content, root / "selected-registration-profile");
-    auto unknownSchedule = *namedFixture.session.state();
-    unknownSchedule.worldSchedule.reset();
-    unknownSchedule.loanInterestNext = unknownSchedule.date;
-    selectedRegistration(data, base, root, namedFixture, unknownSchedule);
+    for (const auto &[acceptedPack, rejectedPack] : {
+             std::pair{"selected-registration", "late-registration-failure"},
+             std::pair{"compatibility-registration", "compatibility-registration-failure"}}) {
+        Fixture namedFixture(content, root / (std::string(acceptedPack) + "-profile"));
+        auto unknownSchedule = *namedFixture.session.state();
+        unknownSchedule.worldSchedule.reset();
+        unknownSchedule.loanInterestNext = unknownSchedule.date;
+        const auto selected = ContentSet::load({base, root / acceptedPack}, &data);
+        const auto rejected = ContentSet::load({base, root / rejectedPack}, &data);
+        selectedRegistration(selected, rejected, root, namedFixture, unknownSchedule);
+    }
 
     fixture.due();
     fixture.session.save(SessionStorage(fixture.home), content);

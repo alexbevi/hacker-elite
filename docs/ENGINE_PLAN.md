@@ -242,12 +242,12 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy opening registration choices into Lua.**
-Move the old schedule contracts' event and capability mapping out of
-[opening registration](content/mission-scheduling.md#opening-registration).
-Keep date, identity, eligibility and capacity checks at queue publication.
-Verify old and current registration providers against new and restored
-queues, including no-op restoration and rollback on a rejected seed.
+**Route legacy opening deadlines through pack-selected cadence.**
+Retire the native event-name switch in
+[legacy opening registration](content/mission-scheduling.md#opening-registration).
+Preserve the prepared interest date, explicit fine-phase initialization,
+and the distinct initial deadlines for calendar events. Compare legacy and
+current providers across new sessions and restored queues.
 
 ## Desktop and core simulation priorities
 

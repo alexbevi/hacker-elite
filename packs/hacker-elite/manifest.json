@@ -1666,6 +1666,13 @@
         "sweep": { "function": "sweep", "arguments": [], "result": "nil" }
       }
     },
+    "world.opening-compatibility": {
+      "script": "src/game/world/opening_compatibility.lua",
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
+      },
+      "state_schema": null
+    },
     "world.schedule-selector": {
       "script": "src/game/world/schedule_selector.lua",
       "state_schema": null,
