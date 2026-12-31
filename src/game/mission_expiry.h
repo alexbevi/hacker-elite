@@ -63,7 +63,6 @@ class MissionExpiry {
                      bool &logsChanged, std::string_view target);
     void bindEffects(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
                      SessionState &candidate, bool &logsChanged, bool scriptedOrder);
-    bool apply(MissionExpiryPlan &plan, SessionState &candidate);
     const ContentSet *_content;
     ScriptCancellation _cancellation;
     bool _housekeeping = false;

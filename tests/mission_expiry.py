@@ -149,6 +149,11 @@ def fixtures(root, base):
     legacy_staged = ("host.prepare_offer_expiry(); host.prune_offer_expiry_logs(); "
                      "host.prune_offer_expiry_news(); host.remove_expired_offers(); "
                      "host.reschedule(host.next_deadline())")
+    legacy_flows = {
+        "offer-handler-flow-incomplete": "host.prepare_board_housekeeping(); host.prune_offer_expiry_logs()",
+        "offer-handler-flow-failed": "host.prepare_board_housekeeping(); host.prune_offer_expiry_logs(); "
+                                     "host.prune_offer_expiry_news(); host.remove_expired_offers(); while true do end",
+    }
     for name, body in {
         "offer-handler-packed-v1": 'host.apply_board_housekeeping("missions.expire"); '
                                    'host.reschedule(host.event_deadline("missions.expire"))',
@@ -156,6 +161,9 @@ def fixtures(root, base):
                                                  'host.reschedule(host.event_deadline("missions.expire"))',
         "offer-handler-staged-duplicate": staged + 'host.prune_offer_expiry_news(); host.prune_offer_expiry_news()',
         "offer-handler-legacy": "host.apply(); host.reschedule(host.next_deadline())",
+        "offer-handler-flow-incomplete": "host.apply(); host.reschedule(host.next_deadline())",
+        "offer-handler-flow-failed": 'host.apply_board_housekeeping("missions.expire"); '
+                                     'host.reschedule(host.event_deadline("missions.expire"))',
         "offer-handler-named-only": 'assert(host.apply == nil and host.next_deadline == nil); '
                                     'host.expire_offers(); host.reschedule(host.offer_expiry_deadline(deadline))',
         "offer-handler-invalid-binding": "host.apply(); host.reschedule(host.next_deadline())",
@@ -181,11 +189,22 @@ def fixtures(root, base):
         if name in {"offer-handler-staged-partial", "offer-handler-staged-duplicate"}:
             manifest["requires"].extend(["mission-expiry-v1", "world-event-handlers-v1",
                                          "pack-board-housekeeping-v2", "pack-event-cadence-v1"])
-        if name == "offer-handler-packed-v1":
+        if name in {"offer-handler-packed-v1", "offer-handler-flow-failed"}:
             manifest["requires"].extend(["pack-board-housekeeping-v1", "pack-event-cadence-v1"])
         event = "events.offer-expiry"
-        manifest["behaviors"] = {"event": dict(model["behaviors"][event], script="scripts/flow.lua")}
+        declaration = dict(model["behaviors"][event], script="scripts/flow.lua")
+        declaration.pop("imports", None)
+        manifest["behaviors"] = {"event": declaration}
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}
+        if name in legacy_flows:
+            target = "missions.board-housekeeping-legacy-flow"
+            flow = dict(model["behaviors"][target], script="scripts/legacy-housekeeping.lua")
+            flow.pop("imports", None)
+            manifest["requires"].extend(["mission-expiry-v1", "legacy-board-housekeeping-v1"])
+            manifest["behaviors"]["legacy-housekeeping"] = flow
+            manifest["replacements"][f"hacker-elite:{target}"] = "legacy-housekeeping"
+            (folder / flow["script"]).write_text(
+                f"return {{run = function() {legacy_flows[name]}; return nil end}}", encoding="utf-8")
         if name in {"offer-handler-named-only", "offer-handler-invalid-binding"}:
             target = "world.offer-expiry-compatibility"
             manifest["behaviors"]["compatibility"] = dict(model["behaviors"][target], script="scripts/compatibility.lua")
@@ -287,6 +306,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
             event = 'events.offer-expiry'
             requires.extend(['world-event-handlers-v1', 'pack-board-housekeeping-v2', 'pack-event-cadence-v1'])
             behaviors['event'] = dict(model['behaviors'][event], script='scripts/event.lua')
+            behaviors['event'].pop('imports', None)
             replacements['hacker-elite:' + event] = 'event'
             (folder / 'scripts/event.lua').write_text("""
 return {

@@ -64,6 +64,7 @@ def variants(root, base, examples):
                 expiry_script('error("The cadence rule must not remove offers")', cadence), encoding='utf-8')
             event = 'events.offer-expiry'
             manifest['behaviors']['expiry-event'] = dict(model['behaviors'][event], script='scripts/expiry-event.lua')
+            manifest['behaviors']['expiry-event'].pop('imports', None)
             manifest['replacements']['hacker-elite:' + event] = 'expiry-event'
             (folder / 'scripts/expiry-event.lua').write_text(f'''
 return {{

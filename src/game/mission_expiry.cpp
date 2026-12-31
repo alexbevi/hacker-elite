@@ -139,21 +139,10 @@ void MissionExpiryPlan::removeOffers(SessionState &state) {
     _offersRemoved = true;
 }
 
-bool MissionExpiry::apply(MissionExpiryPlan &plan, SessionState &candidate) {
-    try {
-        const bool logsChanged = plan.pruneLogs(candidate);
-        plan.pruneNews(candidate);
-        plan.removeOffers(candidate);
-        candidate.validate(*_content);
-        require(checkActive(), "Mission expiry is inactive");
-        return logsChanged;
-    } catch (...) { cancel(); throw; }
-}
-
 MissionExpiryResult MissionExpiry::expire(const SessionState &state) {
-    auto plan = prepare(state);
     MissionExpiryResult result{state};
-    result.logsChanged = apply(plan, result.state);
+    std::optional<MissionExpiryPlan> plan;
+    settleEvent(plan, result.state, result.logsChanged, missionExpiryTarget);
     return result;
 }
 
@@ -165,8 +154,22 @@ void MissionExpiry::prepareEvent(std::optional<MissionExpiryPlan> &plan, Session
 
 void MissionExpiry::settleEvent(std::optional<MissionExpiryPlan> &plan, SessionState &candidate,
                                 bool &logsChanged, std::string_view target) {
-    prepareEvent(plan, candidate, target);
-    logsChanged |= apply(*plan, candidate);
+    require(!plan, "Duplicate board housekeeping preparation");
+    try {
+        std::vector<ScriptHostFunction> hosts{
+            {"prepare_board_housekeeping", {}, ScriptKind::Nil, [this, &plan, &candidate, target](auto) -> ScriptValue {
+                prepareEvent(plan, candidate, target);
+                return {};
+            }},
+        };
+        bindEffects(hosts, plan, candidate, logsChanged, false);
+        invokeCheckedPackEffect(*_content, "hacker-elite:missions.board-housekeeping-legacy-flow",
+                                "legacy-board-housekeeping-v1", std::move(hosts), _cancellation);
+        require(plan && plan->finished() && checkActive(), "Incomplete board housekeeping");
+    } catch (...) {
+        cancel();
+        throw;
+    }
 }
 
 bool MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,

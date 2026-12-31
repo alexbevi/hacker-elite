@@ -1,15 +1,14 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local effects = (...).board_housekeeping_effects
+
 local function accepts(payload)
   return payload == ""
 end
 
 local function dispatch()
   local rule = "missions.expire"
-  host.prepare_board_housekeeping(rule)
-  host.prune_offer_expiry_logs()
-  host.prune_offer_expiry_news()
-  host.remove_expired_offers()
+  effects.apply(function() host.prepare_board_housekeeping(rule) end)
   host.reschedule(host.event_deadline(rule))
   return nil
 end

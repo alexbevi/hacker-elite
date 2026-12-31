@@ -3004,7 +3004,12 @@ The completed effects and any successor publish together.
 
 Handlers declaring `pack-board-housekeeping-v1` can still call
 `host.apply_board_housekeeping(behavior)` to prepare and apply the effects
-in log, news and offer order.
+in log, news and offer order. Starting in runtime v1279, this callback and
+earlier offer-expiry operations run the
+[legacy Lua flow](../../packs/hacker-elite/src/game/missions/board_housekeeping_legacy_flow.lua).
+It requires `legacy-board-housekeeping-v1` and exports stateless
+`run() -> nil`. The flow shares the bundled handler's sequence. The host
+binds the selected expiry provider and requires all three effects to finish.
 
 #### Event mission offer generation
 

@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("expire_and_reschedule", "hacker-elite:events.offer-expiry", "")
+  host.test("expire_legacy", "hacker-elite:missions.board-housekeeping-legacy-flow", "")
   return nil
 end
 
@@ -19,4 +20,13 @@ local function expire_and_reschedule()
   return nil
 end
 
-return { cases = cases, expire_and_reschedule = expire_and_reschedule }
+local function expire_legacy()
+  host.expect_call("prepare_board_housekeeping")
+  host.expect_call("prune_offer_expiry_logs")
+  host.expect_call("prune_offer_expiry_news")
+  host.expect_call("remove_expired_offers")
+  host.run()
+  return nil
+end
+
+return {cases = cases, expire_and_reschedule = expire_and_reschedule, expire_legacy = expire_legacy}

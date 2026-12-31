@@ -525,7 +525,8 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     for (const auto handler : {"offer-handler-error", "offer-handler-partial", "offer-handler-reordered",
                                "offer-handler-duplicate", "offer-handler-mixed", "offer-handler-early-deadline",
                                "offer-handler-staged-partial", "offer-handler-staged-duplicate",
-                               "offer-handler-invalid-binding", "offer-handler-selected-bad-cadence"})
+                               "offer-handler-invalid-binding", "offer-handler-selected-bad-cadence",
+                               "offer-handler-flow-incomplete", "offer-handler-flow-failed"})
         (void)replay(ContentSet::load({base, root / handler}, &data), true);
 
     initial.generation = tied.generation;

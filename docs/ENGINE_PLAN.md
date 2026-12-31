@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy board housekeeping sequencing into Lua.**
-Share preparation, log and news pruning, and offer removal with the
-bundled handler. Preserve selected policies, saved recurrence and rollback.
+**Move legacy mission offer generation sequencing into Lua.**
+Share offer preparation and Contact capture with the bundled handler.
+Preserve selected rules, RNG, saved recurrence and rollback.
 
 ## Desktop and core simulation priorities
 

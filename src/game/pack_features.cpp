@@ -144,6 +144,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "offer-expiry-effects-v1",
     "pack-board-housekeeping-v1",
     "pack-board-housekeeping-v2",
+    "legacy-board-housekeeping-v1",
     "offer-compatibility-rules-v1",
     "mission-generation-effects-v1",
     "pack-mission-offer-effects-v1",
@@ -595,6 +596,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "pack-security-reset-effects-v1 requires security-reset-v3 and pack-event-cadence-v1");
     if (features.contains("offer-expiry-effects-v1") && !features.contains("mission-expiry-v1"))
         fail(context, "offer-expiry-effects-v1 requires mission-expiry-v1");
+    if (features.contains("legacy-board-housekeeping-v1") && !features.contains("mission-expiry-v1"))
+        fail(context, "legacy-board-housekeeping-v1 requires mission-expiry-v1");
     if (features.contains("pack-board-housekeeping-v2") &&
         (!features.contains("mission-expiry-v1") || !features.contains("world-event-handlers-v1")))
         fail(context, "pack-board-housekeeping-v2 requires mission-expiry-v1 and world-event-handlers-v1");
@@ -1123,7 +1126,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1278";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1279";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,
