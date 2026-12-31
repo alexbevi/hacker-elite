@@ -4373,7 +4373,7 @@ Desktop::OverlayPhaseOrder Desktop::selectOverlayPhases(std::string names) {
     return desktopSelection(std::move(names), phases);
 }
 
-Desktop::OverlayStacking Desktop::selectOverlayStacking(const ContentSet *content) {
+Desktop::OverlayStacking Desktop::selectOverlayStacking(ScriptProgram &overlay, ScriptProgram &map) {
     static constexpr DesktopOperation<OverlayRaise> groups[]{
         {"gateway-layout", [](Desktop &d) { if (d._layout) d._layout->raise(); }},
         {"launcher", [](Desktop &d) { if (d._software) d._software->raise(); }},
@@ -4386,22 +4386,9 @@ Desktop::OverlayStacking Desktop::selectOverlayStacking(const ContentSet *conten
             d._buttons.raiseGroup(controls);
         }},
     };
-    if (!content) {
-        return {{
-            desktopSelection("gateway-layout launcher dialler", groups),
-            desktopSelection("launcher dialler", groups),
-            desktopSelection("gateway-layout launcher", groups),
-            desktopSelection("task-windows", groups),
-            desktopSelection("local-pane launcher dialler", groups),
-            desktopSelection("dialler", groups),
-        }};
-    }
-
-    const auto overlay = content->activateView("hacker-elite:desktop-overlay-stacking");
-    const auto map = content->activateView("hacker-elite:desktop-map-stacking");
     OverlayStacking candidate;
     for (std::size_t i = 0; i < candidate.size(); ++i) {
-        auto &policy = i < static_cast<std::size_t>(OverlayStackPhase::MapExpanded) ? *overlay : *map;
+        auto &policy = i < static_cast<std::size_t>(OverlayStackPhase::MapExpanded) ? overlay : map;
         const std::array<ScriptValue, 1> args{std::string(overlayStackPhaseName(static_cast<OverlayStackPhase>(i)))};
         candidate[i] = desktopSelection(std::get<std::string>(policy.invoke("order", args)), groups);
     }
@@ -4412,53 +4399,46 @@ namespace {
 constexpr std::size_t launcherPresent = 1, layoutPresent = 2, mapExpanded = 4, mapModeChanged = 8;
 }
 
-Desktop::OverlayEventOrders Desktop::selectOverlayEventOrders(const ContentSet *content) {
-    using Phase = OverlayStackPhase;
+Desktop::OverlayEventOrders Desktop::selectOverlayEventOrders(ScriptProgram &view, std::string_view entry) {
     constexpr std::array events{"navigation", "requests", "launcher-requests", "gateway", "tasks"};
     static_assert(events.size() == static_cast<std::size_t>(OverlayStackEvent::Count));
-    constexpr auto target = "hacker-elite:desktop-overlay-events";
-    auto view = content ? content->activateView(target) : nullptr;
     OverlayEventOrders orders;
     for (std::size_t i = 0; i < events.size(); ++i) {
-        const auto event = static_cast<OverlayStackEvent>(i);
         for (std::size_t facts = 0; facts < orders[i].size(); ++facts) {
-            const bool launcher = (facts & launcherPresent) != 0;
-            const bool layout = (facts & layoutPresent) != 0;
-            const bool expanded = (facts & mapExpanded) != 0;
-            const bool changed = (facts & mapModeChanged) != 0;
-            auto &order = orders[i][facts];
-            if (view) {
-                const std::array<ScriptValue, 5> args{std::string(events[i]), launcher, layout, expanded, changed};
-                try {
-                    order = selectOverlayPhases(std::get<std::string>(view->invoke("order", args)));
-                } catch (const std::exception &error) {
-                    throw std::runtime_error(std::string(target) + ": " + error.what());
-                }
-            } else if (event == OverlayStackEvent::LauncherRequests) {
-                if (launcher) order.push_back(Phase::LauncherRequests);
-            } else if (event == OverlayStackEvent::Gateway) {
-                order.push_back(Phase::Gateway);
-            } else if (event == OverlayStackEvent::Tasks) {
-                order.push_back(Phase::Tasks);
-            } else {
-                const bool navigation = event == OverlayStackEvent::Navigation;
-                if (navigation) order.push_back(Phase::Navigation);
-                if (changed && !layout && (navigation || launcher))
-                    order.push_back(expanded ? Phase::MapExpanded : Phase::MapCompact);
-            }
+            const std::array<ScriptValue, 5> args{std::string(events[i]), (facts & launcherPresent) != 0,
+                (facts & layoutPresent) != 0, (facts & mapExpanded) != 0, (facts & mapModeChanged) != 0};
+            orders[i][facts] = selectOverlayPhases(std::get<std::string>(view.invoke(entry, args)));
         }
     }
     return orders;
 }
 
+Desktop::OverlayPolicy Desktop::selectOverlayPolicy(const ContentSet &content) {
+    const auto overlay = content.activateView("hacker-elite:desktop-overlay-stacking");
+    const auto map = content.activateView("hacker-elite:desktop-map-stacking");
+    auto phases = selectOverlayStacking(*overlay, *map);
+    constexpr auto target = "hacker-elite:desktop-overlay-events";
+    try {
+        const auto events = content.activateView(target);
+        return {std::move(phases), selectOverlayEventOrders(*events, "order")};
+    } catch (const std::exception &error) {
+        throw std::runtime_error(std::string(target) + ": " + error.what());
+    }
+}
+
 void Desktop::prepareOverlayStacking(const ContentSet &content) {
     try {
-        _overlayStacking = selectOverlayStacking(&content);
-        _overlayEventOrders = selectOverlayEventOrders(&content);
+        _overlayPolicy = selectOverlayPolicy(content);
     } catch (const std::exception &) {
         record("hacker-elite:desktop-overlay-stacking", "Invalid Desktop overlay stacking order; using recovery order");
-        _overlayStacking = selectOverlayStacking(nullptr);
-        _overlayEventOrders = selectOverlayEventOrders(nullptr);
+        constexpr auto target = "hacker-elite:desktop-overlay-recovery";
+        try {
+            const auto recovery = content.activateView(target);
+            _overlayPolicy = {selectOverlayStacking(*recovery, *recovery), selectOverlayEventOrders(*recovery, "event")};
+        } catch (const std::exception &) {
+            _overlayPolicy = {};
+            record(target, "Invalid Desktop overlay recovery order; retaining control registration order");
+        }
     }
 }
 
@@ -4469,13 +4449,15 @@ void Desktop::raiseOverlays(std::span<const OverlayRaise> order) {
 }
 
 void Desktop::raiseOverlays(OverlayStackPhase phase) {
-    raiseOverlays(_overlayStacking[static_cast<std::size_t>(phase)]);
+    raiseOverlays(_overlayPolicy.phases[static_cast<std::size_t>(phase)]);
 }
 
 void Desktop::raiseEventOverlays(OverlayStackEvent event, bool mapChanged) {
     const auto facts = (_software ? launcherPresent : 0) | (_layout ? layoutPresent : 0) |
                        (_expandedActive ? mapExpanded : 0) | (mapChanged ? mapModeChanged : 0);
-    for (const auto phase : _overlayEventOrders[static_cast<std::size_t>(event)][facts])
+    const auto &order = _overlayPolicy.events[static_cast<std::size_t>(event)][facts];
+    if (order.empty()) _messages.raise();
+    for (const auto phase : order)
         raiseOverlays(phase);
 }
 
@@ -6343,8 +6325,7 @@ Desktop::RequestOrders Desktop::selectRequestOrders(const ContentSet &content, b
 }
 
 void Desktop::reloadDesktopLayers(const ContentSet &content) {
-    auto stacking = selectOverlayStacking(&content);
-    auto events = selectOverlayEventOrders(&content);
+    auto overlay = selectOverlayPolicy(content);
     const auto policy = content.activateView("hacker-elite:desktop-reload-stacking");
     const std::array<ScriptValue, 3> facts{bool(_software), bool(_layout), _expandedActive};
     const auto order = selectOverlayPhases(std::get<std::string>(policy->invoke("order", facts)));
@@ -6352,10 +6333,9 @@ void Desktop::reloadDesktopLayers(const ContentSet &content) {
         selectTaskStacking(content, observeTaskStacking(tasks->selected()));
     ButtonManager::Replacement controls(_buttons, {});
     for (const auto phase : order)
-        raiseOverlays(stacking[static_cast<std::size_t>(phase)]);
+        raiseOverlays(overlay.phases[static_cast<std::size_t>(phase)]);
     prepareDrawLayers(content, drawLayerFacts());
-    _overlayStacking = std::move(stacking);
-    _overlayEventOrders = std::move(events);
+    _overlayPolicy = std::move(overlay);
     _taskStacking = {};
     controls.commit(ButtonManager::Replacement::Interaction::Retain);
 }

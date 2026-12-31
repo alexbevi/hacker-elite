@@ -616,7 +616,8 @@ return {open = empty, compose = empty, handle = handle}
 local order = {expanded = "local-pane dialler map", compact = "dialler"}
 return {order = function(mode) return assert(order[mode]) end}
 """, encoding="utf-8")
-    map_events = view_pack(root, "0.1.0", "map-events-development", "desktop-overlay-events")
+    map_events = view_pack(root, "0.1.0", "map-events-development", "desktop-overlay-events",
+                           modules={"overlay_policy": scripts / "overlay_policy.lua"})
     (map_events / "layout.lua").write_bytes((scripts / "overlay_events.lua").read_bytes())
 
 
@@ -661,10 +662,12 @@ return {{order = function() return nil end, visible = visible}}
         manifest["views"][name] = {"script": script, "replaces": f"hacker-elite:{target}"}
     write_json(manifest_path, manifest)
 
-    pack = view_pack(root, "0.1.0", "stacking-development", "desktop-layers")
+    overlay_module = {"overlay_policy": scripts / "overlay_policy.lua"}
+    pack = view_pack(root, "0.1.0", "stacking-development", "desktop-layers", modules=overlay_module)
     (pack / "layout.lua").write_bytes((scripts / "layers.lua").read_bytes())
     manifest_path = pack / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
+    del manifest["views"]["window"]["imports"]
     for name, source, target in (
         ("stacking", "overlay_stacking.lua", "desktop-overlay-stacking"),
         ("reload-stacking", "reload_stacking.lua", "desktop-reload-stacking"),
@@ -673,14 +676,19 @@ return {{order = function() return nil end, visible = visible}}
         script = f"{name}.lua"
         (pack / script).write_bytes((scripts / source).read_bytes())
         manifest["views"][name] = {"script": script, "replaces": f"hacker-elite:{target}"}
+        if name == "stacking":
+            manifest["views"][name]["imports"] = list(overlay_module)
     write_json(manifest_path, manifest)
 
-    pack = view_pack(root, "0.1.0", "stacking-task-development", "desktop-overlay-events")
+    pack = view_pack(root, "0.1.0", "stacking-task-development", "desktop-overlay-events",
+                     modules=overlay_module)
     (pack / "layout.lua").write_bytes((scripts / "overlay_events.lua").read_bytes())
     (pack / "stacking.lua").write_bytes((scripts / "overlay_stacking.lua").read_bytes())
     manifest_path = pack / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
-    manifest["views"]["stacking"] = {"script": "stacking.lua", "replaces": "hacker-elite:desktop-overlay-stacking"}
+    manifest["views"]["stacking"] = {
+        "script": "stacking.lua", "replaces": "hacker-elite:desktop-overlay-stacking", "imports": list(overlay_module),
+    }
     write_json(manifest_path, manifest)
 
     task_scripts = base / "src/ui/tasks"
@@ -720,7 +728,8 @@ end
 return {open = open, compose = compose, handle = handle}
 """, encoding="utf-8")
 
-    for name, tasks in (("stacking-layout-first", "task-windows"), ("stacking-invalid", "launcher launcher")):
+    for name in ("stacking-layout-first", "stacking-invalid", "stacking-recovery", "stacking-recovery-invalid"):
+        tasks = "task-windows" if name == "stacking-layout-first" else "launcher launcher"
         policy = view_pack(root, "0.1.0", name, "desktop-overlay-stacking")
         (policy / "layout.lua").write_text(f"""
 local orders = {{
@@ -731,6 +740,26 @@ local orders = {{
 }}
 return {{order = function(phase) return assert(orders[phase]) end}}
 """, encoding="utf-8")
+
+        if name in ("stacking-recovery", "stacking-recovery-invalid"):
+            manifest_path = policy / "manifest.json"
+            manifest = json.loads(manifest_path.read_text())
+            manifest["views"]["recovery"] = {
+                "script": "recovery.lua", "replaces": "hacker-elite:desktop-overlay-recovery",
+            }
+            phase = "gateway gateway" if name.endswith("-invalid") else "gateway"
+            (policy / "recovery.lua").write_text(f"""
+local function order()
+    return "launcher gateway-layout dialler"
+end
+
+local function event(name)
+    if name == "requests" then return "" end
+    return "{phase}"
+end
+return {{order = order, event = event}}
+""", encoding="utf-8")
+            write_json(manifest_path, manifest)
 
 
 def early_input_fixtures(root):

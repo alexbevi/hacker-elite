@@ -1325,9 +1325,14 @@ their default phases.
 Return phase IDs in application order, with no repeats. Desktop validates and
 caches the orders for every fact combination before accepting the view.
 
-A rejected startup policy reports one diagnostic and uses the recovery order.
-Each raise resolves the current owner and its live registrations. Modal
-controls retain priority.
+If startup rejects any of these orders, Desktop reports the failure and uses
+the selected [recovery view](../../packs/hacker-elite/src/app/desktop/overlay_recovery.lua).
+It exports `order(phase)` for all six phases and
+`event(event, launcher, gateway_layout, expanded_map, map_changed)` for their
+triggers. The bundled recovery shares the normal defaults through a private Lua
+module. If recovery also fails, Desktop keeps the controls' registration order
+and still raises modal controls. Each raise resolves the current owner and
+its live registrations.
 On [layer reload](#development-reload), the
 [reload stacking view](../../packs/hacker-elite/src/app/desktop/reload_stacking.lua)
 receives `order(launcher, gateway_layout, expanded_map)`. The booleans

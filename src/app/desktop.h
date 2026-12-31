@@ -171,9 +171,14 @@ private:
     using OverlayPhaseOrder = std::vector<OverlayStackPhase>;
     using OverlayEventOrders = std::array<std::array<OverlayPhaseOrder, overlayEventFactCount>,
                                           static_cast<std::size_t>(OverlayStackEvent::Count)>;
+    struct OverlayPolicy {
+        OverlayStacking phases;
+        OverlayEventOrders events;
+    };
     static OverlayPhaseOrder selectOverlayPhases(std::string names);
-    static OverlayStacking selectOverlayStacking(const ContentSet *content);
-    static OverlayEventOrders selectOverlayEventOrders(const ContentSet *content);
+    static OverlayStacking selectOverlayStacking(ScriptProgram &overlay, ScriptProgram &map);
+    static OverlayEventOrders selectOverlayEventOrders(ScriptProgram &view, std::string_view entry);
+    static OverlayPolicy selectOverlayPolicy(const ContentSet &content);
     void prepareOverlayStacking(const ContentSet &content);
     void raiseOverlays(std::span<const OverlayRaise> order);
     void raiseOverlays(OverlayStackPhase phase);
@@ -780,8 +785,7 @@ private:
     std::vector<RequestDelivery> selectDesktopRequests(const ContentSet &content, bool recover);
     RequestOrders selectRequestOrders(const ContentSet &content, bool recover = false);
     RequestOrders _requests;
-    OverlayStacking _overlayStacking;
-    OverlayEventOrders _overlayEventOrders;
+    OverlayPolicy _overlayPolicy;
     using TaskViewService = std::variant<RequestDelivery, std::string_view>;
     std::vector<TaskViewService> _taskViewServices;
     enum class CpuPanelStep { Reopen, Increase, Decrease, Synchronize, Attach, SynchronizeAfterPresentation };

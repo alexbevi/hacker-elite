@@ -11,6 +11,8 @@ local function cases()
   host.scenario("stacking_default", "en", "stacking-layout", "", "", 12345, false)
   host.scenario("stacking_replacement", "en", "stacking-layout", "stacking-layout-first", "", 12345, false)
   host.scenario("stacking_invalid", "en", "stacking-layout", "stacking-invalid", "", 12345, false)
+  host.scenario("stacking_recovery", "en", "stacking-layout", "stacking-recovery", "", 12345, false)
+  host.scenario("stacking_recovery_invalid", "en", "stacking-layout", "stacking-recovery-invalid", "", 12345, false)
   host.scenario("stacking_reload", "en", "stacking-layout", "", "stacking-development", 12345, false)
   host.scenario("stacking_task_event", "en", "stacking-layout", "", "stacking-task-development", 12345, false)
   host.scenario("stacking_foreground_reload", "en", "", "", "foreground-development", 12345, false)
@@ -135,7 +137,9 @@ end
 
 local function stacking(name)
   local diagnostic = host.diagnostic()
-  if name == "stacking_invalid" then
+  if name == "stacking_recovery_invalid" then
+    assert(host.contains(diagnostic, "Invalid Desktop overlay recovery order"), diagnostic)
+  elseif name == "stacking_invalid" or name == "stacking_recovery" then
     assert(host.contains(diagnostic, "Invalid Desktop overlay stacking order"), diagnostic)
   else
     assert(diagnostic == "", diagnostic)
@@ -146,8 +150,13 @@ local function stacking(name)
   dismiss_overlapping_modal()
   assert(host.control(close) == old)
 
+  if name == "stacking_recovery_invalid" then
+    assert(host.diagnostic() == "" and host.exists(category))
+    return nil
+  end
+
   host.point_at(category)
-  if name == "stacking_replacement" then
+  if name == "stacking_replacement" or name == "stacking_recovery" then
     assert(not host.exists("hud_software 0"), "The launcher received the layout's motion")
     click(category)
     assert(not host.exists(close) and host.exists(category), "The layout did not receive the release")
