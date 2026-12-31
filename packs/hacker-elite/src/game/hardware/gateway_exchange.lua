@@ -1,14 +1,24 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local notices = (...).gateway_exchange_notices
 
+local function charge_and_queue(deadline)
+    host.charge_gateway()
+    host.queue_gateway_exchange(deadline)
+end
+
 local function order(price, balance, date, pending)
     if price > balance then return 0 end
     if pending then return -1 end
     local deadline = date + (1440 + host.random_minute()) * 60
-    host.charge_gateway()
-    host.queue_gateway_exchange(deadline)
+    charge_and_queue(deadline)
     host.order_notice(notices.recipe("ordered"))
     return deadline
+end
+
+local function finish_order(deadline)
+    charge_and_queue(deadline)
+    host.send_gateway_order_notice()
+    return nil
 end
 
 local function finish_install(already_completed)
@@ -49,4 +59,10 @@ local function deliver()
     return true
 end
 
-return {order = order, deliver = deliver, install = install, finish_install = finish_install}
+return {
+    order = order,
+    deliver = deliver,
+    install = install,
+    finish_order = finish_order,
+    finish_install = finish_install,
+}

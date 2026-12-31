@@ -771,10 +771,13 @@ selected provider. C++ assigns the gateway service sender identity and publishes
 the charge, RNG, scheduled definition and mail together. A refusal must return
 before staging effects. An error discards the candidate, including any staged mail.
 
-For earlier providers, C++ stages the effects after a positive result.
-Providers declaring `gateway-order-notice-v1` supply the notice recipe
-through the same three-key call. Older providers use the shared recipe for
-`ordered`.
+After an earlier provider returns a positive deadline,
+[`hacker-elite:gateway.order-legacy-effects`](../../packs/hacker-elite/src/game/hardware/gateway_exchange.lua)
+runs the same charge and queue steps, then calls `host.send_gateway_order_notice()`.
+The adapter requires `gateway-order-legacy-v1` and one stateless
+`run(deadline) -> nil` export. Providers declaring `gateway-order-notice-v1`
+supply a recipe through the same three-key call during `order`. For older
+providers, the send operation uses the shared recipe for `ordered`.
 
 On a world update strictly after the deadline, the shared queue dispatches
 the order by pack and event name. The

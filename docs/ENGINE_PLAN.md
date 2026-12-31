@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy gateway purchase completion order into Lua.**
-Let the pack sequence the debit, queued exchange and receipt for older
-order providers. Preserve pricing checks and atomic publication.
+**Move gateway catalogue artwork selection into Lua.**
+Let the pack select which model supplies each picture. Preserve the initial
+artwork, selected model previews, and checked resource loading.
 
 ## Desktop and core simulation priorities
 

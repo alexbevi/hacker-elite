@@ -48,8 +48,7 @@ def variants(root, base):
             if name in ("exchange-order-invalid", "exchange-order-interrupted"):
                 manifest["requires"].append("gateway-order-effects-v1")
             else:
-                script = script.replace("    host.charge_gateway()\n", "")
-                script = script.replace("    host.queue_gateway_exchange(deadline)\n", "")
+                script = script.replace('    charge_and_queue(deadline)\n    host.order_notice', '    host.order_notice')
             if name == "exchange-order-interrupted":
                 script = script.replace("    return deadline", '    error("Gateway confirmation interrupted")')
             install_steps = []
@@ -85,6 +84,24 @@ def variants(root, base):
         manifest["replacements"] = {"hacker-elite:gateway.exchange": "exchange"}
         write_json(folder / "manifest.json", manifest)
         (folder / declaration["script"]).write_text(script)
+    folder = shutil.copytree(root / "exchange-order-authored", root / "exchange-legacy-order-interrupted")
+    path = folder / "manifest.json"
+    manifest = json.loads(path.read_text())
+    target = "gateway.order-legacy-effects"
+    declaration = dict(model["behaviors"][target], script="scripts/order.lua")
+    declaration.pop("imports")
+    manifest["requires"].append("gateway-order-legacy-v1")
+    manifest["behaviors"]["completion"] = declaration
+    manifest["replacements"][f"hacker-elite:{target}"] = "completion"
+    write_json(path, manifest)
+    (folder / declaration["script"]).write_text(
+        """return {finish_order = function(deadline)
+    host.charge_gateway()
+    host.queue_gateway_exchange(deadline)
+    host.send_gateway_order_notice()
+    error("Legacy gateway confirmation interrupted")
+end}""", encoding="utf-8"
+    )
     for name, steps in (
         ("exchange-legacy-install-incomplete", "host.prepare_gateway_removal_notice()"),
         ("exchange-legacy-install-late-error",

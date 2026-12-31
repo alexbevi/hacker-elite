@@ -96,6 +96,7 @@
     "gateway-install-notice-v1",
     "gateway-order-notice-v1",
     "gateway-order-effects-v1",
+    "gateway-order-legacy-v1",
     "gateway-removal-notice-v1",
     "gateway-legacy-notice-v1",
     "gateway-removal-admission-v1",
@@ -2408,6 +2409,14 @@
       "state_schema": null,
       "exports": {
         "run": {"function": "run", "arguments": ["boolean"], "result": "nil"}
+      }
+    },
+    "gateway.order-legacy-effects": {
+      "script": "src/game/hardware/gateway_exchange.lua",
+      "imports": ["gateway_exchange_notices"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "finish_order", "arguments": ["integer"], "result": "nil"}
       }
     },
     "gateway.install-legacy-effects": {

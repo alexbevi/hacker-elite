@@ -122,13 +122,16 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     // Keep offset cases last: native baseOffset survives page and session replacement.
     for (const auto scenario : {"default", "custom", "fallback", "translated", "single", "empty", "bad-entry",
                                 "bad-details", "bad-image", "access", "rule-error", "exchange-custom", "exchange-retry",
-                                "exchange-order-authored", "exchange-order-invalid", "exchange-order-interrupted", "dynamic",
+                                "exchange-order-authored", "exchange-order-invalid", "exchange-order-interrupted",
+                                "exchange-legacy-order-interrupted", "dynamic",
                                 "dynamic-custom", "missing", "scroll", "short", "offset-retained"}) {
         const std::string test = scenario;
         const bool dynamic = test == "dynamic", dynamicCustom = test == "dynamic-custom";
         const bool retryDelivery = test == "exchange-retry";
         const bool authoredPurchase = test == "exchange-order-authored";
-        const bool failedPurchase = test == "exchange-order-invalid" || test == "exchange-order-interrupted";
+        const bool interruptedPurchase = test == "exchange-order-interrupted" ||
+                                        test == "exchange-legacy-order-interrupted";
+        const bool failedPurchase = test == "exchange-order-invalid" || interruptedPurchase;
         if (!synthetic && (dynamic || dynamicCustom || test == "bad-image" || test == "missing" ||
                            test == "scroll" || test == "short" || test == "offset-retained")) continue;
         std::cout << "Checking " << test << std::endl;
@@ -610,9 +613,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         const auto savedBeforePurchase = diskSnapshot(home);
         click("changegateway_buy");
         if (failedPurchase) {
-            if (test == "exchange-order-interrupted") {
+            if (interruptedPurchase) {
                 const auto error = desktop.takeError().value_or("no diagnostic");
-                require(error.find("Gateway confirmation interrupted") != error.npos,
+                const auto message = test == "exchange-order-interrupted" ? "Gateway confirmation interrupted" :
+                    "Legacy gateway confirmation interrupted";
+                require(error.find(message) != error.npos,
                         "Interrupted confirmation did not reach the scripted error after mailing");
             }
             require(desktop.messages().visible() && snapshot() == orderBase && !pendingGatewayExchange(*session.state()) &&

@@ -6,6 +6,7 @@ local catalog = "hacker-elite:gateway.exchange."
 local function cases()
   host.test("accepted_order", target, "")
   host.test("rejected_order", target, "")
+  host.test("legacy_order", "hacker-elite:gateway.order-legacy-effects", "")
   return nil
 end
 
@@ -26,4 +27,17 @@ local function rejected_order()
   return nil
 end
 
-return { cases = cases, accepted_order = accepted_order, rejected_order = rejected_order }
+local function legacy_order()
+  host.expect_call("charge_gateway")
+  host.expect_integer("queue_gateway_exchange", 90000)
+  host.expect_call("send_gateway_order_notice")
+  host.run(90000)
+  return nil
+end
+
+return {
+  cases = cases,
+  accepted_order = accepted_order,
+  rejected_order = rejected_order,
+  legacy_order = legacy_order,
+}

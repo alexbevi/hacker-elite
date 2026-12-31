@@ -384,15 +384,6 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
         std::optional<MailResponse> orderNotice;
         std::exception_ptr effectFailure;
 
-        const auto charge = [&] {
-            after->randomSeed = random.state();
-            *after = preparePlayerBalanceChange(content, *after, negate(quote), exchangeText("charge"), cancellation);
-        };
-        const auto queue = [&](std::int64_t date) {
-            require(date > after->date && date <= UINT32_MAX, "Invalid gateway exchange deadline");
-            queueGatewayExchange(*after->worldSchedule, std::uint32_t(date), order);
-            scheduledDate = date;
-        };
         const auto sendNotice = [&](MailResponse notice) {
             *after = prepareActorNotice(content, *after, PlayerActor{}, std::move(notice), cancellation);
         };
@@ -409,18 +400,28 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
         };
 
         using enum ScriptKind;
+        const ScriptHostFunction charge{"charge_gateway", {}, Nil, [&](auto) {
+            return apply(Stage::Offer, Stage::Charged, [&] {
+                after->randomSeed = random.state();
+                *after = preparePlayerBalanceChange(content, *after, negate(quote), exchangeText("charge"), cancellation);
+            });
+        }};
+        const ScriptHostFunction queue{"queue_gateway_exchange", {Integer}, Nil, [&](auto args) {
+            return apply(Stage::Charged, Stage::Queued, [&] {
+                const auto deadline = std::get<std::int64_t>(args[0]);
+                require(deadline > after->date && deadline <= UINT32_MAX, "Invalid gateway exchange deadline");
+                queueGatewayExchange(*after->worldSchedule, std::uint32_t(deadline), order);
+                scheduledDate = deadline;
+            });
+        }};
         std::vector<ScriptHostFunction> hosts{{"random_minute", {}, Integer, [&](auto) -> ScriptValue {
             require(running && stage == Stage::Offer && !drawn, "Gateway exchange requires at most one preparation draw");
             drawn = true;
             return std::int64_t(random.draw(0, 59));
         }}};
         if (scriptedEffects) {
-            hosts.push_back({"charge_gateway", {}, Nil, [&](auto) {
-                return apply(Stage::Offer, Stage::Charged, charge);
-            }});
-            hosts.push_back({"queue_gateway_exchange", {Integer}, Nil, [&](auto args) {
-                return apply(Stage::Charged, Stage::Queued, [&] { queue(std::get<std::int64_t>(args[0])); });
-            }});
+            hosts.push_back(charge);
+            hosts.push_back(queue);
             hosts.push_back({"order_notice", {String, String, String}, Nil, [&](auto args) {
                 return apply(Stage::Queued, Stage::Confirmed, [&] {
                     sendNotice(authoredExchangeNotice(gatewayExchangeTarget, args));
@@ -463,9 +464,20 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
         else {
             if (!scriptedEffects) {
                 require(date > after->date, "Gateway exchange deadline must follow the order");
-                charge();
-                queue(date);
-                sendNotice(orderNotice ? std::move(*orderNotice) : legacyExchangeNotice(content, "ordered", cancellation));
+                std::vector<ScriptHostFunction> compatibility{charge, queue,
+                    {"send_gateway_order_notice", {}, Nil, [&](auto) {
+                        return apply(Stage::Queued, Stage::Confirmed, [&] {
+                            sendNotice(orderNotice ? std::move(*orderNotice) :
+                                legacyExchangeNotice(content, "ordered", cancellation));
+                        });
+                    }}};
+                const std::array<ScriptValue, 1> facts{date};
+                running = true;
+                invokeCheckedPackEffect(content, "hacker-elite:gateway.order-legacy-effects", "gateway-order-legacy-v1",
+                                        std::move(compatibility), cancellation, facts);
+                running = false;
+                require(stage == Stage::Confirmed && scheduledDate == date,
+                        "Gateway legacy purchase effects must match the order result");
             }
             outcome = GatewayPurchaseOutcome::Ordered;
         }
