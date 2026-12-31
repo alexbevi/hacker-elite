@@ -156,48 +156,63 @@ MissionExpiryResult MissionExpiry::expire(const SessionState &state) {
     return result;
 }
 
-void MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
+void MissionExpiry::prepareEvent(std::optional<MissionExpiryPlan> &plan, SessionState &candidate,
+                                 std::string_view target) {
+    require(!plan, "Duplicate board housekeeping preparation");
+    plan.emplace(prepare(candidate, target));
+}
+
+void MissionExpiry::settleEvent(std::optional<MissionExpiryPlan> &plan, SessionState &candidate,
+                                bool &logsChanged, std::string_view target) {
+    prepareEvent(plan, candidate, target);
+    logsChanged |= apply(*plan, candidate);
+}
+
+bool MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
                               SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
                               bool &logsChanged) {
     using enum ScriptKind;
-    const auto preparePlan = [this, &plan, &candidate](std::string_view target) {
-        require(!plan, "Duplicate board housekeeping preparation");
-        plan.emplace(prepare(candidate, target));
-    };
-    const bool scriptedOrder = handler.requirements.contains("pack-board-housekeeping-v2");
-    if (scriptedOrder) {
+    if (handler.requirements.contains("pack-board-housekeeping-v2")) {
         actions.push_back(packRuleOperation("prepare_board_housekeeping", Nil, event.pack->owner, handler,
-            "Unavailable board housekeeping provider", [preparePlan](std::string_view target) -> ScriptValue {
-                preparePlan(target);
+            "Unavailable board housekeeping provider", [this, &plan, &candidate](std::string_view target) -> ScriptValue {
+                prepareEvent(plan, candidate, target);
                 return {};
             }));
-    } else {
-        const auto settle = [this, &plan, &candidate, &logsChanged, preparePlan](std::string_view target) -> ScriptValue {
-            preparePlan(target);
-            logsChanged |= apply(*plan, candidate);
-            return {};
-        };
-        if (handler.requirements.contains("pack-board-housekeeping-v1")) {
-            actions.push_back(packRuleOperation("apply_board_housekeeping", Nil, event.pack->owner, handler,
-                                               "Unavailable board housekeeping provider", settle));
-            return;
-        }
-
-        const bool legacy = isStatelessPackEvent(event, "hacker-elite", "offer-expiry");
-        if (!legacy && !handler.requirements.contains("mission-expiry-v1")) return;
-        bindLegacyRecurringEvent(actions,
-            {"expire_offers", "offer_expiry_deadline",
-             [settle] { settle(missionExpiryTarget); },
-             [&plan] { return plan.has_value(); },
-             [this](auto date) { return nextDeadline(date); }},
-            legacy ? std::optional{event.date} : std::nullopt);
-        if (!handler.requirements.contains("offer-expiry-effects-v1")) return;
-        actions.push_back({"prepare_offer_expiry", {}, Nil, [preparePlan](auto) -> ScriptValue {
-            preparePlan(missionExpiryTarget);
-            return {};
-        }});
+        bindEffects(actions, plan, candidate, logsChanged, true);
+        return true;
     }
+    if (!handler.requirements.contains("pack-board-housekeeping-v1")) return false;
 
+    actions.push_back(packRuleOperation("apply_board_housekeeping", Nil, event.pack->owner, handler,
+        "Unavailable board housekeeping provider", [this, &plan, &candidate, &logsChanged](std::string_view target) -> ScriptValue {
+            settleEvent(plan, candidate, logsChanged, target);
+            return {};
+        }));
+    return true;
+}
+
+void MissionExpiry::bindLegacyEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
+                                    SessionState &candidate, bool &logsChanged, std::optional<std::uint32_t> originalDate) {
+    bindLegacyRecurringEvent(actions,
+        {"expire_offers", "offer_expiry_deadline",
+         [this, &plan, &candidate, &logsChanged] { settleEvent(plan, candidate, logsChanged, missionExpiryTarget); },
+         [&plan] { return plan.has_value(); },
+         [this](auto date) { return nextDeadline(date); }},
+        originalDate);
+}
+
+void MissionExpiry::bindLegacyEffects(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
+                                      SessionState &candidate, bool &logsChanged) {
+    actions.push_back({"prepare_offer_expiry", {}, ScriptKind::Nil, [this, &plan, &candidate](auto) -> ScriptValue {
+        prepareEvent(plan, candidate, missionExpiryTarget);
+        return {};
+    }});
+    bindEffects(actions, plan, candidate, logsChanged, false);
+}
+
+void MissionExpiry::bindEffects(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
+                                SessionState &candidate, bool &logsChanged, bool scriptedOrder) {
+    using enum ScriptKind;
     const auto prepared = [&plan]() -> MissionExpiryPlan & {
         require(plan.has_value(), "Offer expiry effects require preparation");
         return *plan;

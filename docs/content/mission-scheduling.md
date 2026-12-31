@@ -612,8 +612,14 @@ Older handlers declaring `offer-expiry-effects-v1` can still call
 and `host.remove_expired_offers()` once each, in order.
 Earlier handlers can use
 `host.expire_offers()` and `host.offer_expiry_deadline(date)` or the original
-event's `host.apply()` and `host.next_deadline()`. The live scheduler routes
-expiry by pack and event name. Opening converts typed expiry rows in place,
+event's `host.apply()` and `host.next_deadline()`. Runtime v1247 lets the
+[offer-expiry compatibility selector](../../packs/hacker-elite/src/game/world/offer_expiry_compatibility.lua)
+choose those bindings for handlers without packed housekeeping. It uses the
+[recurring compatibility operations](#legacy-recurring-operations).
+Bind `offer-expiry` for the named callbacks, with `original=true` to add the
+original aliases for the bundled event. Bind `offer-expiry-staged` with
+`original=false` to expose staged preparation and effects.
+The live scheduler routes expiry by pack and event name. Opening converts typed expiry rows in place,
 retaining their deadlines and insertion sequences. The behavior exports
 `expire(now: integer) -> nil` and `next_deadline(date: integer, initial: boolean) -> integer`.
 Each command uses a fresh VM. The cadence query has no domain hosts; its result must be a nonzero

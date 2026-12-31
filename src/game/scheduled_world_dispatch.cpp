@@ -79,9 +79,8 @@ RecurringCompatibilityBinding recurringEffect(std::string_view name, std::vector
 
 void bindRecurringCompatibility(const ContentSet &content, const WorldEvent &event, const ResolvedBehavior &handler,
                                 std::span<RecurringCompatibilityBinding> operations,
-                                const ScriptCancellation &cancellation) {
+                                const ScriptCancellation &cancellation, std::string_view target) {
     using enum ScriptKind;
-    constexpr auto target = "hacker-elite:world.recurring-compatibility";
     const auto selector = content.behavior(target);
     if (selector.declaration.stateSchema)
         throw std::runtime_error("Recurring compatibility selection must be stateless");
@@ -1431,7 +1430,18 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return {};
             }});
         }
-        _security._expiry.bindEvent(actions, offerExpiry, _after, event, handler, _effects.agedComputerLogs);
+        if (!_security._expiry.bindEvent(actions, offerExpiry, _after, event, handler, _effects.agedComputerLogs)) {
+            std::array<RecurringCompatibilityBinding, 2> legacy{{
+                {"offer-expiry", [&](auto date) {
+                    _security._expiry.bindLegacyEvent(actions, offerExpiry, _after, _effects.agedComputerLogs, date);
+                }},
+                {"offer-expiry-staged", [&](auto) {
+                    _security._expiry.bindLegacyEffects(actions, offerExpiry, _after, _effects.agedComputerLogs);
+                }},
+            }};
+            bindRecurringCompatibility(content, event, handler, legacy, cancellation,
+                                       "hacker-elite:world.offer-expiry-compatibility");
+        }
         _security._generation.bindOfferEvent(actions, generationApplied, generationPeopleBefore, event, handler,
             {_after, _source, _security.connectedEventSystems(_after), _effects.generated, _effects.npcBorn});
         const bool selectsFineRule = handler.requirements.contains("pack-fine-expiry-effects-v1");
@@ -1495,7 +1505,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                     interest.bindLegacy(actions, InterestMode::Staged);
                 }},
             }};
-            bindRecurringCompatibility(content, event, handler, legacy, cancellation);
+            bindRecurringCompatibility(content, event, handler, legacy, cancellation,
+                                       "hacker-elite:world.recurring-compatibility");
         }
         if ((selectsDispatchRule || handler.requirements.contains("npc-dispatch-effects-v1")) &&
             isStatelessPackEvent(event, "hacker-elite", "npc-dispatch")) {

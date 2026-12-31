@@ -491,7 +491,8 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     verifyHousekeeping(root, reference, false, true);
     require(reference.account.loan == 3050 && ids(reference) == std::vector<std::uint32_t>{2, 3, 5},
             "The saved tie lost expiry or interest");
-    for (const auto *name : {"offer-handler-legacy", "offer-handler-packed-v1"}) {
+    for (const auto *name : {"offer-handler-legacy", "offer-handler-packed-v1",
+                             "offer-handler-named-only", "offer-handler-staged-legacy"}) {
         const auto legacy = ContentSet::load({base, root / name}, &data);
         require(replay(legacy).sameWorld(reference), "Legacy handler diverged on the saved tie");
     }
@@ -508,7 +509,8 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
             "Deferring expiry lost the tied interest or ran housekeeping");
     for (const auto handler : {"offer-handler-error", "offer-handler-partial", "offer-handler-reordered",
                                "offer-handler-duplicate", "offer-handler-mixed", "offer-handler-early-deadline",
-                               "offer-handler-staged-partial", "offer-handler-staged-duplicate"})
+                               "offer-handler-staged-partial", "offer-handler-staged-duplicate",
+                               "offer-handler-invalid-binding"})
         (void)replay(ContentSet::load({base, root / handler}, &data), true);
 
     initial.generation = tied.generation;

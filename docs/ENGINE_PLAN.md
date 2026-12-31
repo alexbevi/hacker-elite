@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move offer-ageing compatibility binding into Lua.**
-Use the [recurring compatibility policy](content/mission-scheduling.md#legacy-recurring-operations)
-to select the callbacks for older offer-expiry handlers. Preserve their dates,
-relative order, and transactional board and news updates.
+**Move legacy offer-generation callback selection into Lua.**
+Use the [recurring compatibility operations](content/mission-scheduling.md#legacy-recurring-operations)
+for mission generation's original aliases and staged callbacks. Preserve offer
+and Contact publication, RNG use, and successor order.
 
 ## Desktop and core simulation priorities
 

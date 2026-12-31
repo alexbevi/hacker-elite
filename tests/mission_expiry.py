@@ -138,6 +138,12 @@ def fixtures(root, base):
                                                  'host.reschedule(host.event_deadline("missions.expire"))',
         "offer-handler-staged-duplicate": staged + 'host.prune_offer_expiry_news(); host.prune_offer_expiry_news()',
         "offer-handler-legacy": "host.apply(); host.reschedule(host.next_deadline())",
+        "offer-handler-named-only": 'assert(host.apply == nil and host.next_deadline == nil); '
+                                    'host.expire_offers(); host.reschedule(host.offer_expiry_deadline(deadline))',
+        "offer-handler-invalid-binding": "host.apply(); host.reschedule(host.next_deadline())",
+        "offer-handler-staged-legacy": "host.prepare_offer_expiry(); host.prune_offer_expiry_logs(); "
+                                       "host.prune_offer_expiry_news(); host.remove_expired_offers(); "
+                                       "host.reschedule(host.next_deadline())",
         "offer-handler-defer": "host.reschedule(host.offer_expiry_deadline(deadline) + 45)",
         "offer-handler-error": "host.expire_offers(); host.reschedule(deadline)",
         "offer-handler-duplicate": "host.apply(); host.expire_offers()",
@@ -150,9 +156,9 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"hacker-elite": model["version"]}
-        if name in {"offer-handler-partial", "offer-handler-reordered", "offer-handler-mixed"}:
+        if name in {"offer-handler-partial", "offer-handler-reordered", "offer-handler-mixed", "offer-handler-staged-legacy"}:
             manifest["requires"].extend(["mission-expiry-v1", "offer-expiry-effects-v1"])
-        if name.startswith("offer-handler-staged-"):
+        if name in {"offer-handler-staged-partial", "offer-handler-staged-duplicate"}:
             manifest["requires"].extend(["mission-expiry-v1", "world-event-handlers-v1",
                                          "pack-board-housekeeping-v2", "pack-event-cadence-v1"])
         if name == "offer-handler-packed-v1":
@@ -160,6 +166,17 @@ def fixtures(root, base):
         event = "events.offer-expiry"
         manifest["behaviors"] = {"event": dict(model["behaviors"][event], script="scripts/flow.lua")}
         manifest["replacements"] = {f"hacker-elite:{event}": "event"}
+        if name in {"offer-handler-named-only", "offer-handler-invalid-binding"}:
+            target = "world.offer-expiry-compatibility"
+            manifest["behaviors"]["compatibility"] = dict(model["behaviors"][target], script="scripts/compatibility.lua")
+            manifest["replacements"][f"hacker-elite:{target}"] = "compatibility"
+            binding = ('host.bind("offer-expiry", false)' if name == "offer-handler-named-only"
+                       else 'host.bind("offer-expiry-staged", true)')
+            (folder / "scripts/compatibility.lua").write_text(
+                'return {bind = function(owner, event)\n'
+                '  if owner == "hacker-elite" and event == "offer-expiry" then\n'
+                f'    {binding}\n'
+                '  end\n  return nil\nend}\n', encoding="utf-8")
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(
             'return {accepts=function(payload) return payload=="" end,'

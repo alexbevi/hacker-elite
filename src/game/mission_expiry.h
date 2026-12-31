@@ -43,14 +43,23 @@ class MissionExpiry {
     MissionExpiry(const MissionExpiry &) = delete;
     MissionExpiry &operator=(const MissionExpiry &) = delete;
     MissionExpiryPlan prepare(const SessionState &state, std::string_view target = missionExpiryTarget);
-    void bindEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
+    bool bindEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
                    SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
                    bool &logsChanged);
+    void bindLegacyEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
+                         SessionState &candidate, bool &logsChanged, std::optional<std::uint32_t> originalDate);
+    void bindLegacyEffects(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
+                           SessionState &candidate, bool &logsChanged);
     MissionExpiryResult expire(const SessionState &state);
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
     bool checkActive();
     void cancel() noexcept { _failed = true; }
   private:
+    void prepareEvent(std::optional<MissionExpiryPlan> &plan, SessionState &candidate, std::string_view target);
+    void settleEvent(std::optional<MissionExpiryPlan> &plan, SessionState &candidate,
+                     bool &logsChanged, std::string_view target);
+    void bindEffects(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
+                     SessionState &candidate, bool &logsChanged, bool scriptedOrder);
     bool apply(MissionExpiryPlan &plan, SessionState &candidate);
     const ContentSet *_content;
     ScriptCancellation _cancellation;
