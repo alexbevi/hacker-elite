@@ -9,10 +9,14 @@ class GameSession;
 
 class GatewayDeviceWindow : public ReloadableTaskWindow {
 public:
-    enum class Request { Replace, Close };
+    enum class ReplacementResult { Deferred, Applied, Unavailable };
+    struct Commands {
+        std::function<ReplacementResult()> replace;
+        std::function<void()> close;
+    };
     GatewayDeviceWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
                         GameSession &session, TaskHandle task, std::uint32_t now, std::string target,
-                        std::shared_ptr<const ContentSet> accepted = {});
+                        Commands commands, std::shared_ptr<const ContentSet> accepted = {});
     ~GatewayDeviceWindow() override;
 
     TaskHandle task() const override { return _task; }
@@ -21,13 +25,13 @@ public:
     std::string_view layoutView() const override { return _target; }
     bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
-    void update(std::uint32_t now);
+    TaskWindowService updateService() const override { return {"gateway-devices", "gateway.device"}; }
+    void serviceUpdate(std::uint32_t now, bool blocked) override;
     void draw() override;
     void raise() override;
-    std::optional<Request> takeRequest(std::uint32_t now, bool canReplace);
-    std::optional<Request> deviceUnavailable(std::uint32_t now);
 
 private:
+    enum class Request { Replace, Close };
     enum class Intent { Confirm, Cancel };
     struct Presentation {
         std::shared_ptr<const ContentSet> accepted;
@@ -37,6 +41,7 @@ private:
     const ContentSet &content(const Presentation &view) const;
     std::unique_ptr<Presentation> compose(std::shared_ptr<const ContentSet> accepted, std::uint32_t now);
     std::optional<Request> respond(std::string_view event, std::uint32_t now);
+    void updateAppearance(std::uint32_t now);
     void updateSensorAppearance(Presentation &view, std::optional<std::int32_t> proximity);
 
     SDL_Renderer &_renderer;
@@ -44,6 +49,7 @@ private:
     ButtonManager &_buttons;
     MessageBox &_messages;
     GameSession &_session;
+    Commands _commands;
     TaskHandle _task;
     std::uint32_t _now;
     std::string _target, _viewState;

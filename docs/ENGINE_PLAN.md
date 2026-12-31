@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move gateway device windows to the shared task-window frame service.**
-Keep the frame order, modal blocking and transactional gateway replacement.
-Route device requests through checked publication and remove the separate
-Desktop window traversal.
+**Move tutorial windows to the shared task-window frame service.**
+Deliver current observations to each window through the common frame order.
+Preserve tutorial failure reporting and task retirement, then remove the
+separate Desktop frame traversal.
 
 ## Desktop and core simulation priorities
 

@@ -101,7 +101,15 @@ local function confirmation(custom)
   reopen()
   assert(host.control(title) == control, "CPU reopen replaced the confirmation")
 
-  click("gatenuke_yes" .. suffix)
+  local prompt = host.caption(title)
+  host.show_modal()
+  host.activate("gatenuke_yes" .. suffix)
+  host.tick(900)
+  assert(host.modal() and host.caption(title) == prompt and host.gateway_snapshot() == baseline,
+         "Gateway confirmation ran behind a modal")
+  host.dismiss()
+  host.tick(0)
+
   local armed = custom and "Continue?" or "Are you sure?"
   host.tick(500)
   revealing(title, armed)

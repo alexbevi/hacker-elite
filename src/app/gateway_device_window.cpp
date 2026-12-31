@@ -11,9 +11,11 @@ namespace HackerElite {
 
 GatewayDeviceWindow::GatewayDeviceWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
     MessageBox &messages, GameSession &session, TaskHandle task, std::uint32_t now, std::string target,
-    std::shared_ptr<const ContentSet> accepted)
+    Commands commands, std::shared_ptr<const ContentSet> accepted)
     : _renderer(renderer), _source(std::move(source)), _buttons(buttons), _messages(messages),
-      _session(session), _task(task), _now(now), _target(std::move(target)) {
+      _session(session), _commands(std::move(commands)), _task(task), _now(now), _target(std::move(target)) {
+    if (!_commands.replace || !_commands.close)
+        throw std::invalid_argument("Gateway device window requires command handlers");
     const auto *device = session.gatewayDevice(task);
     if (!device) throw std::logic_error("Gateway driver window requires a current task");
     _sensor = device->kind == GatewaySecurityDevice::MotionSensor;
@@ -134,7 +136,7 @@ void GatewayDeviceWindow::updateSensorAppearance(Presentation &view, std::option
     if (result != _viewState || !fill) throw std::runtime_error("Invalid Motion Sensor appearance");
     view.canvas->setRegionAppearance(view.canvas->registrations().front()->id(), *fill, tooltip);
 }
-void GatewayDeviceWindow::update(std::uint32_t now) {
+void GatewayDeviceWindow::updateAppearance(std::uint32_t now) {
     _now = now;
     _view->canvas->update(now);
     if (!_sensor) return;
@@ -143,19 +145,33 @@ void GatewayDeviceWindow::update(std::uint32_t now) {
     updateSensorAppearance(*_view, next);
     _proximity = next;
 }
-std::optional<GatewayDeviceWindow::Request> GatewayDeviceWindow::takeRequest(std::uint32_t now, bool canReplace) {
+
+void GatewayDeviceWindow::serviceUpdate(std::uint32_t now, bool blocked) {
+    if (!active()) return;
+    updateAppearance(now);
+    if (blocked) return;
+
     if (const auto intent = std::exchange(*_view->intent, {})) {
         _replacementPending = false;
         const auto request = respond(*intent == Intent::Confirm ? "confirm" : "cancel", now);
-        if (request != Request::Replace || canReplace) return request;
-        _replacementPending = true;
+        if (request == Request::Close) {
+            _commands.close();
+            return;
+        }
+        _replacementPending = request == Request::Replace;
     }
-    if (canReplace && std::exchange(_replacementPending, false)) return Request::Replace;
-    return {};
-}
 
-std::optional<GatewayDeviceWindow::Request> GatewayDeviceWindow::deviceUnavailable(std::uint32_t now) {
-    return respond("device-unavailable", now);
+    if (!std::exchange(_replacementPending, false)) return;
+    switch (_commands.replace()) {
+    case ReplacementResult::Deferred:
+        _replacementPending = true;
+        return;
+    case ReplacementResult::Applied:
+        return;
+    case ReplacementResult::Unavailable:
+        if (respond("device-unavailable", now) == Request::Close) _commands.close();
+        return;
+    }
 }
 
 void GatewayDeviceWindow::raise() {

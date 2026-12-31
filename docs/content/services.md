@@ -475,6 +475,10 @@ files through the [installed driver rule](software.md#installed-software-launch-
 The [desktop task router](runtime.md#desktop-task-window-routing)
 selects the indicator or confirmation view on launch or reopen and decides
 whether to accept dismissal. Clicking the sensor sends a close request.
+The shared task-window host services both drivers in the
+[`gateway-devices` phase](runtime.md#desktop-task-view-services). It updates
+captions and sensor appearance while a modal is open and holds queued
+confirmation or dismissal requests until the modal closes.
 
 The selected [Motion Sensor view](../../packs/hacker-elite/src/ui/tasks/motion_sensor.lua)
 defines the indicator bounds, colors and tooltips. C++ supplies proximity

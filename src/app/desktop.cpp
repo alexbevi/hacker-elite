@@ -6732,10 +6732,15 @@ void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::str
 }
 void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Gateway device needs mounted graphics");
+    GatewayDeviceWindow::Commands commands{
+        .replace = [this, task] { return replaceGatewayFromDevice(task); },
+        .close = [this, task] { applyTaskWindowAction(*_shared->content, task, TaskWindowAction::Close); },
+    };
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<GatewayDeviceWindow>(
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages,
-        *_session, task, now, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second));
+        *_session, task, now, std::move(target), std::move(commands),
+        accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string target,
                               std::optional<TutorialObservation> recreate) {
@@ -6956,32 +6961,16 @@ void Desktop::publishGatewayDestruction(SessionSecurityChange &change) {
     if (lostSelection || closePane)
         installLocal(HudToolbar::ClosePane{});
 }
-void Desktop::serviceGatewayDevices() {
-    for (auto *view : _taskWindows.ofType<GatewayDeviceWindow>()) {
-        if (!view->active()) continue;
-        try {
-            view->update(_now);
-            if (_messages.visible()) continue;
-            using Request = GatewayDeviceWindow::Request;
-            auto request = view->takeRequest(_now, !_worldUpdates.backgroundPending());
-            if (request == Request::Replace) {
-                auto change = _session->prepareGatewayDestruction(view->task(), *_shared->content);
-                if (change) {
-                    publishGatewayDestruction(*change);
-                    if (!live()) return;
-                    _session->tasks()->remove(view->task(), TaskRetirement::Closed);
-                    continue;
-                }
-                request = view->deviceUnavailable(_now);
-            }
-            if (request == Request::Close)
-                applyTaskWindowAction(*_shared->content, view->task(), TaskWindowAction::Close);
-        } catch (const std::exception &error) {
-            record("gateway.device", error.what());
-            _taskFailure = true;
-        }
-    }
-    _taskWindows.removeInactive<GatewayDeviceWindow>();
+
+GatewayDeviceWindow::ReplacementResult Desktop::replaceGatewayFromDevice(TaskHandle task) {
+    using enum GatewayDeviceWindow::ReplacementResult;
+    if (_worldUpdates.backgroundPending()) return Deferred;
+    auto change = _session->prepareGatewayDestruction(task, *_shared->content);
+    if (!change) return Unavailable;
+
+    publishGatewayDestruction(*change);
+    if (live()) _session->tasks()->remove(task, TaskRetirement::Closed);
+    return Applied;
 }
 void Desktop::serviceAnalysisTarget(const LocalFormPane::TargetRequest &target, std::uint32_t now) {
     auto &tasks = *_session->tasks();
@@ -7161,9 +7150,7 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
         return {name, name};
     };
     static constexpr DesktopOperation<TaskViewService> operations[]{
-        {"gateway-devices", +[](Desktop &d, std::uint32_t) {
-            d.serviceGatewayDevices();
-        }},
+        windowPhase("gateway-devices"),
         {"security-bypass", +[](Desktop &d, std::uint32_t now) {
             d.serviceSecurityBypasses(now);
         }},
