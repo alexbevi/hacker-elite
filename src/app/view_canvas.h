@@ -18,6 +18,15 @@ public:
     };
     using Surface = std::function<void(SDL_Rect, ButtonState)>;
     using Bind = std::function<void(const std::shared_ptr<Button> &, std::string)>;
+    template<class Dispatch>
+    static void bindPointerEvents(const std::shared_ptr<Button> &control, const Dispatch &dispatch) {
+        const std::weak_ptr<Button> weak = control;
+        for (const auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up}) {
+            control->on(event, [weak, event, dispatch](Button &) {
+                if (const auto button = weak.lock()) dispatch(event, button);
+            });
+        }
+    }
     ViewCanvas(SDL_Renderer &renderer, ViewSource shared, ButtonManager &buttons, MessageBox &messages,
                std::string target, std::uint32_t now, Bind bind);
     std::vector<ScriptHostFunction> bindings(std::function<CatalogSelection(const ScriptValue &)> resolve = {});
@@ -25,6 +34,7 @@ public:
     std::shared_ptr<Button> registerControl(std::string id, SDL_Rect bounds) {
         return _controls.addNew(std::move(id), bounds);
     }
+    std::shared_ptr<Button> addRegion(std::span<const ScriptValue> args);
     PublicServerControls::Replacement replaceControls(std::span<const std::shared_ptr<Button>> removed) {
         return PublicServerControls::Replacement(_controls, removed);
     }

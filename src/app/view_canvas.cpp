@@ -242,6 +242,12 @@ ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t a
     return item;
 }
 
+std::shared_ptr<Button> ViewCanvas::addRegion(Args args) {
+    auto &item = add(args, 1, 5);
+    item.region = true;
+    return item.control;
+}
+
 const ImageTexture *ViewCanvas::image(const std::string &name, int opacity, ImageSampling sampling) {
     const auto key = std::tuple{name, opacity, sampling};
     if (const auto it = _images.textures.find(key); it != _images.textures.end()) return it->second.get();
@@ -281,7 +287,7 @@ std::vector<ScriptHostFunction> ViewCanvas::bindings(std::function<CatalogSelect
             return std::int64_t(box.above + box.below + int(box.lines.size() - 1) * box.lineHeight + 4);
         }},
         {"region", {String, Integer, Integer, Integer, Integer, String, String}, Nil, [this](Args a) -> ScriptValue {
-            add(a, 1, 5).region = true;
+            addRegion(a);
             return {};
         }},
         {"region_caption", {String, String}, Nil, [this](Args a) -> ScriptValue {

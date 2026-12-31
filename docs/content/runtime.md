@@ -833,6 +833,8 @@ The bundled pack selects the registered
 with its `compact-map` snapshot. Desktop calls `open()` for the state and
 `compose(state, width, defcon)` once on creation. Return `"form"`. Register
 up to 16 regions with unique IDs, including one map and one connection button.
+The shared canvas registers regions and binds their tooltips and pointer
+callbacks. The map supplies the viewport limits and connection state.
 
 | Operation | Contract |
 | --- | --- |

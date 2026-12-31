@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_source.h"
 #include "app/view_tooltip.h"
 #include "app/compact_map.h"
 #include "app/catalog_login_options.h"
@@ -147,8 +148,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         retail.load(dataset->second, dataset->first);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
-        CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                       *session.state(), retail, 1024, compactForm);
+        CompactMap map(*renderer, ViewSource(shared->data, *shared->content, {shared->assets->fonts, shared->assets->theme},
+                                                retail, "en"), buttons, messages, session,
+                       *session.state(), 1024, compactForm);
         CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
         draw(view, map);
         map.start();
@@ -235,8 +237,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
-        CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session, initial,
-                       *shared->resources, 1024, compactForm);
+        CompactMap map(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session,
+                       initial, 1024, compactForm);
         HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, sessionHudHeader(initial));
         CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
         const Rgb imageColor = defcon ? Rgb{70, 90, 110} : Rgb{20, 40, 60};
@@ -304,8 +306,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         const auto invalid = ContentSet::load({base, root / "map-invalid"}, &shared->data);
         {
-            CompactMap map(shared->data, invalid, "en", shared->assets->fonts, buttons, messages, session,
-                           *session.state(), *shared->resources, 1024, compactForm);
+            CompactMap map(*renderer, ViewSource(*shared, invalid), buttons, messages, session,
+                           *session.state(), 1024, compactForm);
             map.start();
             session.state()->connected = false;
             buttons.activate("panel");
@@ -313,8 +315,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         require(buttons.drawing().empty() && !messages.visible(), "Failed view leaked map controls or dialog");
         session.state()->connected = true;
-        CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                       *session.state(), *shared->resources, 1024, compactForm);
+        CompactMap map(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session,
+                       *session.state(), 1024, compactForm);
         CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
         map.start();
         scenario("replacement", map, view, buttons, *session.state());
@@ -335,8 +337,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, locale,
                             1024, 768);
         const auto token = std::make_shared<std::atomic_bool>(false);
-        CompactMap map(shared->data, *shared->content, locale, shared->assets->fonts, buttons, messages, session,
-                       *session.state(), *shared->resources, 1024, compactForm, true, token);
+        CompactMap map(*renderer, ViewSource(shared->data, *shared->content, {shared->assets->fonts, shared->assets->theme},
+                                                *shared->resources, locale, true), buttons, messages, session,
+                       *session.state(), 1024, compactForm, token);
         CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
         map.start();
         require(buttons.get("worldmap_connect")->caption == (french ? "Déconnecter" : "Disconnect"),
@@ -380,8 +383,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         const auto retained = buttons.add("retained", {0, 0, 1, 1});
         rejects([&] {
-            CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                           *session.state(), *shared->resources, 1024, compactForm, true);
+            CompactMap map(*renderer, ViewSource(shared->data, *shared->content, {shared->assets->fonts, shared->assets->theme},
+                                                    *shared->resources, "en", true), buttons, messages, session,
+                           *session.state(), 1024, compactForm);
         });
         require(buttons.drawing().size() == 1 && buttons.contains(retained) && !messages.visible(),
                 "Failed map text preparation published controls or changed the shared dialog");
@@ -393,14 +397,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         rejects([&] {
-            CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                           *session.state(), *shared->resources, 1024, "hacker-elite:gateway-layout");
+            CompactMap map(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session,
+                           *session.state(), 1024, "hacker-elite:gateway-layout");
         });
         require(buttons.drawing().empty(), "Incompatible snapshot left map controls");
         auto duplicate = buttons.add("worldmap_connect", {0, 0, 1, 1});
         rejects([&] {
-            CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                           *session.state(), *shared->resources, 1024, compactForm);
+            CompactMap map(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session,
+                           *session.state(), 1024, compactForm);
         });
         require(buttons.contains(duplicate) && buttons.drawing().size() == 1,
                 "Duplicate map changed existing controls");
@@ -408,14 +412,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto image = root / "graphics/worldmapsmall_defcon.tif", parked = root / "parked-map.tif";
         fs::rename(image, parked);
         rejects([&] {
-            CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                           *session.state(), *shared->resources, 1024, compactForm);
+            CompactMap map(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session,
+                           *session.state(), 1024, compactForm);
         });
         require(buttons.drawing().empty(), "Missing selected image left controls or fell back");
         fs::rename(parked, image);
         auto token = std::make_shared<std::atomic_bool>(false);
-        CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                       *session.state(), *shared->resources, 640, compactForm, false, token);
+        CompactMap map(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session,
+                       *session.state(), 640, compactForm, token);
         CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
         map.start();
         const auto b = buttons.get("worldmap_smallmap")->bounds;
@@ -434,8 +438,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         token->store(true);
         require(!map.takeRequest(), "Cancelled map delivered pending action");
         map.cancel();
-        CompactMap current(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                           *session.state(), *shared->resources, 640, compactForm);
+        CompactMap current(*renderer, ViewSource(*shared, *shared->content), buttons, messages, session,
+                       *session.state(), 640, compactForm);
         CompactMapView currentView(*renderer, shared->assets->fonts, shared->assets->theme, current);
         current.start();
         buttons.activate("worldmap_smallmap");

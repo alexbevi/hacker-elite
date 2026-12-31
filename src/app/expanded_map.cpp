@@ -432,11 +432,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         const ViewSource source(data, form.content, {*fonts, theme}, resources, locale, force);
         toolbar = std::make_unique<ViewCanvas>(*renderer, source, *buttons, *messages, form.target, now,
             [weak = weak_from_this()](const auto &control, std::string action) {
-                const std::weak_ptr<Button> button = control;
-                for (auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-                    control->on(event, [weak, event, button, action](Button &) {
-                        if (auto owner = weak.lock()) owner->fixedPointer(action, event, button.lock());
-                    });
+                ViewCanvas::bindPointerEvents(control, [weak, action = std::move(action)](auto event, const auto &button) {
+                    if (auto owner = weak.lock()) owner->fixedPointer(action, event, button);
+                });
             });
         const auto canvas = toolbar->bindings();
         const auto invoke = [&](std::string_view name, Args a) {
@@ -800,12 +798,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         else activate(action);
     }
     void bindLocation(const std::shared_ptr<Button> &control, const std::string &address) {
-        const std::weak_ptr<Button> button = control;
-        for (const auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-            control->on(event, [weak = weak_from_this(), button, address, event](Button &) {
-                if (auto owner = weak.lock())
-                    owner->locationPointer(address, event, button.lock());
-            });
+        ViewCanvas::bindPointerEvents(control, [weak = weak_from_this(), address](auto event, const auto &button) {
+            if (auto owner = weak.lock()) owner->locationPointer(address, event, button);
+        });
     }
     void locationPointer(const std::string &address, PointerAction action, const std::shared_ptr<Button> &control) {
         if (!live() || failed || messages->visible() || !buttons->contains(control))

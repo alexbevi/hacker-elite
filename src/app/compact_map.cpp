@@ -4,8 +4,7 @@
 #include "app/map_failure_feedback.h"
 #include "app/view_audio.h"
 #include "app/map_route_view.h"
-#include "app/view_source.h"
-#include "ui/public_server_controls.h"
+#include "app/view_canvas.h"
 #include "ui/restore_clip.h"
 #include "ui/view_image.h"
 #include <utility>
@@ -48,7 +47,9 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     std::string locale, agent;
     std::uint64_t revision = 0;
     GatewaySelection gateway;
-    PublicServerControls controls;
+    ButtonManager &buttons;
+    MessageBox &messages;
+    std::unique_ptr<ViewCanvas> canvas;
     const GameSession *session;
     ScriptCancellation cancellation;
     std::shared_ptr<Button> surface, strip;
@@ -68,21 +69,20 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     std::uint32_t now = 0;
     bool started = false, failed = false, cancelled = false;
 
-    State(const IcuData &data, const ContentSet &packs, const FontSet &faces, std::string language,
-          ButtonManager &manager, MessageBox &dialogs, const GameSession &owner, const SessionState &model,
-          bool force, ScriptCancellation token, std::string_view route)
-        : form(packs, route, GameEntry::Form::Direct::Desktop, snapshot), fonts(&faces), locale(std::move(language)),
-          agent(model.profile.registration.name), gateway(model.profile.gateway),
-          controls(data, packs, faces, locale, force, {&manager, &dialogs}),
-          session(&owner), cancellation(std::move(token)), routeAnimation(packs),
-          failureFeedback(packs, locale, MapFailureFeedback::Mode::Compact) {}
+    State(const ViewSource &source, ButtonManager &manager, MessageBox &dialogs, const GameSession &owner,
+          const SessionState &model, ScriptCancellation token, std::string_view route)
+        : form(source.content, route, GameEntry::Form::Direct::Desktop, snapshot),
+          fonts(&source.assets.fonts), locale(source.locale), agent(model.profile.registration.name),
+          gateway(model.profile.gateway), buttons(manager), messages(dialogs), session(&owner),
+          cancellation(std::move(token)), routeAnimation(source.content),
+          failureFeedback(source.content, locale, MapFailureFeedback::Mode::Compact) {}
 
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     const SessionState *live() const {
         if (stopped() || !started)
             return nullptr;
         const auto *model = session->state();
-        return controls.buttons().contains(surface) && model && model->profile.registration.name == agent &&
+        return buttons.contains(surface) && model && model->profile.registration.name == agent &&
                        session->revision() == revision && model->profile.gateway == gateway
                    ? model
                    : nullptr;
@@ -94,10 +94,10 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
         failed = true;
         error = why.what();
         const auto &[title, body] = failureFeedback.at(phase);
-        controls.showError(title, body, now);
+        canvas->showError(title, body, now);
     }
     void sync(const SessionState &model) {
-        if (controls.buttons().contains(strip)) strip->caption = model.connected ? disconnect.text : "";
+        if (buttons.contains(strip)) strip->caption = model.connected ? disconnect.text : "";
     }
     void activate(const std::string &action, const SessionState &model) {
         if (failed || pending) return;
@@ -115,41 +115,30 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
             fail(MapFailure::Action, why);
         }
     }
-    void pointer(Button &button, PointerAction event, const std::string &action) {
+    void pointer(const std::shared_ptr<Button> &button, PointerAction event, const std::string &action) {
         const auto *model = live();
-        if (!model || controls.messages().visible() || (&button == strip.get() && !model->connected)) return;
-        auto &buttons = controls.buttons();
-        const auto current = buttons.get(button.id());
-        if (current.get() != &button) return;
-        if (event == PointerAction::Move) buttons.hover(current, now);
-        else if (event == PointerAction::Down) buttons.press(current);
+        if (!model || messages.visible() || (button == strip && !model->connected) || !buttons.contains(button))
+            return;
+        if (event == PointerAction::Move) buttons.hover(button, now);
+        else if (event == PointerAction::Down) buttons.press(button);
         else activate(action, *model);
     }
-    void compose(const IcuData &data, const Resources &resources, int width, bool force) {
+    void compose(SDL_Renderer &renderer, const ViewSource &source, int width) {
         using enum ScriptKind;
         using namespace ViewArguments;
         using Args = std::span<const ScriptValue>;
-        std::shared_ptr<Button> last;
-        const auto text = [&](const ScriptValue &key) {
-            return form.content.viewText(form.target, locale, string(key));
-        };
-        auto hit = [&](Args a) -> ScriptValue {
-            const auto &id = string(a[0]);
-            const auto &action = string(a[5]);
-            const auto box = region(a.subspan(1));
-            if (controls.registrations().size() >= 16 || box.x + box.w > width ||
-                id.empty() || id.size() > 256 || id.find('\0') != id.npos || controls.buttons().get(id) ||
-                action.empty() || action.size() > 128)
-                throw std::runtime_error("Invalid or duplicate compact map region");
-            last = controls.add(id, box);
-            if (!string(a[6]).empty()) {
-                last->tooltip = text(a[6]).message.text;
-                controls.buttons().validateTooltip(last->tooltip);
-            }
-            for (auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-                last->on(event, [weak = weak_from_this(), event, action](Button &button) {
+        canvas = std::make_unique<ViewCanvas>(renderer, source, buttons, messages, form.target, now,
+            [weak = weak_from_this()](const auto &control, std::string action) {
+                ViewCanvas::bindPointerEvents(control, [weak, action = std::move(action)](auto event, const auto &button) {
                     if (auto state = weak.lock()) state->pointer(button, event, action);
                 });
+            });
+        std::shared_ptr<Button> last;
+        auto hit = [&](Args a) -> ScriptValue {
+            const auto box = region(a.subspan(1));
+            if (canvas->registrations().size() >= 16 || box.x + box.w > width || string(a[5]).empty())
+                throw std::runtime_error("Invalid compact map region");
+            last = canvas->addRegion(a);
             return {};
         };
         auto routeMap = [&](Args a) -> ScriptValue {
@@ -162,14 +151,15 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
             border = packedColor(a[3]);
             highlight = packedColor(a[4]);
             std::size_t bytes = 0;
-            image = loadViewImage(resources, string(a[0]), 100, 0, bytes).scaled(bounds.w, bounds.h);
+            image = loadViewImage(source.resources, string(a[0]), 100, 0, bytes).scaled(bounds.w, bounds.h);
             return {};
         };
         auto connectedButton = [&](Args a) -> ScriptValue {
             if (!last || strip) throw std::runtime_error("Expected one connection button");
             strip = std::move(last);
-            disconnect = prepareRemoteText(data, *fonts, text(a[0]), RemoteTextStyle::Button, strip->bounds,
-                                           !force && locale == "en");
+            const auto text = form.content.viewText(form.target, locale, string(a[0]));
+            disconnect = prepareRemoteText(source.data, *fonts, text, RemoteTextStyle::Button, strip->bounds,
+                                           !source.localized && locale == "en");
             return {};
         };
         const std::array<ScriptValue, 3> args{form.page, std::int64_t(width), gateway.defcon};
@@ -181,13 +171,11 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
             throw std::runtime_error("Incomplete compact map");
     }
 };
-CompactMap::CompactMap(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                       ButtonManager &buttons, MessageBox &messages, const GameSession &session, const SessionState &initial,
-                       const Resources &resources, int width, std::string_view route, bool force,
+CompactMap::CompactMap(SDL_Renderer &renderer, const ViewSource &source, ButtonManager &buttons, MessageBox &messages,
+                       const GameSession &session, const SessionState &initial, int width, std::string_view route,
                        ScriptCancellation cancellation) {
-    _state = std::make_shared<State>(data, content, fonts, std::move(locale), buttons, messages, session, initial,
-                                     force, std::move(cancellation), route);
-    _state->compose(data, resources, width, force);
+    _state = std::make_shared<State>(source, buttons, messages, session, initial, std::move(cancellation), route);
+    _state->compose(renderer, source, width);
     if (_state->stopped()) throw std::runtime_error("Compact map preparation cancelled");
     _state->initial = project(initial, _state->bounds);
     _state->routeView.prepare(_state->form, initial.gateway.upgrades, initial.connected, _state->initial.points.size());
@@ -204,14 +192,14 @@ void CompactMap::start() noexcept {
 void CompactMap::cancel() {
     _state->cancelled = true;
     _state->pending.reset();
-    _state->controls.cancel();
+    _state->canvas->cancelControls();
 }
 void CompactMap::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void CompactMap::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
     if (auto *model = _state->live()) {
         _state->now = now;
         _state->sync(*model);
-        _state->controls.buttons().event(renderer, event);
+        _state->buttons.event(renderer, event);
     }
 }
 void CompactMap::update(std::uint32_t now) {
@@ -239,7 +227,7 @@ std::optional<CompactMapAction> CompactMap::takeRequest() {
 }
 std::optional<std::string> CompactMap::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> CompactMap::registrations() const {
-    return _state->controls.registrations();
+    return _state->canvas->registrations();
 }
 const std::optional<PlaySound> &CompactMap::transitionSound() const noexcept { return _state->transition; }
 MapAnimation CompactMap::animation() const noexcept { return _state->routeAnimation.state; }
@@ -256,10 +244,9 @@ std::unique_ptr<CompactMapView> CompactMap::reload(SDL_Renderer &renderer, const
     if (!model || old.pending)
         throw std::runtime_error("Compact map cannot reload during a transition");
     using Replacement = ButtonManager::Replacement;
-    auto &buttons = old.controls.buttons();
-    Replacement replacement(buttons, old.controls.registrations());
-    CompactMap next(view.data, view.content, view.locale, view.assets.fonts, buttons, old.controls.messages(),
-                    *old.session, *model, view.resources, screenWidth, old.form.operation, view.localized, old.cancellation);
+    Replacement replacement(old.buttons, old.canvas->registrations());
+    CompactMap next(renderer, view, old.buttons, old.messages, *old.session, *model, screenWidth,
+                    old.form.operation, old.cancellation);
     next.setAnimation(animation());
     next.setEventTime(now);
     next._state->routeView.prepare(next._state->form, model->gateway.upgrades, model->connected, model->route.size(),
@@ -314,7 +301,7 @@ void CompactMapView::draw(const CompactMap &map) {
         ~RestoreBlend() { SDL_SetRenderDrawBlendMode(renderer, blend); }
     } restore{_renderer, SDL_BLENDMODE_NONE};
     check(SDL_GetRenderDrawBlendMode(_renderer, &restore.blend));
-    const auto &buttons = state.controls.buttons();
+    const auto &buttons = state.buttons;
     check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     check(SDL_SetRenderClipRect(_renderer, &state.bounds));
     if (buttons.contains(state.surface)) {

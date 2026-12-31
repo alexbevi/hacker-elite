@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_source.h"
 #include "app/view_tooltip.h"
 #include "app/expanded_map.h"
 #include "app/compact_map.h"
@@ -376,8 +377,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             MessageBox smallMessages(shared->data, smallButtons, fonts, *shared->content, "en", 1024, 768);
             auto large = make(*shared, session, largeButtons, largeMessages);
             large->start();
-            CompactMap small(shared->data, *shared->content, "en", fonts, smallButtons, smallMessages,
-                             session, state, *shared->resources, 1024, "hacker-elite:compact-map");
+            CompactMap small(*renderer, ViewSource(*shared, *shared->content), smallButtons, smallMessages,
+                             session, state, 1024, "hacker-elite:compact-map");
             CompactMapView smallView(*renderer, fonts, shared->assets->theme, small);
             small.start();
             std::vector<Frame> frames;

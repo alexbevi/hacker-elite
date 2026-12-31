@@ -17,9 +17,8 @@ enum class CompactMapAction { Expand, Disconnect };
 class CompactMap {
 public:
     static constexpr std::string_view snapshot = "compact-map";
-    CompactMap(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-               ButtonManager &buttons, MessageBox &messages, const GameSession &session, const SessionState &initial,
-               const Resources &resources, int screenWidth, std::string_view route, bool forceLocalized = false,
+    CompactMap(SDL_Renderer &renderer, const ViewSource &source, ButtonManager &buttons, MessageBox &messages,
+               const GameSession &session, const SessionState &initial, int screenWidth, std::string_view route,
                ScriptCancellation cancellation = {});
     ~CompactMap();
     CompactMap(const CompactMap &) = delete;

@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move compact map region composition onto the shared canvas.**
-Reuse its checked control registration, tooltip and pointer callbacks.
-Keep the compact route projection and clipping intact. Verify route strip
-interaction, layering and rollback with both the bundled and replacement views.
+**Move compact map connection-strip drawing onto the shared canvas.**
+Use the shared button and caption primitives for connected, hovered and pressed
+states. Verify the reference English centering, localized clipping and
+disconnect/reload behavior with the bundled and replacement views.
 
 ## Desktop and core simulation priorities
 
