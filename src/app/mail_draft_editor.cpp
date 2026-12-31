@@ -72,6 +72,7 @@ struct MailDraftEditor::State : std::enable_shared_from_this<State> {
     TextInputOwner input;
     std::optional<std::size_t> active;
     std::optional<Composition> composition;
+    std::unique_ptr<ScriptProgram> preeditRoute;
     std::array<std::unique_ptr<CaptionReveal>, 3> captions;
     std::array<bool, 3> captionWrites{};
     std::optional<SessionDraft> sendRequest;
@@ -86,8 +87,11 @@ struct MailDraftEditor::State : std::enable_shared_from_this<State> {
           locale(shared.locale), current(std::move(isCurrent)), claims(draft.claims),
           reference(!shared.localized && locale == "en"), now(time),
           backgrounds(r, *theme), glyphs(r, fonts->cascade(FontRole::Small)), input(*window),
+          preeditRoute(view.content().activateView("hacker-elite:mail-composer-preedit")),
           foreground(theme->color("DefaultText").rgb()), hover(theme->color("ButtonHighlightedB").rgb()),
           pressed(theme->color("ButtonClickedB").rgb()) {
+        static const std::array<std::string, 1> exports{"handle"};
+        preeditRoute->requireExports(exports);
         input.trackCaret(b, [this] { return live() && caretField().has_value(); });
     }
     ~State() { cancel(); }
@@ -149,6 +153,19 @@ struct MailDraftEditor::State : std::enable_shared_from_this<State> {
             body->restorePreview();
         else
             previews[index].reset();
+    }
+    bool deliverEditingKey(const std::string &key) {
+        if (!composition) return true;
+        const std::array<ScriptValue, 1> args{key};
+        const auto action = std::get<std::string>(preeditRoute->invoke("handle", args));
+        if (action == "hold") return false;
+        if (action != "cancel" && action != "cancel-and-deliver")
+            throw std::runtime_error("Unexpected composer preedit route");
+
+        cancelComposition();
+        if (action == "cancel-and-deliver") return true;
+        synchronize();
+        return false;
     }
     std::string fit(std::size_t index, const std::string &value) const {
         if (value.size() > 65536)
@@ -579,19 +596,11 @@ bool MailDraftEditor::event(const SDL_Event &event) {
             return true;
         }
         if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == window) {
-            if (s.composition) {
-                if (event.key.key == SDLK_ESCAPE) {
-                    s.cancelComposition();
-                    s.synchronize();
-                    return true;
-                }
-                if (event.key.key != SDLK_TAB)
-                    return true;
-                s.cancelComposition();
-            }
+            const std::string key = SDL_GetKeyName(event.key.key);
             std::optional<ViewCommand> command;
             try {
-                command = s.dispatch(SDL_GetKeyName(event.key.key), true);
+                if (!s.deliverEditingKey(key)) return true;
+                command = s.dispatch(key, true);
                 if (!command) return false;
                 if (command->name == "next") {
                     s.buttons->highlightNextEditable();

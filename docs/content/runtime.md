@@ -1568,6 +1568,14 @@ The base view uses one space.
 | Editing key | `next`, `erase`, `empty`, `newline` |
 | `selected-contact` or `selected-file` | `address` or `attach` respectively, or `dismiss` for either |
 
+While an IME preview is active, the selected
+[`mail-composer-preedit` view](../../packs/hacker-elite/src/ui/panes/mail_composer_preedit.lua)
+handles the key first. Its `handle(key)` returns `hold` to consume the key
+and retain the preview, `cancel` to clear the preview and consume the key, or
+`cancel-and-deliver` to clear the preview and pass the key to the composer.
+The bundled view cancels on Escape, cancels and delivers Tab, and holds other
+keys. The editor checks the route and owns the preview and input lifetime.
+
 The [replacement](../../tests/fixtures/view-packs/alternate-composer/src/ui/panes/mail_composer.lua)
 changes focus order, reveal durations, the close cue and the available actions.
 Its file picker shows only the final snapshot entry.
@@ -1576,8 +1584,9 @@ Its file picker shows only the final snapshot entry.
 committed text, attachment, mission claims and the original clock for a
 pending text reveal. The focused field is restored by role. The editor scroll
 starts at the top and successful replacement ends any uncommitted IME
-composition. If a picker or form fails to prepare, the old controls stay
-registered and the draft remains usable.
+composition. The replacement preedit view must export `handle` before
+publication. If the form, picker or preedit view fails to prepare, the old
+controls and input routing remain available.
 
 ### Mission details
 

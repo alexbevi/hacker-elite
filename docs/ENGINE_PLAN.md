@@ -265,9 +265,10 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move a desktop pane's action routing into the pack.** Use the existing
-view input and checked command primitives to remove a native route. Verify
-default and replacement actions, focus, and retirement during reload.
+**Move a scheduled effect's policy into the pack.** Identify an effect for
+which the native adapter still chooses which saved facts to change. Give Lua
+those facts and checked operations. Compare default and replacement outcomes
+through dispatch and reload.
 
 ## Desktop and core simulation priorities
 

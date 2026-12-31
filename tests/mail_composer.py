@@ -20,6 +20,22 @@ from view_fixture import reload_fixture, view_pack
 def fixtures(root, base):
     desktop_fixtures(root, base)
     reload_fixture(root, "alternate-composer")
+    alternate = root / "alternate-composer"
+    replacement_path = alternate / "replacement.json"
+    replacement = json.loads(replacement_path.read_text(encoding="utf-8"))
+    preedit = "src/ui/panes/preedit.lua"
+    replacement["views"]["preedit"] = {"script": preedit, "replaces": "hacker-elite:mail-composer-preedit"}
+    (alternate / preedit).write_text('''
+local function handle(key)
+  if key == "Backspace" then return "cancel" end
+  return "hold"
+end
+return {handle = handle}
+''', encoding="utf-8")
+    write_json(replacement_path, replacement)
+    replacement["views"]["preedit"]["script"] = "src/ui/panes/invalid_preedit.lua"
+    (alternate / "src/ui/panes/invalid_preedit.lua").write_text("return {}\n", encoding="utf-8")
+    write_json(alternate / "invalid-preedit.json", replacement)
     version = json.loads((base / "manifest.json").read_text(encoding="utf-8"))["version"]
     handoff = view_pack(root, version, "composer-send-handoff", "composer-send-handoff")
     (handoff / "layout.lua").write_text("""local function empty() return "" end

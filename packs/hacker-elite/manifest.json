@@ -1158,6 +1158,7 @@
     "desktop-tutorial-pane": {"script": "src/app/desktop/tutorial_pane.lua"},
     "desktop-panes": {"script": "src/app/desktop/panes.lua", "imports": ["toolbar_panes"]},
     "mail-composer": {"script": "src/ui/panes/mail_composer.lua", "imports": ["mail_pickers"], "desktop_form": true, "desktop_snapshot": "mail-draft"},
+    "mail-composer-preedit": {"script": "src/ui/panes/mail_composer_preedit.lua"},
     "mail-reader": {"script": "src/ui/panes/mail_reader.lua", "imports": ["document"]},
     "mission-details": {"script": "src/ui/panes/mission.lua", "imports": ["document"]},
     "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "gateway-files"},
