@@ -566,7 +566,8 @@ void LoginInput::synchronize() {
     }
 }
 
-bool LoginInput::event(const SDL_Event &event, const std::function<bool()> &onReturn) {
+bool LoginInput::event(const SDL_Event &event,
+                       const std::function<std::optional<bool>(const SDL_KeyboardEvent &)> &onKey) {
     const auto window = SDL_GetWindowID(_window);
     if (event.type == SDL_EVENT_TEXT_EDITING && event.edit.windowID == window && _windowFocused) {
         if (const auto field = focused()) { composition(event.edit, *field); synchronize(); return true; }
@@ -578,8 +579,10 @@ bool LoginInput::event(const SDL_Event &event, const std::function<bool()> &onRe
             if (event.key.key != SDLK_TAB) return true; // IME owns editing and confirmation until commit/cancel.
             cancelComposition();
         }
+        if (onKey) {
+            if (const auto handled = onKey(event.key)) return *handled;
+        }
         if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) {
-            if (onReturn) return onReturn();
             if (const auto field = focused(); field &&
                 (multiline(field->style) || _returnAction == InputReturnAction::Newline)) {
                 auto value = field->value;

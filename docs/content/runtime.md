@@ -598,10 +598,13 @@ no credentials, profile names or paths.
   to an existing button. Several buttons can share an action. Bind
   `userid_proceed` for pointer release. The host reserves `userid_name` and
   `userid_code` for editing.
-- `host.bind_return(main, keypad)` declares the action for each key once per
-  composition. After window focus and IME handling, each key dispatches its
-  action. An empty action consumes the key. Views that omit the binding
-  use the Proceed button's action for both keys.
+- `host.bind_key(key, action)` declares a key-down binding by SDL key name.
+  Login accepts up to 48 distinct keys per composition. Bindings run after
+  window focus and IME checks, before the editor's default commands. An empty
+  action consumes the key. The bundled view binds Return and Keypad Enter to
+  the Proceed action. Unbound Return and Keypad Enter use the editor's
+  default Proceed control. Older views can use `host.bind_return(main, keypad)`
+  to register both keys. Unknown keys or duplicate bindings reject preparation.
 - The entry maps these button and keyboard actions before the view receives
   `handle("ready", action)`. Return the same state and issue at most one
   `host.command(destination, effect)`. Destinations are `restore`, `new-user`,

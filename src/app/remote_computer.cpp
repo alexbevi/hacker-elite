@@ -395,7 +395,10 @@ bool RemoteComputerPage::event(const SDL_Event &event, std::uint32_t now) {
     if (s.input) {
         if (!s.live()) return false;
         if (!s.handlesReturn) return s.input->event(event);
-        return s.input->event(event, [&] { return s.returnKey(event.key.key == SDLK_KP_ENTER, event.key.repeat); });
+        return s.input->event(event, [&s](const SDL_KeyboardEvent &key) -> std::optional<bool> {
+            if (key.key != SDLK_RETURN && key.key != SDLK_KP_ENTER) return {};
+            return s.returnKey(key.key == SDLK_KP_ENTER, key.repeat);
+        });
     }
     if (event.type == SDL_EVENT_KEY_DOWN &&
         event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(s.renderer)))

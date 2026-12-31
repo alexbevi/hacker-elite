@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Remove a native screen-specific input path.** Use the existing view
-commands and focus operations to give the pack ownership of a screen's
-input policy. Verify the default mapping, a replacement, and reload.
+**Retire a native world-event dispatch branch.** Move one ordered event
+through the registered pack handler and checked publication. Verify default
+and replacement outcomes, including a save with the event still pending.
 
 ## Desktop and core simulation priorities
 

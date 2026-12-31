@@ -70,8 +70,8 @@ public:
     ~LoginInput();
     LoginInput(const LoginInput &) = delete;
     LoginInput &operator=(const LoginInput &) = delete;
-    // A Return handler runs only after window focus and IME handling.
-    bool event(const SDL_Event &event, const std::function<bool()> &onReturn = {});
+    // A key handler runs after focus and IME handling. No result delegates to the editor.
+    bool event(const SDL_Event &event, const std::function<std::optional<bool>(const SDL_KeyboardEvent &)> &onKey = {});
     // Whole seconds for the stand-alone widget clock.
     void draw(std::int64_t now);
     bool animating() const;

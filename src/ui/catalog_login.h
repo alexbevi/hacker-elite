@@ -6,6 +6,8 @@
 #include "ui/text_box.h"
 #include "ui/text_renderer.h"
 
+#include <map>
+
 namespace HackerElite {
 class ButtonManager;
 class TooltipView;
@@ -60,7 +62,7 @@ public:
     std::optional<Prompt> profilePrompt(const std::string &event, const std::string &name,
                                         bool found, bool available) const;
     std::optional<ViewCommand> dispatch(const std::string &action, std::optional<std::size_t> row = {}) const;
-    const std::string *returnAction(bool keypad) const;
+    const std::string *keyAction(SDL_Keycode key) const;
     const LoginRows &rows() const { return _rows; }
 
 private:
@@ -81,7 +83,7 @@ private:
     bool _referenceEnglish;
     std::string _target, _locale;
     std::vector<Area> _areas;
-    std::optional<std::array<std::string, 2>> _returnActions;
+    std::map<SDL_Keycode, std::string> _keyActions;
     LoginRows _rows{};
     std::vector<Caption> _captions;
     std::vector<TextBox> _boxes;

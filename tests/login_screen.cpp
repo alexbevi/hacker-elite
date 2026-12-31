@@ -321,9 +321,18 @@ void frontendJourney(const fs::path &root, SDL_Window &window, SDL_Renderer &ren
             fs::copy_file(root / "reject-style.lua", source, fs::copy_options::overwrite_existing);
             return {};
         }},
-        {"edit_return_binding", {Boolean}, Nil, [&](Args a) -> ScriptValue {
-            const auto layout = std::get<bool>(a[0]) ? "return-layout.lua" : "reject-return.lua";
-            fs::copy_file(root / layout, source, fs::copy_options::overwrite_existing);
+        {"edit_login_layout", {String, String}, Nil, [&](Args a) -> ScriptValue {
+            const auto bytes = Detail::readFile(root / "original-login.lua", Detail::maxResourceBytes);
+            std::string layout(bytes.begin(), bytes.end());
+            const auto &before = std::get<std::string>(a[0]);
+            const auto &after = std::get<std::string>(a[1]);
+            const auto start = layout.find(before);
+            require(!before.empty() && start != std::string::npos &&
+                        layout.find(before, start + before.size()) == std::string::npos,
+                    "Expected one match in the original Login layout");
+            layout.replace(start, before.size(), after);
+            std::ofstream script(source);
+            require(bool(script << layout), "Could not write the Login layout");
             return {};
         }},
         {"break_input", {}, Nil, [&](Args) -> ScriptValue {
@@ -437,7 +446,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     startup->developmentPacks = {root / "foreground-dev"};
     frontendJourney(root, *window, *renderer, *startup, "foreground_reload");
     startup->developmentPacks = {root / "return-dev"};
-    frontendJourney(root, *window, *renderer, *startup, "return_policy");
+    frontendJourney(root, *window, *renderer, *startup, "key_policy");
     startup->developmentPacks = {root / "caret-dev"};
     auto preferences = std::move(startup->preferences);
     const auto silentPreferences = root / "caret-preferences";

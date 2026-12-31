@@ -1874,7 +1874,7 @@ bool FileToolWindow::inputEvent(const SDL_Event &event, std::uint32_t) {
     std::string_view action;
     if (event.type == SDL_EVENT_KEY_DOWN) {
         if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)
-            return s.input->event(event, [&s] { return s.deliverEditorCommand("enter"); });
+            return s.input->event(event, [&s](const SDL_KeyboardEvent &) { return s.deliverEditorCommand("enter"); });
         action = "key";
     } else if (event.type == SDL_EVENT_TEXT_INPUT) action = "text";
     else if (event.type == SDL_EVENT_TEXT_EDITING) action = "composition";

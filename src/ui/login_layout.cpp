@@ -77,8 +77,9 @@ std::optional<ViewCommand> CatalogLogin::dispatch(const std::string &action, std
     return std::move(result.command);
 }
 
-const std::string *CatalogLogin::returnAction(bool keypad) const {
-    return _returnActions ? &(*_returnActions)[keypad] : nullptr;
+const std::string *CatalogLogin::keyAction(SDL_Keycode key) const {
+    const auto binding = _keyActions.find(key);
+    return binding == _keyActions.end() ? nullptr : &binding->second;
 }
 
 CatalogLogin::Area &CatalogLogin::area(std::string_view id) {
@@ -140,6 +141,11 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
         item.profileBytes = bytes;
         return {};
     };
+    const auto bindKey = [&](SDL_Keycode key, const std::string &action) {
+        if (key == SDLK_UNKNOWN || (!action.empty() && !scriptIdentifier(action)) ||
+            _keyActions.size() == 48 || !_keyActions.try_emplace(key, action).second)
+            throw std::invalid_argument("Invalid or duplicate login key binding");
+    };
     const auto result = content.invokeView(_target, "compose", args, {
         {"area", {String, String, String, Integer, Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
             const auto &id = string(a[0]);
@@ -154,13 +160,13 @@ CatalogLogin::CatalogLogin(const IcuData &data, const ContentSet &content, std::
             return {};
         }},
         {"bind", {String, String}, Nil, [&](Args a) { return bind(a, 0); }},
+        {"bind_key", {String, String}, Nil, [&](Args a) -> ScriptValue {
+            bindKey(SDL_GetKeyFromName(string(a[0]).c_str()), string(a[1]));
+            return {};
+        }},
         {"bind_return", {String, String}, Nil, [&](Args a) -> ScriptValue {
-            const auto &main = string(a[0]);
-            const auto &keypad = string(a[1]);
-            if (_returnActions || (!main.empty() && !scriptIdentifier(main)) ||
-                (!keypad.empty() && !scriptIdentifier(keypad)))
-                throw std::invalid_argument("Invalid login Return binding");
-            _returnActions = std::array{main, keypad};
+            bindKey(SDLK_RETURN, string(a[0]));
+            bindKey(SDLK_KP_ENTER, string(a[1]));
             return {};
         }},
         {"bind_profile", {String, String, Integer}, Nil, [&](Args a) { return bind(a, number(a[2], 1, profilePromptLimit)); }},

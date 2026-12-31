@@ -358,20 +358,28 @@ local function standalone()
     return nil
 end
 
-local function return_policy()
+local function key_policy()
     host.window_focus(true)
     host.key("Tab")
     host.type_text("Agent")
     host.key("Tab")
     host.type_text("draft")
+    host.key("Keypad Enter")
+    assert(host.dialog() and host.caption("msgbox_title") == "Unable to load agent")
+    click_control("msgbox_close")
+    click_control("userid_code")
     host.remember("userid_code")
-    host.edit_return_binding(true)
+    local default = [[host.bind_key("Return", submit)
+    host.bind_key("Keypad Enter", submit)]]
+    local replacement = [[host.bind_return("", "settings")
+    host.bind_key("F7", "settings")]]
+    host.edit_login_layout(default, replacement)
     host.key("F5")
     assert(not host.dialog() and not host.same("userid_code") and host.focus() == "userid_code")
     fields("Agent", "draft")
 
     host.remember("userid_code")
-    host.edit_return_binding(false)
+    host.edit_login_layout(default, replacement .. '\n    host.bind_key("Return", "settings")')
     host.key("F5")
     assert(host.dialog() and host.same("userid_code"))
     click_control("msgbox_close")
@@ -380,11 +388,13 @@ local function return_policy()
 
     click_control("userid_code")
     host.compose("typing")
+    host.key("F7")
     host.key("Keypad Enter")
     assert(host.screen() == "login" and not host.dialog())
     host.key("Escape")
     fields("Agent", "draft")
     host.window_focus(false)
+    host.key("F7")
     host.key("Keypad Enter")
     assert(host.screen() == "login")
     host.window_focus(true)
@@ -393,6 +403,9 @@ local function return_policy()
     click_control("options.cancel")
     assert(host.screen() == "login")
     fields("Agent", "draft")
+    host.key("F7")
+    assert(host.screen() == "login.options")
+    click_control("options.cancel")
     click_control("userid_proceed")
     assert(host.dialog() and host.caption("msgbox_title") == "Unable to load agent")
     return nil
@@ -576,5 +589,5 @@ local function caret_wake()
     return nil
 end
 
-return {run = run, reload = reload, standalone = standalone, return_policy = return_policy,
+return {run = run, reload = reload, standalone = standalone, key_policy = key_policy,
         foreground_reload = foreground_reload, caret = caret, caret_wake = caret_wake}

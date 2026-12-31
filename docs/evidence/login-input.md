@@ -52,8 +52,8 @@ ButtonManager now keeps editable registration order. Removal clears affected
 membership/highlight; stale owners cannot remove a replacement's registration.
 Login registers Name before Code. SDL key-down handles Tab, Backspace, Escape and
 Return/keypad Enter; key-up and ordinary printable key-down do not insert text.
-After native input handling, Return and keypad Enter dispatch the
-[selected login action](../content/runtime.md#login-screen).
+The bundled [Login view](../content/runtime.md#login-screen) binds Return and
+keypad Enter to Proceed after focus and IME checks.
 
 Committed text arrives only through [SDL_TextInputEvent](https://wiki.libsdl.org/SDL3/SDL_TextInputEvent).
 The session uses [SDL_StartTextInputWithProperties](https://wiki.libsdl.org/SDL3/SDL_StartTextInputWithProperties)
