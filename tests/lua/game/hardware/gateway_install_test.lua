@@ -10,7 +10,7 @@ end
 
 local function expect_completion()
   host.expect_call("prepare_gateway_removal_notice")
-  host.expect_call("complete_gateway_install")
+  host.expect_integer("complete_gateway_install_with_proximity", 0)
   host.expect_call("send_gateway_removal_notice")
 end
 

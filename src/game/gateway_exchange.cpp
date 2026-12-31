@@ -219,6 +219,7 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
     const auto selected = content.behavior(gatewayExchangeTarget);
     const bool scriptedInstall = selected.requirements.contains("gateway-install-effects-v1");
     const bool scriptedNotice = selected.requirements.contains("gateway-install-notice-v1");
+    const bool scriptedProximity = selected.requirements.contains("gateway-install-proximity-v1");
     std::vector<RemovedHardware> removed;
     std::optional<MailResponse> removalNotice;
     std::exception_ptr removalFailure;
@@ -266,12 +267,13 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
         removalNotice = composeRemovalNotice(content, removed, cancellation);
         prepared = true;
     };
-    const auto complete = [&] {
+    const auto complete = [&](std::int32_t proximity) {
+        require(running && prepared && !completed, "Gateway installation requires one prepared completion");
         gateway.definition = order.definition;
         gateway.definitionValue = order.value;
         gateway.snapshot = order.snapshot;
         gateway.selfDestructed = false;
-        gateway.proximity = 0;
+        gateway.proximity = proximity;
         if (gateway.instanceId)
             gateway.instanceId = std::bit_cast<std::int32_t>(std::uint32_t(*gateway.instanceId) + 1u);
         gateway.readyExchange.reset();
@@ -292,8 +294,7 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
         return {};
     }};
     const ScriptHostFunction completeInstall{"complete_gateway_install", {}, Kind::Nil, [&](auto) -> ScriptValue {
-        require(running && prepared && !completed, "Gateway installation requires one prepared completion");
-        complete();
+        complete(0);
         return {};
     }};
     const ScriptHostFunction sendRemoval{"send_gateway_removal_notice", {}, Kind::Nil, [&](auto) -> ScriptValue {
@@ -309,7 +310,24 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
     }};
     if (scriptedInstall) {
         hosts.push_back(prepareRemoval);
-        hosts.push_back(completeInstall);
+        if (scriptedProximity) {
+            hosts.push_back({"gateway_proximity_known", {}, Kind::Boolean, [&](auto) -> ScriptValue {
+                require(running && !completed, "Gateway proximity requires an active installation");
+                return gateway.proximity.has_value();
+            }});
+            hosts.push_back({"gateway_proximity", {}, Kind::Integer, [&](auto) -> ScriptValue {
+                require(running && !completed && gateway.proximity.has_value(), "Gateway proximity is unavailable");
+                return std::int64_t(*gateway.proximity);
+            }});
+            hosts.push_back({"complete_gateway_install_with_proximity", {Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
+                const auto proximity = std::get<std::int64_t>(args[0]);
+                require(proximity >= INT32_MIN && proximity <= INT32_MAX, "Gateway proximity must fit signed int32");
+                complete(static_cast<std::int32_t>(proximity));
+                return {};
+            }});
+        } else {
+            hosts.push_back(completeInstall);
+        }
     }
     if (scriptedNotice) hosts.push_back(sendRemoval);
     auto rule = activate(content, std::move(hosts), cancellation);

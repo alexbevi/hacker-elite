@@ -28,7 +28,8 @@ def variants(root, base):
                           ("exchange-order-authored", 2), ("exchange-order-invalid", 2),
                           ("exchange-order-interrupted", 2),
                           ("exchange-install-incomplete", 2), ("exchange-install-notice-legacy", 2),
-                          ("exchange-install-notice-silent", 2), ("exchange-install-notice-error", 2)):
+                          ("exchange-install-notice-silent", 2), ("exchange-install-notice-error", 2),
+                          ("exchange-install-proximity", 2), ("exchange-install-proximity-invalid", 2)):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["requires"].append(f"gateway-exchange-v{version}")
@@ -55,14 +56,24 @@ def variants(root, base):
             if name.startswith("exchange-install-"):
                 manifest["requires"].append("gateway-install-effects-v1")
                 install_steps.append("    host.prepare_gateway_removal_notice()")
-                if name != "exchange-install-incomplete":
+                if name.startswith("exchange-install-proximity"):
+                    manifest["requires"].extend(["gateway-install-proximity-v1", "gateway-install-notice-v1"])
+                    install_steps.append("    assert(host.gateway_proximity_known())")
+                    addition = 7 if name == "exchange-install-proximity" else 0x80000000
+                    install_steps.extend([
+                        f"    host.complete_gateway_install_with_proximity(host.gateway_proximity() + {addition})",
+                        "    host.send_gateway_removal_notice()",
+                    ])
+                elif name != "exchange-install-incomplete":
                     install_steps.append("    host.complete_gateway_install()")
             if name in ("exchange-install-notice-silent", "exchange-install-notice-error"):
                 manifest["requires"].append("gateway-install-notice-v1")
             if name == "exchange-install-notice-error":
                 install_steps.extend(["    host.send_gateway_removal_notice()", '    error("Removal notice interrupted")'])
             install_steps.append("    return nil")
-            script = script.replace("    return finish_install(false)", "\n".join(install_steps))
+            install = "    return finish_install(false, host.complete_gateway_install_with_proximity, 0)"
+            assert script.count(install) == 1
+            script = script.replace(install, "\n".join(install_steps))
             if name == "exchange-retry":
                 script = script.replace(
                     "local function deliver()\n    return true",

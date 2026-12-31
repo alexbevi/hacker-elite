@@ -972,6 +972,36 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Stock restore did not stage its removal notice");
             checkDowngrade(*stock.state(), defaultItems);
 
+            const auto bytes = Detail::readFile(root / "gateway_exchange_delivery.lua", maxScriptSourceBytes);
+            std::optional<SessionState> restoredInstall;
+            using enum ScriptKind;
+            ScriptProgram installState(std::string(bytes.begin(), bytes.end()), "gateway_exchange_delivery.lua", {
+                {"restore_install", {String}, Boolean, [&](auto args) -> ScriptValue {
+                    const auto &provider = std::get<std::string>(args[0]);
+                    const auto selection = ContentSet::load({base, root / provider}, &shared->data);
+                    restoredInstall.reset();
+                    try {
+                        auto restored = prepareSession(*shared->sessions, selection, profile, {}, {}, nullptr,
+                                                       shared->resources->reader());
+                        restoredInstall.emplace(*restored.state());
+                    } catch (const std::runtime_error &error) {
+                        if (std::string_view(error.what()).find("Gateway proximity must fit signed int32") ==
+                            std::string_view::npos) throw;
+                    }
+                    return restoredInstall.has_value();
+                }},
+                {"proximity", {}, Integer, [&](auto) {
+                    return std::int64_t(restoredInstall.value().gateway.proximity.value());
+                }},
+                {"same_installation", {}, Boolean, [&](auto) {
+                    auto comparable = restoredInstall.value();
+                    comparable.gateway.proximity = stock.state()->gateway.proximity;
+                    return comparable.sameWorld(*stock.state());
+                }},
+                {"install_save_unchanged", {}, Boolean, [&](auto) { return diskSnapshot(home) == ready; }},
+            });
+            installState.invoke("install_proximity");
+
             const auto noticeError = ContentSet::load({base, root / "exchange-install-notice-error"}, &shared->data);
             bool noticeRejected = false;
             try {

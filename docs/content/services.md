@@ -876,8 +876,9 @@ saved flag. Both require a restored session. A replacement may return
 order.
 
 The host applies the selected transition to the pending session. Exchange
-installs the captured definition, clears the self-destruct flag and proximity,
-and advances the instance ID. Recovery clears the flag and preserves the
+installs the captured definition, clears the self-destruct flag and advances
+the instance ID. The bundled install rule resets proximity to zero. Recovery
+clears the flag and preserves the
 captured gateway. Both lead to the [upgrade notice](#gateway-upgrade-notice).
 A rejected policy discards the candidate and leaves the stored session intact.
 The [native restore evidence](../evidence/obituary-ui.md#gateway-connection-loss)
@@ -891,6 +892,13 @@ A provider declaring `gateway-install-effects-v1` uses
 `host.prepare_gateway_removal_notice()` once after the devices fit, then
 `host.complete_gateway_install()` once to transfer the captured definition.
 The device operations close when notice preparation succeeds.
+With `gateway-install-proximity-v1`, use
+`host.complete_gateway_install_with_proximity(proximity)` for completion.
+The value must fit signed int32. Before completion, the rule can read the
+old proximity through `host.gateway_proximity_known()` and
+`host.gateway_proximity()`. Reading an unknown value fails. The older
+completion operation preserves the zero reset.
+
 With `gateway-install-notice-v1`, the install rule may call
 `host.send_gateway_removal_notice()` once after completion. The call stages
 the prepared mail if the composer supplied one. The default rule calls it

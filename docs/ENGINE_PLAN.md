@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move the next queued world decision into its Lua handler.**
-Compare default and replacement effects after a restart and check that a
-rejected rule preserves the world and its pending events.
+**Move the next desktop presentation decision into its reloadable Lua view.**
+Exercise live replacement and confirm that an invalid candidate preserves
+the accepted controls and session state.
 
 ## Desktop and core simulation priorities
 

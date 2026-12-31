@@ -71,4 +71,17 @@ local function reject_renamed_order()
   return nil
 end
 
-return {run = run, reject_renamed_order = reject_renamed_order}
+local function install_proximity()
+  local provider = "exchange-install-proximity"
+  assert(host.restore_install(provider))
+  assert(host.proximity() == 9 and host.same_installation(), "Replacement changed more than the new proximity")
+  assert(host.install_save_unchanged(), "Preparation wrote the Ready save")
+
+  assert(not host.restore_install("exchange-install-proximity-invalid"), "Out-of-range proximity was accepted")
+  assert(host.install_save_unchanged(), "Rejected installation changed the Ready save")
+  assert(host.restore_install(provider) and host.proximity() == 9 and host.same_installation(),
+         "The same order could not be retried after rejection")
+  return nil
+end
+
+return {run = run, reject_renamed_order = reject_renamed_order, install_proximity = install_proximity}
