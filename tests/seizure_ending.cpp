@@ -138,37 +138,46 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         auto change=game.prepareWorldUpdate();
         require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Seizure preparation published early");
         if (scenario == Scenario::Default) {
-            for (const std::string_view handler : {"seizure-handler-legacy", "seizure-handler-explicit",
-                                                   "seizure-selector-staged", "seizure-selector-legacy"}) {
+            for (const std::string_view handler : {"seizure-handler-legacy", "seizure-handler-explicit"}) {
                 const auto replacement = selected(handler);
                 auto restored = prepareSession(storage, replacement, profile, {});
                 GameSession replay;
                 replay.publish(restored, replacement);
                 auto pending = replay.prepareWorldUpdate();
-                if (handler == "seizure-handler-legacy" || handler == "seizure-handler-explicit") {
-                    auto comparable = pending.state();
-                    require(comparable.obituary && change.state().obituary &&
-                            formatSessionText(replacement, "en", comparable.obituary->reason) ==
-                                formatSessionText(rules, "en", change.state().obituary->reason),
-                            "Legacy seizure handler rendered a different disavowal reason");
-                    comparable.obituary->reason.behavior = change.state().obituary->reason.behavior;
-                    require(comparable.sameWorld(change.state()), "Legacy seizure handlers diverged on the saved tie");
-                } else {
-                    replay.commitSecurity(pending);
-                    const auto &live = *replay.state();
-                    const auto proximity = std::bit_cast<std::int32_t>(std::uint32_t(INT32_MAX) + 10u);
-                    require(!live.obituary && live.speed == 1 && live.gateway.proximity == proximity &&
-                                live.mail == state.mail && live.randomSeed == state.randomSeed &&
-                                seizureEvents(*live.worldSchedule) == keptEvents,
-                            "Lua-selected seizure changed the wrong facts or lost the saved event order");
-                }
+                auto comparable = pending.state();
+                require(comparable.obituary && change.state().obituary &&
+                        formatSessionText(replacement, "en", comparable.obituary->reason) ==
+                            formatSessionText(rules, "en", change.state().obituary->reason),
+                        "Legacy seizure handler rendered a different disavowal reason");
+                comparable.obituary->reason.behavior = change.state().obituary->reason.behavior;
+                require(comparable.sameWorld(change.state()), "Legacy seizure handlers diverged on the saved tie");
                 require(files(home) == disk, "Replacement seizure handler wrote the checkpoint");
             }
 
             const auto source = Detail::readFile(root / "gateway_seizure_dispatch.lua", maxScriptSourceBytes);
             bool worldUnchanged = false, saveUnchanged = false;
             using enum ScriptKind;
-            ScriptProgram rejection(std::string(source.begin(), source.end()), "gateway_seizure_dispatch.lua", {
+            std::optional<SessionState> replayed;
+            ScriptProgram scenario(std::string(source.begin(), source.end()), "gateway_seizure_dispatch.lua", {
+                {"replay", {String}, Nil, [&](auto args) -> ScriptValue {
+                    const auto replacement = selected(std::get<std::string>(args[0]));
+                    auto restored = prepareSession(storage, replacement, profile, {});
+                    GameSession replay;
+                    replay.publish(restored, replacement);
+                    auto pending = replay.prepareWorldUpdate();
+                    replay.commitSecurity(pending);
+                    replayed = *replay.state();
+                    saveUnchanged = files(home) == disk;
+                    return {};
+                }},
+                {"proximity", {}, Integer, [&](auto) { return std::int64_t(replayed.value().gateway.proximity.value()); }},
+                {"speed", {}, Integer, [&](auto) { return std::int64_t(replayed.value().speed); }},
+                {"terminal", {}, Boolean, [&](auto) { return replayed.value().obituary.has_value(); }},
+                {"pending_unchanged", {}, Boolean, [&](auto) {
+                    return seizureEvents(replayed.value().worldSchedule.value()) == keptEvents;
+                }},
+                {"mail_unchanged", {}, Boolean, [&](auto) { return replayed.value().mail == state.mail; }},
+                {"random_unchanged", {}, Boolean, [&](auto) { return replayed.value().randomSeed == state.randomSeed; }},
                 {"prepare", {String, String}, String, [&](auto args) -> ScriptValue {
                     const auto &handler = std::get<std::string>(args[0]);
                     const auto &rename = std::get<std::string>(args[1]);
@@ -207,7 +216,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
                 {"world_unchanged", {}, Boolean, [&](auto) { return worldUnchanged; }},
                 {"save_unchanged", {}, Boolean, [&](auto) { return saveUnchanged; }},
             });
-            rejection.invoke("run");
+            scenario.invoke("run");
         }
         const auto expected=std::bit_cast<std::int32_t>(std::uint32_t(INT32_MAX)+std::uint32_t(declined?-6:4));
         require(change.state().gateway.proximity==expected,"Warning lookup, ID guard, order or wrapping differs");

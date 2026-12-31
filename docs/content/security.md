@@ -499,26 +499,36 @@ replacement handlers inherit. The native binding owns the prepared outcome
 and its completion checks. It requires a typed capture from the canonical
 seizure event before exposing the effect.
 
-Restoring an older typed row preserves the attached payload and promotes it to
-the same named event before dispatch. The handler reads the event stage, subject and gateway with `host.seizure_warning()`,
-`host.seizure_subject()` and `host.seizure_gateway_id()`. The warning calls
-`host.warn_gateway_seizure(subject, gateway_id)` once with the captured identity.
-With `gateway-seizure-effects-v1`, resolution calls
-`host.prepare_gateway_seizure(subject, gateway_id)` and gets the selected
-rule's outcome. The handler then calls
-`host.finish_gateway_seizure()`, `host.apply_gateway_escape()` or
-`host.capture_gateway_disavowal(reason_key)` once for `none`, `escape` or
-`disavow` respectively. The reason key comes from a catalog the selected event
-handler can read. An absent or mismatched effect rejects the update.
-Earlier handlers may call `host.resolve_gateway_seizure(subject, gateway_id)`
-or use `host.apply()` for their stage. Starting in runtime v1264, the
-warning, preparation and immediate callbacks choose their rule through the
-stateless [seizure selector](../../packs/hacker-elite/src/game/security/gateway_seizure_selector.lua).
-It requires `gateway-seizure-selector-v1` and exports
+Restoring an older typed row preserves the payload and promotes it to the
+same named event before dispatch. The handler can read the captured stage,
+subject and gateway with `host.seizure_warning()`, `host.seizure_subject()`
+and `host.seizure_gateway_id()`.
+
+Handlers declaring `pack-gateway-seizure-selector-v1` call
+`host.select_gateway_warning(selector)` for a warning or
+`host.select_gateway_seizure(selector)` to prepare a resolution. These calls
+apply to the saved capture. Bare selector IDs resolve in the event's owning
+pack. Qualified IDs can also name a selector in the handler provider's pack.
+The bundled handler chooses
+[`world.gateway-seizure-selector`](../../packs/hacker-elite/src/game/security/gateway_seizure_selector.lua).
+The selector requires `gateway-seizure-selector-v1` and exports
 `select(warning: boolean) -> nil`. Call `host.bind(rule)` once with a bare
-name in Hacker Elite or a qualified name in Hacker Elite or the selector
-provider's pack. The bundled selector binds `world.gateway-seizure` for
-both stages.
+name in the selector's owning pack or a qualified name in that pack or the
+selector provider's pack. The bundled selector binds `world.gateway-seizure`
+for both stages.
+
+Resolution returns `none`, `escape` or `disavow`. The handler calls
+`host.finish_gateway_seizure()`, `host.apply_gateway_escape()` or
+`host.capture_gateway_disavowal(reason_key)` once, respectively. The reason
+key comes from a catalog the selected event handler can read. An absent or
+mismatched effect rejects the update.
+
+Older handlers can call `host.warn_gateway_seizure(subject, gateway_id)`
+for warnings. With `gateway-seizure-effects-v1`, they call
+`host.prepare_gateway_seizure(subject, gateway_id)` and the matching effect
+for resolution. Earlier interfaces use
+`host.resolve_gateway_seizure(subject, gateway_id)` or `host.apply()`.
+These calls select the default selector through the compatibility path.
 
 Starting in runtime v1265, legacy resolution runs the stateless
 [compatibility flow](../../packs/hacker-elite/src/game/security/gateway_seizure_legacy_effects.lua)

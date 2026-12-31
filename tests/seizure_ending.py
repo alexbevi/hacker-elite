@@ -60,6 +60,23 @@ end}
             'seizure-handler-explicit': {
                 'events.gateway-seizure': 'host.resolve_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id())',
             },
+            'seizure-handler-staged': {
+                'events.gateway-seizure-warning': 'host.warn_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id())',
+                'events.gateway-seizure': """
+assert(host.prepare_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id()) == "none")
+host.finish_gateway_seizure()
+""",
+            },
+            'seizure-handler-selected': {
+                'events.gateway-seizure-warning': 'host.select_gateway_warning("org.example.flow:selector")',
+                'events.gateway-seizure': """
+assert(host.select_gateway_seizure("org.example.flow:selector") == "none")
+host.finish_gateway_seizure()
+""",
+            },
+            'seizure-handler-invalid-selector': {
+                'events.gateway-seizure': 'host.select_gateway_seizure("missing-selector")',
+            },
             'seizure-handler-mismatch': {
                 'events.gateway-seizure': 'host.resolve_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id() + 1)'},
             'seizure-handler-duplicate': {
@@ -70,8 +87,11 @@ end}
             folder = root / name
             manifest = gameplay_pack(folder)
             manifest['dependencies'] = {'hacker-elite': model['version']}
-            if name == 'seizure-handler-incomplete':
+            if name in ('seizure-handler-incomplete', 'seizure-handler-staged'):
                 manifest['requires'].append('gateway-seizure-effects-v1')
+            if name in ('seizure-handler-selected', 'seizure-handler-invalid-selector'):
+                manifest['requires'].extend(['gateway-seizure-effects-v1', 'gateway-seizure-selector-v1',
+                                             'world-event-handlers-v1', 'pack-gateway-seizure-selector-v1'])
             manifest['behaviors'] = {}
             manifest['replacements'] = {}
             for target, body in handlers.items():
@@ -115,18 +135,24 @@ end}
             manifest['replacements'][f'hacker-elite:{target}'] = 'effects'
             (folder / declaration['script']).write_text(source)
             write_json(folder / 'manifest.json', manifest)
-        for name in ('seizure-selector-staged', 'seizure-selector-legacy', 'seizure-selector-error'):
+        for name in ('seizure-selector-staged', 'seizure-selector-legacy', 'seizure-selector-error',
+                     'seizure-handler-selected'):
             folder = root / name
-            if name == 'seizure-selector-legacy':
-                shutil.copytree(root / 'seizure-handler-legacy', folder)
+            if name in ('seizure-selector-staged', 'seizure-selector-legacy'):
+                legacy = name.removeprefix('seizure-selector-')
+                shutil.copytree(root / f'seizure-handler-{legacy}', folder)
+            if folder.exists():
                 manifest = json.loads((folder / 'manifest.json').read_text())
             else:
                 manifest = gameplay_pack(folder)
                 manifest['dependencies'] = {'hacker-elite': model['version']}
-            manifest['requires'].extend(['gateway-seizure-v2', 'gateway-seizure-selector-v1'])
+            for feature in ('gateway-seizure-v2', 'gateway-seizure-selector-v1'):
+                if feature not in manifest['requires']:
+                    manifest['requires'].append(feature)
             selector = 'world.gateway-seizure-selector'
             manifest['behaviors']['selector'] = dict(model['behaviors'][selector], script='scripts/select.lua')
-            manifest['replacements'][f'hacker-elite:{selector}'] = 'selector'
+            if name != 'seizure-handler-selected':
+                manifest['replacements'][f'hacker-elite:{selector}'] = 'selector'
             (folder / 'scripts/select.lua').write_text(
                 'return {select=function(warning) '
                 'host.bind(warning and "org.example.flow:warning-rule" or "org.example.flow:resolution-rule"); '

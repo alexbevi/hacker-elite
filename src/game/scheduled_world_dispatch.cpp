@@ -1658,13 +1658,20 @@ public:
     GatewaySeizureEvent(ScheduledDispatch &dispatch, const WorldEvent &event)
         : _dispatch(dispatch), _payload(savedCapture(event)), _warning(isGatewaySeizureWarningEvent(event)) {}
 
-    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler, std::string_view target) {
+    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler, std::string_view target,
+              std::string_view owner) {
         using enum ScriptKind;
         const bool scriptedEffects = handler.requirements.contains("gateway-seizure-effects-v1");
+        const bool selectsRule = handler.requirements.contains("pack-gateway-seizure-selector-v1");
         actions.push_back({"seizure_warning", {}, Boolean, [this](auto) { return _warning; }});
         actions.push_back({"seizure_subject", {}, String, [this](auto) { return _payload.name; }});
         actions.push_back({"seizure_gateway_id", {}, Integer,
             [this](auto) { return std::int64_t(_payload.gatewayId); }});
+        if (_warning && selectsRule) {
+            actions.push_back(packRuleOperation("select_gateway_warning", Nil, owner, handler,
+                "Unavailable Gateway warning selector", [this](std::string_view selector) { return warn(selector); }));
+            return;
+        }
         if (_warning) {
             actions.push_back({"warn_gateway_seizure", {String, Integer}, Nil, [this](auto args) {
                 checkIdentity(args);
@@ -1677,10 +1684,15 @@ public:
 
         if (scriptedEffects) {
             auto effects = completionBindings(target);
-            actions.push_back({"prepare_gateway_seizure", {String, Integer}, String, [this](auto args) {
-                checkIdentity(args);
-                return prepare();
-            }});
+            if (selectsRule) {
+                actions.push_back(packRuleOperation("select_gateway_seizure", String, owner, handler,
+                    "Unavailable Gateway seizure selector", [this](std::string_view selector) { return prepare(selector); }));
+            } else {
+                actions.push_back({"prepare_gateway_seizure", {String, Integer}, String, [this](auto args) {
+                    checkIdentity(args);
+                    return prepare();
+                }});
+            }
             actions.insert(actions.end(), std::make_move_iterator(effects.begin()), std::make_move_iterator(effects.end()));
             return;
         }
@@ -1706,23 +1718,25 @@ private:
             throw std::runtime_error("Gateway seizure requires the saved subject and gateway");
     }
 
-    std::string selectRule() const {
+    static constexpr std::string_view legacySelector = "hacker-elite:world.gateway-seizure-selector";
+
+    std::string selectRule(std::string_view selector) const {
         const auto &security = _dispatch._security;
         const std::array<ScriptValue, 1> args{_warning};
-        return selectEventRule(*security._content, "hacker-elite:world.gateway-seizure-selector",
+        return selectEventRule(*security._content, selector,
                                "gateway-seizure-selector-v1", security._cancellation, args);
     }
 
-    ScriptValue warn() {
+    ScriptValue warn(std::string_view selector = legacySelector) {
         if (_applied) throw std::runtime_error("Duplicate pack event effect");
-        applyWarning(selectRule());
+        applyWarning(selectRule(selector));
         _applied = true;
         return {};
     }
 
-    ScriptValue prepare() {
+    ScriptValue prepare(std::string_view selector = legacySelector) {
         if (_prepared) throw std::runtime_error("Duplicate Gateway seizure preparation");
-        _prepared = resolve(selectRule());
+        _prepared = resolve(selectRule(selector));
         switch (_prepared->kind) {
         case GatewaySeizureKind::None: return std::string("none");
         case GatewaySeizureKind::Escaped: return std::string("escape");
@@ -2035,7 +2049,7 @@ public:
         else if (effect == "person-legal")
             _binding.emplace<PersonLegalEvent>(dispatch, event).bind(actions, handler);
         else if (effect == "gateway-seizure")
-            _binding.emplace<GatewaySeizureEvent>(dispatch, event).bind(actions, handler, target);
+            _binding.emplace<GatewaySeizureEvent>(dispatch, event).bind(actions, handler, target, event.pack->owner);
         else
             return false;
         return true;

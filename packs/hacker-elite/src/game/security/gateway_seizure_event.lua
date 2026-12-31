@@ -5,15 +5,15 @@ local function accepts(payload)
 end
 
 local effects = (...).gateway_seizure_effects
+local selector = "world.gateway-seizure-selector"
 
 local function dispatch()
-  local subject, gateway = host.seizure_subject(), host.seizure_gateway_id()
   if host.seizure_warning() then
-    host.warn_gateway_seizure(subject, gateway)
+    host.select_gateway_warning(selector)
     return nil
   end
 
-  effects.complete(host.prepare_gateway_seizure(subject, gateway))
+  effects.complete(host.select_gateway_seizure(selector))
   return nil
 end
 

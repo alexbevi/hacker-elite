@@ -5,9 +5,17 @@ local function unchanged(context)
 end
 
 local function run()
+  for _, provider in ipairs({"seizure-selector-staged", "seizure-selector-legacy", "seizure-handler-selected"}) do
+    host.replay(provider)
+    assert(host.proximity() == 0x7fffffff + 10 - 0x100000000, provider .. " lost a warning")
+    assert(not host.terminal() and host.speed() == 1, provider .. " ignored the selected outcome")
+    assert(host.pending_unchanged() and host.mail_unchanged() and host.random_unchanged() and host.save_unchanged(),
+           provider .. " changed unrelated state or consumed a pending event")
+  end
+
   for _, provider in ipairs({
     "seizure-handler-mismatch", "seizure-handler-duplicate", "clock-invalid",
-    "seizure-selector-error", "legacy-effect-missing", "legacy-effect-wrong", "legacy-effect-late",
+    "seizure-selector-error", "seizure-handler-invalid-selector", "legacy-effect-missing", "legacy-effect-wrong", "legacy-effect-late",
   }) do
     assert(host.prepare(provider, "") ~= "", provider .. " produced an invalid candidate")
     unchanged(provider)
