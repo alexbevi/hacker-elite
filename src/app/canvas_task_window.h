@@ -61,7 +61,27 @@ public:
         std::function<CommandResult(std::string_view, const Engine::ViewCommand &)> command;
         std::string_view unavailableEvent;
     };
-    using Model = std::variant<Rows, Document, std::shared_ptr<Editor>, Status, Interactive>;
+    class PanelLayout {
+    public:
+        using Controls = std::span<const std::shared_ptr<Button>>;
+        virtual ~PanelLayout() = default;
+        virtual void bind(const ContentSet &content, std::string_view target, std::string_view locale,
+                          std::vector<ScriptValue> &args, std::vector<ScriptHostFunction> &hosts) = 0;
+        virtual const MessageArguments &captionArguments() const = 0;
+        virtual void place(Controls controls) = 0;
+        virtual void update(const ContentSet &content, Controls controls, std::uint32_t now) = 0;
+        virtual void anchor(SDL_Rect target, std::uint32_t now) = 0;
+        virtual bool visible() const = 0;
+    };
+    struct AnchoredPanel {
+        TaskWindowService service;
+        std::function<bool()> current;
+        std::function<bool()> signal;
+        std::span<const std::string_view> actions;
+        std::function<std::unique_ptr<PanelLayout>(const ContentSet &, const PanelLayout *)> layout;
+        std::function<void(const ContentSet &, std::string_view)> action;
+    };
+    using Model = std::variant<Rows, Document, std::shared_ptr<Editor>, Status, Interactive, AnchoredPanel>;
     enum class InputCaption { Prompt, Missing, Result };
 
     CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -82,6 +102,7 @@ public:
     std::string_view layoutView() const override { return _target; }
     bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
+    void anchor(SDL_Rect target, std::uint32_t now);
     void draw() override;
     void raise() override;
 
@@ -110,6 +131,7 @@ private:
         std::unique_ptr<ScrollText> document;
         std::optional<Field> field;
         std::optional<LiveLayout> live;
+        std::unique_ptr<PanelLayout> panel;
         std::vector<std::shared_ptr<Button>> controls;
     };
     struct Reveal {
@@ -127,6 +149,7 @@ private:
     ViewCanvas::Caption prepareStatus(Page &page, const ContentSet &source, const TaskPanelStatus &label);
     void updateStatus(bool blocked);
     const Interactive *interactive() const { return std::get_if<Interactive>(&_model); }
+    const AnchoredPanel *anchoredPanel() const { return std::get_if<AnchoredPanel>(&_model); }
     void updateAppearance(Page &page, const ContentSet &source, std::string_view event,
                           std::optional<std::int32_t> sample);
     std::optional<PendingCommand> respond(std::string_view event);

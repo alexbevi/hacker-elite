@@ -10,6 +10,7 @@
 #include "app/ip_lookup_input.h"
 #include "app/revelation_tracker_report.h"
 #include "app/task_panel.h"
+#include "app/security_bypass_panel.h"
 #include "app/progress_tool_panel.h"
 #include "app/view_arguments.h"
 #include "app/view_audio.h"
@@ -6776,11 +6777,12 @@ CanvasTaskWindow::Rows directoryRows(GameSession &session, TaskHandle task) {
 
 void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");
+    auto model = securityBypassPanel(*_session, task, _buttons, [this] { return bool(analysisPane()); },
+                                     taskWindowActions(task));
     const auto accepted = _viewSources.find(target);
-    _taskWindows.add(std::make_unique<SecurityBypassWindow>(
-        *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages,
-        *_session, task, now, std::move(target), taskWindowActions(task), [this] { return bool(analysisPane()); },
-        accepted == _viewSources.end() ? nullptr : accepted->second));
+    _taskWindows.add(std::make_unique<CanvasTaskWindow>(
+        *_renderer, *_shared, _buttons, _messages, task, now, std::move(target),
+        accepted == _viewSources.end() ? nullptr : accepted->second, std::move(model), TaskWindowActionHandler{}));
 }
 void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Gateway device needs mounted graphics");
@@ -7073,7 +7075,7 @@ void Desktop::serviceAnalysisTarget(const LocalFormPane::TargetRequest &target, 
         if (route != "target" || !bypass) throw std::runtime_error("Unavailable Connection Analysis target action");
         applying = true;
         if (_session->targetSecurityBypass(selected, target.endpoint, target.ordinal))
-            if (auto *view = dynamic_cast<SecurityBypassWindow *>(_taskWindows.find(selected)))
+            if (auto *view = dynamic_cast<CanvasTaskWindow *>(_taskWindows.find(selected)))
                 view->anchor(target.bounds, now);
     } catch (const std::exception &error) {
         record(policy, error.what());
@@ -7195,9 +7197,9 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
     };
     static constexpr DesktopOperation<TaskViewService> operations[]{
         windowPhase("gateway-devices"),
-        {SecurityBypassWindow::servicePhase, +[](Desktop &d, std::uint32_t now) {
+        {securityBypassService, +[](Desktop &d, std::uint32_t now) {
             d.serviceAnalysisTargetRequest(now);
-            d.serviceTaskWindows(SecurityBypassWindow::servicePhase, now);
+            d.serviceTaskWindows(securityBypassService, now);
         }},
         windowPhase("file-tools"),
         windowPhase("voice-analyser"),

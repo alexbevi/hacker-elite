@@ -107,7 +107,8 @@ const ContentSet &CanvasTaskWindow::content() const {
 }
 
 bool CanvasTaskWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    return button && active() && std::ranges::find(_page.controls, button) != _page.controls.end();
+    return button && active() && (!_page.panel || _page.panel->visible()) &&
+           std::ranges::find(_page.controls, button) != _page.controls.end();
 }
 
 void CanvasTaskWindow::reload(std::shared_ptr<const ContentSet> source, std::uint32_t now) {
@@ -115,12 +116,15 @@ void CanvasTaskWindow::reload(std::shared_ptr<const ContentSet> source, std::uin
         throw std::runtime_error("Canvas task input reload is busy or inactive");
     if (interactive() && (!active() || *_page.action))
         throw std::runtime_error("Task canvas reload is inactive");
+    if (_page.panel && (!active() || !_page.panel->visible() || *_page.action))
+        throw std::runtime_error("Anchored task panel reload is inactive");
     std::optional<RenderState> render;
     if (_page.live) {
         if (!active() || _page.live->input->pending()) throw std::runtime_error("Task panel reload is inactive");
         render.emplace(_renderer);
     }
-    compose(*source, _page.state, now);
+    auto state = _page.panel ? source->invokeView(_target, "open", {}, {}) : _page.state;
+    compose(*source, std::move(state), now);
     _accepted = std::move(source);
 }
 
@@ -132,6 +136,7 @@ bool CanvasTaskWindow::active() const {
     };
     if (const auto *live = status()) return live->current() && ownsControls();
     if (const auto *model = interactive()) return model->current() && ownsControls();
+    if (const auto *model = anchoredPanel()) return model->current() && ownsControls();
     return _page.field && editor()->taskActive() && ownsControls();
 }
 
@@ -180,12 +185,16 @@ ViewCanvas::Caption CanvasTaskWindow::prepareStatus(Page &page, const ContentSet
 void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std::uint32_t now) {
     using namespace ViewArguments;
     using enum ScriptKind;
+    const auto *panel = anchoredPanel();
+    if (panel && (state.empty() || state.size() > 256))
+        throw std::runtime_error("Invalid task panel view state");
     const bool opening = !_page.canvas;
     const bool focused = _page.field && _buttons.highlighted() == _page.field->control;
     auto reveal = _page.field ? _page.field->input->committedReveal(_page.field->control->id()) : std::nullopt;
     ButtonManager::Replacement replacement(_buttons, _page.controls);
     Page next;
     next.state = std::move(state);
+    if (panel) next.panel = panel->layout(source, _page.panel.get());
     ViewCanvas::Bind bind;
     if (status()) {
         auto &live = next.live.emplace();
@@ -196,16 +205,20 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
         bind = live.input->binding();
     } else {
         next.action = std::make_shared<std::optional<std::string>>();
-        bind = [model = interactive(), action = std::weak_ptr(next.action)](const auto &button, std::string name) {
-            if (model) {
-                if (name == "hover") {
-                    button->on(PointerAction::Down, {});
-                    return;
-                }
-                if (std::ranges::find(model->actions, name) == model->actions.end())
-                    throw std::runtime_error("Unknown interactive task action");
+        bind = [this, model = interactive(), panel, action = std::weak_ptr(next.action)](
+                   const auto &button, std::string name) {
+            if (model && name == "hover") {
+                button->on(PointerAction::Down, {});
+                return;
             }
-            button->on(PointerAction::Up, [action, name = std::move(name)](Button &) {
+            if (model || panel) {
+                const auto actions = model ? model->actions : panel->actions;
+                if (std::ranges::find(actions, name) == actions.end())
+                    throw std::runtime_error("Unknown task canvas action");
+            }
+            button->on(PointerAction::Up, [messages = panel ? &_messages : nullptr, action,
+                                          name = std::move(name)](Button &) {
+                if (messages && messages->visible()) return;
                 if (auto pending = action.lock()) *pending = name;
             });
         };
@@ -217,6 +230,7 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
     auto hosts = next.canvas->bindings([&](const ScriptValue &reference) {
         const auto &key = string(reference);
         if (const auto found = captions.find(key); found != captions.end()) return found->second;
+        if (next.panel) return source.viewText(_target, _shared.locale, key, next.panel->captionArguments());
         return source.viewText(_target, _shared.locale, key);
     });
     const Caption caption = [&](std::string_view fallback, std::optional<std::string_view> value) -> ScriptValue {
@@ -263,11 +277,13 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
     }
     args.emplace_back(std::to_string(_task.instance));
     if (const auto *input = editor()) args.emplace_back(input->alternate());
+    if (next.panel) next.panel->bind(source, _target, _shared.locale, args, hosts);
     if (source.invokeView(_target, "compose", args, std::move(hosts)) != "window" ||
         (documentView() ? !next.document : next.canvas->registrations().empty()))
         throw std::runtime_error("Incomplete canvas task layout");
 
     next.controls = next.canvas->registrations();
+    if (next.panel) next.panel->place(next.controls);
     if (auto *input = editor()) {
         if (!next.field) throw std::runtime_error("Missing canvas task input");
         auto &field = *next.field;
@@ -318,7 +334,7 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
     }
     using Replacement = ButtonManager::Replacement;
     replacement.commit(Replacement::Interaction::Retain,
-        opening && (editableView() || status() || interactive())
+        opening && (editableView() || status() || interactive() || panel)
             ? Replacement::Placement::Front : Replacement::Placement::PreviousLayer);
     _page = std::move(next);
     if (cache) status()->sounds.push_back(std::move(*cache));
@@ -390,6 +406,7 @@ void CanvasTaskWindow::dispatchInput(const std::string &action, bool blocked) {
 TaskWindowService CanvasTaskWindow::updateService() const {
     if (status()) return {"task-panel"};
     if (const auto *model = interactive()) return model->service;
+    if (const auto *model = anchoredPanel()) return model->service;
     if (editableView()) return {"ip-lookup"};
     return {documentView() ? "revelation-tracker" : "agent-directory"};
 }
@@ -504,6 +521,13 @@ void CanvasTaskWindow::serviceUpdate(std::uint32_t now, bool blocked) {
         updateInteractive(*model, blocked);
         return;
     }
+    if (const auto *model = anchoredPanel()) {
+        const auto action = std::exchange(*_page.action, {});
+        if (blocked) return;
+        if (action) model->action(content(), *action);
+        if (active() && !_messages.visible()) _page.panel->update(content(), _page.controls, now);
+        return;
+    }
     if (auto *input = editor()) {
         _now = now;
         if (auto action = std::exchange(*_page.action, {})) dispatchInput(*action, blocked);
@@ -540,6 +564,10 @@ void CanvasTaskWindow::serviceUpdate(std::uint32_t now, bool blocked) {
 
 void CanvasTaskWindow::draw() {
     if (!active()) return;
+    if (_page.panel) {
+        if (!_page.panel->visible()) return;
+        _page.canvas->signals(0, anchoredPanel()->signal());
+    }
     if (const auto *live = status()) {
         const auto [level, enabled] = live->signals(_page.live->signalStyle);
         _page.canvas->signals(level, enabled);
@@ -547,6 +575,10 @@ void CanvasTaskWindow::draw() {
     if (_page.document) _page.canvas->draw(false, [this] { _page.document->draw(); });
     else if (_page.field) _page.canvas->draw(false, [this] { _page.field->input->draw(_now / 1000); });
     else _page.canvas->draw();
+}
+
+void CanvasTaskWindow::anchor(SDL_Rect target, std::uint32_t now) {
+    if (_page.panel && active()) _page.panel->anchor(target, now);
 }
 
 void CanvasTaskWindow::raise() {

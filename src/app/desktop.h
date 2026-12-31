@@ -30,7 +30,6 @@
 #include "ui/tooltip.h"
 #include "ui/task_windows.h"
 #include "ui/tutorial_daemon.h"
-#include "app/security_bypass_window.h"
 #include "app/voice_analyser_window.h"
 #include "app/remote_computer.h"
 #include "app/high_security_page.h"

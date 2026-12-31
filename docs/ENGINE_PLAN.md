@@ -265,10 +265,10 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Remove a duplicated native presentation path.** Reuse an existing host for
-a game view that still owns its own layout or screen lifecycle in C++.
-Exercise the default view, pack replacement and retirement through the normal
-desktop path.
+**Move an event's recurrence decision into the pack.** Choose a recurring
+world event whose next date or stopping condition still comes from its C++
+dispatcher. Compare the queued dates, effects and continuation through a
+save and reload for the default and a replacement rule.
 
 ## Desktop and core simulation priorities
 
