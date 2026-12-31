@@ -191,22 +191,32 @@ end}}
             }
             (pack / script).write_text(source + "\n", encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
-        failure = (widgets / "map_failure.lua").read_text(encoding="utf-8")
-        title = 'phase == "action" and "alternate-map:test.map-action" or "hacker-elite:ui.action.failed.title"'
-        custom_failure = failure.replace('"hacker-elite:ui.action.failed.title"', title)
+        common_failure_phases = ("action", "route-drawing", "update")
         write_json(pack / "failure-en.json", {
-            "format_version": 1, "locale": "en", "messages": {"test.map-action": message("Map action rejected")},
+            "format_version": 1, "locale": "en", "messages": {
+                "test.map-action": message("Map action rejected"),
+                "test.compact-action": message("Compact map action rejected"),
+            },
         })
-        for name, source in (
-            ("custom-failure", custom_failure),
-            ("incomplete-failure", custom_failure.replace(', "request"', "")),
-        ):
-            manifest = json.loads((pack / "bad-zoom.json").read_text())
+
+        def write_feedback(name, base_manifest, mode, phases, title):
+            manifest = copy.deepcopy(base_manifest)
             manifest.update({"default_locale": "en", "catalogs": {"en": "failure-en.json"}})
             script = f"{name}.lua"
-            manifest["views"]["failure"] = {"script": script, "replaces": "hacker-elite:expanded-map-failure"}
-            (pack / script).write_text(source, encoding="utf-8")
+            manifest["views"]["failure"] = {"script": script, "replaces": f"hacker-elite:{mode}-map-failure"}
+            rows = []
+            for phase in phases:
+                key = f"alternate-map:{title}" if phase == "action" else "hacker-elite:ui.action.failed.title"
+                rows.append(f'  host.feedback("{phase}", "{key}", "hacker-elite:ui.action.failed.body")')
+            source = ["return {compose = function()", *rows, "  return nil", "end}"]
+            (pack / script).write_text("\n".join(source) + "\n", encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+
+        bad_zoom = json.loads((pack / "bad-zoom.json").read_text(encoding="utf-8"))
+        write_feedback("custom-failure", bad_zoom, "expanded", (*common_failure_phases, "hover", "request"),
+                       "test.map-action")
+        write_feedback("incomplete-failure", bad_zoom, "expanded", (*common_failure_phases, "hover"),
+                       "test.map-action")
         for name, layers in (("surface-over-markers", "labels markers surface route details controls"),
                              ("duplicate-layer", "surface labels markers route details controls surface")):
             manifest = copy.deepcopy(original)
@@ -409,6 +419,28 @@ end"""))
         bad_animation["views"]["animation"]["script"] = "src/ui/widgets/bad_animation.lua"
         (pack / bad_animation["views"]["animation"]["script"]).write_text(
             "return { advance = function() return 999 end }\n")
+        compact_fault = copy.deepcopy(compact)
+        compact_fault["view_modules"]["compact_base"] = {
+            "script": compact["views"]["alternate-map"]["script"], "imports": ["route"],
+        }
+        compact_fault["views"]["alternate-map"] = {
+            "script": "compact_fault.lua", "imports": ["compact_base"], "replaces": "hacker-elite:compact-map",
+        }
+        (pack / "compact_fault.lua").write_text("""
+local map = (...).compact_base
+local function handle(state, action, connected)
+  if action == "zoom" then
+    host.command("unknown", "")
+    return state
+  end
+  return map.handle(state, action, connected)
+end
+return { open = map.open, compose = map.compose, handle = handle }
+""", encoding="utf-8")
+        write_feedback("custom-compact-failure", compact_fault, "compact", common_failure_phases,
+                       "test.compact-action")
+        write_feedback("incomplete-compact-failure", compact_fault, "compact", ("action", "update"),
+                       "test.compact-action")
         manifests = (("manifest", original), ("original", original), ("replacement", replacement),
                      ("invalid", invalid), ("compact", compact), ("bad-compact", bad_compact),
                      ("animation", animation), ("bad-animation", bad_animation))

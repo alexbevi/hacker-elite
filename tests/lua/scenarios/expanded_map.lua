@@ -173,6 +173,36 @@ local function reload()
   return nil
 end
 
+local function reload_compact_feedback()
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(101)
+  host.tick(101)
+  local remote = host.control("linksscreen_link 0")
+  host.select_manifest("map-reload", "custom-compact-failure")
+  host.key("Ctrl+F5", false)
+  local diagnostic = host.diagnostic()
+  assert(not host.modal() and diagnostic == "", diagnostic)
+  local surface = host.control("panel")
+  local disconnect = host.control("toggle")
+  local a, b, c = host.hop(false, 0), host.hop(false, 1), host.hop(false, 2)
+
+  host.select_manifest("map-reload", "incomplete-compact-failure")
+  host.key("Ctrl+F5", false)
+  diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "Incomplete compact map failure feedback"), diagnostic)
+  assert(host.control("panel") == surface and host.control("toggle") == disconnect)
+  assert(host.control("linksscreen_link 0") == remote)
+  host.dismiss()
+
+  click("toggle")
+  diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "Invalid compact map command"), diagnostic)
+  assert(host.caption("msgbox_title") == "Compact map action rejected")
+  assert(host.control("panel") == surface and host.control("linksscreen_link 0") == remote and host.silent())
+  route(false, a, b, c)
+  return nil
+end
+
 local function reload_compact()
   click("okbutton 0 0 127.0.0.1")
   host.tick(101)
@@ -1009,6 +1039,7 @@ return {
   run = run,
   reload = reload,
   reload_compact = reload_compact,
+  reload_compact_feedback = reload_compact_feedback,
   reload_account_poll = reload_account_poll,
   reload_account_level = reload_account_level,
   reload_reference_emphasis = reload_reference_emphasis,

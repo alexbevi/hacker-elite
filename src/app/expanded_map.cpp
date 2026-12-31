@@ -3,6 +3,7 @@
 
 #include "app/expanded_map.h"
 #include "app/game_entry.h"
+#include "app/map_failure_feedback.h"
 #include "app/view_arguments.h"
 #include "app/view_audio.h"
 #include "app/view_canvas.h"
@@ -203,10 +204,6 @@ struct MarkerGeometry {
     std::vector<SDL_Rect> fills;
 };
 enum class Outline { None, Solid, Dashed };
-enum class MapFailure { Action, Hover, RouteDrawing, Update, Request, Count };
-constexpr std::array<std::string_view, static_cast<std::size_t>(MapFailure::Count)> mapFailureNames{
-    "action", "hover", "route-drawing", "update", "request",
-};
 struct OutlinePath {
     std::vector<SDL_Point> samples;
     SDL_Rect bounds;
@@ -359,7 +356,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::shared_ptr<Button> localhost;
     std::vector<std::shared_ptr<Button>> registrationOrder;
     std::size_t statusIndex = 0;
-    std::array<std::pair<CatalogSelection, CatalogSelection>, mapFailureNames.size()> failureFeedback;
+    MapFailureFeedback failureFeedback;
     std::optional<std::string> error;
     std::optional<Request> pending;
     SoundCommandQueue sounds;
@@ -372,7 +369,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
           fonts(&faces), buttons(&manager), messages(&dialogs),
           session(&owner), locale(std::move(language)), agent(initial.profile.registration.name),
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
-          motion(selectMotion(packs)), routeAnimation(packs) {}
+          motion(selectMotion(packs)), routeAnimation(packs),
+          failureFeedback(packs, locale, MapFailureFeedback::Mode::Expanded) {}
     ~State() { retire(); }
     int activeMotion(const SessionState &model, bool hasPointer) const {
         return motion[model.speed != 0][hasPointer];
@@ -401,7 +399,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             return;
         failed = true;
         error = why.what();
-        const auto &[title, body] = failureFeedback[static_cast<std::size_t>(phase)];
+        const auto &[title, body] = failureFeedback.at(phase);
         toolbar->showError(title, body, now);
     }
     RemoteText text(CatalogSelection value, bool payload = false) const {
@@ -415,30 +413,6 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
 
     RemoteText sessionText(const SessionText &value) const {
         return text(form.content.format(value.behavior, locale, value.key, value.arguments), true);
-    }
-    void prepareFailureFeedback() {
-        using enum ScriptKind;
-        using Args = std::span<const ScriptValue>;
-        constexpr std::string_view target = "hacker-elite:expanded-map-failure";
-        std::array<bool, mapFailureNames.size()> declared{};
-        const auto view = form.content.activateView(target, {
-            {"feedback", {String, String, String}, Nil, [&](Args args) -> ScriptValue {
-                using ViewArguments::string;
-                const auto phase = std::ranges::find(mapFailureNames, string(args[0]));
-                if (phase == mapFailureNames.end())
-                    throw std::runtime_error("Unknown expanded map failure phase");
-                const auto index = std::size_t(phase - mapFailureNames.begin());
-                if (declared[index])
-                    throw std::runtime_error("Repeated expanded map failure feedback");
-                failureFeedback[index] = {form.content.viewText(target, locale, string(args[1])),
-                                          form.content.viewText(target, locale, string(args[2]))};
-                declared[index] = true;
-                return {};
-            }},
-        });
-        if (!std::holds_alternative<std::monostate>(view->invoke("compose")) ||
-            !std::ranges::all_of(declared, std::identity{}))
-            throw std::runtime_error("Incomplete expanded map failure feedback");
     }
     void compose(const Resources &resources, const Theme &theme, int width, const SessionState &initial) {
         using enum ScriptKind;
@@ -600,7 +574,6 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         if (result != "form" || !surface || !statusField || !connection ||
             hover.topKey.empty() || !accessInterval || stopped())
             throw std::runtime_error("Incomplete expanded map");
-        prepareFailureFeedback();
         preparePanPolicy();
         selectDrawLayers();
         selectOutlinePaths();

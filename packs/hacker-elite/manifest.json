@@ -344,6 +344,7 @@
   "replacements": {},
   "entry": { "script": "src/app/main.lua", "imports": ["remote_menus", "remote_landings", "startup", "service_topics"] },
   "view_modules": {
+    "map_failure": {"script": "src/ui/widgets/map_failure.lua"},
     "view_poll": {"script": "src/ui/view_poll.lua"},
     "task_presenter_adapters": {"script": "src/ui/tasks/window_presenter_adapters.lua"},
     "loan-payment": {"script": "src/ui/bank_loan_payment.lua"},
@@ -405,7 +406,8 @@
     "expanded-map-outline": {"script": "src/ui/widgets/map_outline.lua"},
     "expanded-map-hover-paint": {"script": "src/ui/widgets/map_hover_panel.lua"},
     "expanded-map-hover": {"script": "src/ui/widgets/map_hover.lua"},
-    "expanded-map-failure": {"script": "src/ui/widgets/map_failure.lua"},
+    "expanded-map-failure": {"script": "src/ui/widgets/expanded_map_failure.lua", "imports": ["map_failure"]},
+    "compact-map-failure": {"script": "src/ui/widgets/compact_map_failure.lua", "imports": ["map_failure"]},
     "expanded-map-slider": {"script": "src/ui/widgets/map_slider.lua"},
     "expanded-map-zoom": {"script": "src/ui/widgets/map_zoom.lua"},
     "expanded-map-route-edit": {"script": "src/ui/widgets/map_route_edit.lua"},

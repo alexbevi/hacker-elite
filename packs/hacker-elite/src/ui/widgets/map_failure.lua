@@ -1,12 +1,14 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local phases = { "action", "hover", "route-drawing", "update", "request" }
+local function feedback(phase)
+  host.feedback(phase, "hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body")
+end
 
 local function compose()
-  for _, phase in ipairs(phases) do
-    host.feedback(phase, "hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body")
-  end
+  feedback("action")
+  feedback("route-drawing")
+  feedback("update")
   return nil
 end
 
-return { compose = compose }
+return { compose = compose, feedback = feedback }

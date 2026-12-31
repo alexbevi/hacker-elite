@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/compact_map.h"
 #include "app/game_entry.h"
+#include "app/map_failure_feedback.h"
 #include "app/view_audio.h"
 #include "app/map_route_view.h"
 #include "app/view_source.h"
@@ -55,6 +56,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     Presentation initial{};
     MapRouteView routeView;
     MapRouteAnimation routeAnimation;
+    MapFailureFeedback failureFeedback;
     Image image;
     RemoteText disconnect;
     Rgb border{}, highlight{};
@@ -72,7 +74,8 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
         : form(packs, route, GameEntry::Form::Direct::Desktop, snapshot), fonts(&faces), locale(std::move(language)),
           agent(model.profile.registration.name), gateway(model.profile.gateway),
           controls(data, packs, faces, locale, force, {&manager, &dialogs}),
-          session(&owner), cancellation(std::move(token)), routeAnimation(packs) {}
+          session(&owner), cancellation(std::move(token)), routeAnimation(packs),
+          failureFeedback(packs, locale, MapFailureFeedback::Mode::Compact) {}
 
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     const SessionState *live() const {
@@ -84,15 +87,14 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
                    ? model
                    : nullptr;
     }
-    void fail(const std::exception &why) {
+    void fail(MapFailure phase, const std::exception &why) {
         pending.reset();
         if (stopped())
             return;
         failed = true;
         error = why.what();
-        const auto &catalogs = form.content.catalogs();
-        controls.showError(catalogs.lookup(locale, "hacker-elite:ui.action.failed.title"),
-                           catalogs.lookup(locale, "hacker-elite:ui.action.failed.body"), now);
+        const auto &[title, body] = failureFeedback.at(phase);
+        controls.showError(title, body, now);
     }
     void sync(const SessionState &model) {
         if (controls.buttons().contains(strip)) strip->caption = model.connected ? disconnect.text : "";
@@ -110,7 +112,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
             else throw std::runtime_error("Invalid compact map command");
             pending = Pending{intent, model.route, model.connected};
         } catch (const std::exception &why) {
-            fail(why);
+            fail(MapFailure::Action, why);
         }
     }
     void pointer(Button &button, PointerAction event, const std::string &action) {
@@ -224,7 +226,7 @@ void CompactMap::update(std::uint32_t now) {
     try {
         state.routeAnimation.update(now, state.interval, model->speed != 0);
     } catch (const std::exception &why) {
-        state.fail(why);
+        state.fail(MapFailure::Update, why);
     }
 }
 std::optional<CompactMapAction> CompactMap::takeRequest() {
@@ -302,7 +304,7 @@ void CompactMapView::draw(const CompactMap &map) {
             state.routeView.prepare(state.form, model->gateway.upgrades, presentation.connected,
                                     presentation.points.size(), state.session->displayedTraceCursor().value_or(-1));
         } catch (const std::exception &why) {
-            state.fail(why);
+            state.fail(MapFailure::RouteDrawing, why);
         }
     }
     const RestoreClip clip(_renderer);

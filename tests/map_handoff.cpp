@@ -550,7 +550,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Desktop Load lost saved order or changed RNG/storage");
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
     }
-    for (const std::string_view name : {"reload", "reload_compact", "reload_account_poll", "reload_motion",
+    for (const std::string_view name : {"reload", "reload_compact", "reload_compact_feedback",
+                                        "reload_account_poll", "reload_motion",
                                         "reload_order", "reload_marker_order", "reload_route_edit", "reload_zoom",
                                         "reload_layers", "reload_hover", "reload_outline", "reload_labels",
                                         "reload_marker_geometry", "reload_pan", "reload_camera", "reload_surface",

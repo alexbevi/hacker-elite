@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Share Lua-selected map failure feedback with the compact map.**
-Reuse the expanded map's catalog selection and dialog lifecycle. Verify that
-the compact map can select its own message and that a rejected replacement
-leaves the visible map and its neighbors in place.
+**Move compact map region composition onto the shared canvas.**
+Reuse its checked control registration, tooltip and pointer callbacks.
+Keep the compact route projection and clipping intact. Verify route strip
+interaction, layering and rollback with both the bundled and replacement views.
 
 ## Desktop and core simulation priorities
 

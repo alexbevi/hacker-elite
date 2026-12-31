@@ -811,6 +811,21 @@ same phase and boundary work across maps and reloads. The bundled policy
 advances one phase only when running and elapsed time exceeds the interval.
 C++ validates the result and draws the selected pattern.
 
+### Map failure feedback
+
+The [bundled feedback script](../../packs/hacker-elite/src/ui/widgets/map_failure.lua)
+serves two replaceable views. Both export `compose()`.
+`hacker-elite:compact-map-failure` requires feedback for `"action"`,
+`"route-drawing"` and `"update"`. `hacker-elite:expanded-map-failure`
+also requires `"hover"` and `"request"`.
+
+Call `host.feedback(phase, titleKey, bodyKey)` once per required phase
+with qualified catalog keys, then return `nil`. The host resolves all keys
+while preparing the map. If reload fails, Desktop reports the error and
+keeps the active map. For a live failure, the shared control owner opens
+the selected dialog and retires it with the map. Technical diagnostics
+stay in the host.
+
 ### Compact map
 
 The bundled pack selects the registered
@@ -836,6 +851,8 @@ expire on route, connection or session changes. The
 changes the artwork, animation, button placement and actions.
 
 **Ctrl+F5** reloads the visible compact map independently of the desktop page.
+The `hacker-elite:compact-map-failure` view uses the shared
+[map feedback contract](#map-failure-feedback).
 The new layout uses the current route, connection and trace cursor, and keeps
 the animation phase and time boundary. Expansion and collapse carry that phase
 between views. A failed reload leaves the compact controls usable.
@@ -925,15 +942,8 @@ current zoom. The camera clamps the request to the configured range.
 The bundled rule maps the slider across that range and adds or subtracts
 the configured step.
 
-The [expanded-map failure view](../../packs/hacker-elite/src/ui/widgets/map_failure.lua)
-exports `compose()` when preparing a map. Call
-`host.feedback(phase, titleKey, bodyKey)` once for each of `"action"`,
-`"hover"`, `"route-drawing"`, `"update"` and `"request"`, then return
-`nil`. Use qualified keys for plain catalog text. The engine resolves
-all keys before publishing the map. A rejected reload keeps the active map
-and uses Desktop's reload feedback. For a live map failure, the shared
-canvas opens the selected error dialog and retires it with the map.
-Technical diagnostics stay in the host.
+The [map failure views](#map-failure-feedback) select feedback for checked
+failures after the map is active.
 
 The [slider paint view](../../packs/hacker-elite/src/ui/widgets/map_slider.lua)
 exports `paint(x, width, height, zoom, min_zoom, max_zoom)`. The adapter calls
