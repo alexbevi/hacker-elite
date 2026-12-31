@@ -568,24 +568,31 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
 
     window.reset();
     window = open(replacement);
+    const auto status = buttons.get("analyser_text" + suffix);
+    f.step();
+    require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Awaiting,
+            "Caption observation unexpectedly changed the task phase");
+    tick(2011);
+    require(status->caption == "R", "Replacement could not start a reveal during an unchanged awaiting phase");
+    const auto sourceStart = now;
     load();
-    tick(2399);
+    tick(sourceStart + 399);
     require(title().x != 11, "Selected source movement completed before its Lua deadline");
-    tick(2400);
+    tick(sourceStart + 400);
     require(title().x == 11 && title().y == 101, "Selected source movement ignored its Lua deadline");
 
     for (int step = 0; step < 4 && f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::DownloadStart; ++step)
         f.step();
     require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Downloading, "Download did not start");
-    const auto status = buttons.get("analyser_text" + suffix);
-    tick(2409);
+    const auto downloadStart = now;
+    tick(downloadStart + 9);
     require(status->caption.empty(), "Selected caption interval revealed its first grapheme early");
-    tick(2411);
+    tick(downloadStart + 11);
     require(status->caption == "R", "Replacement caption did not reveal at the selected interval");
     f.step();
     require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Downloading &&
                 f.game.voiceAnalyser(task)->completed > 0, "The restart check did not receive download work");
-    tick(2421);
+    tick(downloadStart + 21);
     require(status->caption == "Re", "Replacement view did not retain its active caption reveal");
 }
 void remote(Fixture &f) {

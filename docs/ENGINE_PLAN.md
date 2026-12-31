@@ -242,10 +242,11 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser caption update eligibility into Lua.** Let the
-caption policy decide when to begin a reveal from the checked observation.
-Keep text shaping, reveal scheduling and publication native. Verify the
-bundled update cadence and a replacement that changes it.
+**Move timed Voice Analyser phase transitions into Lua.** Let the timing
+rule decide when analysis and playback complete from the observed clock and
+deadline. Preserve the bundled strict deadline boundary and keep checked
+phase publication and audio delivery native. Verify deadline equality and a
+replacement that changes completion timing.
 
 ## Desktop and core simulation priorities
 

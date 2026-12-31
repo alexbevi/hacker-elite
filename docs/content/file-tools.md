@@ -781,9 +781,11 @@ validates the replacement before accepting its offsets.
 
 The selected [caption view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_captions.lua)
 receives `handle(version, previous_phase, phase, work_units, percentage)` at
-window creation, a phase transition, or positive download work. At creation,
-`previous_phase` is empty. Return a declared caption recipe to begin a reveal
-or an empty string to retain the current reveal. Creation requires a recipe.
+window creation and for each prepared task observation, including unchanged
+phases and zero work. An empty `previous_phase` marks creation and requires a
+recipe. For later observations, return a declared recipe to start a reveal or
+an empty string to retain the current one. The bundled view retains the reveal
+when the phase stays the same unless the download receives positive work.
 The phases are `awaiting`, `recording`, `analysing`, `ready`, `playing`,
 `download-start`, `downloading` and `stored`. C++ validates and prepares the
 selected caption before committing the task observation.

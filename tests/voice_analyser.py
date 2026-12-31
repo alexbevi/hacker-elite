@@ -80,7 +80,8 @@ def packs(root, base):
     for name, script in (
         ("voice-captions-custom", captions.replace(
             'if phase == "downloading" and (previous ~= phase or work_units > 0) then\n    return "downloading"',
-            'if phase == "downloading" and previous ~= phase then\n    return "recording"',
+            'if previous == "awaiting" and phase == previous then return "recording" end\n'
+            '  if phase == "downloading" and previous ~= phase then\n    return "recording"',
         )),
         ("voice-captions-rejected", captions.replace(
             '  if phase == previous then return "" end',

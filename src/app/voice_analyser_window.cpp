@@ -107,9 +107,6 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     std::optional<std::size_t> chooseCaption(const VoiceAnalyserChange &change) const {
         const auto before = session.voiceAnalyser(handle)->phase;
         const auto phase = change.state.phase;
-        if (reveal && phase == before && !(phase == VoiceAnalyserPhase::Downloading && change.workUnits > 0))
-            return {};
-
         const std::array<ScriptValue, 5> args{
             double(session.tasks()->record(handle)->version),
             reveal ? std::string(voiceAnalyserPhaseName(before)) : std::string{},
