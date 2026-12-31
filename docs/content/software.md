@@ -532,6 +532,13 @@ and ±768 vertically. It applies a declared offset only for a selected task
 with a known pointer in an unblocked view. The bundled policy follows at
 positive game speed with offset (3, 0).
 
+The [selection policy](../../packs/hacker-elite/src/ui/tasks/decypher_selection.lua)
+returns `cancel-and-raise`, `cancel`, `raise`, or `none` from `handle()` when
+the panel is composed or reloaded. The selected reaction runs only after
+the task router accepts a panel selection. The bundled policy cancels
+the landing and raises the controls. Following the pointer still replaces
+landing motion when a follow offset applies.
+
 The [progress policy](../../packs/hacker-elite/src/ui/tasks/decypher_progress.lua)
 receives `handle(work, landing, required, completed)` during prepared work or
 target placement. It may set one signed 32-bit width with `host.set_width(width)`

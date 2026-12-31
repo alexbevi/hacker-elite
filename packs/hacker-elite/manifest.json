@@ -1186,6 +1186,7 @@
     "password-panel": { "script": "src/ui/tasks/password_panel.lua" },
     "decypher-progress": { "script": "src/ui/tasks/decypher_progress.lua", "imports": ["extended_progress"] },
     "decypher-window": { "script": "src/ui/tasks/decypher.lua", "imports": ["progress_panel", "progress_panel_definitions"] },
+    "decypher-selection": { "script": "src/ui/tasks/decypher_selection.lua" },
     "decypher-pointer-follow": { "script": "src/ui/tasks/decypher_pointer_follow.lua" },
     "security-bypass-motion": { "script": "src/ui/tasks/security_bypass_motion.lua" },
     "security-bypass-placement": { "script": "src/ui/tasks/security_bypass_placement.lua" },

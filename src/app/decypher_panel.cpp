@@ -37,6 +37,21 @@ PointerFollow composePointerFollow(const ContentSet &content) {
     if (result != "pointer-follow") throw std::runtime_error("Invalid Decypher pointer follow composition");
     return follow;
 }
+
+struct SelectionReaction {
+    bool cancelMotion;
+    bool raise;
+};
+
+SelectionReaction composeSelectionReaction(const ContentSet &content) {
+    const auto reaction = content.invokeView("hacker-elite:decypher-selection", "handle", {}, {});
+    if (reaction == "cancel-and-raise") return {true, true};
+    if (reaction == "cancel") return {true, false};
+    if (reaction == "raise") return {false, true};
+    if (reaction == "none") return {false, false};
+    throw std::runtime_error("Unknown Decypher selection reaction");
+}
+
 class DecypherSurface final : public TaskPanel::Surface, public DecypherPresentation,
                               public std::enable_shared_from_this<DecypherSurface> {
     const CatalogLoginData &shared;
@@ -49,6 +64,7 @@ class DecypherSurface final : public TaskPanel::Surface, public DecypherPresenta
     std::array<SDL_Point, ControlCount> offsets{};
     std::optional<std::array<PanelMotion, ControlCount>> movement;
     PointerFollow follow;
+    SelectionReaction onSelection{};
 
 public:
     DecypherSurface(SDL_Renderer &r, const CatalogLoginData &data, ButtonManager &b, GameSession &s,
@@ -95,6 +111,7 @@ private:
         auto nextPolicy = std::make_unique<TaskProgressPolicy>(source, program,
             TaskProgressPolicy::Capabilities{.extended = true, .legacyMotion = PanelMotion::Sampling::FloatRate});
         const auto nextFollow = composePointerFollow(source);
+        const auto nextSelection = composeSelectionReaction(source);
         auto nextMovement = movement;
         if (positioned) {
             const SDL_Point anchorDelta{nextOffsets[Title].x - offsets[Title].x, nextOffsets[Title].y - offsets[Title].y};
@@ -113,6 +130,7 @@ private:
         panel = std::move(next);
         policy = std::move(nextPolicy);
         follow = nextFollow;
+        onSelection = nextSelection;
         offsets = nextOffsets;
         movement = nextMovement;
         if (opening) session.attachDecypher(handle, shared_from_this());
@@ -200,10 +218,8 @@ private:
             if (serial == UINT64_MAX)
                 throw std::runtime_error("Decypher window revision exhausted");
             ++serial;
-            if (selected) {
-                movement.reset();
-                raiseControls();
-            }
+            if (selected && onSelection.cancelMotion) movement.reset();
+            if (selected && onSelection.raise) raiseControls();
             if (movement) {
                 for (unsigned i = 0; i < ControlCount; ++i) {
                     const auto p = (*movement)[i].position(now);

@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Decypher selection reactions into Lua.** Let the view decide
-whether an accepted selection cancels landing motion and raises controls.
-Keep task selection authority and movement publication native. Verify
-reselection during landing, blocked input and a replacement reaction.
+**Move Voice Analyser phase timing into Lua.** Let the pack choose
+capture and analysis deadlines while the engine validates the sampled
+clock and publishes media and task changes. Verify the default boundaries
+and a replacement timing rule.
 
 ## Desktop and core simulation priorities
 

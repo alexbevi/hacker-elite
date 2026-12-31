@@ -696,7 +696,7 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         t.click("useridscreen_proceed");
         t.click("highsecurity_systemtitle 1");
         if (name == "default" && retail.empty()) gridDrawing(renderer, *f.shared, f.session);
-        const auto h = t.launch(f.session);
+        auto h = t.launch(f.session);
         const auto suffix = " " + std::to_string(h.instance);
         const bool replacementPanel = name == "custom" && retail.empty();
         const auto progress = t.button("decypher_progress" + suffix);
@@ -714,6 +714,7 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
             const auto record = f.record();
             t.now = scenario(phase, desktop, *f.shared, t.now, {
                 {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(h.instance); }},
+                {"selected", {}, ScriptKind::Boolean, [&](auto) { return f.session.tasks()->selected() == h; }},
                 {"pause", {ScriptKind::Boolean}, ScriptKind::Nil, [&](auto args) -> ScriptValue {
                     f.session.state()->speed = std::get<bool>(args[0]) ? 0 : 1;
                     return {};
@@ -769,6 +770,7 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
                 "Work waited for movement or lost cells");
         if (panel) {
             inspect(*panel, "moving");
+            inspect(*panel, "selection_reaction");
             t.advance(300);
             inspect(*panel, "approaching");
             t.advance(600);
@@ -779,6 +781,17 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
             t.click("decypher_dismiss" + suffix);
             require(!f.session.decypher(h) && !desktop.buttons().get("svb_priority 0"),
                     "Reloaded Decypher did not close");
+            f.session.state()->speed = 1;
+            h = t.launch(f.session);
+            const auto freshSuffix = " " + std::to_string(h.instance);
+            t.click("decypher_border" + freshSuffix);
+            t.advance(1);
+            f.session.state()->speed = 0;
+            t.click("cypherscreen_cypher");
+            t.advance(25);
+            inspect(*panel, "default_reselection");
+            t.click("decypher_dismiss" + freshSuffix);
+            require(!f.session.decypher(h), "Reselected Decypher did not close");
             continue;
         }
         t.capture(root / (name + "-work.bmp"));

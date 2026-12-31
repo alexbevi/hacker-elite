@@ -165,6 +165,15 @@ end }
     assert controls.count(binding) == 1
     (pack / "keep-open.lua").write_text(controls.replace(binding, ""), encoding="utf-8")
     write_json(pack / "keep-open.json", keep_open)
+    for name, reaction in (("keep-landing", "none"), ("invalid-selection", "unknown")):
+        selection = json.loads((pack / "moved.json").read_text(encoding="utf-8"))
+        selection["views"]["selection"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:decypher-selection",
+        }
+        (pack / (name + ".lua")).write_text(
+            'local function empty() return "" end\n'
+            f'return {{open = empty, compose = empty, handle = function() return "{reaction}" end}}', encoding="utf-8")
+        write_json(pack / (name + ".json"), selection)
     manifest["views"]["window"]["script"] = "original.lua"
     (pack / "original.lua").write_text(source, encoding="utf-8")
     del manifest["views"]["progress"]

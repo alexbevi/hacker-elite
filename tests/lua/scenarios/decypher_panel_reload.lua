@@ -116,6 +116,66 @@ local function rejected()
   return nil
 end
 
+local function selection_reaction()
+  local suffix = " " .. host.instance()
+  local title = "decypher_title" .. suffix
+  local progress = "decypher_progress" .. suffix
+
+  local function reload(manifest)
+    host.select_manifest("decypher-panel-reload", manifest)
+    host.point_at(title)
+    host.key("F5", false)
+  end
+
+  local accepted = host.control(title)
+  reload("invalid-selection")
+  assert(host.modal() and host.contains(host.diagnostic(), "Unknown Decypher selection reaction"))
+  assert(host.control(title) == accepted and host.same_work())
+  host.dismiss()
+
+  reload("keep-landing")
+  assert(not host.modal() and host.diagnostic() == "")
+  host.pause(true)
+  host.show_modal()
+  host.mouse(progress, false)
+  host.tick(20)
+  assert(not host.selected(), "Blocked input selected the landing panel")
+  host.dismiss()
+
+  host.mouse(progress, false)
+  host.tick(1)
+  assert(host.selected())
+  local function distance()
+    return math.abs(host.bounds(title, "x") - 130) + math.abs(host.bounds(title, "y") - 380)
+  end
+  local remaining = distance()
+  host.tick(90)
+  local next_distance = distance()
+  assert(next_distance < remaining,
+    ("Selected Lua reaction did not preserve landing motion (%d -> %d)"):format(remaining, next_distance))
+
+  host.mouse("cypherscreen_cypher", false)
+  assert(not host.selected())
+  reload("moved")
+  assert(not host.modal() and host.diagnostic() == "")
+  host.pause(false)
+  return nil
+end
+
+local function default_reselection()
+  local suffix = " " .. host.instance()
+  local title = "decypher_title" .. suffix
+  host.pause(true)
+  host.mouse("decypher_progress" .. suffix, false)
+  host.tick(1)
+  assert(host.selected())
+  local stopped_x, stopped_y = host.bounds(title, "x"), host.bounds(title, "y")
+  assert(stopped_x ~= 130 or stopped_y ~= 380, "Default reselection fixture already landed")
+  host.tick(90)
+  expect_position(title, stopped_x, stopped_y)
+  return nil
+end
+
 local function dismissal()
   local suffix = " " .. host.instance()
   local title = "decypher_title" .. suffix
@@ -139,7 +199,7 @@ local function dismissal()
 end
 
 return {
-  dismissal = dismissal,
+  dismissal = dismissal, selection_reaction = selection_reaction, default_reselection = default_reselection,
   following = following, replace_follow = replace_follow, moving = moving,
   approaching = approaching, landed = landed, rejected = rejected,
 }
