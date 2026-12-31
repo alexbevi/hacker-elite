@@ -2,6 +2,7 @@
 
 #include "content/content_pack.h"
 #include "content/json_detail.h"
+#include "content/manifest_detail.h"
 #include "content/sha256.h"
 #include "resources/detail.h"
 #include "debug/log.h"
@@ -19,41 +20,19 @@
 namespace HackerElite {
 namespace {
 
-using Json = nlohmann::json;
+using ContentDetail::Json;
+using ContentDetail::digit;
+using ContentDetail::fail;
+using ContentDetail::fields;
+using ContentDetail::identifier;
+using ContentDetail::lower;
+using ContentDetail::split;
+using ContentDetail::text;
+using ContentDetail::version;
 constexpr std::size_t maxBehaviorEntries = 512;
 constexpr std::size_t maxManifestBytes = 1024 * 1024;
 constexpr std::size_t maxCatalogBytes = 8 * 1024 * 1024;
 constexpr std::size_t maxPackBytes = 64 * 1024 * 1024;
-
-[[noreturn]] void fail(const std::string &context, const std::string &message) {
-    throw std::runtime_error(context + ": " + message);
-}
-
-bool lower(char c) { return c >= 'a' && c <= 'z'; }
-bool digit(char c) { return c >= '0' && c <= '9'; }
-
-std::vector<std::string_view> split(std::string_view text, char separator) {
-    std::vector<std::string_view> parts;
-    while (true) {
-        const auto end = text.find(separator);
-        parts.push_back(text.substr(0, end));
-        if (end == text.npos)
-            return parts;
-        text.remove_prefix(end + 1);
-    }
-}
-
-bool identifier(std::string_view text, bool pack) {
-    if (text.empty() || text.size() > 128)
-        return false;
-    const auto parts = split(text, '.');
-    return std::all_of(parts.begin(), parts.end(), [pack](auto part) {
-        return !part.empty() && lower(part.front())
-            && std::all_of(part.begin(), part.end(), [pack](char c) {
-                return lower(c) || digit(c) || c == '-' || (!pack && c == '_');
-            }) && (!pack || part.back() != '-');
-    });
-}
 
 bool localeId(std::string_view text) {
     if (text.size() > 32)
@@ -81,35 +60,6 @@ bool releaseVersion(std::string_view text) {
         return !part.empty() && part.size() <= 9 && (part.size() == 1 || part.front() != '0')
             && std::all_of(part.begin(), part.end(), digit);
     });
-}
-
-void fields(const Json &value, std::initializer_list<std::string_view> required, const std::string &context,
-            std::initializer_list<std::string_view> optional = {}) {
-    if (!value.is_object())
-        fail(context, "expected object");
-    for (const auto name : required)
-        if (!value.contains(std::string(name)))
-            fail(context, "missing field '" + std::string(name) + "'");
-    for (const auto &[name, unused] : value.items()) {
-        (void)unused;
-        if (std::find(required.begin(), required.end(), name) == required.end()
-            && std::find(optional.begin(), optional.end(), name) == optional.end())
-            fail(context, "unsupported field '" + name + "'");
-    }
-}
-
-std::string text(const Json &value, const std::string &context, std::size_t limit, bool allowEmpty = false) {
-    if (!value.is_string())
-        fail(context, "expected string");
-    auto result = value.get<std::string>();
-    if ((!allowEmpty && result.empty()) || result.size() > limit || result.find('\0') != result.npos)
-        fail(context, "invalid string size or embedded NUL");
-    return result;
-}
-
-void version(const Json &value, const std::string &context) {
-    if (!value.is_number_unsigned() || value.get<std::uint64_t>() != 1)
-        fail(context, "unsupported format_version; expected integer 1");
 }
 
 bool portableComponent(std::string_view part) {
@@ -502,56 +452,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const Pack
         } catch (const std::exception &error) {
             fail(label, error.what());
         }
-        fields(data, {"format_version", "locale", "messages"}, label);
-        version(data.at("format_version"), label);
-        if (text(data.at("locale"), label + " locale", 32) != locale)
-            fail(label, "locale does not match manifest declaration '" + locale + "'");
-        const auto &messages = data.at("messages");
-        if (!messages.is_object() || messages.size() > 65536)
-            fail(label, "expected at most 65536 messages");
-        std::map<std::string, Entry, std::less<>> target;
-        for (const auto &[key, message] : messages.items()) {
-            const auto entry = label + " key '" + key + "'";
-            if (!identifier(key, false))
-                fail(entry, "invalid local string id");
-            if (!message.is_string())
-                fields(message, {"text"}, entry, {"format", "arguments"});
-            const auto kind = message.is_object() && message.contains("format")
-                ? text(message.at("format"), entry + " format", 32) : "plain";
-            Entry value;
-            const auto pattern = text(message.is_string() ? message : message.at("text"), entry + " text", 65536, true);
-            if (kind == "plain") {
-                if (message.contains("arguments"))
-                    fail(entry, "plain entries cannot declare arguments");
-                value.text = pattern;
-            } else if (kind == "icu-mf1") {
-                if (!features.contains("messageformat-v1"))
-                    fail(entry, "icu-mf1 requires messageformat-v1");
-                if (!message.contains("arguments") || !message.at("arguments").is_object()
-                    || message.at("arguments").size() > 64)
-                    fail(entry, "icu-mf1 requires an arguments object with at most 64 names");
-                for (const auto &[name, declaration] : message.at("arguments").items()) {
-                    const auto type = text(declaration, entry + " argument '" + name + "'", 16);
-                    ArgumentType parsed;
-                    if (type == "string") parsed = ArgumentType::String;
-                    else if (type == "integer") parsed = ArgumentType::Integer;
-                    else if (type == "number") parsed = ArgumentType::Number;
-                    else fail(entry, "unsupported argument type '" + type + "'");
-                    value.signature.emplace(name, parsed);
-                }
-                if (!icuData)
-                    fail(entry, "formatted catalogs require an explicit ICU data owner");
-                try {
-                    value.formatter.emplace(*icuData, locale, pattern, value.signature);
-                } catch (const std::exception &error) {
-                    fail(entry, error.what());
-                }
-            } else {
-                fail(entry, "unsupported message format '" + kind + "'");
-            }
-            target.emplace(key, std::move(value));
-        }
-        return target;
+        return ContentDetail::readCatalog(data, locale, label, features.contains("messageformat-v1"),
+                                          [&] { return icuData; });
     };
     for (const auto &[locale, declaration] : catalogs.items())
         pack._catalogs.emplace(locale, readCatalog(locale, declaration));

@@ -229,7 +229,12 @@ int main(int argc, char **argv) {
         const auto path = [](std::string_view text) {
             return std::filesystem::path(std::u8string(text.begin(), text.end()));
         };
-        const auto pack = loadPack(path(argv[1]));
+        const auto *base = SDL_GetBasePath();
+        check(base != nullptr);
+        const auto directory = path(base);
+        const auto localData = directory / "icu/icudt79l.dat";
+        const auto installedData = (directory / "../share/hacker-elite/icu/icudt79l.dat").lexically_normal();
+        const auto pack = loadPack(path(argv[1]), std::filesystem::is_regular_file(localData) ? localData : installedData);
         SaveFile save(path(argv[2]));
         run(pack, save, argc == 4);
         return 0;

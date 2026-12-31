@@ -37,14 +37,14 @@ endif()
 option(PACK_ENGINE_ONLY "Build only the standalone Lua pack engine" OFF)
 include(cmake/FreeType.cmake)
 include(cmake/HarfBuzz.cmake)
+include(cmake/Miniz.cmake)
+include(cmake/ICU.cmake)
 include(cmake/PackEngine.cmake)
 if(PACK_ENGINE_ONLY)
     return()
 endif()
 
-include(cmake/Miniz.cmake)
 include(cmake/TIFF.cmake)
-include(cmake/ICU.cmake)
 include(cmake/MikMod.cmake)
 include(cmake/SoftFloat.cmake)
 if(BUILD_TESTING)
@@ -71,7 +71,7 @@ add_library(hacker-elite-launch STATIC src/app/default_launch.cpp)
 target_include_directories(hacker-elite-launch PUBLIC src)
 target_link_libraries(hacker-elite-launch PUBLIC hacker-elite-resources SDL3::SDL3-static)
 add_library(hacker-elite-resources STATIC
-    src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp src/resources/gateway_definitions.cpp
+    src/resources/archive.cpp src/resources/resources.cpp src/resources/gateway_definitions.cpp
     src/resources/lan_definition.cpp
     src/resources/image.cpp src/resources/scale.cpp src/resources/tiff.cpp)
 if(MSVC)
@@ -80,7 +80,7 @@ else()
     set_source_files_properties(src/resources/scale.cpp PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
 endif()
 target_include_directories(hacker-elite-resources PUBLIC src)
-target_link_libraries(hacker-elite-resources PRIVATE miniz TIFF::tiff hacker-elite-debug)
+target_link_libraries(hacker-elite-resources PUBLIC pack-files PRIVATE miniz TIFF::tiff hacker-elite-debug)
 add_library(hacker-elite-fonts STATIC src/ui/font.cpp src/ui/font_set.cpp src/ui/font_cascade.cpp)
 target_include_directories(hacker-elite-fonts PUBLIC src)
 target_link_libraries(hacker-elite-fonts PRIVATE freetype harfbuzz hacker-elite-debug)
@@ -117,11 +117,10 @@ add_library(hacker-elite-content STATIC src/game/pack_features.cpp)
 target_link_libraries(hacker-elite-content PUBLIC pack-content-reader)
 add_executable(hacker-elite-catalog-probe tools/catalog_probe.cpp)
 target_link_libraries(hacker-elite-catalog-probe PRIVATE hacker-elite-content nlohmann_json::nlohmann_json)
-add_library(hacker-elite-i18n STATIC src/i18n/icu_data.cpp src/i18n/message.cpp
-    src/i18n/text_buffer.cpp src/i18n/utf8.cpp)
+add_library(hacker-elite-i18n STATIC src/i18n/text_buffer.cpp src/i18n/utf8.cpp)
 target_include_directories(hacker-elite-i18n PUBLIC src)
 target_compile_definitions(hacker-elite-i18n PRIVATE U_HIDE_DRAFT_API)
-target_link_libraries(hacker-elite-i18n PRIVATE he-icu-i18n hacker-elite-resources miniz)
+target_link_libraries(hacker-elite-i18n PUBLIC pack-messages PRIVATE he-icu-i18n)
 add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp src/ui/detail/font_resolver.cpp)
 target_include_directories(hacker-elite-layout PUBLIC src)
 target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
@@ -199,7 +198,7 @@ target_link_libraries(hacker-elite-menu-music-probe PRIVATE hacker-elite-audio-c
 add_executable(hacker-elite-audio-probe tools/audio_probe.cpp)
 target_link_libraries(hacker-elite-audio-probe PRIVATE hacker-elite-audio hacker-elite-resources SDL3::SDL3-static nlohmann_json::nlohmann_json)
 
-set(project_targets pack-record pack-runtime pack-engine hacker-elite-math hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
+set(project_targets pack-files pack-messages pack-record pack-runtime pack-engine hacker-elite-math hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
     hacker-elite-fonts hacker-elite-font-probe pack-content-reader hacker-elite-content hacker-elite-catalog-probe
     hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
 list(APPEND project_targets hacker-elite-audio-content hacker-elite-menu-music-probe hacker-elite-audio hacker-elite-music-probe hacker-elite-sound-probe hacker-elite-audio-probe)

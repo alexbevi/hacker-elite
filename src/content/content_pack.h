@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "i18n/message.h"
+#include "content/catalog.h"
 #include "content/gameplay_pack.h"
 
 #include <filesystem>
@@ -69,14 +69,7 @@ private:
         std::vector<std::string> moduleOrder;
         bool desktopForm = false;
     };
-    struct Entry {
-        std::string text;
-        MessageSignature signature;
-        std::optional<Message> formatter;
-        bool compatible(const Entry &other) const {
-            return formatter.has_value() == other.formatter.has_value() && signature == other.signature;
-        }
-    };
+    using Entry = ContentDetail::CatalogEntry;
     struct Translation {
         std::string namespaceId, locale;
         std::map<std::string, Entry, std::less<>> messages;

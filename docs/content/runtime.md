@@ -47,6 +47,12 @@ Unicode character maps and sizes from 1 to 128 pixels. Font paths follow the
 same confinement rules as images and share a separate 4 MiB file budget. The
 host opens each face at startup and caches monochrome glyphs for the renderer.
 
+The optional `entry.catalog` names a single English catalog under `locales/`,
+for example `"locales/en.json"`. Use the [shared catalog format](manifest.md#manifest-and-plain-catalogs),
+including plain entries and [ICU messages](catalogs.md#formatted-catalogs).
+Links and parent traversal are rejected. The catalog must contain messages and
+is limited to 1 MiB. A restart picks up catalog edits without changing gameplay identity.
+
 - `open() -> string` chooses the initial screen after restore and validation.
   Call `host.pointer_events()` here to receive pointer gestures for this run.
 - `handle(screen, event, key, x, y) -> string` handles a key press (`key`,
@@ -66,6 +72,15 @@ host opens each face at startup and caches monochrome glyphs for the renderer.
   Declare up to 128 hit regions with `host.region(id, x, y, width, height)`.
   Region IDs follow the field key syntax and are unique within a frame.
   Bounds use the same rules as rectangles. Region declarations draw nothing.
+
+During composition, `host.format(key)` returns text for a local catalog ID.
+For a formatted entry, stage its named arguments with
+`host.string_arg(name, value)`, `host.integer_arg(name, value)` or
+`host.number_arg(name, value)`. Formatting consumes those arguments. Arguments
+must exactly match the entry's names and types, and are limited to 64 names
+and 4096 bytes per string. Plain entries take no arguments. Unknown IDs,
+duplicate or unused arguments and more than 64 KiB of catalog output reject
+the frame.
 
 During composition, use `host.font_ascent(font)` for the distance above the
 baseline and `host.font_height(font)` for the line height, both in pixels.

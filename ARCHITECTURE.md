@@ -32,7 +32,7 @@ The sections below describe the running application. Migrate one owner at a time
 The [standalone entry point](docs/content/runtime.md#standalone-applications)
 runs a single application pack. Configure `-DPACK_ENGINE_ONLY=ON` to build
 [pack-engine](cmake/PackEngine.cmake) with SDL, the restricted Lua VM,
-FreeType, HarfBuzz, JSON and hashing. The host needs no game target, retail data
+FreeType, HarfBuzz, ICU, JSON and hashing. The host needs no game target, retail data
 or game-specific debug registry. Both applications share [SDL display ownership](src/engine/sdl_display.h),
 [logical pointer conversion](src/engine/pointer_coordinates.h), the bounded VM, [view calls, input and command binding](src/engine/view.h) and
 [record operations](src/engine/record_bindings.cpp). The game pack reader

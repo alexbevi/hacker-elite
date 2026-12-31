@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Resolve pack text catalogs in standalone views.**
-Give Lua checked lookup and named formatting for declared pack strings.
-Verify that changing a catalog changes rendered text across restart while
-preserving the save and gameplay digest.
+**Move Desktop input preparation order into the pack.**
+Expose the live view owners and checked preparation operations to the existing
+Lua Desktop router. Preserve task synchronization, event timestamps and
+retired-control handling. Exercise a live reload followed by input to an
+editable pane and an active task window.
 
 ## Desktop and core simulation priorities
 

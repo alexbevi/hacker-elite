@@ -4,8 +4,10 @@
 #include "engine/event_queue.h"
 #include "engine/record_bindings.h"
 #include "engine/state_key.h"
+#include "scripts/contract.h"
 #include <algorithm>
 #include <array>
+#include <type_traits>
 #include <utility>
 
 namespace HackerElite::Engine {
@@ -85,9 +87,58 @@ std::string hitRegion(const Frame &frame, const Input &input) {
     return {};
 }
 
+class ViewCatalog {
+public:
+    explicit ViewCatalog(const ContentDetail::Catalog &catalog) : _catalog(catalog) {}
+
+    void bind(Bindings &host) {
+        host.push_back(argument<std::string>("string_arg", String));
+        host.push_back(argument<std::int64_t>("integer_arg", Integer));
+        host.push_back(argument<double>("number_arg", Number));
+        host.push_back({"format", {String}, String, [&](Args args) -> ScriptValue {
+            const auto &key = std::get<std::string>(args[0]);
+            const auto found = _catalog.find(key);
+            require(found != _catalog.end(), "Unknown entry catalog key");
+            const auto &entry = found->second;
+            require(entry.formatter || _arguments.empty(), "Plain entry does not accept arguments");
+            auto text = entry.formatter ? entry.formatter->format(_arguments) : entry.text;
+            require(text.size() <= _remainingBytes, "Frame exceeds catalog output limit");
+            _remainingBytes -= text.size();
+            _arguments.clear();
+            return text;
+        }});
+    }
+
+    void finish() const {
+        require(_arguments.empty(), "Unused view text arguments");
+    }
+
+private:
+    template<class T>
+    ScriptHostFunction argument(const char *operation, ScriptKind kind) {
+        return {operation, {String, kind}, Nil, [this](Args values) -> ScriptValue {
+            const auto &name = std::get<std::string>(values[0]);
+            const auto &value = std::get<T>(values[1]);
+            require(scriptIdentifier(name) && name.front() >= 'a' && name.front() <= 'z',
+                    "Invalid view text argument name");
+            if constexpr (std::is_same_v<T, std::string>)
+                require(value.size() <= 4096, "View text argument exceeds size limit");
+            require(_arguments.size() < 64 && _arguments.emplace(name, value).second,
+                    "Too many or duplicate view text arguments");
+            return {};
+        }};
+    }
+
+    const ContentDetail::Catalog &_catalog;
+    MessageArguments _arguments;
+    std::size_t _remainingBytes = 65536;
+};
+
 std::shared_ptr<const Frame> compose(const Pack &pack, const Application &app) {
     auto frame = std::make_shared<Frame>();
     auto host = projection(app.world);
+    ViewCatalog catalog(pack.catalog);
+    catalog.bind(host);
     host.push_back({"rect", {Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
         const auto bounds = canvasRect(pack, args.first<4>());
         const int rgb = number(args[4], 0, 0xffffff);
@@ -151,6 +202,7 @@ std::shared_ptr<const Frame> compose(const Pack &pack, const Application &app) {
     }});
     auto view = pack.entry->activate(std::move(host));
     auto result = invokeView(*view, "compose", std::array<ScriptValue, 1>{app.screen});
+    catalog.finish();
     require(std::holds_alternative<std::monostate>(result), "Expected nil result");
     return frame;
 }

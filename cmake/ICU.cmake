@@ -45,6 +45,8 @@ file(SHA256 "${icu_data_file}" icu_data_hash)
 if(NOT icu_data_hash STREQUAL "208a8392975e81a351fd9e3759f7a2c7a5659c97ef258c7a7435e2d9c31a61ce")
     message(FATAL_ERROR "Pinned ICU data package has changed")
 endif()
-install(FILES "${icu_data_file}" DESTINATION share/hacker-elite/icu)
-install(FILES "${icu_source_SOURCE_DIR}/LICENSE"
-    DESTINATION share/licenses/hacker-elite RENAME ICU-LICENSE.txt)
+if(NOT PACK_ENGINE_ONLY)
+    install(FILES "${icu_data_file}" DESTINATION share/hacker-elite/icu)
+    install(FILES "${icu_source_SOURCE_DIR}/LICENSE"
+        DESTINATION share/licenses/hacker-elite RENAME ICU-LICENSE.txt)
+endif()

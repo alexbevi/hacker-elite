@@ -3,6 +3,7 @@
 #include "engine/entry_script.h"
 #include "engine/state_key.h"
 #include "content/json_detail.h"
+#include "content/manifest_detail.h"
 #include "content/sha256.h"
 #include "scripts/contract.h"
 #include <algorithm>
@@ -15,7 +16,7 @@ namespace HackerElite::Engine {
 namespace {
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-constexpr std::string_view scriptRuntimeContract = "pack-engine.lua-5.5.1.v7";
+constexpr std::string_view scriptRuntimeContract = "pack-engine.lua-5.5.1.v8";
 constexpr std::size_t maxRecordBytes = 1024 * 1024;
 
 void require(bool condition, const char *message) {
@@ -99,6 +100,19 @@ void loadFonts(Pack &pack, const fs::path &root, const Json &declarations) {
     }
 }
 
+ContentDetail::Catalog loadCatalog(const fs::path &root, const std::string &path, const fs::path &icuDataPath) {
+    const auto file = packFile(root, path, "locales/", ".json");
+    const auto label = "Entry catalog '" + path + "'";
+    const auto data = parse(read(file, 1024 * 1024), label);
+    std::optional<IcuData> icu;
+    auto catalog = ContentDetail::readCatalog(data, "en", label, true, [&]() -> const IcuData * {
+        if (!icu) icu.emplace(icuDataPath);
+        return &*icu;
+    });
+    require(!catalog.empty(), "Entry catalog must contain messages");
+    return catalog;
+}
+
 std::shared_ptr<const EntryScript> entryScript(const fs::path &root, const Json &entry) {
     auto script = source(root, entry.at("script").get<std::string>());
     std::vector<EntryScript::Import> imports;
@@ -139,13 +153,14 @@ std::string encode(const Pack &pack, const World &world) {
 }
 }
 
-Pack loadPack(const fs::path &root) {
+Pack loadPack(const fs::path &root, const fs::path &icuDataPath) {
     const auto manifest = parse(read(root / "manifest.json", 65536), "pack manifest");
     require(manifest.is_object() && manifest.size() == 4 && integer(manifest.at("format_version")) == 1,
             "Invalid application manifest");
     const auto &entry = manifest.at("entry");
     const auto &simulation = manifest.at("simulation");
-    const auto entryFields = 3u + entry.contains("imports") + entry.contains("images") + entry.contains("fonts");
+    const auto entryFields = 3u + entry.contains("imports") + entry.contains("images") +
+                             entry.contains("fonts") + entry.contains("catalog");
     require(entry.is_object() && entry.size() == entryFields && simulation.is_object() && simulation.size() == 2,
             "Invalid entry or simulation");
     Pack pack;
@@ -157,6 +172,7 @@ Pack loadPack(const fs::path &root) {
     pack.entry = entryScript(root, entry);
     if (entry.contains("images")) loadImages(pack, root, entry.at("images"));
     if (entry.contains("fonts")) loadFonts(pack, root, entry.at("fonts"));
+    if (entry.contains("catalog")) pack.catalog = loadCatalog(root, entry.at("catalog").get<std::string>(), icuDataPath);
     pack.simulation = source(root, simulation.at("script").get<std::string>());
     const Json identity{{"runtime", scriptRuntimeContract}, {"id", pack.id}, {"simulation", simulation},
                         {"source", ContentDetail::sha256(pack.simulation.code)}};

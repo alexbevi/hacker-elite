@@ -277,6 +277,30 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
     assert not frames and "Entry font body" in error
     font.write_bytes(font_bytes)
 
+    # Reload only the English strings using the same executable, Lua source and save.
+    config["entry"]["script"] = "src/app/catalog.lua"
+    config["entry"]["catalog"] = "locales/en.json"
+    manifest.write_text(json.dumps(config))
+    catalog_file = pack / "locales/en.json"
+    catalog_file.parent.mkdir()
+    heading = {"format": "icu-mf1", "arguments": {"height": "integer", "crop": "string"},
+               "text": "{height, plural, one {{crop, select, bean {fi} other {V}}} other {V}}"}
+    catalog = {"format_version": 1, "locale": "en", "messages": {
+        "screen.crop": "bean", "screen.heading": heading,
+        "screen.ratio": {"format": "icu-mf1", "text": "{value, number}", "arguments": {"value": "number"}},
+    }}
+    for caption, ink in (("fi", 7), ("A", 5)):
+        heading["text"] = "{height, plural, one {{crop, select, bean {" + caption + "} other {V}}} other {V}}"
+        catalog_file.write_text(json.dumps(catalog))
+        same, frames = launch("quit")
+        assert same == equal
+        assert frames == [frame((27, 4, ink, 12, 0xFF0000))] * 2
+
+    catalog_file.write_text(json.dumps({**catalog, "locale": "fr"}))
+    frames, error = launch("quit", rejected=True)
+    assert not frames and "locale does not match manifest declaration 'en'" in error
+    catalog_file.write_text(json.dumps(catalog))
+
     config["simulation"] = {"script": "src/game/harvest.lua", "state_schema": 2}
     manifest.write_text(json.dumps(config))
     bad = root / "bad.json"
@@ -289,9 +313,13 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
     broken = pack / "src/app/broken.lua"
     config["entry"]["script"] = "src/app/broken.lua"
     manifest.write_text(json.dumps(config))
+    unused_argument = 'host.string_arg("crop", "bean")'
     for failure in (
         "host.rect(63, 1, 2, 3, 1)",
         'host.image("undeclared", 0, 0, 1, 1)',
+        'host.format("screen.missing")',
+        'host.string_arg("height", "1"); host.string_arg("crop", "bean"); host.format("screen.heading")',
+        unused_argument,
         r'host.text_width("body", "\xff", "ltr", "Latn", "en")',
         'host.draw_text("body", "A", "ltr", "Latn", "en", 0, 12, 0, 63, 0, 2, 16)',
         'host.region("outside", 63, 1, 2, 3)',
@@ -315,9 +343,11 @@ with tempfile.TemporaryDirectory(prefix="pack café ") as folder:
           return { open = open, handle = handle, compose = compose }
         """)
         before, error = launch("wake", rejected=True)
-        assert before == [frame()] and "Pack script failed" in error
+        expected_error = "Unused view text arguments" if failure == unused_argument else "Pack script failed"
+        assert before == [frame()] and expected_error in error, (failure, before, error)
 
     del config["entry"]["fonts"]
+    del config["entry"]["catalog"]
     config["entry"]["script"] = "src/app/overview.lua"
     manifest.write_text(json.dumps(config))
     lock = root / "garden.json.writing"
