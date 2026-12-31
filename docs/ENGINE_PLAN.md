@@ -189,11 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map location ordering into Lua.**
-Give the pack route and saved-link facts so it can choose the map's location
-order. Keep host reference validation and coordinate bounds in C++. Replay
-the default route-first order, shared route and saved locations, and a
-replacement that changes the order of saved locations.
+**Move expanded-map marker registration order into Lua.**
+Let the pack select the overlap priority of permanent and temporary controls.
+Keep registration lifetimes and checked event delivery in C++. Replay
+overlapping markers with the bundled order and a replacement, including
+control identity on route edits.
 
 ## Desktop and core simulation priorities
 

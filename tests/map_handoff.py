@@ -80,6 +80,50 @@ end}}
         assert source.count(marker_batch) == 1
         (pack / invalid["views"]["expanded"]["script"]).write_text(
             source.replace(marker_batch, '  if first then error("Rejected marker batch") end'))
+        observe_order = copy.deepcopy(replacement)
+        order_script = script.with_name("observe_order.lua")
+        observe_order["views"]["expanded"]["script"] = order_script.as_posix()
+        begin = source.index("local function locations(")
+        end = source.index("local function compose(", begin)
+        (pack / order_script).write_text(source[:begin] + """
+local function locations(first, last)
+  for i = first, last do
+    host.marker(i, not host.localhost(i), 0xffffff, "", "", key .. "load.tooltip", "")
+  end
+  return "form"
+end
+
+""" + source[end:], encoding="utf-8")
+        write_json(pack / "observe-order.json", observe_order)
+        reverse_order = copy.deepcopy(observe_order)
+        reverse_order["views"]["order"] = {
+            "script": "reverse_order.lua", "replaces": "hacker-elite:expanded-map-location-order",
+        }
+        (pack / "reverse_order.lua").write_text("""
+return {select = function(route_count, link_count)
+  local seen = {}
+  local function add(address)
+    if address ~= "" and not seen[address] then
+      host.include(address)
+      seen[address] = true
+    end
+  end
+  for i = 1, route_count do add(host.route(i)) end
+  for i = link_count, 1, -1 do add(host.link(i)) end
+  return "ordered"
+end}
+""", encoding="utf-8")
+        write_json(pack / "reverse-order.json", reverse_order)
+        bad_order = copy.deepcopy(reverse_order)
+        bad_order["views"]["order"]["script"] = "bad_order.lua"
+        (pack / "bad_order.lua").write_text("""
+return {select = function()
+  host.include(host.route(1))
+  host.include(host.route(1))
+  return "ordered"
+end}
+""", encoding="utf-8")
+        write_json(pack / "bad-order.json", bad_order)
         compact = copy.deepcopy(original)
         compact["views"]["alternate-map"]["replaces"] = "hacker-elite:compact-map"
         bad_compact = copy.deepcopy(compact)

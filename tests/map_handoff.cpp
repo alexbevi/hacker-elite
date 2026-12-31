@@ -439,6 +439,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             const auto index = static_cast<std::size_t>(number(a[1]));
             return index < route.size() ? route[index] : "";
         }});
+        host.push_back({"link", {Integer}, String, [&](Args a) {
+            return session.state()->links.at(static_cast<std::size_t>(number(a[0]) - 1));
+        }});
         host.push_back({"selection", {}, String, [&](Args) {
             const auto button = desktop.buttons().highlighted();
             return button ? button->id() : std::string{};
@@ -540,13 +543,19 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Desktop Load lost saved order or changed RNG/storage");
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
     }
-    for (const auto name : {"reload", "reload_compact", "reload_account_poll", "reload_motion"}) {
+    for (const auto name : {"reload", "reload_compact", "reload_account_poll", "reload_motion", "reload_order"}) {
         fs::copy_file(root / "map-reload/original.json", root / "map-reload/manifest.json",
                       fs::copy_options::overwrite_existing);
         auto shared = sharedData("reload");
         GameSession session;
         prepare(*shared, session);
         session.state()->speed = std::string_view(name) == "reload_compact" ? 1 : 0;
+        if (std::string_view(name) == "reload_order") {
+            auto &model = *session.state();
+            model.links.insert(model.links.begin(), {model.hosts.at(3).address, "unavailable"});
+            model.links.push_back(model.hosts.at(4).address);
+            model.validate(*shared->content);
+        }
         const auto files = snapshot(root / "active");
         const auto rng = session.state()->randomSeed;
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);

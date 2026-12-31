@@ -894,12 +894,19 @@ draws it. Failed preparation leaves the previous controls active.
 
 #### Map locations
 
+The [location order view](../../packs/hacker-elite/src/ui/widgets/map_location_order.lua)
+exports `select(route_count, link_count)`. Read one-based addresses with
+`host.route(i)` and `host.link(i)`. A saved link with no known host returns
+an empty string. Call `host.include(address)` once for every known location
+in either list, starting with localhost, then return `"ordered"`. The bundled
+view lists route hops first, followed by the remaining known saved links in
+link order. Saved-link controls still register in saved-link order.
+
 The [location module](../../packs/hacker-elite/src/ui/widgets/map_locations.lua)
 selects markers through `compose(state, width, defcon, first, last)`. On the
 initial call without indices, configure the surface and controls above.
 Subsequent calls cover one-based inclusive ranges of up to 96 locations
-each. Return `"form"` from each call. The adapter supplies route hops first,
-starting at localhost, then other known saved links in link order.
+in the selected order. Return `"form"` from each call.
 
 - Read the current range with `host.localhost(i)`, `host.saved(i)`,
   `host.routed(i)`, `host.referenced(i)`, `host.display(i)` and `host.access(i)`.
@@ -908,8 +915,8 @@ starting at localhost, then other known saved links in link order.
   stay private.
 - Emit `host.marker(i, temporary, rgb, outline, captionKey, tipKey, tipField)`
   in ascending index order. Include localhost as a permanent marker. Skip
-  other indices to hide them. Temporary controls follow route order and can
-  be relaid without moving permanent labels. Outline is `""`, `"solid"` or
+  other indices to hide them. Temporary controls follow the selected order
+  and can be relaid without moving permanent labels. Outline is `""`, `"solid"` or
   `"dashed"`. An empty caption key uses the address.
 - Each hover row and tooltip takes a qualified catalog key and a field.
   Use `""` for plain text, or `"address"`, `"name"` or `"owner"` for a

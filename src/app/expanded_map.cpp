@@ -53,10 +53,10 @@ std::vector<Input> inputs(const SessionState &model) {
     if (model.route.empty() || model.route.front() != "127.0.0.1" || model.route.size() > 256 ||
         (model.connected && model.route.size() < 2))
         throw std::runtime_error("Invalid expanded map route");
-    std::vector<std::string> order = model.route;
-    for (const auto &address : model.links)
-        if (model.findHost(address) && std::find(order.begin(), order.end(), address) == order.end())
-            order.push_back(address);
+    const std::set<std::string_view> routed(model.route.begin(), model.route.end());
+    const std::set<std::string_view> saved(model.links.begin(), model.links.end());
+    auto addresses = routed;
+    addresses.insert(saved.begin(), saved.end());
     for (const auto &host : model.hosts)
         if (host.display > 2 || host.location.x < 0 || host.location.x >= 594 || host.location.y < 0 ||
             host.location.y >= 315)
@@ -67,18 +67,58 @@ std::vector<Input> inputs(const SessionState &model) {
     for (const auto &mission : model.missions)
         references.insert(mission.links.begin(), mission.links.end());
     std::vector<Input> result;
-    result.reserve(order.size());
-    for (const auto &address : order) {
+    result.reserve(addresses.size());
+    for (const auto address : addresses) {
         const auto *host = model.findHost(address);
-        if (!host)
-            throw std::runtime_error("Invalid expanded map location");
-        result.push_back({address, host->location, host->name, host->owner, host->display, address == "127.0.0.1",
-                          std::find(model.links.begin(), model.links.end(), address) != model.links.end(),
-                          std::find(model.route.begin(), model.route.end(), address) != model.route.end(),
+        if (!host) {
+            if (routed.contains(address))
+                throw std::runtime_error("Invalid expanded map route location");
+            continue;
+        }
+        result.push_back({host->address, host->location, host->name, host->owner, host->display,
+                          address == "127.0.0.1", saved.contains(address), routed.contains(address),
                           references.contains(address)});
     }
     return result;
 }
+
+std::vector<std::size_t> selectLocationOrder(const ContentSet &content, const SessionState &model,
+                                             const std::vector<Input> &values) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    using Args = std::span<const ScriptValue>;
+    std::map<std::string_view, std::size_t> remaining;
+    for (std::size_t i = 0; i < values.size(); ++i)
+        remaining.emplace(values[i].address, i);
+    std::vector<std::size_t> order;
+    order.reserve(values.size());
+    const auto source = [&](const std::vector<std::string> &list, Args a) {
+        return list[number(a[0], 1, static_cast<int>(list.size())) - 1];
+    };
+    const std::array<ScriptValue, 2> args{std::int64_t(model.route.size()), std::int64_t(model.links.size())};
+    ScriptLimits limits;
+    limits.hostCalls = 1024;
+    auto view = content.activateView("hacker-elite:expanded-map-location-order", {
+        {"route", {Integer}, String, [&](Args a) { return source(model.route, a); }},
+        {"link", {Integer}, String, [&](Args a) {
+            auto address = source(model.links, a);
+            return model.findHost(address) ? address : std::string{};
+        }},
+        {"include", {String}, Nil, [&](Args a) -> ScriptValue {
+            auto entry = remaining.extract(string(a[0]));
+            if (entry.empty())
+                throw std::runtime_error("Invalid or duplicate map location");
+            order.push_back(entry.mapped());
+            return {};
+        }},
+    }, limits);
+    const auto result = view->invoke("select", args);
+    const auto *status = std::get_if<std::string>(&result);
+    if (!status || *status != "ordered" || !remaining.empty() || order.empty() || !values[order.front()].local)
+        throw std::runtime_error("Incomplete map location order or missing initial localhost");
+    return order;
+}
+
 int accountSecurity(const SessionState &model, std::string_view address) {
     const SessionComputer *computer = nullptr;
     int best = -1;
@@ -200,6 +240,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::optional<ViewPollPolicy> accessPoll;
     std::vector<int> observedAccess;
     std::vector<Input> observed;
+    std::vector<std::string> observedLinks;
+    std::vector<std::size_t> locationOrder;
     std::vector<Node> nodes;
     MapMotionTable motion;
     MapRouteView routeView;
@@ -620,7 +662,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             throw std::runtime_error("Unknown map text field");
         return form.content.viewText(form.target, locale, key, args);
     }
-    std::vector<Node> prepareLocations(const std::vector<Input> &values, const std::vector<int> &levels) const {
+    std::vector<Node> prepareLocations(const std::vector<Input> &values, const std::vector<int> &levels,
+                                       const std::vector<std::size_t> &order) const {
         using enum ScriptKind;
         using namespace ViewArguments;
         using Args = std::span<const ScriptValue>;
@@ -631,23 +674,23 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         std::vector<Node> next;
         unsigned temporary = 0;
         int previous = 0;
-        const int count = static_cast<int>(values.size());
+        const int count = static_cast<int>(order.size());
         constexpr int batch = 96;
         for (int first = 1; first <= count; first += batch) {
             const int last = std::min(first + batch - 1, count);
-            const auto index = [&](Args a) { return number(a[0], first, last) - 1; };
+            const auto index = [&](Args a) { return order[number(a[0], first, last) - 1]; };
             const auto flag = [&](std::string name, bool Input::*field) {
                 return ScriptHostFunction{std::move(name), {Integer}, Boolean, [&, field](Args a) {
                     return values[index(a)].*field;
                 }};
             };
             const auto marker = [&](Args a) -> ScriptValue {
-                const int i = index(a);
-                const auto &input = values[i];
+                const int row = number(a[0], first, last);
+                const auto &input = values[order[row - 1]];
                 const bool temp = std::get<bool>(a[1]);
-                if (i + 1 <= previous || (input.local && temp))
+                if (row <= previous || (input.local && temp))
                     throw std::runtime_error("Invalid map marker order or lifetime");
-                previous = i + 1;
+                previous = row;
                 const auto color = packedColor(a[2]);
                 const auto &style = string(a[3]);
                 Outline outline = Outline::None;
@@ -698,7 +741,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             nextRoute.push_back(model.findHost(address)->location);
         auto nextCaption = model.connected ? disconnectText.text : connectLabel;
         auto nextTip = model.connected ? disconnectTip : connectTip;
-        const bool changed = values != observed;
+        const bool changed = values != observed || model.route != routeAddresses || model.links != observedLinks;
         std::vector<int> levels;
         if (changed || resume || (lastAccess && accessPoll->ready(model.speed, now - *lastAccess, accessInterval))) {
             levels.reserve(values.size());
@@ -707,7 +750,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         }
         const bool sampledAccess = !levels.empty();
         if (changed || (sampledAccess && levels != observedAccess)) {
-            auto next = prepareLocations(values, levels);
+            auto nextLinks = model.links;
+            auto order = changed ? selectLocationOrder(form.content, model, values) : locationOrder;
+            auto next = prepareLocations(values, levels, order);
             const auto matching = [](const Node &a, const Node &b) {
                 return a.input.address == b.input.address && a.input.point == b.input.point &&
                        a.name.width == b.name.width && a.name.height == b.name.height;
@@ -774,6 +819,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             nodes = std::move(next);
             position();
             observed = std::move(values);
+            observedLinks = std::move(nextLinks);
+            locationOrder = std::move(order);
             observedAccess = std::move(levels);
         } else if (publish) {
             publish();

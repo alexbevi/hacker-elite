@@ -311,12 +311,51 @@ local function reload_motion()
   return nil
 end
 
+local function reload_order()
+  local function markers(...)
+    for index, address in ipairs({ ... }) do
+      assert(host.caption("worldmaptempcon " .. (index - 1)) == address,
+        "Unexpected presentation order at marker " .. index)
+    end
+    assert(not host.exists("worldmaptempcon " .. select("#", ...)))
+  end
+
+  local first_hop, last_hop = host.hop(false, 1), host.hop(false, 2)
+  local first_link, last_link = host.link(1), host.link(5)
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  assert(host.exists("worldmap " .. first_hop))
+  markers(last_hop)
+
+  host.select_manifest("map-reload", "observe-order")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  markers(first_hop, last_hop, first_link, last_link)
+
+  host.select_manifest("map-reload", "reverse-order")
+  host.key("F5", false)
+  accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  markers(first_hop, last_hop, last_link, first_link)
+  local retained = host.control("worldmaptempcon 2")
+
+  host.select_manifest("map-reload", "bad-order")
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "Invalid or duplicate map location"), rejected)
+  markers(first_hop, last_hop, last_link, first_link)
+  assert(host.control("worldmaptempcon 2") == retained)
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
   reload_compact = reload_compact,
   reload_account_poll = reload_account_poll,
   reload_motion = reload_motion,
+  reload_order = reload_order,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,
