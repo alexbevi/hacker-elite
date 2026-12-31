@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy recent-hack update sequencing into Lua.**
-Use the same counter preparation and application sequence for bundled and
-legacy scheduled providers. Preserve selected rules, captured dates, shared
-cadence and rollback.
+**Move legacy company growth sequencing into Lua.**
+Share the scheduled growth sequence for preparing changes, applying them
+in order and publishing final RNG. Verify provider selection, saved
+recurrence and rollback.
 
 ## Desktop and core simulation priorities
 

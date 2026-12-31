@@ -184,6 +184,7 @@
     "security-reset-rule-selector-v1",
     "legacy-security-reset-flow-v1",
     "pack-recent-hack-effects-v1",
+    "legacy-recent-hack-flow-v1",
     "computer-shutdown-order-v2",
     "computer-activity-order-v1",
     "computer-activity-log-fields-v1",
@@ -749,6 +750,7 @@
     "system_status": {"script": "src/game/security/system_status.lua"},
     "gateway_seizure_effects": {"script": "src/game/security/gateway_seizure_effects.lua"},
     "credit-units": {"script": "src/game/bank/credit_units.lua"},
+    "recent_hack_effects": {"script": "src/game/world/recent_hack_effects.lua"},
     "npc_dispatch_effects": {"script": "src/game/missions/npc_dispatch_effects.lua"},
     "fine_expiry_effects": {"script": "src/game/missions/fine_expiry_effects.lua"},
     "security_reset_effects": {"script": "src/game/world/security_reset_effects.lua"},
@@ -3072,6 +3074,7 @@
     },
     "events.recent-hack-check": {
       "script": "src/game/world/recent_hack_event.lua",
+      "imports": ["recent_hack_effects"],
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 1024},
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
@@ -3270,6 +3273,15 @@
         "seed_allowed": {"function": "seed_allowed", "arguments": ["boolean", "integer"], "result": "boolean"}
       },
       "state_schema": null
+    },
+    "world.recent-hacks-legacy-flow": {
+      "script": "src/game/world/recent_hack_legacy_flow.lua",
+      "imports": ["recent_hack_effects"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
+      },
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 513}
     },
     "world.recent-hacks-compatibility": {
       "script": "src/game/world/recent_hacks_compatibility.lua",

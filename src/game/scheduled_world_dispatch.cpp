@@ -83,18 +83,6 @@ struct RecurringCompatibilityBinding {
     std::function<void(std::optional<std::uint32_t>)> bind;
 };
 
-RecurringCompatibilityBinding recurringEffect(std::string_view name, std::vector<ScriptHostFunction> &actions,
-    const char *effectName, const char *deadlineName, bool &applied, std::function<void()> apply,
-    std::function<std::uint32_t(std::uint32_t)> deadline) {
-    LegacyRecurringOperations operations{effectName, deadlineName, [&applied, apply = std::move(apply)] {
-        applied = true;
-        apply();
-    }, [&applied] { return applied; }, std::move(deadline)};
-    return {name, [&actions, operations = std::move(operations)](auto date) mutable {
-        bindLegacyRecurringEvent(actions, std::move(operations), date);
-    }};
-}
-
 template<class... Facts>
 void bindRecurringCompatibility(const ContentSet &content, const WorldEvent &event, const ResolvedBehavior &handler,
                                 std::span<RecurringCompatibilityBinding> operations,
@@ -1446,11 +1434,29 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         };
         const auto legacyRecentHackRule = legacyRule(recentHackProvider, "hacker-elite:world.recent-hacks-compatibility",
                                                      "recent-hack-rule-selector-v1");
-        const auto applyRecentHacks = [this, &content, cancellation, &recentCounters, legacyRecentHackRule] {
-            if (recentCounters && recentCounters->changed())
-                throw std::runtime_error("Recent-hack rule cannot follow direct writes");
-            RecentHackCounters counters(_after);
-            selectRecentHackCounters(content, counters, _after.date, legacyRecentHackRule(), cancellation);
+        const auto prepareRecentHacks = [this, &recentCounters, &pendingRecentCounters, &recentHacksApplied,
+                                         &content, cancellation](std::string_view rule) -> ScriptValue {
+            if ((recentCounters && recentCounters->changed()) || std::exchange(recentHacksApplied, true))
+                throw std::runtime_error("Invalid or duplicate recent-hack update");
+            pendingRecentCounters.emplace(_after, RecentHackCounters::Publication::Staged);
+            selectRecentHackCounters(content, *pendingRecentCounters, _after.date, rule, cancellation);
+            return std::int64_t(pendingRecentCounters->pendingCount());
+        };
+        const ScriptHostFunction prepareLegacyRecentHacks{"prepare_recent_hack_updates", {}, ScriptKind::Integer,
+            [prepareRecentHacks, legacyRecentHackRule](auto) { return prepareRecentHacks(legacyRecentHackRule()); }};
+        const ScriptHostFunction applyRecentHackUpdate{"apply_recent_hack_update", {}, ScriptKind::Nil,
+            [&pendingRecentCounters](auto) -> ScriptValue {
+                if (!pendingRecentCounters) throw std::runtime_error("Recent-hack effects require preparation");
+                pendingRecentCounters->applyNext();
+                return {};
+            }};
+        const auto applyRecentHacks = [&content, cancellation, &pendingRecentCounters, &recentHacksApplied,
+                                      prepareLegacyRecentHacks, applyRecentHackUpdate] {
+            if (recentHacksApplied) throw std::runtime_error("Duplicate recent-hack update");
+            runEventEffectFlow(content, "hacker-elite:world.recent-hacks-legacy-flow", "legacy-recent-hack-flow-v1",
+                               {prepareLegacyRecentHacks, applyRecentHackUpdate}, cancellation);
+            if (!pendingRecentCounters || !pendingRecentCounters->finished())
+                throw ScriptError(ScriptFailure::Runtime, "Incomplete legacy recent-hack update");
         };
         if (handler.requirements.contains("recent-hack-event-counters-v1")) {
             using enum ScriptKind;
@@ -1473,10 +1479,10 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                 return computerCount();
             }});
             actions.push_back({"apply_recent_hack_rule", {Integer, Integer}, Nil,
-                [observedDay, computerCount, applyRecentHacks, &recentHacksApplied](auto args) -> ScriptValue {
+                [observedDay, computerCount, applyRecentHacks](auto args) -> ScriptValue {
                     if (std::get<std::int64_t>(args[0]) != observedDay() ||
-                        std::get<std::int64_t>(args[1]) != computerCount() || std::exchange(recentHacksApplied, true))
-                        throw std::runtime_error("Invalid or duplicate recent-hack update");
+                        std::get<std::int64_t>(args[1]) != computerCount())
+                        throw std::runtime_error("Recent-hack update facts changed");
                     applyRecentHacks();
                     return {};
                 }});
@@ -1484,28 +1490,12 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool selectsRecentHackRule = handler.requirements.contains("pack-recent-hack-effects-v1") &&
             isStatelessPackEvent(event, "hacker-elite", "recent-hack-check");
         if (selectsRecentHackRule || handler.requirements.contains("recent-hack-effects-v1")) {
-            using enum ScriptKind;
-            const auto prepare = [this, &recentCounters, &pendingRecentCounters, &recentHacksApplied, &content,
-                                  cancellation](std::string_view rule) -> ScriptValue {
-                if ((recentCounters && recentCounters->changed()) || std::exchange(recentHacksApplied, true))
-                    throw std::runtime_error("Invalid or duplicate recent-hack update");
-                pendingRecentCounters.emplace(_after, RecentHackCounters::Publication::Staged);
-                selectRecentHackCounters(content, *pendingRecentCounters, _after.date, rule, cancellation);
-                return std::int64_t(pendingRecentCounters->pendingCount());
-            };
-            if (selectsRecentHackRule) {
-                actions.push_back(packRuleOperation("select_recent_hack_updates", Integer, event.pack->owner, handler,
-                                                   "Unavailable recent-hack provider", prepare));
-            } else {
-                actions.push_back({"prepare_recent_hack_updates", {}, Integer, [prepare, legacyRecentHackRule](auto) {
-                    return prepare(legacyRecentHackRule());
-                }});
-            }
-            actions.push_back({"apply_recent_hack_update", {}, Nil, [&pendingRecentCounters](auto) -> ScriptValue {
-                if (!pendingRecentCounters) throw std::runtime_error("Recent-hack effects require preparation");
-                pendingRecentCounters->applyNext();
-                return {};
-            }});
+            if (selectsRecentHackRule)
+                actions.push_back(packRuleOperation("select_recent_hack_updates", ScriptKind::Integer, event.pack->owner,
+                                                   handler, "Unavailable recent-hack provider", prepareRecentHacks));
+            else
+                actions.push_back(prepareLegacyRecentHacks);
+            actions.push_back(applyRecentHackUpdate);
         }
         if (!_security._expiry.bindEvent(actions, offerExpiry, _after, event, handler, _effects.agedComputerLogs)) {
             std::array<RecurringCompatibilityBinding, 2> legacy{{
@@ -1610,11 +1600,13 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                                        "loan-interest-rule-selector-v1", cancellation);
             };
             std::array<RecurringCompatibilityBinding, 6> legacy{{
-                recurringEffect("recent-hack-check", actions, "update_recent_hacks", "recent_hack_deadline",
-                    recentHacksApplied, applyRecentHacks,
-                    [&content, cancellation, legacyRecentHackRule](auto date) {
-                        return recentHackDeadline(content, legacyRecentHackRule(), date, cancellation);
-                    }),
+                {"recent-hack-check", [&](auto date) {
+                    bindLegacyRecurringEvent(actions, {"update_recent_hacks", "recent_hack_deadline",
+                        applyRecentHacks, [&recentHacksApplied] { return recentHacksApplied; },
+                        [&content, cancellation, legacyRecentHackRule](auto previous) {
+                            return recentHackDeadline(content, legacyRecentHackRule(), previous, cancellation);
+                        }}, date);
+                }},
                 {"mission-due-check", [&](auto date) {
                     bindLegacyRecurringEvent(actions, {"expire_due_fines", "fine_expiry_deadline",
                         [&fineExpiry, legacyFineExpiryRule, legacyFineFollowupRule] {

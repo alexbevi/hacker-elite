@@ -1076,7 +1076,8 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
                         counters(*alternate.state(), Test::companyInternal) == RecentHacks{0, 20, 0},
                     "Handler-selected counters lost a tied update, successor or sequence");
 
-            for (const auto *provider : {"recent-hacks-selected-failure", "recent-hacks-compat-bad-cadence"}) {
+            for (const auto *provider : {"recent-hacks-selected-failure", "recent-hacks-compat-bad-cadence",
+                                         "recent-hacks-compat-flow-incomplete", "recent-hacks-compat-flow-failed"}) {
                 const auto rejected = ContentSet::load({base, root / provider}, &data);
                 const auto saved = storage.load(tied.profile, rejected);
                 auto rejectedOpening = prepareSession(storage, rejected, tied.profile, {}, {}, nullptr, reader(root));
@@ -1088,7 +1089,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
                 const auto before = encodeSessionRecord(unchanged, rejected);
                 rejects([&] { (void)failed.prepareWorldUpdate(); });
                 require(encodeSessionRecord(unchanged, rejected) == before,
-                        "Rejected counter cadence published writes or a successor");
+                        "Rejected recent-hack update published writes or a successor");
                 require(saved.has_value(), "Tied recent-hack checkpoint is missing");
                 (void)storage.verifyCurrent(tied.profile, rejected, *saved);
             }

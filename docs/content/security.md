@@ -1936,6 +1936,12 @@ The selector requires `recent-hack-rule-selector-v1` and exports
 or a qualified name in Hacker Elite or the selector's pack. The bundled
 selector binds `world.recent-hacks`.
 
+Starting in runtime v1276, the immediate and indexed compatibility operations
+run the [legacy Lua flow](../../packs/hacker-elite/src/game/world/recent_hack_legacy_flow.lua).
+It requires `legacy-recent-hack-flow-v1` and exports stateless `run() -> nil`.
+The flow uses the same staged counter sequence as the bundled handler.
+It must prepare and complete the updates before the event can reschedule.
+
 The rule requires `recent-hacks-v1` and has no provider state.
 `next_deadline(date, year, month, day, initial) -> integer` receives the current
 game date when seeding a missing event and the event's scheduled date when

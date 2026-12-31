@@ -157,6 +157,14 @@ return {
         ('recent-hacks-compat-bad-cadence', 'recent-hacks-v1', immediate),
     ):
         scripts[name] = ('events.recent-hack-check', feature, old_handler % body)
+    legacy_recent_hack_flows = {
+        'recent-hacks-compat-flow-incomplete': 'assert(host.prepare_recent_hack_updates() > 1); '
+                                             'host.apply_recent_hack_update()',
+        'recent-hacks-compat-flow-failed': 'for _ = 1, host.prepare_recent_hack_updates() do '
+                                         'host.apply_recent_hack_update() end; while true do end',
+    }
+    for name in legacy_recent_hack_flows:
+        scripts[name] = scripts['recent-hacks-compat-immediate']
     scripts['recent-hacks-custom'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hosts)
     scripts['recent-hacks-error'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hosts.replace(
         'current,0)\n', 'current,0)\n        if current==10 then host.set_counters(index,0,0,0) end\n'))
@@ -271,6 +279,15 @@ end}''')
             (folder / 'scripts/compatibility.lua').write_text(
                 'return {select = function() host.bind("org.example.flow:alternate.counters"); return nil end}',
                 encoding='utf-8')
+        if name in legacy_recent_hack_flows:
+            flow_target = 'world.recent-hacks-legacy-flow'
+            flow = dict(model['behaviors'][flow_target], script='scripts/legacy-counters.lua')
+            flow.pop('imports', None)
+            manifest['requires'].append('legacy-recent-hack-flow-v1')
+            manifest['behaviors']['legacy-counters'] = flow
+            manifest['replacements'][f'hacker-elite:{flow_target}'] = 'legacy-counters'
+            (folder / flow['script']).write_text(
+                f'return {{run = function() {legacy_recent_hack_flows[name]}; return nil end}}', encoding='utf-8')
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
     seed = 12345
