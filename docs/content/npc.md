@@ -799,8 +799,9 @@ A handler declaring `pack-npc-attempt-effects-v1` and `npc-mission-attempt-v1`
 can call `host.select_npc_attempt(rule)` once. The rule follows the
 [event cadence namespace rules](sessions.md#recurring-cadence). The host runs
 it against the saved investigator's live queue head and returns whether that
-head should be consumed. The handler passes that decision to
-`host.complete_npc_attempt(consume)` to settle the prepared attempt.
+head should be consumed. The native binding holds the prepared attempt for
+this event. The handler passes that decision to
+`host.complete_npc_attempt(consume)` to settle it.
 The bundled handler selects `missions.npc-attempt`.
 
 Legacy handlers can use `host.prepare_npc_attempt(investigator)` with
@@ -1237,7 +1238,8 @@ including when no offer is assigned.
 The bundled handler uses `missions.npc-dispatch` for selection and
 `host.event_deadline(rule)` to requeue from the prior notification date.
 The live scheduler identifies uptake by pack and event name. The dispatch
-observation records the consumed event sequence and the deadline actually queued.
+binding records the consumed event sequence and the deadline actually queued
+on its completed observation.
 Legacy handlers can use `host.prepare_npc_dispatch()` with
 `npc-dispatch-effects-v1`, the combined `host.dispatch_npc_mission()` with
 `host.npc_dispatch_deadline(date)`, or the original event's `host.apply()`

@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Give NPC uptake and attempt bindings ownership of their event state.**
-Move preparation and completion checks next to the checked NPC operations.
-Preserve the ordered dispatch observations, legacy callbacks, and saved
-assignment and attempt handoff.
+**Move checked delivery state into the hardware and Gateway bindings.**
+Give each delivery its own preparation and completion checks. Preserve
+notice ordering, payload validation, and the one-shot consumption rules.
 
 ## Desktop and core simulation priorities
 
