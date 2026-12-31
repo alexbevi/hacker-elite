@@ -129,7 +129,33 @@ return {classify = classify}
                     tiff(width, height, 3, bytes([30, 60, 90]) * width * height)
                 )
             reload_fixture(root, "compact-cpu")
-            (root / "compact-cpu/src/ui/widgets/failed.lua").write_text("""
+            cpu = root / "compact-cpu"
+            gradients = "src/ui/widgets/gradients.lua"
+            replacement = json.loads((cpu / "replacement.json").read_text())
+            replacement["views"]["gradients"] = {
+                "script": gradients,
+                "replaces": "hacker-elite:hud-cpu-gradients",
+            }
+            write_json(cpu / "replacement.json", replacement)
+            (cpu / gradients).write_text("""
+return { compose = function()
+    host.gradient("scale", 1, 1, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+    for _, slot in ipairs({"arrow-normal", "arrow-highlighted", "arrow-pressed"}) do
+        host.gradient(slot, 1, 1, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+    end
+    return nil
+end }
+""", encoding="utf-8")
+            invalid_gradient = "src/ui/widgets/invalid_gradient.lua"
+            replacement["views"]["gradients"]["script"] = invalid_gradient
+            write_json(cpu / "invalid-gradient.json", replacement)
+            (cpu / invalid_gradient).write_text("""
+return { compose = function()
+    host.gradient("scale", 1, 1, 0.0, 1.5, 0.0, 0.0, 1.0, 0.0)
+    return nil
+end }
+""", encoding="utf-8")
+            (cpu / "src/ui/widgets/failed.lua").write_text("""
 return {
   open = function() return "cpu" end,
   compose = function(_, index)

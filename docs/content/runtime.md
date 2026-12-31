@@ -1805,6 +1805,15 @@ meter. Only task rows can bind actions. Keep `svb_priority_mask 0` and
 `svb_increase 2` for tutorial highlights. A failed composition preserves
 the previous controls. Width changes do not invoke Lua.
 
+The [gradient view](../../packs/hacker-elite/src/ui/widgets/hud_cpu_gradients.lua)
+runs `compose()` when the HUD is built or reloaded. It declares one
+`host.gradient(slot, width, height, r1, g1, b1, r2, g2, b2)` for each of
+`scale`, `arrow-normal`, `arrow-highlighted` and `arrow-pressed`, then returns
+`nil`. Texture dimensions are integers from 1 to 256. Channels are
+floating-point values from 0.0 to 1.0. The renderer caches the four gradients
+and scales them to the composed control bounds. Invalid gradients reject the
+whole HUD replacement.
+
 On release, `handle(state, action, false)` may issue one
 `host.command("show", "")` or `host.command("priority", direction)` with
 `increase` or `decrease`. Return the original state with a command, or omit

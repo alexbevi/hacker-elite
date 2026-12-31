@@ -55,7 +55,8 @@ IDs, captions, dimensions and resize duration. The [adapter](../../src/app/hud_c
 binds requests to both control and task identity. A stale control cannot
 replace a pending click. [MeterStrip](../../src/ui/meter_strip.cpp) computes
 the target width with extended precision and interpolates from the last
-displayed width. The scale and arrows use opposed-corner gradient textures.
+displayed width. Lua supplies the native scale and arrow palettes for the
+opposed-corner gradient textures.
 
 Reference English retains native unclipped glyphs at baselines 7 and 18. Other
 providers/locales shape complete UTF-8 lines at the same baselines, clip only

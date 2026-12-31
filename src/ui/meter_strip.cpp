@@ -12,6 +12,9 @@ void check(bool ok) {
 int allocationWidth(double fraction, int width) {
     return (ExtendedFloat::fromDouble(fraction) * ExtendedFloat::fromInteger(width)).truncate();
 }
+ImageTexture gradientTexture(SDL_Renderer &renderer, const MeterPainter::Gradient &gradient) {
+    return ImageTexture(renderer, makeButtonBackground(gradient.width, gradient.height, gradient.first, gradient.second));
+}
 } // namespace
 
 void MeterStrip::settle(double fraction) {
@@ -43,12 +46,11 @@ bool MeterStrip::animating() const {
     return meter && parts[*meter].button->bounds.w != target;
 }
 
-MeterPainter::MeterPainter(SDL_Renderer &renderer, const FontSet &fonts)
+MeterPainter::MeterPainter(SDL_Renderer &renderer, const FontSet &fonts, const Palette &palette)
     : _renderer(renderer), _legacy(renderer, fonts.get(FontRole::Small)), _shaped(renderer, fonts.cascade(FontRole::Small)),
-      _scale(renderer, makeButtonBackground(100, 5, {0, 0, .7f}, {0, 0, .4f})),
-      _arrows{{{renderer, makeButtonBackground(10, 10, {0, 0, .7f}, {0, 0, .4f})},
-               {renderer, makeButtonBackground(10, 10, {.5f, .5f, 1}, {.2f, .2f, .9f})},
-               {renderer, makeButtonBackground(10, 10, {.7f, .7f, 1}, {.5f, .5f, 1})}}} {}
+      _scale(gradientTexture(renderer, palette.scale)),
+      _arrows{gradientTexture(renderer, palette.arrows[0]), gradientTexture(renderer, palette.arrows[1]),
+              gradientTexture(renderer, palette.arrows[2])} {}
 
 void MeterPainter::draw(const MeterStrip &strip, const ButtonManager &buttons) {
     using enum MeterStrip::Kind;

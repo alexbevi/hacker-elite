@@ -60,6 +60,12 @@ void taskRows(Test::Scenario::DesktopInput input, const fs::path &root, const Th
         return {};
     }});
     host.push_back({"selected", {}, Integer, [&](Args) { return std::int64_t(tasks.selected().instance); }});
+    host.push_back({"pixel", {Integer, Integer}, Integer, [&](Args a) {
+        const auto frame = input.frame();
+        Uint8 r, g, b, alpha;
+        check(SDL_ReadSurfacePixel(frame.get(), number(a[0]), number(a[1]), &r, &g, &b, &alpha));
+        return (std::int64_t(r) << 16) | (std::int64_t(g) << 8) | b;
+    }});
     const auto script = Detail::readFile(root / "hud_cpu.lua", maxScriptSourceBytes);
     ScriptProgram suite(std::string(script.begin(), script.end()), "hud_cpu.lua", std::move(host));
     std::get<std::monostate>(suite.invoke(scenario, {}));

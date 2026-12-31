@@ -265,10 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move another desktop presentation decision into a reloadable view.** Follow
-one desktop action through its Lua view, checked session command and redraw.
-Verify that a view replacement changes the presentation on a live desktop
-while preserving session state and control lifetimes.
+**Move another queued simulation decision into a pack rule.** Reuse the
+checked publication path and exercise the bundled and replacement rules on
+the same pending save. Preserve event and effect order.
 
 ## Desktop and core simulation priorities
 

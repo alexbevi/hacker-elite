@@ -10,6 +10,40 @@
 #include <utility>
 
 namespace HackerElite {
+namespace {
+MeterPainter::Palette selectMeterPalette(const ContentSet &content) {
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    constexpr std::array slots{"scale", "arrow-normal", "arrow-highlighted", "arrow-pressed"};
+    std::array<std::optional<MeterPainter::Gradient>, slots.size()> gradients;
+    const auto channel = [](const ScriptValue &value) {
+        const auto component = std::get<double>(value);
+        if (!(component >= 0 && component <= 1))
+            throw std::runtime_error("Meter gradient channel is outside [0, 1]");
+        return static_cast<float>(component);
+    };
+    const auto color = [&](Args args) -> ThemeColor {
+        return {channel(args[0]), channel(args[1]), channel(args[2])};
+    };
+    const auto view = content.activateView("hacker-elite:hud-cpu-gradients", {
+        {"gradient", {String, Integer, Integer, Number, Number, Number, Number, Number, Number}, Nil,
+            [&](Args args) -> ScriptValue {
+                const auto slot = std::ranges::find(slots, ViewArguments::string(args[0]));
+                if (slot == slots.end() || gradients[slot - slots.begin()])
+                    throw std::runtime_error("Unknown or duplicate CPU gradient");
+                gradients[slot - slots.begin()] = MeterPainter::Gradient{
+                    ViewArguments::number(args[1], 1, 256), ViewArguments::number(args[2], 1, 256),
+                    color(args.subspan(3, 3)), color(args.subspan(6, 3))};
+                return {};
+            }},
+    });
+    if (!std::holds_alternative<std::monostate>(view->invoke("compose")) ||
+        !std::ranges::all_of(gradients, [](const auto &gradient) { return gradient.has_value(); }))
+        throw std::runtime_error("Incomplete CPU gradients");
+    return {*gradients[0], {*gradients[1], *gradients[2], *gradients[3]}};
+}
+} // namespace
+
 struct HudCpu::State : std::enable_shared_from_this<State> {
     struct Row {
         TaskHandle task;
@@ -31,7 +65,7 @@ struct HudCpu::State : std::enable_shared_from_this<State> {
 
     State(SDL_Renderer &display, ViewSource shared, ButtonManager &manager)
         : renderer(display), source(std::move(shared)), buttons(manager), form(source.content, HudCpu::operation, "", "HUD CPU"),
-          painter(renderer, source.assets.fonts) {}
+          painter(renderer, source.assets.fonts, selectMeterPalette(source.content)) {}
 
     ~State() {
         const auto remove = [this](const MeterStrip &strip) {

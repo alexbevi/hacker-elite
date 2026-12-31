@@ -4,6 +4,7 @@
 #include "ui/button_manager.h"
 #include "ui/text_box.h"
 #include "ui/text_renderer.h"
+#include "ui/theme.h"
 
 namespace HackerElite {
 struct MeterStrip {
@@ -24,7 +25,16 @@ struct MeterStrip {
 
 class MeterPainter {
 public:
-    MeterPainter(SDL_Renderer &renderer, const FontSet &fonts);
+    struct Gradient {
+        int width, height;
+        ThemeColor first, second;
+    };
+    struct Palette {
+        Gradient scale;
+        std::array<Gradient, 3> arrows;
+    };
+
+    MeterPainter(SDL_Renderer &renderer, const FontSet &fonts, const Palette &palette);
     void draw(const MeterStrip &strip, const ButtonManager &buttons);
 
 private:
