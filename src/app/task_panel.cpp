@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/task_panel.h"
+#include "app/task_input_preparation.h"
 #include "app/view_arguments.h"
 #include "app/view_audio.h"
 #include "content/view_action.h"
@@ -255,7 +256,6 @@ TaskPanel::TaskPanel(std::shared_ptr<Surface> surface) : _surface(std::move(surf
 }
 
 TaskPanel::~TaskPanel() { _surface->retire(); }
-TaskPanel::Service TaskPanel::service() const { return _surface->_service; }
 TaskHandle TaskPanel::task() const { return _surface->handle; }
 bool TaskPanel::active() const { return _surface->current(); }
 bool TaskPanel::animating() const { return active() && _surface->animating(); }
@@ -278,10 +278,15 @@ void TaskPanel::reload(std::shared_ptr<const ContentSet> content, std::uint32_t 
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
 }
 
-void TaskPanel::setEventTime(std::uint32_t now) noexcept { _surface->now = now; }
+std::string_view TaskPanel::inputPreparationPhase() const {
+    if (_surface->_service == Service::Decypher) return TaskInputPreparation::decypherPanels;
+    return {};
+}
+
+void TaskPanel::prepareInput(std::uint32_t now) noexcept { _surface->now = now; }
 
 TaskWindowService TaskPanel::updateService() const {
-    switch (service()) {
+    switch (_surface->_service) {
     case Service::Caption: return {"task-panel"};
     case Service::Progress: return {"progress-tools", "security-disable"};
     case Service::Decypher: return {"decypher"};

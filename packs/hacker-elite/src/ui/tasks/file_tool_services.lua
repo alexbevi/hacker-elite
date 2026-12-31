@@ -6,6 +6,7 @@ end
 
 local function compose()
   host.services("file-tool", "file-tools")
+  host.prepare_input("file-tools")
   return "services"
 end
 

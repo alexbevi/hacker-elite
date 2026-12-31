@@ -220,6 +220,34 @@ local function service_assignment()
   assert(host.caption(source) == before .. "8", "The default input service did not resume delivery")
   host.key("Backspace", false)
   draft_is_intact()
+
+  reload_services("alternate-preparation")
+  assert(not host.modal() and host.diagnostic() == "", host.diagnostic())
+  local prepared_chrome = host.control(progress)
+  focus_source()
+
+  local function check_preparation()
+    host.speed(0)
+    host.text_input("8")
+    assert(host.caption(source) == before, "Input used the old running state")
+    host.speed(1)
+    host.text_input("8")
+    assert(host.caption(source) == before .. "8", "Input used the old paused state")
+    host.key("Backspace", false)
+    draft_is_intact()
+  end
+
+  check_preparation()
+  reload_services("invalid-preparation-service")
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid file tool input preparation phase"), host.diagnostic())
+  assert(host.control(progress) == prepared_chrome)
+  host.dismiss()
+  focus_source()
+  check_preparation()
+
+  reload_services("legacy-ids")
+  assert(not host.modal() and host.diagnostic() == "", host.diagnostic())
+  draft_is_intact()
   return nil
 end
 

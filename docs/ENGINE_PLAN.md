@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move pre-input file-tool synchronization to the shared task-window host.**
-Let the input preparation policy select the windows that need current task
-state before delivery. Preserve updated editor state, focus and modal behavior
-on the same frame.
+**Move gateway device windows to the shared task-window frame service.**
+Keep the frame order, modal blocking and transactional gateway replacement.
+Route device requests through checked publication and remove the separate
+Desktop window traversal.
 
 ## Desktop and core simulation priorities
 

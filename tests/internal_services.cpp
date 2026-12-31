@@ -1302,6 +1302,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     const Test::InspectionScenario editor(*renderer, *window, root, "log_modifier_layout.lua");
                     now = editor(step, desktop, *shared, now, {
                         {"instance", {}, ScriptKind::String, [&](auto) { return suffix; }},
+                        {"speed", {ScriptKind::Integer}, ScriptKind::Nil, [&](auto args) -> ScriptValue {
+                            session.state()->speed = Test::Scenario::number(args[0]);
+                            return {};
+                        }},
                         {"completed", {}, ScriptKind::Integer, [&](auto) {
                             const auto *work = session.logModifier(handle);
                             require(work, "Log Modifier work disappeared during inspection");

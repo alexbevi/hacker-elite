@@ -44,6 +44,14 @@ public:
              | std::views::filter([](const auto *window) { return window != nullptr; });
     }
 
+    void prepareInput(std::string_view phase, std::uint32_t now) {
+        for (auto *window : matching([phase](const TaskWindow &window) {
+            return window.inputPreparationPhase() == phase;
+        })) {
+            window->prepareInput(now);
+        }
+    }
+
     auto inputWindows(TaskInputSlot slot) const {
         return matching([slot](const TaskWindow &window) { return window.inputSlot() == slot; });
     }

@@ -3,6 +3,7 @@
 #include "app/timed_form_session.h"
 #include "app/view_tooltip.h"
 #include "app/desktop.h"
+#include "app/task_input_preparation.h"
 #include "app/canvas_task_window.h"
 #include "app/decypher_panel.h"
 #include "app/ip_lookup_input.h"
@@ -4615,12 +4616,11 @@ bool Desktop::deliverSecondaryRelease(Desktop &desktop, const SDL_Event &event, 
 std::vector<Desktop::InputPreparation> Desktop::selectInputPreparation(const ContentSet &content, bool recover) {
     static constexpr DesktopOperation<InputPreparation> operations[]{
         {"hud-header", [](Desktop &d, std::uint32_t now) { d._header->setEventTime(now); }},
-        {"decypher-panels", [](Desktop &d, std::uint32_t now) {
-            for (auto *panel : d._taskWindows.ofType<TaskPanel>())
-                if (panel->service() == TaskPanel::Service::Decypher) panel->setEventTime(now);
+        {TaskInputPreparation::decypherPanels, [](Desktop &d, std::uint32_t now) {
+            d._taskWindows.prepareInput(TaskInputPreparation::decypherPanels, now);
         }},
-        {"voice-analysers", [](Desktop &d, std::uint32_t now) {
-            for (auto *view : d._taskWindows.ofType<VoiceAnalyserWindow>()) view->setEventTime(now);
+        {TaskInputPreparation::voiceAnalysers, [](Desktop &d, std::uint32_t now) {
+            d._taskWindows.prepareInput(TaskInputPreparation::voiceAnalysers, now);
         }},
         {"notifications", [](Desktop &d, std::uint32_t now) { d._notifications->setEventTime(now); }},
         {"compact-map", [](Desktop &d, std::uint32_t now) { d._map->setEventTime(now); }},
@@ -4645,8 +4645,8 @@ std::vector<Desktop::InputPreparation> Desktop::selectInputPreparation(const Con
         {"gateway-layout", [](Desktop &d, std::uint32_t now) {
             if (d._layout) d._layout->setEventTime(now);
         }},
-        {"file-tools", [](Desktop &d, std::uint32_t now) {
-            for (auto *tool : d._taskWindows.ofType<FileToolWindow>()) tool->synchronize(now);
+        {TaskInputPreparation::fileTools, [](Desktop &d, std::uint32_t now) {
+            d._taskWindows.prepareInput(TaskInputPreparation::fileTools, now);
         }},
     };
     constexpr auto target = "hacker-elite:desktop-input-preparation";

@@ -642,19 +642,22 @@ end}
         write_json(modifier / (name + ".json"), follow_manifest)
         (modifier / (name + ".lua")).write_text(policy, encoding="utf-8")
     services_manifest = json.loads((modifier / "replacement.json").read_text())
-    for name, slot, phase in (
-        ("alternate-services", "ip-lookup", "ip-lookup"),
-        ("invalid-frame-service", "file-tool", "cpu"),
-        ("invalid-input-service", "revelation-tracker", "file-tools"),
+    for name, slot, phase, preparation in (
+        ("alternate-services", "ip-lookup", "ip-lookup", None),
+        ("alternate-preparation", "file-tool", "file-tools", "voice-analysers"),
+        ("invalid-frame-service", "file-tool", "cpu", None),
+        ("invalid-input-service", "revelation-tracker", "file-tools", None),
+        ("invalid-preparation-service", "file-tool", "file-tools", "notifications"),
     ):
         services_manifest["views"]["services"] = {
             "script": name + ".lua", "replaces": "hacker-elite:file-tool-services",
         }
         write_json(modifier / (name + ".json"), services_manifest)
+        prepare = f'    host.prepare_input("{preparation}")\n' if preparation else ""
         (modifier / (name + ".lua")).write_text(f"""
 local function compose(capability)
     assert(capability == "log-modifier")
-    host.services("{slot}", "{phase}")
+{prepare}    host.services("{slot}", "{phase}")
     return "services"
 end
 

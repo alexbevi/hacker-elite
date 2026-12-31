@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/voice_analyser_window.h"
+#include "app/task_input_preparation.h"
 #include "app/view_arguments.h"
 #include "app/view_audio.h"
 #include "app/view_canvas.h"
@@ -364,7 +365,11 @@ bool VoiceAnalyserWindow::animating() const {
     return active() && (_state->session.state()->speed || _state->movement ||
         (_state->reveal && _state->reveal->active()));
 }
-void VoiceAnalyserWindow::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
+std::string_view VoiceAnalyserWindow::inputPreparationPhase() const {
+    return TaskInputPreparation::voiceAnalysers;
+}
+
+void VoiceAnalyserWindow::prepareInput(std::uint32_t now) noexcept { _state->now = now; }
 void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
     auto &s = *_state;
     s.now = now;

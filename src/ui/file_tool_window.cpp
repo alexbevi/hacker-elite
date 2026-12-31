@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/file_tool_window.h"
+#include "app/task_input_preparation.h"
 #include "app/view_arguments.h"
 #include "app/view_canvas.h"
 #include "app/view_order.h"
@@ -57,6 +58,7 @@ constexpr std::string_view toolCapability(FileToolKind kind) {
 struct FileToolServices {
     TaskInputSlot input;
     std::string frame;
+    std::string_view preparation = TaskInputPreparation::fileTools;
 };
 
 struct AuthorizedRelease {
@@ -897,6 +899,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     FileToolServices prepareServices(const ContentSet &views) const {
         using enum ScriptKind;
         std::optional<FileToolServices> selected;
+        std::string_view preparation;
         const std::array<ScriptValue, 1> facts{std::string(toolCapability(values.kind))};
         const auto result = views.invokeView("hacker-elite:file-tool-services", "compose", facts, {
             {"services", {String, String}, Nil, [&](auto args) -> ScriptValue {
@@ -907,9 +910,18 @@ struct FileToolWindow::State final : FileToolPresentation,
                 selected.emplace(input == "file-tool" ? TaskInputSlot::FileTool : TaskInputSlot::AddressEditor, frame);
                 return {};
             }},
+            {"prepare_input", {String}, Nil, [&](auto args) -> ScriptValue {
+                const auto &phases = TaskInputPreparation::phases;
+                const auto phase = std::ranges::find(phases, ViewArguments::string(args[0]));
+                if (!preparation.empty() || phase == phases.end())
+                    throw std::runtime_error("Invalid file tool input preparation phase");
+                preparation = *phase;
+                return {};
+            }},
         });
         if (result != "services" || !selected)
             throw std::runtime_error("Incomplete file tool service assignment");
+        if (!preparation.empty()) selected->preparation = preparation;
         return std::move(*selected);
     }
     bool isDefrag() const { return values.kind == FileToolKind::Defrag; }
@@ -1845,7 +1857,8 @@ bool FileToolWindow::animating() const {
     return active() && (_state->openEditor || _state->movement || _state->canvas->animating(_state->now) ||
                         (_state->input && _state->input->animating()));
 }
-void FileToolWindow::synchronize(std::uint32_t now) {
+std::string_view FileToolWindow::inputPreparationPhase() const { return _state->services.preparation; }
+void FileToolWindow::prepareInput(std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
     if (!s.options.observeInteraction) return;
@@ -1872,7 +1885,7 @@ bool FileToolWindow::inputEvent(const SDL_Event &event, std::uint32_t) {
 }
 void FileToolWindow::serviceUpdate(std::uint32_t now, bool blocked) {
     auto &s = *_state;
-    synchronize(now);
+    prepareInput(now);
     if (!active()) {
         s.retire();
         return;

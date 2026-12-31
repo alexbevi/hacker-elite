@@ -37,7 +37,8 @@ class FileToolWindow : public ReloadableTaskWindow {
     bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     bool animating() const override;
-    void synchronize(std::uint32_t now);
+    std::string_view inputPreparationPhase() const override;
+    void prepareInput(std::uint32_t now) override;
     TaskInputSlot inputSlot() const override;
     bool inputEvent(const SDL_Event &event, std::uint32_t now) override;
     TaskWindowService updateService() const override;

@@ -332,7 +332,9 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     require(f.game.voiceAnalyser(h)->phase==VoiceAnalyserPhase::Awaiting,"Recreated window retained ready phase");
     require(f.game.voiceAnalyser(h)->followMouse,"Recreation reset the retained follow-mouse flag");
     const auto slot=f.addSample();const auto *file=f.game.state()->gateway.files.atMemory(slot);
-    now+=1000;recreated->setEventTime(static_cast<std::uint32_t>(now));f.select(h);
+    now += 1000;
+    recreated->prepareInput(static_cast<std::uint32_t>(now));
+    f.select(h);
     auto moving=f.game.prepareGatewayFileTarget({file->id,slot,FileTargetPosition{10,100,15}});
     f.game.commitFileTarget(moving);now+=500;recreated->update(static_cast<std::uint32_t>(now),false);
     require(buttons.get(id("analyser_title"))->bounds.x!=11,"Source movement completed before 1000 ms");

@@ -33,6 +33,8 @@ public:
     virtual bool followsPointer() const { return false; }
     virtual TaskWindowService updateService() const { return {}; }
     virtual void serviceUpdate(std::uint32_t, bool) {}
+    virtual std::string_view inputPreparationPhase() const { return {}; }
+    virtual void prepareInput(std::uint32_t) {}
     virtual TaskInputSlot inputSlot() const { return TaskInputSlot::None; }
     virtual bool inputEvent(const SDL_Event &, std::uint32_t) { return false; }
     virtual bool capturingPointer() const { return false; }

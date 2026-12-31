@@ -1932,10 +1932,12 @@ exports `order()`, a whitespace-separated list of every operation in that
 module. Desktop validates that every ID occurs once and caches the resolved
 order at startup or layer reload. The first observer or ordinary handler
 that needs preparation runs the order once for the event. Each operation
-resolves its current live views and gives them the event timestamp. The
-`file-tools` operation also synchronizes the task interaction state before
-delivery. A missing or invalid startup order uses the native recovery order.
-A rejected reload keeps the accepted order and the live views.
+resolves its current views and gives them the event timestamp. The task-window
+phases `decypher-panels`, `voice-analysers` and `file-tools` deliver preparation
+to windows registered for that phase, in registration order. File-tool windows
+refresh their task interaction state before input delivery. A missing or
+invalid startup order uses the native recovery order. A rejected reload keeps
+the accepted order and the live views.
 
 File tools, IP Lookup and the remote page get the first opportunity to
 consume ordinary input. Events that no early handler accepts continue to
@@ -2671,6 +2673,10 @@ Call `host.services(input, frame)` once and return `"services"`. Use
 `file-tool` or `ip-lookup` for editable task input and a routine window
 phase from the active Desktop order for frame updates. The bundled view
 chooses `file-tool` and `file-tools`.
+
+Call `host.prepare_input(phase)` at most once to select a task-window phase
+from the [input preparation order](#desktop-early-input-order). Providers
+that omit this call use `file-tools`.
 
 Desktop delivers input in the chosen slot's order and applies the modal guard
 during frame updates. If a reload proposes an unavailable slot or phase, the

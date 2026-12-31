@@ -67,14 +67,14 @@ public:
               TaskWindowActionHandler routeAction);
     explicit TaskPanel(std::shared_ptr<Surface> surface);
     ~TaskPanel() override;
-    Service service() const;
     TaskHandle task() const override;
     bool active() const override;
     bool animating() const override;
     std::string_view layoutView() const override;
     bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
-    void setEventTime(std::uint32_t now) noexcept;
+    std::string_view inputPreparationPhase() const override;
+    void prepareInput(std::uint32_t now) noexcept override;
     TaskWindowService updateService() const override;
     void serviceUpdate(std::uint32_t now, bool blocked) override { update(now, blocked); }
     void update(std::uint32_t now, bool blocked);
