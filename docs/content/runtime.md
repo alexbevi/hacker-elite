@@ -1299,8 +1299,15 @@ animation cursor and restores the registered controls.
 Desktop validates both views' orders before accepting them. A rejected startup
 policy reports one diagnostic and uses the recovery order. Each raise resolves
 the current owner and its live registrations. Modal controls retain priority.
-The [layer reload shortcut](#development-reload) updates stacking together
-with the draw policy.
+On [layer reload](#development-reload), the
+[reload stacking view](../../packs/hacker-elite/src/app/desktop/reload_stacking.lua)
+receives `order(launcher, gateway_layout, expanded_map)`. The booleans
+describe live overlays and map mode. Return space-separated phase IDs from
+the table and the two map modes, in application order, with no repeats.
+The bundled view applies navigation, launcher requests when the launcher
+exists, the current map phase when the gateway layout is closed, and tasks.
+The host validates the phase sequence before changing controls and accepts it
+with the candidate draw policy.
 This policy orders pointer controls. The [draw order](#desktop-layer-order)
 controls their presentation.
 

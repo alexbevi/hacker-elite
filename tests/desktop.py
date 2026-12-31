@@ -655,13 +655,17 @@ return {{order = function() return nil end, visible = visible}}
     write_json(manifest_path, manifest)
 
     pack = view_pack(root, "0.1.0", "stacking-development", "desktop-layers")
-    (pack / "layout.lua").write_bytes((base / "src/app/desktop/layers.lua").read_bytes())
-    (pack / "stacking.lua").write_bytes((base / "src/app/desktop/overlay_stacking.lua").read_bytes())
-    (pack / "shortcuts.lua").write_bytes((base / "src/app/desktop/reload.lua").read_bytes())
+    (pack / "layout.lua").write_bytes((scripts / "layers.lua").read_bytes())
     manifest_path = pack / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
-    manifest["views"]["stacking"] = {"script": "stacking.lua", "replaces": "hacker-elite:desktop-overlay-stacking"}
-    manifest["views"]["shortcuts"] = {"script": "shortcuts.lua", "replaces": "hacker-elite:desktop-reload"}
+    for name, source, target in (
+        ("stacking", "overlay_stacking.lua", "desktop-overlay-stacking"),
+        ("reload-stacking", "reload_stacking.lua", "desktop-reload-stacking"),
+        ("shortcuts", "reload.lua", "desktop-reload"),
+    ):
+        script = f"{name}.lua"
+        (pack / script).write_bytes((scripts / source).read_bytes())
+        manifest["views"][name] = {"script": script, "replaces": f"hacker-elite:{target}"}
     write_json(manifest_path, manifest)
 
     pack = view_pack(root, "0.1.0", "hud-reload-development", "desktop-reload")

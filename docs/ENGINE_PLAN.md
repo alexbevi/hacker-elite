@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move overlay ordering during Desktop reload into Lua.**
-Let the pack choose which stacking phases to reapply to live overlays and in
-what order. Preserve pointer priority and roll back invalid orders before they
-can replace the active controls.
+**Move navigation and map-change stacking decisions into Lua.**
+Let the pack choose when to apply navigation and map phases during normal
+input and request delivery. Preserve modal priority, overlap behavior and
+the identity of retained controls.
 
 ## Desktop and core simulation priorities
 

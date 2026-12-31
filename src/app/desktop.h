@@ -166,6 +166,7 @@ private:
     bool deliverLocalInput(LocalInputSlot slot, const SDL_Event &event, std::uint32_t now, bool enter);
     void reportLocalInputFailure();
     enum class OverlayStackPhase { Navigation, LauncherRequests, Gateway, Tasks, MapExpanded, MapCompact, Count };
+    static constexpr std::string_view overlayStackPhaseName(OverlayStackPhase phase);
     using OverlayRaise = void (*)(Desktop &);
     using OverlayStacking = std::array<std::vector<OverlayRaise>, static_cast<std::size_t>(OverlayStackPhase::Count)>;
     static OverlayStacking selectOverlayStacking(const ContentSet *content);

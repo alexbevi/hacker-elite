@@ -172,10 +172,17 @@ local function reload_stacking()
   end
   local original = pixel()
   local layout_first = [[
-    local foreground = "launcher gateway-layout"
     return {order = function(phase)
       if phase == "tasks" then return "task-windows" end
-      return foreground
+      if phase == "launcher-requests" then return "" end
+      if phase == "gateway" then return "launcher gateway-layout" end
+      return "gateway-layout launcher"
+    end}
+  ]]
+  local reload_order = [[
+    return {order = function(launcher, layout, expanded)
+      assert(launcher and layout and not expanded)
+      return "navigation gateway tasks"
     end}
   ]]
   local launcher_first = [[
@@ -199,7 +206,7 @@ local function reload_stacking()
     assert(pixel() == accepted_pixel, "Rejected reload changed the draw order")
     assert_controls()
     host.point_at(category)
-    assert(not host.exists("hud_software 0"), "Rejected reload changed pointer priority")
+    assert(not host.exists("hud_software 0"), "Rejected reload changed pointer priority: " .. reason)
   end
 
   local function shortcuts(selection)
@@ -212,6 +219,7 @@ local function reload_stacking()
   end]])
   draw("launcher messages")
   host.write_lua_source("stacking", layout_first)
+  host.write_lua_source("reload-stacking", reload_order)
   assert(pixel() == original, "Edited files changed the active draw order before reload")
   host.key(shortcut, false)
   local accepted = pixel()
@@ -221,6 +229,15 @@ local function reload_stacking()
   assert_controls()
   host.point_at(category)
   assert(not host.exists("hud_software 0"), "Valid reload did not change pointer priority")
+
+  host.write_lua_source("stacking", [[
+    return {order = function(phase)
+      if phase == "tasks" then return "task-windows" end
+      return "launcher gateway-layout"
+    end}
+  ]])
+  host.key("F5", false)
+  assert(host.diagnostic() == "" and pixel() == accepted, "Could not prepare the rollback baseline")
 
   draw("gateway-layout launcher messages")
   host.write_lua_source("stacking", launcher_first)
@@ -240,8 +257,12 @@ local function reload_stacking()
   end}]])
   assert_rejected(accepted, "desktop.reload")
 
-  draw("gateway-layout gateway-layout")
   host.write_lua_source("stacking", launcher_first)
+  host.write_lua_source("reload-stacking", [[return {order = function() return "tasks tasks" end}]])
+  assert_rejected(accepted, "Unknown or repeated Desktop operation")
+
+  draw("gateway-layout gateway-layout")
+  host.write_lua_source("reload-stacking", reload_order)
   assert_rejected(accepted, "desktop.reload")
 
   dismiss_overlapping_modal()
