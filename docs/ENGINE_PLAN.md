@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy gateway install completion order into Lua.**
-Let the pack sequence device preparation, installation and removal mail for
-older exchange providers. Preserve atomic publication and Ready-transfer
-retry behavior.
+**Move legacy gateway purchase completion order into Lua.**
+Let the pack sequence the debit, queued exchange and receipt for older
+order providers. Preserve pricing checks and atomic publication.
 
 ## Desktop and core simulation priorities
 

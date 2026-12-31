@@ -973,6 +973,26 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(legacyRestore.gatewayExchanged() && legacyRestore.state()->messages == stock.state()->messages,
                     "Legacy install did not send the default removal notice");
 
+            const auto fitOnly = ContentSet::load({base, root / "exchange-retry"}, &shared->data);
+            const auto fitOnlyRestore = prepareSession(*shared->sessions, fitOnly, profile, {}, {}, nullptr,
+                                                       shared->resources->reader());
+            require(fitOnlyRestore.gatewayExchanged() && fitOnlyRestore.state()->gateway == stock.state()->gateway &&
+                        fitOnlyRestore.state()->messages == stock.state()->messages && diskSnapshot(home) == ready,
+                    "Legacy fit-only install did not publish the captured hardware and notice");
+            for (const auto &[name, diagnostic] : {
+                    std::pair{"exchange-legacy-install-incomplete", "Gateway legacy install flow omitted required steps"},
+                    std::pair{"exchange-legacy-install-late-error", "Legacy install interrupted"},
+                }) {
+                const auto rejected = ContentSet::load({base, root / name}, &shared->data);
+                bool failed = false;
+                try {
+                    (void)prepareSession(*shared->sessions, rejected, profile, {}, {}, nullptr, shared->resources->reader());
+                } catch (const std::runtime_error &error) {
+                    failed = std::string_view(error.what()).find(diagnostic) != std::string_view::npos;
+                }
+                require(failed && diskSnapshot(home) == ready, "A failed legacy completion changed the saved Ready exchange");
+            }
+
             const auto silentInstall = ContentSet::load({base, root / "exchange-install-notice-silent"}, &shared->data);
             const auto silentInstallRestore = prepareSession(*shared->sessions, silentInstall, profile, {}, {}, nullptr,
                                                              shared->resources->reader());

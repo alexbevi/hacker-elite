@@ -8,6 +8,7 @@ local function cases()
   host.test("deliver_once", target, "")
   host.test("legacy_notices", "hacker-elite:gateway.exchange-legacy-notice", "")
   host.test("legacy_removal_admission", "hacker-elite:gateway.exchange-removal-admission", "")
+  host.test("legacy_install_completion", "hacker-elite:gateway.install-legacy-effects", "")
   return nil
 end
 
@@ -41,8 +42,21 @@ local function legacy_removal_admission()
   return nil
 end
 
+local function legacy_install_completion()
+  host.fresh_invocations()
+  host.expect_call("prepare_gateway_removal_notice")
+  host.expect_call("complete_gateway_install")
+  host.expect_call("send_gateway_removal_notice")
+  host.run(false)
+
+  host.expect_call("send_gateway_removal_notice")
+  host.run(true)
+  return nil
+end
+
 return {
   cases = cases,
+  legacy_install_completion = legacy_install_completion,
   order_payload = order_payload,
   deliver_once = deliver_once,
   legacy_notices = legacy_notices,

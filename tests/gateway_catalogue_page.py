@@ -52,20 +52,18 @@ def variants(root, base):
                 script = script.replace("    host.queue_gateway_exchange(deadline)\n", "")
             if name == "exchange-order-interrupted":
                 script = script.replace("    return deadline", '    error("Gateway confirmation interrupted")')
+            install_steps = []
             if name.startswith("exchange-install-"):
                 manifest["requires"].append("gateway-install-effects-v1")
-            else:
-                script = script.replace("    host.prepare_gateway_removal_notice()\n", "")
-                script = script.replace("    host.complete_gateway_install()\n", "")
+                install_steps.append("    host.prepare_gateway_removal_notice()")
+                if name != "exchange-install-incomplete":
+                    install_steps.append("    host.complete_gateway_install()")
             if name in ("exchange-install-notice-silent", "exchange-install-notice-error"):
                 manifest["requires"].append("gateway-install-notice-v1")
-            send_notice = "    host.send_gateway_removal_notice()\n"
             if name == "exchange-install-notice-error":
-                script = script.replace(send_notice, send_notice + '    error("Removal notice interrupted")\n')
-            else:
-                script = script.replace(send_notice, "")
-            if name == "exchange-install-incomplete":
-                script = script.replace("    host.complete_gateway_install()\n", "")
+                install_steps.extend(["    host.send_gateway_removal_notice()", '    error("Removal notice interrupted")'])
+            install_steps.append("    return nil")
+            script = script.replace("    return finish_install(false)", "\n".join(install_steps))
             if name == "exchange-retry":
                 script = script.replace(
                     "local function deliver()\n    return true",
@@ -87,6 +85,26 @@ def variants(root, base):
         manifest["replacements"] = {"hacker-elite:gateway.exchange": "exchange"}
         write_json(folder / "manifest.json", manifest)
         (folder / declaration["script"]).write_text(script)
+    for name, steps in (
+        ("exchange-legacy-install-incomplete", "host.prepare_gateway_removal_notice()"),
+        ("exchange-legacy-install-late-error",
+         'host.prepare_gateway_removal_notice(); host.complete_gateway_install(); '
+         'host.send_gateway_removal_notice(); error("Legacy install interrupted")'),
+    ):
+        folder = shutil.copytree(root / "exchange-retry", root / name)
+        path = folder / "manifest.json"
+        manifest = json.loads(path.read_text())
+        target = "gateway.install-legacy-effects"
+        declaration = dict(model["behaviors"][target], script="scripts/install.lua")
+        declaration.pop("imports")
+        manifest["requires"].append("gateway-install-legacy-v1")
+        manifest["behaviors"]["completion"] = declaration
+        manifest["replacements"][f"hacker-elite:{target}"] = "completion"
+        write_json(path, manifest)
+        (folder / declaration["script"]).write_text(
+            f"return {{finish_install = function(completed) assert(not completed); {steps}\nreturn nil end}}",
+            encoding="utf-8"
+        )
     for name, body in {
         "gateway-restore-invalid": 'return "exchange"',
         "gateway-restore-recover": 'assert(restored and ready and destroyed); return "recover"',

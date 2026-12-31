@@ -858,13 +858,19 @@ With `gateway-install-notice-v1`, the install rule may call
 `host.send_gateway_removal_notice()` once after completion. The call stages
 the prepared mail if the composer supplied one. The default rule calls it
 after every completed installation. A replacement can omit it to suppress
-delivery. Older install rules receive automatic delivery after completion.
+delivery.
+
+Older install rules use the stateless
+[`hacker-elite:gateway.install-legacy-effects`](../../packs/hacker-elite/src/game/hardware/gateway_exchange.lua)
+after their callback returns. It requires `gateway-install-legacy-v1` and
+exports `run(already_completed) -> nil`. The bundled rule prepares the removal
+notice and completes installation when the provider only fits the hardware.
+It then requests removal mail. A provider that completed installation itself
+receives only the remaining mail step through this compatibility rule.
 
 The completed transfer and any removal mail stay on the private restore
-candidate until publication. Returning before completion or failing after
-staging the mail rejects the whole candidate. Providers without
-`gateway-install-effects-v1` use the same device operations, with preparation
-and completion performed by the host after the rule returns.
+candidate until publication. Missing a required completion step or failing
+after staging the mail rejects the whole candidate.
 
 If hardware was removed, the selected
 [`hacker-elite:gateway.exchange-removals`](../../packs/hacker-elite/src/game/hardware/gateway_exchange_removals.lua)

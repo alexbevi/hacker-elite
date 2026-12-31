@@ -11,6 +11,15 @@ local function order(price, balance, date, pending)
     return deadline
 end
 
+local function finish_install(already_completed)
+    if not already_completed then
+        host.prepare_gateway_removal_notice()
+        host.complete_gateway_install()
+    end
+    host.send_gateway_removal_notice()
+    return nil
+end
+
 local function install(cpus, memory, security, max_cpus, max_memory, max_security)
     while cpus > max_cpus do
         local slowest = 1
@@ -33,14 +42,11 @@ local function install(cpus, memory, security, max_cpus, max_memory, max_securit
             index = index + 1
         end
     end
-    host.prepare_gateway_removal_notice()
-    host.complete_gateway_install()
-    host.send_gateway_removal_notice()
-    return nil
+    return finish_install(false)
 end
 
 local function deliver()
     return true
 end
 
-return {order = order, deliver = deliver, install = install}
+return {order = order, deliver = deliver, install = install, finish_install = finish_install}

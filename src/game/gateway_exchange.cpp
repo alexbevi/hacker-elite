@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/gateway_exchange.h"
+#include "engine/pack_rule.h"
 #include "game/game_session.h"
 #include "game/gateway_catalogue.h"
 #include "game/incoming_mail.h"
@@ -280,36 +281,37 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
         if (removalNotice)
             candidate = prepareActorNotice(content, candidate, PlayerActor{}, std::move(*removalNotice), cancellation);
     };
+    const ScriptHostFunction prepareRemoval{"prepare_gateway_removal_notice", {}, Kind::Nil, [&](auto) -> ScriptValue {
+        requireFitting();
+        try {
+            prepare();
+        } catch (...) {
+            removalFailure = std::current_exception();
+            throw;
+        }
+        return {};
+    }};
+    const ScriptHostFunction completeInstall{"complete_gateway_install", {}, Kind::Nil, [&](auto) -> ScriptValue {
+        require(running && prepared && !completed, "Gateway installation requires one prepared completion");
+        complete();
+        return {};
+    }};
+    const ScriptHostFunction sendRemoval{"send_gateway_removal_notice", {}, Kind::Nil, [&](auto) -> ScriptValue {
+        require(running && completed && !noticeRequested, "Gateway removal notice requires one completed installation");
+        noticeRequested = true;
+        try {
+            sendNotice();
+        } catch (...) {
+            removalFailure = std::current_exception();
+            throw;
+        }
+        return {};
+    }};
     if (scriptedInstall) {
-        hosts.push_back({"prepare_gateway_removal_notice", {}, Kind::Nil, [&](auto) -> ScriptValue {
-            requireFitting();
-            try {
-                prepare();
-            } catch (...) {
-                removalFailure = std::current_exception();
-                throw;
-            }
-            return {};
-        }});
-        hosts.push_back({"complete_gateway_install", {}, Kind::Nil, [&](auto) -> ScriptValue {
-            require(running && prepared && !completed, "Gateway installation requires one prepared completion");
-            complete();
-            return {};
-        }});
+        hosts.push_back(prepareRemoval);
+        hosts.push_back(completeInstall);
     }
-    if (scriptedNotice) {
-        hosts.push_back({"send_gateway_removal_notice", {}, Kind::Nil, [&](auto) -> ScriptValue {
-            require(running && completed && !noticeRequested, "Gateway removal notice requires one completed installation");
-            noticeRequested = true;
-            try {
-                sendNotice();
-            } catch (...) {
-                removalFailure = std::current_exception();
-                throw;
-            }
-            return {};
-        }});
-    }
+    if (scriptedNotice) hosts.push_back(sendRemoval);
     auto rule = activate(content, std::move(hosts), cancellation);
     const std::array<ScriptValue, 6> args{std::int64_t(gateway.cpus.size()), std::int64_t(gateway.memory),
         std::int64_t(gateway.security.size()), std::int64_t(order.maxCpus), std::int64_t(order.maxMemory),
@@ -324,12 +326,22 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
     running = false;
     if (removalFailure) std::rethrow_exception(removalFailure);
     stopped(cancellation);
-    if (!scriptedInstall) {
-        prepare();
-        complete();
+    if (scriptedInstall)
+        require(completed, "Gateway install returned without completing the exchange");
+    if (!scriptedNotice) {
+        std::vector<ScriptHostFunction> compatibility{sendRemoval};
+        if (!scriptedInstall) {
+            compatibility.push_back(prepareRemoval);
+            compatibility.push_back(completeInstall);
+        }
+        const std::array<ScriptValue, 1> facts{completed};
+        running = true;
+        invokeCheckedPackEffect(content, "hacker-elite:gateway.install-legacy-effects", "gateway-install-legacy-v1",
+                                std::move(compatibility), cancellation, facts);
+        running = false;
+        stopped(cancellation);
+        require(completed && noticeRequested, "Gateway legacy install flow omitted required steps");
     }
-    require(completed, "Gateway install returned without completing the exchange");
-    if (!scriptedNotice) sendNotice();
 }
 
 bool GameSession::hasGatewayExchangeAccess(const ContentSet &content) {

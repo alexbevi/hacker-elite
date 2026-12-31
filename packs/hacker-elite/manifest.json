@@ -92,6 +92,7 @@
     "pack-gateway-delivery-rule-v1",
     "gateway-delivery-selector-v1",
     "gateway-install-effects-v1",
+    "gateway-install-legacy-v1",
     "gateway-install-notice-v1",
     "gateway-order-notice-v1",
     "gateway-order-effects-v1",
@@ -2407,6 +2408,14 @@
       "state_schema": null,
       "exports": {
         "run": {"function": "run", "arguments": ["boolean"], "result": "nil"}
+      }
+    },
+    "gateway.install-legacy-effects": {
+      "script": "src/game/hardware/gateway_exchange.lua",
+      "imports": ["gateway_exchange_notices"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "finish_install", "arguments": ["boolean"], "result": "nil"}
       }
     },
     "gateway.exchange-legacy-notice": {
