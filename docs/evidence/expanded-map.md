@@ -105,8 +105,11 @@ inputs or remembered levels change.
 The [bundled order views](../content/runtime.md#map-locations) select
 route-first labels and register newly visible permanent saved markers in
 link order before temporary markers. A copied solver preserves existing
-placement when only temporary labels change. Hidden or unsaved hops have a single temporary control each.
-UI randomness remains separate from session RNG.
+placement when only temporary labels change. Hidden or unsaved hops have
+a single temporary control each. The [location module](../content/runtime.md#map-locations)
+preserves the bundled marker IDs across batches. The adapter retains a
+control when its location and ID match. UI randomness stays separate from
+session RNG.
 
 English base ASCII names/owners retain the source's 63-byte payload limit. Other
 text stays UTF-8, uses measured shaping/fallback and never truncates bytes.

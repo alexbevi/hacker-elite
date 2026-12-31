@@ -889,6 +889,54 @@ local function reload_marker_actions()
   return nil
 end
 
+local function reload_marker_ids()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  host.offline()
+  host.tick(1)
+  local a, b, c = host.hop(false, 0), host.hop(false, 1), host.hop(false, 2)
+  local old_saved = "worldmap " .. b
+  host.point_at(old_saved)
+  assert(host.selection() == old_saved)
+
+  host.select_manifest("map-reload", "renamed-markers")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  local saved, temporary = "contact:" .. b, "hop:" .. c
+  assert(not host.modal() and accepted == "", accepted)
+  assert(host.selection() == saved and host.exists("atlas-anchor") and host.exists(temporary))
+  assert(not host.exists(old_saved) and not host.exists("worldmap " .. a) and not host.exists("worldmaptempcon 0"))
+
+  local saved_control, temporary_control = host.control(saved), host.control(temporary)
+  click(saved)
+  host.expect_cue("sounds/addlink.wav", 25)
+  route(false, a, c)
+  assert(host.control(saved) == saved_control and host.control(temporary) == temporary_control)
+  click(saved)
+  host.expect_cue("sounds/addlink.wav", 25)
+  route(false, a, c, b)
+  assert(host.control(saved) == saved_control and host.control(temporary) == temporary_control)
+
+  host.point_at(saved)
+  for _, invalid in ipairs({
+    {"duplicate-marker-id", "Invalid or duplicate expanded map marker ID"},
+    {"occupied-marker-id", "Map location control is already owned"},
+  }) do
+    host.select_manifest("map-reload", invalid[1])
+    host.key("F5", false)
+    local rejected = host.diagnostic()
+    assert(host.modal() and host.contains(rejected, invalid[2]), rejected)
+    assert(host.control(saved) == saved_control and host.control(temporary) == temporary_control)
+    host.dismiss()
+    route(false, a, c, b)
+  end
+  click(temporary)
+  host.expect_cue("sounds/addlink.wav", 25)
+  route(false, a, b)
+  assert(not host.exists(temporary) and host.control(saved) == saved_control)
+  return nil
+end
+
 local function reload_marker_geometry()
   click("worldmap_smallmap")
   host.expect_cue("sounds/close.wav", 25)
@@ -948,6 +996,7 @@ return {
   reload_labels = reload_labels,
   reload_marker_geometry = reload_marker_geometry,
   reload_marker_actions = reload_marker_actions,
+  reload_marker_ids = reload_marker_ids,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,

@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map marker control identities into Lua.**
-Let the pack supply stable control IDs for saved and temporary markers.
-Keep address ownership and duplicate checks in C++. Verify that route edits
-retain matching controls and that reload restores focus by location.
+**Register the expanded-map surface and markers through the shared view layer.**
+Reuse the common control owner for the Lua-declared map regions and marker
+IDs. Keep camera projection and transaction checks in C++. Verify hover,
+pointer release and retained controls through route edits and mode changes.
 
 ## Desktop and core simulation priorities
 

@@ -44,18 +44,27 @@ if __name__ == "__main__":
         widgets = Path(base) / "src/ui/widgets"
         locations = (widgets / "map_locations.lua").read_text(encoding="utf-8")
         combined = "host.mail_link(index) or host.mission_link(index)"
-        remote_action = '"address", action)'
-        local_action = 'key .. "localhost-tooltip", "", "")'
-        for target in (combined, remote_action, local_action):
+        remote_action = '"address", action, id)'
+        local_action = '"", "", localhost_id)'
+        local_id = 'local localhost_id = "worldmap 127.0.0.1"'
+        saved_id = '"worldmap " .. host.address(i)'
+        temporary_id = '"worldmaptempcon " .. temporary_count'
+        for target in (combined, remote_action, local_action, local_id, saved_id, temporary_id):
             assert locations.count(target) == 1
+        renamed_markers = (locations.replace(local_id, 'local localhost_id = "atlas-anchor"')
+                           .replace(saved_id, '"contact:" .. host.address(i)')
+                           .replace(temporary_id, '"hop:" .. host.address(i)'))
         shutil.copyfile(widgets / "map_controls.lua", pack / "bundled_map_controls.lua")
         shutil.copyfile(widgets / "expanded_map.lua", pack / "bundled_expanded_map.lua")
         for name, source in (
             ("mission-emphasis", locations.replace(combined, "host.mission_link(index)")),
             ("legacy-emphasis", locations.replace(combined, "host.referenced(index)")),
-            ("marker-actions", locations.replace(remote_action, '"address", visible and "save" or "")')
-             .replace(local_action, 'key .. "localhost-tooltip", "", "zoom-in")')),
-            ("bad-marker-action", locations.replace(remote_action, '"address", string.rep("x", 129))')),
+            ("marker-actions", locations.replace(remote_action, '"address", visible and "save" or "", id)')
+             .replace(local_action, '"", "zoom-in", localhost_id)')),
+            ("bad-marker-action", locations.replace(remote_action, '"address", string.rep("x", 129), id)')),
+            ("renamed-markers", renamed_markers),
+            ("duplicate-marker-id", locations.replace(remote_action, '"address", action, "duplicate")')),
+            ("occupied-marker-id", locations.replace(saved_id, '"worldmap_largemap"')),
         ):
             manifest = copy.deepcopy(original)
             module = f"{name}.lua"

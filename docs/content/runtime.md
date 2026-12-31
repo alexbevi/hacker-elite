@@ -847,13 +847,15 @@ The bundled pack selects the registered
 with its `expanded-map` snapshot. On first expansion Desktop calls `open()`
 and `compose(state, width, defcon)`.
 Return `"form"` after declaring one surface followed by up to 32 controls.
-Include one status field and one button with connected labels. All IDs must
-be unique. The prefixes `worldmap ` and `worldmaptempcon ` belong to location
-controls. Use qualified catalog keys for text.
+Include one status field and one button with connected labels. IDs must be
+unique among registered controls. The prefixes `worldmap ` and
+`worldmaptempcon ` are reserved for marker IDs. Use qualified catalog keys
+for text.
 
 | Operation | Contract |
 | --- | --- |
 | `host.surface(id, image, x, y, w, h, action, intervalMs)` | Opaque TIFF under `graphics/`, at least 32×32 logical pixels. The action supplies the default for legacy remote markers. The route animation advances when elapsed time exceeds the threshold (0–60000 ms). |
+| `host.surface_with_localhost(id, image, x, y, w, h, action, intervalMs, localhostId)` | Declare the same surface and register localhost with the given ID before the toolbar. The legacy `host.surface` uses `worldmap 127.0.0.1`. |
 | `host.status_field(id, themeColor, x, y, w, h, rate)` | Fill the field with the named theme color and wrap and clip its caption in the shared canvas. Reveal feedback at 1–60000 ms per grapheme, including while paused. The older `host.status(id, x, y, w, h, rate)` uses the `Background` theme color. |
 | `host.text(id, labelKey, "centered-clipped-button", x, y, w, h, action, tipKey)` | Register a centered toolbar caption and button through the shared canvas. The older `host.button(id, x, y, w, h, action, labelKey, tipKey)` uses the same drawing path. |
 | `host.connected(labelKey, tipKey)` | Replace the preceding button's label and tooltip while connected. |
@@ -979,10 +981,11 @@ view lists route hops first, followed by the remaining known saved links in
 link order.
 
 The [location module](../../packs/hacker-elite/src/ui/widgets/map_locations.lua)
-selects markers through `compose(state, width, defcon, first, last)`. On the
-initial call without indices, configure the surface and controls above.
-Subsequent calls cover one-based inclusive ranges of up to 96 locations
-in the selected order. Return `"form"` from each call.
+selects markers through `compose(state, width, defcon, first, last, temporary_count)`.
+On the initial call without indices, configure the surface and controls above.
+Subsequent calls cover one-based inclusive ranges of up to 96 locations in
+the selected order and receive the number of temporary markers declared in
+earlier batches. Return `"form"` from each call.
 
 - Read the current range with `host.localhost(i)`, `host.saved(i)`,
   `host.routed(i)`, `host.display(i)` and `host.access(i)`. Display is
@@ -991,11 +994,17 @@ in the selected order. Return `"form"` from each call.
   message or mission links to the location, respectively. The bundled view
   uses either source to give the marker green priority. Existing views can
   still use `host.referenced(i)` for the combined fact.
-- Emit `host.marker_with_action(i, temporary, rgb, outline, captionKey, tipKey, tipField, action)`
+- Emit `host.marker_control(i, temporary, rgb, outline, captionKey, tipKey, tipField, action, id)`
   in ascending index order. Include localhost as a permanent marker. Skip
   other indices to hide them. Temporary controls follow the selected order
   and can be relaid without moving permanent labels. Outline is `""`, `"solid"` or
   `"dashed"`. An empty caption key uses the address.
+- Read the location's address with `host.address(i)`. A marker ID is a
+  nonempty string of at most 256 bytes without NUL. It cannot duplicate a
+  marker or another control. The localhost marker uses the ID registered
+  by the surface. The bundled script keeps the existing saved-address and
+  temporary-sequence IDs. Legacy `host.marker` and `host.marker_with_action`
+  receive the same default IDs from the host.
 - The marker's action goes to the form's release handler. Use a string of at
   most 128 bytes without NUL, or `""` for hover only. The bundled view assigns
   `"location"` to remote markers and leaves localhost hover-only. Existing
@@ -1105,8 +1114,10 @@ Elapsed time uses unsigned UI milliseconds. Reload validates the candidate
 policy and retains the last sample time for the recurring timer.
 
 The adapter recomposes only when location inputs or account levels change.
-It stages all batches before publishing controls or a route edit. Invalid
-output leaves the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
+A route edit retains controls whose address and ID still match. Reload
+restores focus by address even if the marker ID changes. The adapter stages
+all batches before publishing controls or a route edit. Invalid output
+leaves the previous route and controls intact. See the [replacement view](../../tests/fixtures/view-packs/alternate-map/src/ui/widgets/expanded_map.lua).
 
 ### Desktop pane routing
 

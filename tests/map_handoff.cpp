@@ -554,7 +554,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                         "reload_order", "reload_marker_order", "reload_route_edit", "reload_zoom",
                                         "reload_layers", "reload_hover", "reload_outline", "reload_labels",
                                         "reload_marker_geometry", "reload_pan", "reload_camera", "reload_surface",
-                                        "reload_account_level", "reload_reference_emphasis", "reload_marker_actions"}) {
+                                        "reload_account_level", "reload_reference_emphasis", "reload_marker_actions",
+                                        "reload_marker_ids"}) {
         fs::copy_file(root / "map-reload/original.json", root / "map-reload/manifest.json",
                       fs::copy_options::overwrite_existing);
         auto shared = sharedData("reload");

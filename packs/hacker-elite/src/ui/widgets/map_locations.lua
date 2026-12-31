@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local key = "hacker-elite:map.location."
 local action = "location"
+local localhost_id = "worldmap 127.0.0.1"
 
 local function configure()
   host.hover(key .. "ip", "address", key .. "owner", "owner",
@@ -20,19 +21,28 @@ local function outline(level)
   return ""
 end
 
-local function present(first, last)
+local function present(first, last, temporary_count)
   for i = first, last do
     local display = host.display(i)
     if host.localhost(i) then
-      host.marker_with_action(i, false, color(i, display), "", key .. "localhost", key .. "localhost-tooltip", "", "")
+      host.marker_control(i, false, color(i, display), "", key .. "localhost", key .. "localhost-tooltip",
+        "", "", localhost_id)
     else
       local visible = host.saved(i) and display > 0
       if visible or host.routed(i) then
-        host.marker_with_action(i, not visible, color(i, display), outline(host.access(i)), "", key .. "tooltip", "address", action)
+        local id
+        if visible then
+          id = "worldmap " .. host.address(i)
+        else
+          id = "worldmaptempcon " .. temporary_count
+          temporary_count = temporary_count + 1
+        end
+        host.marker_control(i, not visible, color(i, display), outline(host.access(i)), "", key .. "tooltip",
+          "address", action, id)
       end
     end
   end
   return "form"
 end
 
-return { action = action, configure = configure, present = present }
+return { action = action, localhost_id = localhost_id, configure = configure, present = present }

@@ -21,12 +21,12 @@ local function toolbar(y)
     605, y + 1, 13, 13, 85, "close", key .. "close.tooltip")
 end
 
-local function compose(state, width, defcon, first, last)
-  if first then return locations.present(first, last) end
+local function compose(state, width, defcon, first, last, temporary_count)
+  if first then return locations.present(first, last, temporary_count) end
   local w = width - 46
   local h = w * 316 // 595
   local image = defcon and "worldmaplarge_defcon.tif" or "worldmaplarge.tif"
-  host.surface("worldmap_largemap", image, 23, 50, w, h, locations.action, 200)
+  host.surface_with_localhost("worldmap_largemap", image, 23, 50, w, h, locations.action, 200, locations.localhost_id)
   toolbar(50 + h + 5)
   locations.configure()
   map.transition()
