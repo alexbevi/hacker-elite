@@ -37,7 +37,8 @@ class FileToolWindow : public ReloadableTaskWindow {
     void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     bool animating() const override;
     void setEventTime(std::uint32_t now) noexcept;
-    bool event(const SDL_Event &event);
+    TaskInputSlot inputSlot() const override { return TaskInputSlot::FileTool; }
+    bool inputEvent(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now, bool inputBlocked);
     void draw() override;
     void raise() override;

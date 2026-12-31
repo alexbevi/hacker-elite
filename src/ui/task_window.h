@@ -2,15 +2,19 @@
 #pragma once
 
 #include "game/task_registry.h"
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
 
+union SDL_Event;
+
 namespace HackerElite {
 class Button;
 class ContentSet;
+enum class TaskInputSlot { None, Document, FileTool, AddressEditor };
 enum class TaskWindowAction { Select, Close };
 enum class TaskWindowCommand { Select, Raise, SelectAndRaise, Close };
 using TaskWindowActionHandler = std::function<bool(const ContentSet &, TaskWindowAction)>;
@@ -22,6 +26,8 @@ public:
     virtual bool active() const = 0;
     virtual bool animating() const { return false; }
     virtual bool followsPointer() const { return false; }
+    virtual TaskInputSlot inputSlot() const { return TaskInputSlot::None; }
+    virtual bool inputEvent(const SDL_Event &, std::uint32_t) { return false; }
     std::string_view capability() const { return _capability; }
     void setCapability(std::string capability) noexcept { _capability = std::move(capability); }
     const ContentSet &actionSelection(const ContentSet &fallback) const {

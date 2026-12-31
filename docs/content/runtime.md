@@ -1940,15 +1940,17 @@ or invalid.
 
 The retained [task window input view](../../packs/hacker-elite/src/ui/tasks/window_input.lua)
 supplies `order(slot, kind, modal, ...)` for `file-tool` and `ip-lookup`. The
-trailing arguments are the live windows' capabilities in registration order.
+trailing arguments are the capabilities of live windows registered for the
+slot, in registration order.
 The input kind is `key`, `composition`, `text`, `motion`, `press`, `release`,
 `wheel` or `other`. Return whitespace-separated, one-based positions to
 try in order until a window handles the event. Omit a position to skip it.
 The bundled policy tries candidates in registration order. These positions
 are local to the current call. C++ checks task lifetime, editor focus and
 control eligibility during delivery. An open modal blocks editor input and
-keeps its controls available. Pointer capture and window focus
-changes use their existing native delivery. An invalid or duplicate position
+keeps its controls available. Windows receive input through their registered
+slot. The document slot observes drag events without consuming them. Pointer
+capture and window focus changes use native delivery. An invalid or duplicate position
 disables the policy, reports the error, and leaves ordinary form and control
 delivery available. A successful layer reload can restore the policy.
 

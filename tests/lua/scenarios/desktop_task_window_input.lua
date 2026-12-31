@@ -72,6 +72,14 @@ local function run(name)
   end
   assert(host.caption(second_field) == "No computer at this address", host.caption(second_field))
   assert(host.caption(first_field) == accepted and host.diagnostic() == "")
+
+  host.focus_lost()
+  for _, field in ipairs({first_field, second_field}) do
+    local before = host.caption(field)
+    host.interact("hover", field)
+    host.text_input("ignored after focus loss")
+    assert(host.caption(field) == before, "A task editor accepted text after the window lost focus")
+  end
   return nil
 end
 

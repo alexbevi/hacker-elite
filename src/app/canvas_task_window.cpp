@@ -173,14 +173,21 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
     if (focused) _buttons.highlight(_page.field->control);
 }
 
-void CanvasTaskWindow::event(const SDL_Event &event) {
-    if (_page.document && active()) _page.document->event(event);
+TaskInputSlot CanvasTaskWindow::inputSlot() const {
+    if (documentView()) return TaskInputSlot::Document;
+    if (editableView()) return TaskInputSlot::AddressEditor;
+    return TaskInputSlot::None;
 }
 
 bool CanvasTaskWindow::inputEvent(const SDL_Event &event, std::uint32_t now) {
-    if (!editor()) return false;
+    if (_page.document) {
+        if (active()) _page.document->event(event);
+        return false;
+    }
+    const auto *input = editor();
+    if (!input) return false;
     _now = now;
-    if (!active() || !editor()->running()) return false;
+    if (!active() || !input->running()) return false;
     const bool windowEvent = event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST;
     if (_messages.visible() && !windowEvent) return false;
     return _page.field->input->event(event);

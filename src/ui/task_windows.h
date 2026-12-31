@@ -37,6 +37,12 @@ public:
              | std::views::filter([](const auto *window) { return window != nullptr; });
     }
 
+    auto inputWindows(TaskInputSlot slot) const {
+        return _windows
+             | std::views::filter([slot](const auto &window) { return window->inputSlot() == slot; })
+             | std::views::transform([](const auto &window) { return window.get(); });
+    }
+
     bool empty() const { return _windows.empty(); }
     TaskHandle frontTask() const { return _stacking.empty() ? TaskHandle{} : _stacking.back()->task(); }
 

@@ -160,9 +160,7 @@ private:
     bool remoteUpdatesFirst();
     void reportRemotePriorityFailure();
     void updateLocalForm(std::string_view expectedKind = {});
-    template<class Window, class Deliver>
-    bool deliverTaskInput(std::string_view slot, const SDL_Event &event, Deliver deliver,
-                          bool (*matches)(const Window &) = nullptr);
+    bool deliverTaskInput(TaskInputSlot slot, std::string_view policySlot, const SDL_Event &event, std::uint32_t now);
     enum class LocalInputSlot { Notification, Memory, ComposerEdit, ComposerEnter, Skip };
     LocalInputSlot selectLocalInput(const LocalFormPane &pane, const SDL_Event &event, bool enter);
     bool deliverLocalInput(LocalInputSlot slot, const SDL_Event &event, std::uint32_t now, bool enter);

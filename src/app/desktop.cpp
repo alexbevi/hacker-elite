@@ -4673,21 +4673,18 @@ std::string_view taskInputKind(const SDL_Event &event) {
 }
 }
 
-template<class Window, class Deliver>
-bool Desktop::deliverTaskInput(std::string_view slot, const SDL_Event &event, Deliver deliver,
-                               bool (*matches)(const Window &)) {
-    auto windows = _taskWindows.ofType<Window>() |
-        std::views::filter([matches](const auto *window) { return !matches || matches(*window); });
+bool Desktop::deliverTaskInput(TaskInputSlot slot, std::string_view policySlot, const SDL_Event &event, std::uint32_t now) {
+    auto windows = _taskWindows.inputWindows(slot);
     if (windows.empty()) return false;
 
     if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST || event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
         for (auto *window : windows)
-            if (deliver(*window)) return true;
+            if (window->inputEvent(event, now)) return true;
         return false;
     }
     if (!_inputRouting.task) return false;
 
-    std::vector<ScriptValue> facts{std::string(slot), std::string(taskInputKind(event)), _messages.visible()};
+    std::vector<ScriptValue> facts{std::string(policySlot), std::string(taskInputKind(event)), _messages.visible()};
     std::vector<TaskHandle> candidates;
     for (const auto *window : windows) {
         if (!window->active()) continue;
@@ -4717,15 +4714,15 @@ bool Desktop::deliverTaskInput(std::string_view slot, const SDL_Event &event, De
     }
 
     for (auto task : order) {
-        auto *window = dynamic_cast<Window *>(_taskWindows.find(task));
-        if (window && window->active() && deliver(*window)) return true;
+        auto *window = _taskWindows.find(task);
+        if (window && window->inputSlot() == slot && window->active() && window->inputEvent(event, now)) return true;
     }
     return false;
 }
 
 std::vector<Desktop::InputHandler> Desktop::selectEarlyInput(const ContentSet &content, bool recover) {
-    constexpr InputHandler tracker = [](Desktop &d, const SDL_Event &event, std::uint32_t, bool) {
-        for (auto *view : d._taskWindows.ofType<CanvasTaskWindow>()) view->event(event);
+    constexpr InputHandler tracker = [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
+        for (auto *view : d._taskWindows.inputWindows(TaskInputSlot::Document)) view->inputEvent(event, now);
         return false;
     };
     constexpr InputHandler notification = [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool enter) {
@@ -4748,15 +4745,11 @@ std::vector<Desktop::InputHandler> Desktop::selectEarlyInput(const ContentSet &c
         {"software-launcher", launcher},
         {"memory-pane", memory},
         {"file-tool", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
-            if (!d.deliverTaskInput<FileToolWindow>("file-tool", event, [&](auto &tool) {
-                    return tool.event(event);
-                })) return false;
+            if (!d.deliverTaskInput(TaskInputSlot::FileTool, "file-tool", event, now)) return false;
             return d.finishEarlyInput(EarlyInputRoute::FileTool, now);
         }},
         {"ip-lookup", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
-            if (!d.deliverTaskInput<CanvasTaskWindow>("ip-lookup", event, [&](auto &tool) {
-                    return tool.inputEvent(event, now);
-                }, [](const CanvasTaskWindow &view) { return view.editableView(); })) return false;
+            if (!d.deliverTaskInput(TaskInputSlot::AddressEditor, "ip-lookup", event, now)) return false;
             return d.finishEarlyInput(EarlyInputRoute::IpLookup, now);
         }},
         {"remote-page", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {

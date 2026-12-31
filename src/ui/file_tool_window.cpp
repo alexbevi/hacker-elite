@@ -1791,7 +1791,7 @@ bool FileToolWindow::animating() const {
                         (_state->input && _state->input->animating()));
 }
 void FileToolWindow::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
-bool FileToolWindow::event(const SDL_Event &event) {
+bool FileToolWindow::inputEvent(const SDL_Event &event, std::uint32_t) {
     auto &s = *_state;
     if (!active() || !s.input || !s.values.interaction.running || s.messages.visible())
         return false;

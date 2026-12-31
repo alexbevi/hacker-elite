@@ -48,8 +48,8 @@ public:
     const ContentSet &content() const;
     std::string inputText() const;
     std::unique_ptr<InputFieldPublication> prepareInputCaption(InputCaption caption, std::string text = {});
-    void event(const SDL_Event &event);
-    bool inputEvent(const SDL_Event &event, std::uint32_t now);
+    TaskInputSlot inputSlot() const override;
+    bool inputEvent(const SDL_Event &event, std::uint32_t now) override;
     void update(std::uint32_t now, bool blocked = false);
     std::string_view layoutView() const override { return _target; }
     bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;

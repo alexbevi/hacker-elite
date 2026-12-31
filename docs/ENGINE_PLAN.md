@@ -242,12 +242,12 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Consolidate desktop task-window input delivery.**
-Register input-capable task windows with the desktop input dispatcher and
-have Lua order the live candidates. Remove concrete window-type routing
-where a window can deliver its own input. Preserve file-tool draft editing,
-tracker focus, input capture and modal blocking. Keep SDL event acquisition
-and platform focus delivery in C++.
+**Separate recurring-event compatibility from live world dispatch.**
+Trace the older mission-due and security-reset handler contracts through
+[scheduled dispatch](content/mission-scheduling.md#dispatch). Keep retained
+queue data and checked effects valid while moving legacy operation selection
+out of the live dispatcher. Verify the default handlers and a compatible
+replacement through dispatch and save/restore.
 
 ## Desktop and core simulation priorities
 
