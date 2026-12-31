@@ -255,7 +255,9 @@ end
             if name == 'generation-handler-incomplete':
                 manifest['requires'].extend(['mission-generation-v25', 'mission-generation-effects-v1'])
             event = 'events.mission-generation'
-            manifest['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
+            declaration = dict(model['behaviors'][event], script='scripts/flow.lua')
+            declaration.pop('imports', None)
+            manifest['behaviors'] = {'event': declaration}
             manifest['replacements'] = {f'hacker-elite:{event}': 'event'}
             if name in {'generation-handler-named-only', 'generation-handler-invalid-binding'}:
                 target = 'world.offer-generation-compatibility'
@@ -331,6 +333,7 @@ end}
                 event = 'events.mission-generation'
                 manifest['requires'].extend(['pack-mission-offer-effects-v1', 'pack-event-cadence-v1'])
                 manifest['behaviors']['event'] = dict(model['behaviors'][event], script='scripts/event.lua')
+                manifest['behaviors']['event'].pop('imports', None)
                 manifest['replacements']['hacker-elite:' + event] = 'event'
                 (folder / 'scripts/event.lua').write_text("""
 return {

@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy mission offer generation sequencing into Lua.**
-Share offer preparation and Contact capture with the bundled handler.
-Preserve selected rules, RNG, saved recurrence and rollback.
+**Move legacy opening event eligibility into Lua.**
+Feed the compatibility provider checked opening facts and existing queue
+entries. Keep validated registration and saved deadlines in the host.
 
 ## Desktop and core simulation priorities
 

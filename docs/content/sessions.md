@@ -3026,7 +3026,12 @@ together.
 Handlers declaring `pack-mission-offer-effects-v1` can still call
 `host.apply_mission_offer_generation(generation)` to prepare the offers and
 capture facts with the Contact provider selected by the
-[compatibility rule](mission-scheduling.md#dispatch).
+[compatibility rule](mission-scheduling.md#dispatch). Starting in runtime
+v1280, this callback and the earlier combined generation operations use the
+[legacy Lua flow](../../packs/hacker-elite/src/game/missions/offer_generation_legacy_flow.lua).
+It requires `legacy-mission-offer-flow-v1` and exports stateless `run() -> nil`.
+The host binds the selected providers and the flow uses the bundled handler's
+preparation and Contact capture sequence.
 
 #### Event inbox notices
 

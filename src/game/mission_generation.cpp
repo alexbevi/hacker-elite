@@ -1471,8 +1471,16 @@ ScriptValue MissionGeneration::completeOfferEvent(MissionOfferEvent world, std::
 
 ScriptValue MissionGeneration::applyOfferEvent(MissionOfferEvent world, std::string_view generation,
                                                std::string_view contacts) {
-    prepareOfferEvent(world, generation);
-    return completeOfferEvent(world, contacts);
+    require(!world.started, "Duplicate mission generation preparation");
+    invokeCheckedPackEffect(*_content, "hacker-elite:missions.offer-generation-legacy-flow",
+                            "legacy-mission-offer-flow-v1", {
+        {"prepare_mission_offers", {}, ScriptKind::Nil,
+            [this, world, generation](auto) { return prepareOfferEvent(world, generation); }},
+        {"capture_offer_contacts", {}, ScriptKind::Nil,
+            [this, world, contacts](auto) { return completeOfferEvent(world, contacts); }},
+    }, _cancellation, {}, "Mission offer generation effects failed");
+    require(world.started && !world.peopleBefore, "Incomplete legacy mission generation");
+    return {};
 }
 
 const LegacyMissionOfferRules &MissionGeneration::legacyOfferRules(MissionOfferEvent world) {

@@ -279,6 +279,8 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
         'feature': default_expiry, 'signature': default_expiry, 'schema': default_expiry,
         'joint': default_expiry,
         'joint-legacy': default_expiry,
+        'joint-flow-incomplete': default_expiry,
+        'joint-flow-failed': default_expiry,
         'joint-staged-compat': default_expiry,
         'joint-selected-compat': default_expiry,
         'joint-v1-selected-compat': default_expiry,
@@ -333,6 +335,7 @@ return {
                 event = 'events.mission-generation'
                 requires.append('pack-event-cadence-v1')
                 behaviors['generation-event'] = dict(model['behaviors'][event], script='scripts/generation-event.lua')
+                behaviors['generation-event'].pop('imports', None)
                 replacements['hacker-elite:' + event] = 'generation-event'
                 generation = '"org.example.expiry:generate"'
                 reschedule = f'host.reschedule(host.event_deadline({generation})); return nil'
@@ -345,7 +348,8 @@ return {
                         replacements['hacker-elite:missions.generate'] = 'generate'
                     begin = 'host.prepare_mission_generation(); host.complete_mission_generation(); '
                     finish = 'host.reschedule(host.next_deadline()); return nil'
-                elif name in {'joint-legacy', 'joint-generation-error', 'joint-v1-selected-compat'}:
+                elif name in {'joint-legacy', 'joint-generation-error', 'joint-v1-selected-compat',
+                              'joint-flow-incomplete', 'joint-flow-failed'}:
                     requires.append('pack-mission-offer-effects-v1')
                     begin = f'host.apply_mission_offer_generation({generation}); '
                     finish = 'error("Rejected named generation after staging")' if name.endswith('error') else reschedule
@@ -355,6 +359,18 @@ return {
                     if name != 'joint-incomplete':
                         begin += 'host.capture_offer_contacts("org.example.expiry:offer-contacts"); '
                     finish = reschedule
+                if name in {'joint-flow-incomplete', 'joint-flow-failed'}:
+                    target = 'missions.offer-generation-legacy-flow'
+                    flow = dict(model['behaviors'][target], script='scripts/legacy-generation.lua')
+                    flow.pop('imports', None)
+                    requires.append('legacy-mission-offer-flow-v1')
+                    behaviors['legacy-generation'] = flow
+                    replacements[f'hacker-elite:{target}'] = 'legacy-generation'
+                    effects = 'host.prepare_mission_offers()'
+                    if name == 'joint-flow-failed':
+                        effects += '; host.capture_offer_contacts(); while true do end'
+                    (folder / flow['script']).write_text(
+                        f'return {{run=function() {effects}; return nil end}}', encoding='utf-8')
                 if name in {'joint', 'joint-incomplete', 'joint-contact-error'} or selected_compat:
                     requires.extend(['mission-contact-facts-v2', 'optional-exports-v1'])
                     behaviors['offer-contacts'] = dict(model['behaviors']['missions.contact-facts'],

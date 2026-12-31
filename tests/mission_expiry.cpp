@@ -372,7 +372,7 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
     for (const std::string_view name : {"joint", "joint-legacy", "joint-staged-compat", "joint-selected-compat",
                                        "joint-v1-selected-compat", "joint-compat-contact-error", "joint-error",
                                        "joint-cadence-error", "joint-generation-error", "joint-incomplete",
-                                       "joint-contact-error"}) {
+                                       "joint-contact-error", "joint-flow-incomplete", "joint-flow-failed"}) {
         const auto content = ContentSet::load({base, root / name}, &data);
         const auto home = root / (std::string(name) + "-profiles");
         const auto profile = checkpoint(content, home);

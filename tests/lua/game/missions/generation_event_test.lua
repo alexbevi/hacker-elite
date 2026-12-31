@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("attempt_and_reschedule", "hacker-elite:events.mission-generation", "")
+  host.test("attempt_legacy", "hacker-elite:missions.offer-generation-legacy-flow", "")
   return nil
 end
 
@@ -17,4 +18,11 @@ local function attempt_and_reschedule()
   return nil
 end
 
-return { cases = cases, attempt_and_reschedule = attempt_and_reschedule }
+local function attempt_legacy()
+  host.expect_call("prepare_mission_offers")
+  host.expect_call("capture_offer_contacts")
+  host.run()
+  return nil
+end
+
+return {cases = cases, attempt_and_reschedule = attempt_and_reschedule, attempt_legacy = attempt_legacy}
