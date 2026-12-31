@@ -1,5 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local file_tools = (...).file_tool_registration
+
 local raise_on_reopen = {
   ["voice-analyser"] = true,
   ["ip-lookup"] = true,
@@ -14,13 +16,6 @@ local focus = {["security-bypass"] = "select-and-raise"}
 local raise_when_selected = {
   tutorial = true,
   ["revelation-tracker"] = true,
-  ["file-copier"] = true,
-  ["file-deleter"] = true,
-  defrag = true,
-  decrypter = true,
-  ["log-deleter"] = true,
-  ["log-undeleter"] = true,
-  ["log-modifier"] = true,
 }
 
 local function handle(capability, phase, visible, following, running, device_kind)
@@ -30,7 +25,8 @@ local function handle(capability, phase, visible, following, running, device_kin
   elseif phase == "close" and visible then
     host.command("close", "")
   elseif phase == "foreground" and visible then
-    if raise_when_selected[capability] or (capability == "voice-analyser" and following and running) then
+    if raise_when_selected[capability] or file_tools.layout_for(capability)
+      or (capability == "voice-analyser" and following and running) then
       host.command("raise", "")
     end
   elseif phase == "launch" or phase == "reopen" or phase == "attach" then

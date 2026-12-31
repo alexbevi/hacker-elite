@@ -42,7 +42,10 @@ end
 
 local function registration()
   local resolve = host.task_window_registration
-  assert(resolve("file-copier") == "hacker-elite:file-copier-window")
+  for _, kind in ipairs({"file-copier", "file-deleter", "defrag", "decrypter",
+                         "log-deleter", "log-undeleter", "log-modifier"}) do
+    assert(resolve(kind) == "hacker-elite:" .. kind .. "-window")
+  end
   assert(resolve("ip-lookup") == "hacker-elite:ip-lookup-window")
   assert(resolve("motion-sensor") == "hacker-elite:motion-sensor-window")
   assert(resolve("self-destruct") == "hacker-elite:gateway-confirmation-window")
@@ -111,6 +114,8 @@ local function foreground()
   expect_raise("voice-analyser", true, false, true, false)
   expect_raise("trace-tracker", true, false, true, false)
   expect_raise("tutorial", false, false, true, false)
+  assert(host.handle_with_kind("custom.copier", "foreground", true, false, false, "file-copier") == "custom.copier")
+  assert(host.command() == "" and host.argument() == "")
   return nil
 end
 

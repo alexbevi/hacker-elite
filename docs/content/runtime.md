@@ -2825,10 +2825,12 @@ The [presenter binding](../../packs/hacker-elite/src/ui/tasks/window_presenter_b
 receives `resolve(kind, requested, phase, visible)` after a presenter has been
 selected. It issues one `host.command(adapter, capability)` and returns
 `nil`. The bundled binding resolves task-kind aliases to shared adapters.
-File tools use their task-specific routing capabilities. Gateway devices use
-`gateway.device` and pass their specific kind separately. Replacements can
-choose a different capability in pack ID format. The layout registry still
-receives the task kind. A window keeps its accepted capability for focus,
+The [file-tool registration](../../packs/hacker-elite/src/ui/tasks/file_tool_registration.lua)
+supplies the tool kinds shared by presenter selection, layout lookup and
+foreground routing. File tools use their task-specific routing capabilities.
+Gateway devices use `gateway.device` and pass their specific kind separately.
+Replacements can choose a different capability in pack ID format. The layout
+registry still receives the task kind. A window keeps its accepted capability for focus,
 close and stacking. Reopening or attaching with a different capability
 rejects the request and keeps the live window.
 

@@ -15,7 +15,7 @@ from desktop import connection_analysis_assets, fixtures
 from gameplay_pack_fixture import gameplay_pack
 from software_market_fixture import market_pack
 from tiff_probe import tiff
-from view_fixture import view_pack
+from view_fixture import view_imports, view_pack
 
 
 def variants(root, base):
@@ -211,7 +211,8 @@ end}
     end
   end
 """
-        route_pack = view_pack(root, model["version"], "bypass-window-replacement", router)
+        route_pack = view_pack(root, model["version"], "bypass-window-replacement", router,
+                               modules=view_imports(base, model, router))
         (route_pack / "layout.lua").write_text(routes.replace(prefix, prefix + custom), encoding="utf-8")
         placement = view_pack(root, model["version"], "bypass-window-placement-custom", "security-bypass-placement")
         (placement / "layout.lua").write_text("""

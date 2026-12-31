@@ -844,6 +844,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     const ContentSet &viewContent() const { return accepted ? *accepted : content; }
     bool isDefrag() const { return values.kind == FileToolKind::Defrag; }
     bool isCopier() const { return values.kind == FileToolKind::Copier; }
+    bool publishesFileBank() const { return values.kind == FileToolKind::Decrypter || isDefrag(); }
     bool active() const noexcept override {
         return alive && std::ranges::all_of(controls, [&](const auto &b) { return b && buttons.contains(b); });
     }
@@ -1468,7 +1469,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         });
     }
     void publishWorld(const SessionState &preview, const std::function<void()> &publish) override {
-        if (!active() || isCopier() || !options.publishWorld) throw std::runtime_error("File mutation view is inactive");
+        if (!active() || isCopier() || publishesFileBank()) throw std::runtime_error("File mutation view is inactive");
         options.publishWorld(preview, publish);
     }
     std::unique_ptr<FileToolPresentationCommit> prepareDefrag(std::int32_t done, std::int32_t total,
@@ -1489,7 +1490,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     void publishFileBank(std::optional<std::string_view> address, const FileBank &preview,
                          const std::function<void()> &publish) override {
-        if (!active() || !options.publishFileBank) throw std::runtime_error("File bank view is inactive");
+        if (!active() || !publishesFileBank()) throw std::runtime_error("File bank view is inactive");
         options.publishFileBank(address, preview, publish);
     }
     bool owns(const Button &button) const {
@@ -1669,9 +1670,8 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, ViewSource source, Button
     s.options = std::move(options);
     s.layoutTarget = std::move(layoutTarget);
     s.accepted = std::move(accepted);
-    const bool publisherReady = (s.values.kind == FileToolKind::Decrypter || s.isDefrag()) ? bool(s.options.publishFileBank) :
-        (s.isCopier() || bool(s.options.publishWorld));
-    if (!s.options.execute || !s.options.resolveAction || !s.options.raise || !s.options.reportViewFailure || !publisherReady)
+    if (!s.options.execute || !s.options.resolveAction || !s.options.raise || !s.options.reportViewFailure ||
+        !s.options.publishFileBank || !s.options.publishWorld)
         throw std::invalid_argument("File tool publication services are unavailable");
     ButtonManager::Replacement replacement(buttons, {});
     const auto target = layoutView();

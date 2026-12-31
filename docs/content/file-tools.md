@@ -868,7 +868,10 @@ adapter invokes `open()` and passes its result to `compose(state)`. Composition
 returns `"window"` and declares each control role once. The
 [shared canvas](../../src/app/view_canvas.cpp) owns the main control group,
 retires its callbacks with that group and restores renderer state after the
-ordered file-tool layers draw.
+ordered file-tool layers draw. Desktop supplies the same checked publication
+operations to the shared window host. The host accepts a file-bank publication
+for Decrypter and Defrag and a world publication for Deleter and the log
+tools. Copier publishes through its own staged transfer.
 
 | Host | Contract |
 | --- | --- |

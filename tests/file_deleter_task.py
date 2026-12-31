@@ -13,7 +13,7 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
-from view_fixture import view_pack
+from view_fixture import view_imports, view_pack
 
 
 if __name__ == '__main__':
@@ -149,7 +149,8 @@ return {open = empty, handle = handle, compose = empty}
         routes = (base / model['views'][router]['script']).read_text()
         prefix = 'local function handle(capability, phase, visible, following, running, device_kind)\n'
         guard = '  if capability == "defrag" and phase == "close" then return capability end\n'
-        folder = view_pack(root, model['version'], 'defrag-close-policy', router)
+        folder = view_pack(root, model['version'], 'defrag-close-policy', router,
+                           modules=view_imports(base, model, router))
         (folder / 'layout.lua').write_text(routes.replace(prefix, prefix + guard))
         default = behavior_script(base, 'tasks.file-deleter').read_text()
         for name in ['custom','provider-error']:

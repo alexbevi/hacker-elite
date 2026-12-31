@@ -1,17 +1,13 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local file_tools = (...).file_tool_registration
+
 local shared = {
-  ["file-copier"] = "file-tool",
-  ["file-deleter"] = "file-tool",
-  defrag = "file-tool",
-  decrypter = "file-tool",
-  ["log-deleter"] = "file-tool",
-  ["log-undeleter"] = "file-tool",
-  ["log-modifier"] = "file-tool",
   ["motion-sensor"] = "gateway-device",
   ["self-destruct"] = "gateway-device",
 }
 
 local function for_kind(kind)
+  if file_tools.layout_for(kind) then return "file-tool" end
   return shared[kind] or kind or ""
 end
 

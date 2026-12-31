@@ -6564,27 +6564,24 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
         record(view, error);
         _viewFailure = true;
     };
-    if (state.kind == FileToolKind::Decrypter || state.kind == FileToolKind::Defrag) {
-        options.publishFileBank = [this](std::optional<std::string_view> address, const FileBank &preview,
-                                         const std::function<void()> &publish) {
-            if (!live()) throw std::logic_error("File mutation requires a live Desktop");
-            if (!address && memoryPane()) memoryPane()->publishFileBank(preview, publish);
-            else if (auto *view = _remotePage.get<RemoteView>(); address && view && view->fileView())
-                view->publishFileBank(*address, preview, publish);
+    options.publishFileBank = [this](std::optional<std::string_view> address, const FileBank &preview,
+                                     const std::function<void()> &publish) {
+        if (!live()) throw std::logic_error("File mutation requires a live Desktop");
+        if (!address && memoryPane()) memoryPane()->publishFileBank(preview, publish);
+        else if (auto *view = _remotePage.get<RemoteView>(); address && view && view->fileView())
+            view->publishFileBank(*address, preview, publish);
+        else publish();
+    };
+    options.publishWorld = [this](const SessionState &preview, const std::function<void()> &publish) {
+        if (!live()) throw std::logic_error("File mutation requires a live Desktop");
+        const auto remote = [&] {
+            if (auto *view = _remotePage.get<RemoteView>(); view && (view->fileView() || view->logView()))
+                view->publishWorld(preview, publish);
             else publish();
         };
-    } else if (state.kind != FileToolKind::Copier) {
-        options.publishWorld = [this](const SessionState &preview, const std::function<void()> &publish) {
-            if (!live()) throw std::logic_error("File mutation requires a live Desktop");
-            const auto remote = [&] {
-                if (auto *view = _remotePage.get<RemoteView>(); view && (view->fileView() || view->logView()))
-                    view->publishWorld(preview, publish);
-                else publish();
-            };
-            if (memoryPane()) memoryPane()->publishWorld(preview, remote);
-            else remote();
-        };
-    }
+        if (memoryPane()) memoryPane()->publishWorld(preview, remote);
+        else remote();
+    };
     const auto accepted = _viewSources.find(target);
     auto window = std::make_unique<FileToolWindow>(
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, state, now,

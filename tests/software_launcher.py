@@ -242,11 +242,13 @@ end}
         folder = view_pack(root, manifest["version"], name, target, messages)
         (folder / "layout.lua").write_text(script, encoding="utf-8")
 
+    router = "task-window-routing"
+    router_modules = view_imports(base, manifest, router)
     reload_pack = view_pack(root, manifest["version"], "software-tracker-reload", target,
-                            {"clear": message("Network clear")})
+                            {"clear": message("Network clear")}, modules=router_modules)
     reload_manifest = json.loads((reload_pack / "manifest.json").read_text(encoding="utf-8"))
     reload_source = custom.replace("software-tracker-view:", "software-tracker-reload:")
-    router = "task-window-routing"
+    router_imports = reload_manifest["views"]["window"].pop("imports")
     router_source = (base / manifest["views"][router]["script"]).read_text(encoding="utf-8")
     prefix = 'local function handle(capability, phase, visible, following, running, device_kind)\n'
     ignore_controls = """  if capability == "revelation-tracker" and (phase == "focus" or phase == "close") then
@@ -264,7 +266,7 @@ end}
         reload_manifest["views"]["window"]["script"] = phase + ".lua"
         if phase == "listening":
             reload_manifest["views"]["router"] = {
-                "script": "listening-router.lua", "replaces": "hacker-elite:" + router,
+                "script": "listening-router.lua", "replaces": "hacker-elite:" + router, "imports": router_imports,
             }
         else:
             reload_manifest["views"].pop("router", None)
@@ -474,7 +476,7 @@ end}
     (progress_pack / "bad-program.lua").write_text('return {select = function() return "bad key" end}', encoding="utf-8")
     write_json(progress_pack / "bad-program.json", alternate)
 
-    keep_open = view_pack(root, manifest["version"], "software-task-keep-open", router)
+    keep_open = view_pack(root, manifest["version"], "software-task-keep-open", router, modules=router_modules)
     (keep_open / "layout.lua").write_text(router_source.replace(
         prefix, prefix + '''  if phase == "close" and capability ~= "revelation-tracker" then return capability end
   if phase == "focus" and capability ~= "revelation-tracker" then return capability end
@@ -497,7 +499,8 @@ end}
         ("software-tracker-route", router_source.replace(prefix, prefix + deferred), True),
         ("software-tracker-invalid-route", router_source.replace(prefix, prefix + invalid), False),
     ):
-        folder = view_pack(root, manifest["version"], name, router, {"clear": message("Network clear")} if override else None)
+        messages = {"clear": message("Network clear")} if override else None
+        folder = view_pack(root, manifest["version"], name, router, messages, modules=router_modules)
         (folder / "layout.lua").write_text(script, encoding="utf-8")
         if override:
             route_pack = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))

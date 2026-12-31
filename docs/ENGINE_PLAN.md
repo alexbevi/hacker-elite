@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move file-tool task window routing behind pack registration.**
-Use the shared canvas host for the file-tool family and remove its dedicated
-desktop dispatch branches. Verify open, focus, close and reload through the
-existing task window scenarios.
+**Move file-tool control release routing to the shared canvas command path.**
+Keep command authorization and held-input cleanup in the host. Verify
+modifier submission, focus and close, and release during reload.
 
 ## Desktop and core simulation priorities
 

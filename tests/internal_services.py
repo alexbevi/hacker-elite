@@ -18,7 +18,7 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 from log_modifier import deny_target as deny_modifier_target
 from log_modifier import replacement as modifier_replacement
 from tiff_probe import tiff
-from view_fixture import entry_fixture, reload_fixture, view_pack
+from view_fixture import entry_fixture, reload_fixture, view_imports, view_pack
 
 
 def remote_request_fixtures(root, base, version):
@@ -98,7 +98,8 @@ end}
   end
 """),
     ):
-        pack = view_pack(root, version, name, router)
+        pack = view_pack(root, version, name, router,
+                         modules=view_imports(base, model, router))
         assert entry in routes
         (pack / "layout.lua").write_text(routes.replace(entry, entry + policy, 1), encoding="utf-8")
 
@@ -636,10 +637,12 @@ end}
     routes = (base / model["views"][router]["script"]).read_text()
     prefix = "local function handle(capability, phase, visible, following, running, device_kind)\n"
     keep_editor = '  if phase == "close" and capability == "log-modifier" then return capability end\n'
-    folder = view_pack(root, model["version"], "logs-modifier-keep-editor", router)
+    folder = view_pack(root, model["version"], "logs-modifier-keep-editor", router,
+                       modules=view_imports(base, model, router))
     (folder / "layout.lua").write_text(routes.replace(prefix, prefix + keep_editor))
     keep_work = '  if phase == "close" and capability == "password-breaker" then return capability end\n'
-    folder = view_pack(root, model["version"], "password-keep-work", router)
+    folder = view_pack(root, model["version"], "password-keep-work", router,
+                       modules=view_imports(base, model, router))
     (folder / "layout.lua").write_text(routes.replace(prefix, prefix + keep_work))
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/log_modifier_close.lua", root / "log_modifier_close.lua")
     bad_modifier = view_pack(root, model["version"], "logs-modifier-bad-caption", target,

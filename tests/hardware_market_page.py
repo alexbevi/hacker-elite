@@ -14,7 +14,7 @@ from desktop import connection_analysis_assets, fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from gateway_layout_fixture import layout_images
 from tiff_probe import tiff
-from view_fixture import view_pack
+from view_fixture import view_imports, view_pack
 
 
 def fixture(root, base):
@@ -158,7 +158,8 @@ end}}
 """, encoding="utf-8")
     router_id = "task-window-routing"
     routes = (base / model["views"][router_id]["script"]).read_text(encoding="utf-8")
-    router = view_pack(root, model["version"], "device-router", router_id)
+    router = view_pack(root, model["version"], "device-router", router_id,
+                       modules=view_imports(base, model, router_id))
     manifest = json.loads((router / "manifest.json").read_text())
     for folder in (sensor, confirmation):
         view_manifest = json.loads((folder / "manifest.json").read_text())
@@ -170,6 +171,7 @@ end}}
     manifest["views"]["registration"] = {
         "script": "registration.lua",
         "replaces": "hacker-elite:" + registry_id,
+        "imports": model["views"][registry_id]["imports"],
     }
     write_json(router / "manifest.json", manifest)
     (router / "registration.lua").write_text(
