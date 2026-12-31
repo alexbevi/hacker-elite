@@ -1704,6 +1704,13 @@
         "finished": {"function": "finished", "arguments": ["integer", "integer"], "result": "boolean"}
       }
     },
+    "files.defrag-settlement": {
+      "script": "src/game/software/defrag_completion.lua",
+      "state_schema": null,
+      "exports": {
+        "settle": {"function": "settle", "arguments": ["string", "integer", "integer"], "result": "string"}
+      }
+    },
     "files.defrag": {
       "script": "src/game/software/defrag_work.lua",
       "state_schema": null,

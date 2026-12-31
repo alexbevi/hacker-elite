@@ -61,7 +61,8 @@ struct Fixture {
             name=="hold-finished" || name=="unguarded-erase" || name=="reject-remote" || name=="bind-empty" ||
             name=="decline-pickup" || name=="ineligible-pickup" ||
             name=="defrag-early" || name=="defrag-overdue" || name=="defrag-defer-full" ||
-            name=="defrag-oversize" || name=="defrag-last-fit-close" || name=="defrag-bad-final" || name=="defrag-bad-view")
+            name=="defrag-oversize" || name=="defrag-last-fit-close" || name=="defrag-bad-final" || name=="defrag-bad-view" ||
+            name.starts_with("defrag-discard-") || name=="defrag-bad-settlement")
             args.insert(args.end(),{"--pack",path(root/name)});
         if (name.starts_with("deleter-window-")) args.insert(args.end(), {"--pack", path(root / "deleter-window")});
         if (name.starts_with("defrag-window-")) args.insert(args.end(), {"--pack", path(root / "defrag-window")});
@@ -368,7 +369,8 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
     for (const std::string name : {"defrag-full", "defrag-close", "defrag-stale", "defrag-custom",
                                    "defrag-window-full", "defrag-window-close", "defrag-early", "defrag-overdue",
                                    "defrag-release-order",
-                                   "defrag-defer-full", "defrag-oversize", "defrag-last-fit-close", "defrag-bad-final", "defrag-bad-view"}) {
+                                   "defrag-defer-full", "defrag-oversize", "defrag-last-fit-close", "defrag-bad-final",
+                                   "defrag-discard-full", "defrag-discard-close", "defrag-bad-settlement", "defrag-bad-view"}) {
         Fixture f(root, icu, base, font, resources, layout, name);
         const bool replacement = name.starts_with("defrag-window-");
         if (replacement) f.shared->developmentPacks = {base, root / "defrag-window"};
@@ -420,7 +422,7 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
                     "Stale compaction overwrote newer file edits");
             continue;
         }
-        if (name == "defrag-overdue" || name == "defrag-oversize" || name == "defrag-bad-final" ||
+        if (name == "defrag-overdue" || name == "defrag-oversize" || name == "defrag-bad-final" || name == "defrag-bad-settlement" ||
             name == "defrag-bad-view") {
             for (int i = 0; i < 120 && session.hasDefragTask(task); ++i)
                 desktop.update(now += 100);
@@ -428,13 +430,14 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             const auto expected = name == "defrag-bad-view" ? "Unknown file tool work caption recipe" :
                                   name == "defrag-overdue" ? "Invalid gateway compaction completion" :
                                   name == "defrag-oversize" ? "Invalid gateway compaction placement" :
+                                  name == "defrag-bad-settlement" ? "Invalid gateway compaction settlement" :
                                                                "Invalid gateway compaction final placement";
             require(!session.hasDefragTask(task) && gateway.files == original && error &&
                         error->find(expected) != std::string::npos,
                     "Invalid compaction continued or published its private bank");
             continue;
         }
-        if (replacement || name == "defrag-close" || lastFit) {
+        if (replacement || name.ends_with("-close")) {
             now = defrag(replacement ? "partial_replacement" : "partial_default", desktop, *f.shared, now);
             require(gateway.files == original, "Compaction published in-transit files");
             if (name == "defrag-window-close") {
@@ -461,7 +464,9 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         const auto *placedFirst = gateway.files.atMemory(lastFit ? 8 : 0);
         const auto *placedSecond = gateway.files.atMemory(full ? 2 : 4);
         const auto *placedTool = gateway.files.atMemory(full ? 4 : 7);
-        require(placedFirst && placedFirst->id == *first && placedSecond && placedSecond->id == *second &&
+        if (name.starts_with("defrag-discard-")) {
+            require(gateway.files == original && !desktop.takeError(), "Defrag did not discard its private layout");
+        } else require(placedFirst && placedFirst->id == *first && placedSecond && placedSecond->id == *second &&
                     placedTool && placedTool->id == *tool &&
                     gateway.files.findPlacement({"Large", 1, 4}).has_value() == (full || lastFit),
                 "Compaction did not produce the expected stable partial or full layout");

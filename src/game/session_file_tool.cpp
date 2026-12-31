@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <deque>
+#include <initializer_list>
 #include <type_traits>
 #include <utility>
 
@@ -31,6 +32,26 @@ TaskRegistry *activeTaskRegistry(GameSession &session) {
 FileToolInteraction interaction(const GameSession &session, const TaskRegistry &registry, TaskHandle task) {
     return {{task, session.revision()}, session.state()->speed != 0, registry.selected() == task};
 }
+
+struct DefragExport {
+    std::string_view name;
+    std::vector<ScriptKind> arguments;
+    ScriptKind result;
+};
+
+void validateDefragRule(const ContentSet &content, std::string_view target, std::string_view label,
+                        std::initializer_list<DefragExport> expected) {
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto matches = [&](const DefragExport &operation) {
+        const auto at = exports.find(operation.name);
+        return at != exports.end() && at->second.arguments == operation.arguments &&
+               at->second.result == operation.result;
+    };
+    if (!selected.requirements.contains("file-defrag-v1") || selected.declaration.stateSchema ||
+        exports.size() != expected.size() || !std::ranges::all_of(expected, matches))
+        throw std::runtime_error("Invalid gateway compaction " + std::string(label));
+}
 } // namespace
 
 class GameSession::DefragTask final : public Task {
@@ -38,47 +59,27 @@ public:
     TaskWindowKind windowKind() const noexcept override { return TaskWindowKind::Defrag; }
     DefragTask(GameSession &session, const ContentSet &content)
         : session(session), content(content), revision(session.revision()) {
-        constexpr auto target = "hacker-elite:files.defrag";
-        const auto selected = content.behavior(target);
-        const auto &exports = selected.declaration.exports;
-        const auto matches = [&](std::string_view name, std::size_t count) {
-            const auto entry = exports.find(name);
-            return entry != exports.end() && entry->second.arguments == std::vector(count, ScriptKind::Integer) &&
-                   entry->second.result == ScriptKind::Integer;
-        };
-        if (!selected.requirements.contains("file-defrag-v1") || selected.declaration.stateSchema ||
-            exports.size() != 2 || !matches("required", 1) || !matches("scan", 3))
-            throw std::runtime_error("Invalid gateway compaction rule");
-        rule = content.activate(target);
-
-        constexpr auto completionTarget = "hacker-elite:files.defrag-completion";
-        const auto completion = content.behavior(completionTarget);
-        const auto &completionExports = completion.declaration.exports;
-        const auto finish = completionExports.find("finished");
         using enum ScriptKind;
-        if (!completion.requirements.contains("file-defrag-v1") || completion.declaration.stateSchema ||
-            completionExports.size() != 1 || finish == completionExports.end() ||
-            finish->second.arguments != std::vector{Integer, Integer} || finish->second.result != Boolean)
-            throw std::runtime_error("Invalid gateway compaction completion rule");
-        completionRule = content.activate(completionTarget);
-
-        constexpr auto placementTarget = "hacker-elite:files.defrag-placement";
-        const auto placement = content.behavior(placementTarget);
-        const auto &placementExports = placement.declaration.exports;
-        const auto place = placementExports.find("place");
-        if (!placement.requirements.contains("file-defrag-v1") || placement.declaration.stateSchema ||
-            placementExports.size() != 1 || place == placementExports.end() ||
-            place->second.arguments != std::vector{Integer, Integer} || place->second.result != Boolean)
-            throw std::runtime_error("Invalid gateway compaction placement rule");
-        placementRule = content.activate(placementTarget);
-
-        const auto finalPlacement = content.behavior(finalPlacementTarget);
-        const auto &finalExports = finalPlacement.declaration.exports;
-        const auto choose = finalExports.find("choose");
-        if (!finalPlacement.requirements.contains("file-defrag-v1") || finalPlacement.declaration.stateSchema ||
-            finalExports.size() != 1 || choose == finalExports.end() ||
-            choose->second.arguments != std::vector{Integer, Integer} || choose->second.result != Integer)
-            throw std::runtime_error("Invalid gateway compaction final placement rule");
+        const auto activate = [&](std::string_view target, std::string_view label,
+                                  std::initializer_list<DefragExport> exports) {
+            validateDefragRule(content, target, label, exports);
+            return content.activate(target);
+        };
+        rule = activate("hacker-elite:files.defrag", "rule", {
+            {"required", {Integer}, Integer}, {"scan", {Integer, Integer, Integer}, Integer},
+        });
+        completionRule = activate("hacker-elite:files.defrag-completion", "completion rule", {
+            {"finished", {Integer, Integer}, Boolean},
+        });
+        placementRule = activate("hacker-elite:files.defrag-placement", "placement rule", {
+            {"place", {Integer, Integer}, Boolean},
+        });
+        settlementRule = activate("hacker-elite:files.defrag-settlement", "settlement rule", {
+            {"settle", {String, Integer, Integer}, String},
+        });
+        validateDefragRule(content, finalPlacementTarget, "final placement rule", {
+            {"choose", {Integer, Integer}, Integer},
+        });
     }
     void cancel() noexcept override { stopped = true; }
     void attach(const std::shared_ptr<FileToolPresentation> &presentation) { view = presentation; }
@@ -111,12 +112,13 @@ public:
         if (scan < scanned || scan > capacity)
             throw std::runtime_error("Invalid gateway compaction scan");
         const bool complete = shouldFinish(done, required);
+        const bool commit = complete && shouldPublish("finish", done);
         while (scanned < scan) {
             ++scanned;
             if (scanned < capacity) scanSlot();
         }
         auto prepared = presentation->prepareDefrag(complete ? required : done, required, complete);
-        if (complete)
+        if (commit)
             publish(*presentation);
         completed = done;
         finished = complete;
@@ -127,7 +129,7 @@ public:
             if (!registry.remove(task, TaskRetirement::Closed))
                 throw std::logic_error("Gateway compaction task was retired");
         };
-        if (snapshot && !finished) {
+        if (snapshot && !finished && shouldPublish("close", completed)) {
             auto presentation = currentView();
             publish(*presentation, retire);
         } else retire();
@@ -146,6 +148,13 @@ private:
         if ((done == total && !complete) || (!done && total && complete))
             throw std::runtime_error("Invalid gateway compaction completion");
         return complete;
+    }
+    bool shouldPublish(std::string_view reason, std::int32_t done) {
+        const std::array<ScriptValue, 3> args{std::string(reason), std::int64_t(done), std::int64_t(required)};
+        const auto action = std::get<std::string>(settlementRule->invoke("settle", args));
+        if (action == "publish") return true;
+        if (action == "discard") return false;
+        throw std::runtime_error("Invalid gateway compaction settlement");
     }
     std::shared_ptr<FileToolPresentation> currentView() const {
         auto presentation = view.lock();
@@ -252,7 +261,7 @@ private:
     std::uint64_t revision;
     bool stopped = false, finished = false;
     std::weak_ptr<FileToolPresentation> view;
-    std::unique_ptr<BehaviorInstance> rule, completionRule, placementRule;
+    std::unique_ptr<BehaviorInstance> rule, completionRule, placementRule, settlementRule;
     std::optional<FileBank> snapshot;
     std::vector<std::int32_t> layout;
     std::deque<std::int32_t> transit;

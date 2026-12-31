@@ -248,6 +248,26 @@ return {{open = empty, handle = handle, compose = empty}}
             (folder / 'scripts/completion.lua').write_text(
                 f'return {{finished = function(completed, required) return {condition} end}}')
             write_json(folder / 'manifest.json', pack)
+        settlement = 'files.defrag-settlement'
+        for name, reason, result in (
+            ('defrag-discard-full', 'finish', 'discard'),
+            ('defrag-discard-close', 'close', 'discard'),
+            ('defrag-bad-settlement', 'finish', 'invalid'),
+        ):
+            folder = root / name
+            pack = gameplay_pack(folder)
+            pack['dependencies'] = {'hacker-elite': model['version']}
+            pack['requires'].append('file-defrag-v1')
+            pack['behaviors'] = {'settlement': dict(model['behaviors'][settlement], script='scripts/flow.lua')}
+            pack['replacements'] = {f'hacker-elite:{settlement}': 'settlement'}
+            write_json(folder / 'manifest.json', pack)
+            check = 'completed == required' if reason == 'finish' else 'completed > 0 and completed < required'
+            (folder / 'scripts/flow.lua').write_text(f'''
+return {{settle = function(reason, completed, required)
+    assert(reason == "{reason}" and {check})
+    return "{result}"
+end}}
+''', encoding='utf-8')
         placement = 'files.defrag-placement'
         for name, source in [
             ('defrag-defer-full', 'return {place = function(size) assert(size == 2); return false end}'),

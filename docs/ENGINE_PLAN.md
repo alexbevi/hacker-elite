@@ -265,10 +265,10 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move a task's completion effects into the pack.** Give the selected
-task rule explicit facts and checked commands for the outcome. Verify
-default and replacement effects through normal completion and save/reload,
-including rejection before publication.
+**Move a native task view decision into the pack.** Find a task view whose
+C++ adapter still chooses controls or their presentation state. Use existing
+canvas operations and test the default and a replacement during task progress,
+reload and retirement.
 
 ## Desktop and core simulation priorities
 

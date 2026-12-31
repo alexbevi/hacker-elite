@@ -222,6 +222,15 @@ work step or any later step within the budget. A zero-work pass must finish
 at start. Reaching the budget without finishing rejects the pass without
 publishing the private bank. Existing work providers keep the same exports.
 
+The selected [`hacker-elite:files.defrag-settlement`](../../packs/hacker-elite/src/game/software/defrag_completion.lua)
+provider uses `file-defrag-v1` and exports
+`settle(reason: string, completed: integer, required: integer) -> string`.
+The task calls it when a work step finishes the scan (`finish`) or Close
+ends an active scan (`close`). Return `publish` to commit the staged layout
+or `discard` to end the scan while keeping the live layout. The bundled
+provider publishes in both cases. An invalid result rejects the operation
+before publication. Unstarted and already finished tasks can close directly.
+
 The selected [`hacker-elite:files.defrag-placement`](../../packs/hacker-elite/src/game/software/defrag_placement.lua)
 provider uses the same feature and exports
 `place(size: integer, available: integer) -> boolean`. The host asks once
@@ -233,8 +242,8 @@ occupied slots, and it preserves the queue order.
 
 The selected [`hacker-elite:files.defrag-final-placement`](../../packs/hacker-elite/src/game/software/defrag_final_placement.lua)
 provider uses the same feature and exports
-`choose(size: integer, count: integer) -> integer`. On completion or manual
-Stop, it chooses one free range for each pending file in queue order. During
+`choose(size: integer, count: integer) -> integer`. When settlement requests
+publication, it chooses one free range for each pending file in queue order. During
 each call, `host.free_size(index)` reports the length of a free range. Range
 indices run from 1 through `count` in ascending slot order. The default
 returns the first range large enough, or 0 if none fits. C++ requires a valid
@@ -243,8 +252,8 @@ calling the rule for the next file.
 
 C++ validates the entire private layout before publishing it through the task
 and Memory views. An invalid final choice or a changed live bank discards the
-prepared layout. Completion prepares the view before publishing the bank.
-The default view reveals Complete and fills its progress bar. A replacement
+prepared layout. Completion prepares the view before publishing any bank
+change. The default view reveals Complete and fills its progress bar. A replacement
 can retain the last displayed width or select a different caption. Saving
 while the task is active retains the last published layout. Completed
 layouts use the existing save format.
