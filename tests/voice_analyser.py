@@ -126,6 +126,31 @@ end}
         'return {select=function(title) return title=="Voice_Studio" and "voice-analyser" or "legacy" end}',
         encoding="utf-8",
     )
+    download_target = "voice.analyser-download"
+    for name, source in (
+        ("voice-download-hold", """local reached = false
+return {update = function(required, completed)
+  if completed >= math.max(1, required) then
+    if reached then return true end
+    reached = true
+  end
+  host.report_percentage(73)
+  return false
+end}"""),
+        ("voice-invalid-download", "return {update = function() host.report_percentage(42); return true end}"),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["id"] = name
+        manifest["requires"].append("voice-analyser-download-v1")
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        rule = copy.deepcopy(model["behaviors"][download_target])
+        rule["script"] = "scripts/download.lua"
+        manifest["behaviors"] = {"download": rule}
+        manifest["replacements"] = {f"hacker-elite:{download_target}": "download"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / rule["script"]).write_text(source, encoding="utf-8")
+
     recording_target = "voice.analyser-recording"
     for name, source in (
         ("voice-recording-flow", """return {choose = function(phase, observation)

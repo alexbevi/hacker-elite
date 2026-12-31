@@ -3,7 +3,6 @@
 #include "game/game_session.h"
 #include "game/voice_transfer.h"
 #include "game/voice_waveform.h"
-#include "math/extended_float.h"
 #include "resources/gateway_definitions.h"
 #include "debug/log.h"
 #include <algorithm>
@@ -230,15 +229,14 @@ class GameSession::VoiceAnalyserTask final : public Task {
             retire = !_source || (_source->address && !connected) || !source;
             if (!retire) {
                 require(bool(_transfer), "Voice Analyser transfer rule is missing");
-                next.completed = _transfer->advance(next.required, next.completed, units);
-                if (next.completed >= std::max(1, next.required)) {
+                if (next.completed < std::max(1, next.required))
+                    next.completed = _transfer->advance(next.required, next.completed, units);
+                const auto progress = _transfer->progress(next.required, next.completed, units);
+                if (progress.complete) {
                     next.phase = VoiceAnalyserPhase::Ready;
                     next.deadline = 0;
-                } else if (units) {
-                    next.percentage = next.required
-                        ? ((ExtendedFloat::fromInteger(next.completed) / ExtendedFloat::fromInteger(next.required)) *
-                           ExtendedFloat::fromInteger(100)).truncate() : INT32_MIN;
                 }
+                if (progress.percentage) next.percentage = *progress.percentage;
             }
             break;
         case VoiceAnalyserPhase::Stored: next.phase = VoiceAnalyserPhase::Ready; break;

@@ -277,6 +277,38 @@ void files(Fixture &f, bool custom, bool persist) {
         f.connect(""); f.game.save(*f.shared->sessions,*f.shared->content);
     }
 }
+void downloadFlow(Fixture &f, bool invalid) {
+    using enum VoiceAnalyserPhase;
+    const auto source = f.addSample();
+    const auto task = f.launch();
+    auto view = std::make_shared<View>();
+    f.game.attachVoiceAnalyser(task, view);
+    auto target = f.gatewayTarget(task, source);
+    f.game.commitFileTarget(target);
+    f.step();
+    const auto before = f.record();
+    if (invalid) {
+        bool prepared = false;
+        view->preflight = [&] { prepared = true; };
+        rejects([&] { f.step(); });
+        require(!prepared && !f.game.voiceAnalyser(task) && f.record() == before,
+                "Invalid download progress published its candidate");
+        return;
+    }
+
+    const auto required = f.game.voiceAnalyser(task)->required;
+    for (int tick = 0; tick < 100 && f.game.voiceAnalyser(task)->completed < required; ++tick) f.step();
+    const auto *pending = f.game.voiceAnalyser(task);
+    require(pending && pending->phase == Downloading && pending->completed == required &&
+                pending->percentage == 73 && f.record() == before,
+            "Selected progress rule did not hold the completed work and report its own percentage");
+    f.step();
+    const auto *ready = f.game.voiceAnalyser(task);
+    require(ready && ready->phase == Ready && ready->completed == required &&
+                ready->sample == VoiceSample{"Speaker", phoneAddress} && f.record() == before,
+            "Selected completion changed the captured sample or canonical world");
+}
+
 void failures(Fixture &f) {
     stage="target guards";
     const auto slot=f.addSample(); const auto h=f.launch(); auto view=std::make_shared<View>(); f.game.attachVoiceAnalyser(h,view);
@@ -971,6 +1003,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     {Fixture f(root,data,base,font,"persist");files(f,false,true);}
     {Fixture f(root,data,base,font,"custom",2,"custom");files(f,true,false);}
+    for (const std::string provider : {"voice-download-hold", "voice-invalid-download"}) {
+        Fixture f(root, data, base, font, provider, 2, provider);
+        downloadFlow(f, provider == "voice-invalid-download");
+    }
     {Fixture f(root,data,base,font,"guards");failures(f);}
     {Fixture f(root,data,base,font,"remote");remote(f);}
     {Fixture f(root,data,base,font,"storage");storage(f);}

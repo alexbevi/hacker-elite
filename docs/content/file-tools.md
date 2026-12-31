@@ -555,8 +555,8 @@ Default required stores size as binary32, divides by min(modem, bandwidth_limit)
 in binary80, multiplies the live quotient by 45 and truncates. Native's
 non-popping binary32 quotient store does not round that live value. Default
 advance matches increment-then-test work, stops at completion, and preserves
-zero required work until its first positive unit. The C++ caller derives completion
-from the accepted count and owns when that pending transfer is observed.
+zero required work until its first positive unit. The native task supplies the
+accepted counters to the separate download progress rule.
 
 Only required enables the existing bounded extended-math hosts, including
 ext_store_float; scratch handles expire at export return. Advance has no usable
@@ -565,6 +565,23 @@ and cancellation. Invalid returns, script errors and expired/forbidden host use
 retire the selected instance without fallback. Diagnostics name the provider and
 omit private script error text. Candidate queries expose no source identity,
 file title, bank, UI phase, visibility, timing, RNG or publication authority.
+
+The [download progress rule](../../packs/hacker-elite/src/game/software/voice_analyser_download.lua)
+`hacker-elite:voice.analyser-download` requires `voice-analyser-download-v1`.
+It exports `update(required, completed, units: integer) -> boolean` and has
+no saved state. Each download uses its own rule instance. The host calls it
+after work advances. If a policy keeps the download open at its work cap,
+later observations keep the same work count and still call the progress rule.
+`true` enters Ready and clears the deadline. On a `false` result, the rule
+can report one signed-32 display value with `host.report_percentage(value)`.
+An omitted report preserves the last percentage. A completion cannot also
+report progress.
+
+The bundled rule completes at max(required, 1). Before completion it reports
+a percentage only on positive units, using extended division, multiplication
+by 100 and truncation. For zero required work it reports INT32_MIN if a custom
+work rule leaves the download pending after positive units. Extended arithmetic
+handles expire when the invocation returns.
 
 This API returns work candidates. The C++ session task below owns their live use;
 a completed work candidate alone does not create a recording or authenticate a child.

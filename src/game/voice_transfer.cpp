@@ -26,11 +26,29 @@ VoiceTransferRule::VoiceTransferRule(const ContentSet &content, ScriptCancellati
     auto hosts = _math.bindings();
     hosts.push_back(_math.binary32StoreBinding());
     _instance = content.activate(behavior, std::move(hosts), _cancellation);
+
+    constexpr auto progressTarget = "hacker-elite:voice.analyser-download";
+    const auto progress = content.behavior(progressTarget);
+    const auto &exports = progress.declaration.exports;
+    const auto update = exports.find("update");
+    using enum ScriptKind;
+    require(progress.requirements.contains("voice-analyser-download-v1") && !progress.declaration.stateSchema &&
+            exports.size() == 1 && update != exports.end() &&
+            update->second.arguments == std::vector{Integer, Integer, Integer} && update->second.result == Boolean);
+    auto progressHosts = _math.bindings();
+    progressHosts.push_back({"report_percentage", {Integer}, Nil, [this](auto args) -> ScriptValue {
+        const auto value = std::get<std::int64_t>(args[0]);
+        require(_percentage && !*_percentage && value >= INT32_MIN && value <= INT32_MAX);
+        *_percentage = static_cast<std::int32_t>(value);
+        return {};
+    }});
+    _progressRule = content.activate(progressTarget, std::move(progressHosts), _cancellation);
 }
 void VoiceTransferRule::fail() noexcept {
     _failed = true;
     _math.end();
     if (_instance) _instance->cancel();
+    if (_progressRule) _progressRule->cancel();
 }
 bool VoiceTransferRule::checkActive() {
     if (!_failed && _cancellation && _cancellation->load()) fail();
@@ -59,5 +77,29 @@ std::int32_t VoiceTransferRule::advance(std::int32_t required, std::int32_t comp
     require(required >= 0 && completed >= 0 && completed < std::max(1, required) && units >= 0);
     return invoke("advance", {std::int64_t(required), std::int64_t(completed), std::int64_t(units)}, completed,
                   std::max(1, required));
+}
+
+VoiceTransferProgress VoiceTransferRule::progress(std::int32_t required, std::int32_t completed, std::int32_t units) {
+    require(required >= 0 && completed >= 0 && completed <= std::max(1, required) && units >= 0 && !_percentage);
+    if (!checkActive()) throw std::runtime_error("Voice transfer rule is inactive");
+
+    VoiceTransferProgress candidate;
+    _percentage = &candidate.percentage;
+    struct Reset {
+        std::optional<std::int32_t> *&value;
+        ~Reset() { value = nullptr; }
+    } reset{_percentage};
+
+    try {
+        _math.begin();
+        const std::array<ScriptValue, 3> args{std::int64_t(required), std::int64_t(completed), std::int64_t(units)};
+        candidate.complete = std::get<bool>(_progressRule->invoke("update", args, _cancellation));
+        require((!candidate.complete || !candidate.percentage) && checkActive());
+        _math.end();
+        return candidate;
+    } catch (...) {
+        fail();
+        throw std::runtime_error("Voice download progress evaluation failed: " + _progressRule->provider());
+    }
 }
 } // namespace HackerElite

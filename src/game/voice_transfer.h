@@ -3,10 +3,15 @@
 #include "content/content_set.h"
 #include "scripts/extended_math.h"
 #include <array>
+#include <optional>
 
 namespace HackerElite {
-// Download work candidates only. The analyser's controls, phases, source
-// lifetime and checked file publication belong to its C++ controller.
+struct VoiceTransferProgress {
+    bool complete = false;
+    std::optional<std::int32_t> percentage;
+};
+
+// Work and progress candidates are evaluated for one captured download.
 class VoiceTransferRule {
   public:
     explicit VoiceTransferRule(const ContentSet &content, ScriptCancellation cancellation = {});
@@ -15,6 +20,7 @@ class VoiceTransferRule {
     std::int32_t required(std::int32_t size, std::int32_t modem, std::int32_t bandwidthLimit);
     // Required zero still needs one positive unit in the default provider.
     std::int32_t advance(std::int32_t required, std::int32_t completed, std::int32_t units);
+    VoiceTransferProgress progress(std::int32_t required, std::int32_t completed, std::int32_t units);
     bool checkActive();
 
   private:
@@ -24,6 +30,8 @@ class VoiceTransferRule {
     ScriptCancellation _cancellation;
     ScriptExtendedMath _math;
     std::unique_ptr<BehaviorInstance> _instance;
+    std::unique_ptr<BehaviorInstance> _progressRule;
+    std::optional<std::int32_t> *_percentage = nullptr;
     bool _failed = false;
 };
 } // namespace HackerElite
