@@ -358,6 +358,7 @@ end}}
         event = "events.hardware-install"
         declaration = dict(base_manifest["behaviors"][event], script="scripts/flow.lua")
         declaration.pop("one_shot", None)
+        declaration.pop("event_effect", None)
         declaration.pop("imports")
         replacement["behaviors"] = {"event": declaration}
         replacement["replacements"] = {f"hacker-elite:{event}": "event"}
@@ -365,7 +366,9 @@ end}}
             warning = "events.hardware-warning"
             replacement["behaviors"]["warning"] = dict(base_manifest["behaviors"][warning], script="scripts/flow.lua")
             replacement["behaviors"]["warning"].pop("imports")
+            replacement["behaviors"]["warning"].pop("event_effect", None)
             replacement["replacements"][f"hacker-elite:{warning}"] = "warning"
+            replacement["behaviors"]["events.copied-hardware-order"] = dict(declaration, event_effect="hardware-delivery")
         write_json(pack / "manifest.json", replacement)
         (pack / declaration["script"]).write_text(
             'return {accepts=function(payload) return #payload > 0 end,'
@@ -470,6 +473,8 @@ end}}
             "delivery": {"script": "scripts/delivery.lua", "state_schema": None, "exports": {"deliver": declaration}},
         }
         manifest["replacements"] = {f"hacker-elite:{warning}": "warning", f"hacker-elite:{install}": "install"}
+        for key in ("warning", "install"):
+            manifest["behaviors"][key].pop("event_effect", None)
         if not compatibility:
             module = "hardware_delivery_effects"
             path = "scripts/effects.lua"

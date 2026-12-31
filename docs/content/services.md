@@ -346,6 +346,10 @@ from the retained resource mount and the gateway's exact definition name.
 Both stages carry the captured order price, category and amount. The shared
 queue dispatches by pack and event name through the [Lua delivery handler](../../packs/hacker-elite/src/game/hardware/delivery_event.lua) for
 `hacker-elite:events.hardware-warning` and `hacker-elite:events.hardware-install`.
+Both declarations register `"event_effect": "hardware-delivery"`.
+Replacement handlers inherit this effect. The host checks the saved event
+identity to determine which stage of the paid order is due.
+
 The handler reads the stage with `host.hardware_warning()` and the captured
 fields with `host.order_kind()`, `host.order_amount()` and `host.order_price()`.
 With `pack-hardware-delivery-rule-v1` the handler passes a rule ID to

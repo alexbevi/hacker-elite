@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Register hardware warning and delivery effects on their pack events.**
-Keep the order snapshot, warning and installation sequencing, and refunds
-within the checked transaction. Preserve legacy handlers and remove the
-event-name branch from dispatch.
+**Register the checked bank robbery outcome on its pack event.**
+Preserve the saved transfer facts, capture checks and atomic publication.
+Move effect selection out of the event-name branch.
 
 ## Desktop and core simulation priorities
 

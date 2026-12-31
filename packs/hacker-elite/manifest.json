@@ -3912,6 +3912,7 @@
       "one_shot": true
     },
     "events.hardware-warning": {
+      "event_effect": "hardware-delivery",
       "script": "src/game/hardware/delivery_event.lua",
       "imports": ["hardware_delivery_effects"],
       "exports": {
@@ -3922,6 +3923,7 @@
       "one_shot": true
     },
     "events.hardware-install": {
+      "event_effect": "hardware-delivery",
       "script": "src/game/hardware/delivery_event.lua",
       "imports": ["hardware_delivery_effects"],
       "exports": {

@@ -1485,11 +1485,11 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             bindAssignmentDeadline(actions, event, handler, expiryAllowed);
         else if (effect == "gateway-exchange")
             addGatewayExchangeBindings(actions, event, handler, target, requiredEffect, exchangeStaged);
-        else if (!effect.empty())
-            throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
-        if (isHardwareOrderEvent(event))
+        else if (effect == "hardware-delivery")
             addHardwareDeliveryBindings(actions, event, handler, target, requiredEffect, deliveryText,
                                         installStaged, preparedDelivery);
+        else if (!effect.empty())
+            throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         if (isBankRobberyEvent(event))
             addBankRobberyBindings(actions, event, handler, requiredEffect);
         if (const auto scene = event.plotScene())

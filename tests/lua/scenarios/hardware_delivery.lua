@@ -175,4 +175,22 @@ local function run()
   return nil
 end
 
-return {run = run}
+local function reject_renamed_orders()
+  for _, warning in ipairs({true, false}) do
+    host.restore("install-handler-legacy")
+    local deadline = host.deadline(warning)
+    assert(deadline > 0)
+    if not warning then
+      host.at(host.deadline(true) + 1)
+      assert(host.dispatch(), "Original warning failed before the installation check")
+    end
+    host.rename_hardware_event(warning)
+    host.at(deadline + 1)
+    local before, saved = host.record(), host.saved()
+    assert(not host.dispatch() and host.record() == before and host.saved() == saved,
+           "Renamed hardware event changed the paid order or save")
+  end
+  return nil
+end
+
+return {run = run, reject_renamed_orders = reject_renamed_orders}

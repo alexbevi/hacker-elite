@@ -75,6 +75,17 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
             return Test::firstScheduledDeadline(*world().worldSchedule, type).value_or(0);
         }},
         {"pending", {}, Integer, [&](Args) -> std::int64_t { return hardwareEvents(world()).size(); }},
+        {"rename_hardware_event", {Boolean}, Nil, [&](Args args) -> ScriptValue {
+            const auto warning = std::get<bool>(args[0]);
+            auto &events = world().worldSchedule->events;
+            const auto event = std::ranges::find_if(events, [warning](const WorldEvent &entry) {
+                return isHardwareOrderEvent(entry) && isHardwareWarningEvent(entry) == warning;
+            });
+            require(event != events.end() && event->pack.has_value(), "Missing saved hardware order event");
+            event->pack->owner = "org.example.flow";
+            event->pack->name = "copied-hardware-order";
+            return {};
+        }},
         {"paid", {}, Integer, [&](Args) -> std::int64_t {
             std::int64_t total = 0;
             for (const auto &event : hardwareEvents(world()))
@@ -200,6 +211,7 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
         {"subject", {}, String, [&](Args) { return world().messages.back().subject.key; }},
     }, {.hostCalls = 640});
     suite.invoke("run");
+    suite.invoke("reject_renamed_orders");
 }
 
 struct WorkCounter final : Task {
