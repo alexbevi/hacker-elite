@@ -170,7 +170,7 @@ local function close_inquiry(date)
             return
         end
         branch = "cancelled"
-    elseif host.campaign_state_get("site-visited", 0) ~= 0 then
+    elseif host.campaign_site_visited() then
         branch = "visit"
     end
     if branch then

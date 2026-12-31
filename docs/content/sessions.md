@@ -1564,8 +1564,13 @@ requires `campaign-state-v1`. `visits(company) -> boolean` receives the
 admitted Player connection's destination company. Lua writes the facts it
 needs and returns true to publish on connection commit, before authentication.
 The base rule records `site-visited = 1` once, when the raw company is `ARC`.
-Act 2 scene 1 reads that key when the Player lacks the manifest and the warning
-was uncancelled.
+Act 2 scene 1 asks `campaign_site_visited()` when the Player lacks the
+manifest and the warning was uncancelled. Old and current scenes use the
+same stateless
+[`hacker-elite:world.plot-site-visit-fact`](../../packs/hacker-elite/src/game/campaign/plot_site_visit.lua)
+with `plot-site-visit-fact-v1` and `visited(marker: integer) -> boolean`.
+The host passes the saved marker or zero when absent. The bundled Lua rule
+treats every nonzero marker as a visit.
 
 Version 1 visit providers have no hosts. The stateless
 [`hacker-elite:world.legacy-plot-site-visit`](../../packs/hacker-elite/src/game/campaign/plot_site_visit.lua)
@@ -1586,7 +1591,7 @@ the key absent.
 | --- | --- |
 | `close_agent_home(index, title_key, subtitle_key, body_key) -> boolean` | Replace the captured Agent's compatible home at the same address and location. Install a catalog-backed public notice and fresh file, log and record banks. Clear its password and personal mail rows. Return false when the home is unavailable. |
 | `gateway_has_file(title) -> boolean` | Compare the filename exactly against the Player gateway's file bank, independent of encryption and file type. |
-| `campaign_site_visited() -> boolean` | Read the saved campaign visit. |
+| `campaign_site_visited() -> boolean` | Apply the selected [visit rule](#campaign-site-visits) to the saved marker. |
 | `campaign_player_notice(sender, sender_key, subject_key, body_key, agent_index) -> integer` | Stage a Player notice with the Player's registration name as `player` in the body. A nonzero Agent index also supplies `alias`. The returned ID accepts the existing notice grants. |
 
 `campaign-agent-home-effects-v1` replaces the closure host with

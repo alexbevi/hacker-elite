@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "behaviors-v1", "plot-site-visit-fact-v1"],
+  "id": "plot-site-visit-fact",
+  "version": "1.0.0",
+  "title": "Campaign visit fact fixture",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"hacker-elite": "0.1.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "visit-fact": {
+      "script": "visit_fact.lua",
+      "state_schema": null,
+      "exports": {
+        "visited": {"function": "visited", "arguments": ["integer"], "result": "boolean"}
+      }
+    }
+  },
+  "replacements": {"hacker-elite:world.plot-site-visit-fact": "visit-fact"},
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original test fixture"
+  }
+}

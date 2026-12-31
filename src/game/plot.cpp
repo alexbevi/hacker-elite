@@ -362,6 +362,21 @@ void recordPlotSiteVisit(const ContentSet &content, SessionState &candidate, std
     }
 }
 namespace {
+bool readPlotSiteVisit(const ContentSet &content, const CampaignState &state,
+                       const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.plot-site-visit-fact";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto visited = exports.find("visited");
+    require(selected.requirements.contains("plot-site-visit-fact-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && visited != exports.end() && visited->second.arguments == std::vector{Integer} &&
+                visited->second.result == Boolean, "Plot site visit fact requires stateless visited(marker) -> boolean");
+    auto rule = content.activate(target, {}, cancellation);
+    const std::array<ScriptValue, 1> args{state.get(baseCampaignOwner, campaignSiteVisitedKey).value_or(0)};
+    return std::get<bool>(rule->invoke("visited", args, cancellation));
+}
+
 std::string selectAdmissionRule(const ContentSet &content, bool requestsFilter, const ScriptCancellation &cancellation) {
     if (!content.providers().contains(admissionSelector))
         return std::string(requestsFilter ? legacyAdmissionTarget : "admit-all");
@@ -2362,7 +2377,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             }
             hosts.push_back({"campaign_site_visited", {}, Boolean, [&](auto) -> ScriptValue {
                 active();
-                return candidate.campaignState.get(baseCampaignOwner, campaignSiteVisitedKey).value_or(0) != 0;
+                return readPlotSiteVisit(content, candidate.campaignState, cancellation);
             }});
             hosts.push_back({"gateway_has_file", {String}, Boolean, [&](auto args) -> ScriptValue {
                 active();

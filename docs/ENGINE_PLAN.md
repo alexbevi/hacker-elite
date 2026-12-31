@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy campaign visit fact interpretation into Lua.**
-Let older scene handlers read whether the player visited the site through
-the same Lua policy as current scenes. Preserve the existing visit marker
-and the corresponding scene branch across save and restore.
+**Route campaign scene admission through the Lua policy.**
+Resolve the admission policy installed by the pack once and use it to
+classify retained and runnable scene deadlines. Preserve deadline and
+insertion identity across save and restore.
 
 ## Desktop and core simulation priorities
 
