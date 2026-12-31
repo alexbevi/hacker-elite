@@ -67,7 +67,7 @@ std::string selectEventRule(const ContentSet &content, std::string_view selector
 
 void runEventEffectFlow(const ContentSet &content, std::string_view target, std::string_view feature,
                         std::vector<ScriptHostFunction> effects, const ScriptCancellation &cancellation,
-                        std::span<const ScriptValue> arguments = {}) {
+                        std::span<const ScriptValue> arguments = {}, std::string_view scriptError = {}) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto run = exports.find("run");
@@ -75,7 +75,7 @@ void runEventEffectFlow(const ContentSet &content, std::string_view target, std:
         exports.size() != 1 || run == exports.end() || run->second.arguments.size() != arguments.size() || run->second.result != ScriptKind::Nil)
         throw std::runtime_error("Invalid event effect flow contract");
 
-    invokeCheckedPackFlow(content, target, "run", std::move(effects), cancellation, arguments);
+    invokeCheckedPackFlow(content, target, "run", std::move(effects), cancellation, arguments, scriptError);
 }
 
 struct RecurringCompatibilityBinding {
@@ -1340,7 +1340,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<std::string> legacyFineFollowupProvider;
     bool resetStarted = false;
     std::optional<PreparedReset> pendingReset;
-    bool npcDispatchApplied = false;
+    bool npcDispatchStarted = false;
     std::optional<std::string> legacyNpcDispatchProvider;
     bool npcAttemptQueued = false;
     bool npcAttempted = false;
@@ -1579,6 +1579,29 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         const auto legacyNpcDispatchRule = legacyRule(legacyNpcDispatchProvider, "hacker-elite:missions.npc-dispatch-compatibility",
                                                        "npc-dispatch-rule-selector-v1");
+        const auto prepareNpcDispatch = [this, &event, &npcDispatchStarted, &pendingNpcDispatch](
+                                            std::string_view rule) -> ScriptValue {
+            if (std::exchange(npcDispatchStarted, true)) throw std::runtime_error("Duplicate NPC dispatch preparation");
+            pendingNpcDispatch.emplace(stageNpcMission(event, rule));
+            return pendingNpcDispatch->mission != 0;
+        };
+        const ScriptHostFunction prepareLegacyNpcDispatch{"prepare_npc_dispatch", {}, ScriptKind::Boolean,
+            [prepareNpcDispatch, legacyNpcDispatchRule](auto) { return prepareNpcDispatch(legacyNpcDispatchRule()); }};
+        const ScriptHostFunction queueNpcAttempt{"queue_npc_dispatch_attempt", {}, ScriptKind::Nil,
+            [this, &content, &npcAttemptQueued, &pendingNpcDispatch, cancellation](auto) -> ScriptValue {
+                if (!pendingNpcDispatch || npcAttemptQueued) throw std::runtime_error("NPC attempt requires a fresh assignment");
+                queueNpcDispatchAttempt(content, _after, _schedule, *pendingNpcDispatch, cancellation);
+                npcAttemptQueued = true;
+                return {};
+            }};
+        const ScriptHostFunction completeNpcDispatch{"complete_npc_dispatch", {}, ScriptKind::Nil,
+            [this, &event, &npcAttemptQueued, &pendingNpcDispatch](auto) -> ScriptValue {
+                if (!pendingNpcDispatch || npcAttemptQueued != (pendingNpcDispatch->mission != 0))
+                    throw std::runtime_error("NPC dispatch completion requires its scheduled attempt");
+                completeNpcMission(event, std::move(*pendingNpcDispatch));
+                pendingNpcDispatch.reset();
+                return {};
+            }};
         const bool selectsDispatchRule = handler.requirements.contains("pack-npc-dispatch-effects-v1");
         if (!sharedCadence || !selectsFineRule || !selectsSweep || !selectsDispatchRule || !selectsInterest) {
             using InterestMode = LoanInterestEvent::LegacyMode;
@@ -1621,15 +1644,22 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
                             return SecurityResetRule(content, cancellation, target).nextDeadline(previous);
                         }}, date);
                 }},
-                recurringEffect("npc-dispatch", actions, "dispatch_npc_mission", "npc_dispatch_deadline", npcDispatchApplied,
-                    [this, &event, &content, cancellation, legacyNpcDispatchRule] {
-                        auto observed = stageNpcMission(event, legacyNpcDispatchRule());
-                        if (observed.mission) queueNpcDispatchAttempt(content, _after, _schedule, observed, cancellation);
-                        completeNpcMission(event, std::move(observed));
-                    },
-                    [&content, cancellation, legacyNpcDispatchRule](auto date) {
-                        return NpcMissionDispatchRule(content, cancellation, legacyNpcDispatchRule()).nextDeadline(date);
-                    }),
+                {"npc-dispatch", [&](auto date) {
+                    bindLegacyRecurringEvent(actions, {"dispatch_npc_mission", "npc_dispatch_deadline",
+                        [&content, cancellation, &npcDispatchStarted, &pendingNpcDispatch,
+                         prepareLegacyNpcDispatch, queueNpcAttempt, completeNpcDispatch] {
+                            runEventEffectFlow(content, "hacker-elite:missions.npc-dispatch-legacy-flow",
+                                               "legacy-npc-dispatch-flow-v1",
+                                               {prepareLegacyNpcDispatch, queueNpcAttempt, completeNpcDispatch},
+                                               cancellation, {}, "NPC dispatch effects evaluation failed");
+                            if (!npcDispatchStarted || pendingNpcDispatch)
+                                throw ScriptError(ScriptFailure::Runtime, "Incomplete legacy NPC dispatch");
+                        },
+                        [&npcDispatchStarted] { return npcDispatchStarted; },
+                        [&content, cancellation, legacyNpcDispatchRule](auto previous) {
+                            return NpcMissionDispatchRule(content, cancellation, legacyNpcDispatchRule()).nextDeadline(previous);
+                        }}, date);
+                }},
                 {loanInterestEventName, [&](auto date) {
                     interest.bindLegacy(actions, date ? InterestMode::Original : InterestMode::Immediate, selectLegacyInterest);
                 }},
@@ -1643,34 +1673,13 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         if ((selectsDispatchRule || handler.requirements.contains("npc-dispatch-effects-v1")) &&
             isStatelessPackEvent(event, "hacker-elite", "npc-dispatch")) {
-            using enum ScriptKind;
-            const auto prepare = [this, &event, &npcDispatchApplied, &pendingNpcDispatch](
-                                     std::string_view rule) -> ScriptValue {
-                if (std::exchange(npcDispatchApplied, true)) throw std::runtime_error("Duplicate NPC dispatch preparation");
-                pendingNpcDispatch.emplace(stageNpcMission(event, rule));
-                return pendingNpcDispatch->mission != 0;
-            };
-            if (selectsDispatchRule) {
-                actions.push_back(packRuleOperation("select_npc_dispatch", Boolean, event.pack->owner, handler,
-                                                   "Unavailable NPC dispatch provider", prepare));
-            } else {
-                actions.push_back({"prepare_npc_dispatch", {}, Boolean, [prepare, legacyNpcDispatchRule](auto) {
-                    return prepare(legacyNpcDispatchRule());
-                }});
-            }
-            actions.push_back({"queue_npc_dispatch_attempt", {}, Nil, [this, &content, &npcAttemptQueued, &pendingNpcDispatch, cancellation](auto) -> ScriptValue {
-                if (!pendingNpcDispatch || npcAttemptQueued) throw std::runtime_error("NPC attempt requires a fresh assignment");
-                queueNpcDispatchAttempt(content, _after, _schedule, *pendingNpcDispatch, cancellation);
-                npcAttemptQueued = true;
-                return {};
-            }});
-            actions.push_back({"complete_npc_dispatch", {}, Nil, [this, &event, &npcAttemptQueued, &pendingNpcDispatch](auto) -> ScriptValue {
-                if (!pendingNpcDispatch || npcAttemptQueued != (pendingNpcDispatch->mission != 0))
-                    throw std::runtime_error("NPC dispatch completion requires its scheduled attempt");
-                completeNpcMission(event, std::move(*pendingNpcDispatch));
-                pendingNpcDispatch.reset();
-                return {};
-            }});
+            if (selectsDispatchRule)
+                actions.push_back(packRuleOperation("select_npc_dispatch", ScriptKind::Boolean, event.pack->owner, handler,
+                                                   "Unavailable NPC dispatch provider", prepareNpcDispatch));
+            else
+                actions.push_back(prepareLegacyNpcDispatch);
+            actions.push_back(queueNpcAttempt);
+            actions.push_back(completeNpcDispatch);
         }
         if (isGatewaySeizureEvent(event))
             addGatewaySeizureBindings(actions, event, handler, target, requiredEffect, seizureOutcome);
@@ -1704,7 +1713,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     _effects.companyGrowth |= companyGrowth.has_value();
     if (requiredEffect.has_value() && (!*requiredEffect || successor))
         throw std::runtime_error("Pack event must apply once and consume its entry");
-    if (npcDispatchApplied)
+    if (npcDispatchStarted)
         _effects.npcDispatches.back().nextDate = successor.value_or(0);
 }
 

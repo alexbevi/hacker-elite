@@ -1241,6 +1241,11 @@ Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
 name in Hacker Elite or the selector provider's pack. The bundled selector
 binds `missions.npc-dispatch`. Each callback in a batch sees the board,
 assignments and payments left by earlier callbacks.
+Starting in runtime v1273, the immediate operations run the
+[legacy NPC dispatch flow](../../packs/hacker-elite/src/game/missions/npc_dispatch_legacy_flow.lua).
+It requires `legacy-npc-dispatch-flow-v1` and exports stateless `run() -> nil`.
+It uses the bundled handler's assignment, attempt and completion sequence.
+An incomplete dispatch rejects the world update before recurrence.
 The [windowed opening replay](../evidence/session-start-date.md#npc-handoffs-around-registration)
 checks nine live selections and deadlines before and after registration.
 The shared dispatcher retains strict due boundaries and its bounded two passes.

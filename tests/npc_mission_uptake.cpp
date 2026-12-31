@@ -328,27 +328,35 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                 const auto checkpoint = storage.load(f.profile, content);
                 require(checkpoint.has_value(), "Paired NPC dispatch checkpoint is missing");
                 for (const std::string_view provider : {"handler-legacy", "handler-cadence", "incomplete-event",
-                                                         "compat-immediate", "compat-staged", "compat-bad-cadence"}) {
+                                                         "compat-immediate", "compat-staged", "compat-bad-cadence",
+                                                         "compat-flow-incomplete", "compat-flow-failed"}) {
                     const auto selected = ContentSet::load({base, root.parent_path() / provider}, &data);
                     auto restored = prepareSession(storage, selected, f.profile, {}, {}, nullptr, reader);
                     GameSession replacement;
                     replacement.publish(restored, selected);
                     const bool badCadence = provider == "compat-bad-cadence";
-                    if (provider == "incomplete-event" || badCadence) {
+                    const bool incompleteFlow = provider == "compat-flow-incomplete";
+                    const bool failedFlow = provider == "compat-flow-failed";
+                    if (provider == "incomplete-event" || badCadence || incompleteFlow || failedFlow) {
                         const auto before = hash(*replacement.state(), selected);
+                        const auto expectedReason = failedFlow ? ScriptFailure::Instructions : ScriptFailure::Runtime;
                         std::string failure;
                         try {
                             (void)replacement.prepareWorldUpdate();
                         } catch (const ScriptError &error) {
-                            if (error.reason == ScriptFailure::Runtime) failure = error.what();
+                            if (error.reason == expectedReason) failure = error.what();
                         }
-                        const auto expectedFailure = badCadence
-                            ? "NPC dispatch deadline failed: org.example.uptake-compat-bad-cadence:alternate.npc-dispatch"
-                            : "Prepared NPC dispatch was not completed";
+                        std::string_view expectedFailure = "Prepared NPC dispatch was not completed";
+                        if (badCadence)
+                            expectedFailure = "NPC dispatch deadline failed: org.example.uptake-compat-bad-cadence:alternate.npc-dispatch";
+                        if (incompleteFlow) expectedFailure = "Incomplete legacy NPC dispatch";
+                        if (failedFlow) expectedFailure = "NPC dispatch effects evaluation failed";
                         if (failure != expectedFailure)
                             throw std::runtime_error("Unexpected rejected NPC dispatch outcome: " + failure);
                         require(hash(*replacement.state(), selected) == before,
                                 "Rejected NPC dispatch published an assignment, attempt, successor or RNG draw");
+                        const auto saved = storage.load(f.profile, content);
+                        require(saved && saved->record == checkpoint->record, "Rejected NPC dispatch wrote the checkpoint");
                         continue;
                     }
                     auto expected = change.state();

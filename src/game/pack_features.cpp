@@ -310,6 +310,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "npc-mission-dispatch-v3",
     "npc-dispatch-effects-v1",
     "npc-dispatch-rule-selector-v1",
+    "legacy-npc-dispatch-flow-v1",
     "pack-npc-dispatch-effects-v1",
     "record-change-mission-v1",
     "remove-computer-mission-v1",
@@ -577,6 +578,8 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         fail(context, "pack-npc-attempt-effects-v1 requires npc-mission-attempt-v1");
     if (features.contains("npc-dispatch-effects-v1") && !features.contains("npc-mission-dispatch-v3"))
         fail(context, "npc-dispatch-effects-v1 requires npc-mission-dispatch-v3");
+    if (features.contains("legacy-npc-dispatch-flow-v1") && !features.contains("npc-mission-dispatch-v3"))
+        fail(context, "legacy-npc-dispatch-flow-v1 requires npc-mission-dispatch-v3");
     if (features.contains("pack-npc-dispatch-effects-v1") &&
         (!features.contains("npc-mission-dispatch-v3") || !features.contains("pack-event-cadence-v1")))
         fail(context, "pack-npc-dispatch-effects-v1 requires npc-mission-dispatch-v3 and pack-event-cadence-v1");
@@ -1112,7 +1115,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1272";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1273";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

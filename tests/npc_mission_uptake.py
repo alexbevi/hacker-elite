@@ -102,6 +102,16 @@ end}'''),
             'missions.npc-dispatch-compatibility': ('npc-dispatch-rule-selector-v1',
                 f'return {{select=function() host.bind("org.example.uptake-{name}:alternate.npc-dispatch"); return nil end}}'),
         }
+    for name, body in {
+        'compat-flow-incomplete': 'assert(host.prepare_npc_dispatch()); host.queue_npc_dispatch_attempt()',
+        'compat-flow-failed': 'assert(host.prepare_npc_dispatch()); host.queue_npc_dispatch_attempt(); '
+                              'host.complete_npc_dispatch(); while true do end',
+    }.items():
+        replacements_by_pack[name] = {
+            'events.npc-dispatch': replacements_by_pack['handler-legacy']['events.npc-dispatch'],
+            'missions.npc-dispatch-legacy-flow': ('legacy-npc-dispatch-flow-v1',
+                f'return {{run=function() {body}; return nil end}}'),
+        }
     for name, replacements in replacements_by_pack.items():
         folder = root / name
         pack = gameplay_pack(folder)
@@ -111,13 +121,15 @@ end}'''),
         for index, (target, (feature, code)) in enumerate(replacements.items()):
             if feature and feature not in pack['requires']:
                 pack['requires'].append(feature)
-            if feature == 'npc-dispatch-effects-v1' and 'npc-mission-dispatch-v3' not in pack['requires']:
+            if (feature in {'npc-dispatch-effects-v1', 'legacy-npc-dispatch-flow-v1'}
+                    and 'npc-mission-dispatch-v3' not in pack['requires']):
                 pack['requires'].append('npc-mission-dispatch-v3')
             if feature == 'pack-npc-dispatch-effects-v1':
                 pack['requires'].append('pack-event-cadence-v1')
             alternate = target == 'alternate.npc-dispatch'
             original = 'missions.npc-dispatch' if alternate else target
             declaration = copy.deepcopy(model['behaviors'][original])
+            declaration.pop('imports', None)
             declaration['script'] = f'scripts/rule{index}.lua'
             key = target if alternate else f'rule{index}'
             pack['behaviors'][key] = declaration

@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy NPC mission dispatch sequencing into Lua.**
-Share assignment preparation, attempt scheduling and completion between
-scheduled providers. Preserve selected rules, RNG, recurrence and rollback.
+**Move HUD reload visibility policy into Lua.**
+Let the reload registry decide which live HUD owners are eligible for the
+current desktop layout. Keep native owner lifetimes, press capture and
+replacement publication checked. Preserve aliases and held-input behavior.
 
 ## Desktop and core simulation priorities
 

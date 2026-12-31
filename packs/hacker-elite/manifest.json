@@ -233,6 +233,7 @@
     "npc-mission-dispatch-v3",
     "pack-npc-dispatch-effects-v1",
     "npc-dispatch-rule-selector-v1",
+    "legacy-npc-dispatch-flow-v1",
     "account-change-mission-v1",
     "bank-transfer-access-v1",
     "actor-world-v1",
@@ -746,6 +747,7 @@
     "system_status": {"script": "src/game/security/system_status.lua"},
     "gateway_seizure_effects": {"script": "src/game/security/gateway_seizure_effects.lua"},
     "credit-units": {"script": "src/game/bank/credit_units.lua"},
+    "npc_dispatch_effects": {"script": "src/game/missions/npc_dispatch_effects.lua"},
     "fine_expiry_effects": {"script": "src/game/missions/fine_expiry_effects.lua"},
     "security_reset_effects": {"script": "src/game/world/security_reset_effects.lua"},
     "security_reset_policy": {"script": "src/game/world/security_reset_policy.lua"}
@@ -3109,6 +3111,7 @@
     },
     "events.npc-dispatch": {
       "script": "src/game/missions/npc_dispatch_event.lua",
+      "imports": ["npc_dispatch_effects"],
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -3841,6 +3844,14 @@
         "seed_allowed": {"function": "seed_allowed", "arguments": ["boolean", "integer"], "result": "boolean"}
       },
       "state_schema": null
+    },
+    "missions.npc-dispatch-legacy-flow": {
+      "script": "src/game/missions/npc_dispatch_legacy_flow.lua",
+      "imports": ["npc_dispatch_effects"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
+      }
     },
     "missions.npc-dispatch-compatibility": {
       "script": "src/game/missions/npc_dispatch_compatibility.lua",
