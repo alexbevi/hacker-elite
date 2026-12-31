@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Let Lua select recent-hack-check eligibility during opening.**
-Expose the checked company and host facts needed by the opening policy.
-Verify that the bundled rule keeps the weekly deadline and equal-date order,
-and that a replacement can decline a missing event without changing a saved one.
+**Let Lua select mission-generation eligibility during opening.**
+Supply checked company-world and mission-board facts to the selected policy.
+Verify the bundled deadline and queue order, and check that a replacement can
+decline seeding without consuming randomness or changing a saved event.
 
 ## Desktop and core simulation priorities
 

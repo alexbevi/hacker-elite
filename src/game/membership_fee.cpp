@@ -80,23 +80,6 @@ MembershipFeeOpeningFacts membershipFeeOpeningFacts(const SessionState &state) {
     return facts;
 }
 
-bool membershipFeeSeedAllowed(const ContentSet &content, std::string_view target, MembershipFeeOpeningFacts facts,
-                              ScriptCancellation cancellation) {
-    using enum ScriptKind;
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto seed = exports.find("seed_allowed");
-    if (selected.declaration.stateSchema || exports.size() != 1 || seed == exports.end() ||
-        seed->second.arguments != std::vector(3, Boolean) || seed->second.result != Boolean)
-        throw std::runtime_error("Invalid membership fee opening rule");
-
-    auto rule = content.activate(target, {}, cancellation);
-    const std::array<ScriptValue, 3> args{facts.ratings, facts.accounts, facts.inboxes};
-    const auto allowed = std::get<bool>(rule->invoke("seed_allowed", args, cancellation));
-    if (allowed) facts.requireComplete();
-    return allowed;
-}
-
 std::uint32_t membershipFeeDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                    ScriptCancellation cancellation) {
     auto rule = activateFeeCadence(content, cancellation);

@@ -13,8 +13,6 @@ struct MembershipFeeOpeningFacts {
     void requireComplete() const;
 };
 MembershipFeeOpeningFacts membershipFeeOpeningFacts(const SessionState &state);
-bool membershipFeeSeedAllowed(const ContentSet &content, std::string_view target, MembershipFeeOpeningFacts facts,
-                              ScriptCancellation cancellation);
 std::uint32_t membershipFeeDeadline(const ContentSet &content, std::uint32_t date, bool initial,
                                    ScriptCancellation cancellation = {});
 struct WorldEvent;

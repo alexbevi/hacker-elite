@@ -967,6 +967,9 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         return isStatelessPackEvent(event, "hacker-elite", "recent-hack-check");
     };
     std::erase_if(state.worldSchedule->events, isRecentHack);
+    const auto decline = ContentSet::load({base, root / "recent-hacks-seed-off"}, &data);
+    require(prepareWorldSchedule(decline, state, false).sameWorld(state),
+            "Selected opening eligibility could not decline a missing recent-hack event");
     const auto customCadence = ContentSet::load({base, root / "recent-hacks-custom"}, &data);
     const auto restored = prepareWorldSchedule(customCadence, state, false);
     require(recentHackEvent(restored).date == state.date + 7 &&
@@ -976,6 +979,9 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
     const auto first = date(3, 1);
     require(recentHackEvent(state).date == first && recentHackEvent(state).kind == WorldEventKind::Pack,
             "The initial recent-hack deadline must belong to a pack event on the first of the following month");
+    const auto unexpected = ContentSet::load({base, root / "recent-hacks-seed-unexpected"}, &data);
+    require(prepareWorldSchedule(unexpected, state, false).sameWorld(state),
+            "Opening evaluated eligibility for an existing recent-hack event or changed its queue entry");
     auto fullLegacy = state;
     std::erase_if(fullLegacy.worldSchedule->events, isRecentHack);
     const PackEvent order{"hacker-elite", "hardware-install", R"({"category":"memory","amount":1,"price":100})", true};

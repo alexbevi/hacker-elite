@@ -289,6 +289,19 @@ void updateRecentHacks(const ContentSet &content, SessionState &candidate, Scrip
 constexpr std::string_view openingScheduleOwner = "hacker-elite";
 constexpr std::string_view fineDueEvent = "mission-due-check";
 
+bool openingSeedAllowed(const ContentSet &content, std::string_view target, const std::vector<ScriptKind> &signature,
+                        std::span<const ScriptValue> facts, const ScriptCancellation &cancellation) {
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto seed = exports.find("seed_allowed");
+    if (selected.declaration.stateSchema || exports.size() != 1 || seed == exports.end() ||
+        seed->second.arguments != signature || seed->second.result != ScriptKind::Boolean)
+        throw std::runtime_error("Invalid opening seed rule: " + std::string(target));
+
+    auto rule = content.activate(target, {}, cancellation);
+    return std::get<bool>(rule->invoke("seed_allowed", facts, cancellation));
+}
+
 struct OpeningRequest {
     PackEvent event;
     std::optional<std::uint32_t> date;
@@ -484,7 +497,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                 }
             }));
     };
-    const bool selectsFeeSeed = selected.requirements.contains("world-schedule-seed-selection-v2");
+    const bool selectsRecentHackSeed = selected.requirements.contains("world-schedule-seed-selection-v3");
+    const bool selectsFeeSeed = selectsRecentHackSeed || selected.requirements.contains("world-schedule-seed-selection-v2");
     if (selectsFeeSeed || selected.requirements.contains("world-schedule-seed-selection-v1")) {
         bindSeedRule("company_growth_seed_allowed", "Unavailable company growth seed rule", [&](std::string_view rule) {
             return companyGrowthSeedAllowed(content, rule, state, cancellation);
@@ -492,7 +506,22 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     }
     if (selectsFeeSeed) {
         bindSeedRule("membership_fee_seed_allowed", "Unavailable membership fee seed rule", [&](std::string_view rule) {
-            return membershipFeeSeedAllowed(content, rule, feeOpeningFacts(), cancellation);
+            const auto fee = feeOpeningFacts();
+            const std::array<ScriptValue, 3> args{fee.ratings, fee.accounts, fee.inboxes};
+            const auto allowed = openingSeedAllowed(content, rule, {Boolean, Boolean, Boolean}, args, cancellation);
+            if (allowed) fee.requireComplete();
+            return allowed;
+        });
+    }
+    if (selectsRecentHackSeed) {
+        bindSeedRule("recent_hack_seed_allowed", "Unavailable recent-hack seed rule", [&](std::string_view rule) {
+            const bool known = state.companyWorld.has_value();
+            const auto count = known ? state.companyWorld->computers.size() : 0;
+            const std::array<ScriptValue, 2> args{known, std::int64_t(count)};
+            const auto allowed = openingSeedAllowed(content, rule, {Boolean, Integer}, args, cancellation);
+            if (allowed && !known)
+                throw std::runtime_error("Recent-hack opening event requires canonical computers");
+            return allowed;
         });
     }
     if (selectsDeadlines) {

@@ -162,6 +162,12 @@ end}''')
         source = indexed.replace('host.set_counters(index, host.recent(index)+1, current, previous)',
                                  'host.set_counters(index, host.recent(index)+1, current, previous)\n            ' + statement)
         scripts[name] = ('events.recent-hack-check', 'recent-hack-event-counters-v1', source)
+    scripts['recent-hacks-seed-off'] = (
+        'world.recent-hacks-opening', 'world-schedule-seed-selection-v3',
+        'return {seed_allowed=function(known, count) assert(known and count > 0); return false end}')
+    scripts['recent-hacks-seed-unexpected'] = (
+        'world.recent-hacks-opening', 'world-schedule-seed-selection-v3',
+        'return {seed_allowed=function() error("Saved recent-hack events bypass eligibility") end}')
     for name, (target, feature, source) in scripts.items():
         folder = root / name
         manifest = gameplay_pack(folder)

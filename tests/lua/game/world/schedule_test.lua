@@ -33,7 +33,9 @@ local stateless_cadences = {
 }
 
 local function expect_event(kind, initial, deadline)
-  if kind == "membership-fee" then
+  if kind == "recent-hack-check" then
+    host.expect_string_flag_result("recent_hack_seed_allowed", "world.recent-hacks-opening", true)
+  elseif kind == "membership-fee" then
     host.expect_string_flag_result("membership_fee_seed_allowed", "world.membership-fee-opening", true)
   end
   local cadence = stateless_cadences[kind]
@@ -71,6 +73,7 @@ local function partial()
   host.stub_flag("fact", "npc-world", false)
   host.stub_flag("fact", "fine-phase-unknown", false)
   expect_event("security-reset", false, 2000)
+  host.expect_string_flag_result("recent_hack_seed_allowed", "world.recent-hacks-opening", false)
   expect_event("membership-fee", true, 4000)
   expect_event("offer-expiry", false, 3000)
   host.prepare()

@@ -141,6 +141,11 @@ queries `world.company-growth` only when the event is missing.
 adds `host.membership_fee_seed_allowed(rule)` with the same rule namespace.
 The bundled schedule queries `world.membership-fee-opening` for a missing
 [fee event](financial-world.md#monthly-membership-fee).
+`world-schedule-seed-selection-v3` adds `host.recent_hack_seed_allowed(rule)`
+with the same namespace rules. The bundled schedule selects
+`world.recent-hacks-opening` only when the
+[recent-hack event](security.md#scheduled-recent-hack-updates) is missing.
+
 Earlier schedules can still read the `growth-seed-allowed` and
 `membership-data` facts.
 

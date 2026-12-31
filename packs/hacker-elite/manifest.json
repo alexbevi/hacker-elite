@@ -23,7 +23,7 @@
     "opening-schedule-selection-v1",
     "opening-campaign-rule-v1",
     "world-schedule-stateless-v9",
-    "world-schedule-seed-selection-v2",
+    "world-schedule-seed-selection-v3",
     "pack-event-cadence-v1",
     "world-scheduler-dispatch-v1",
     "world-dispatch-update-v1",
@@ -3107,6 +3107,13 @@
       },
       "state_schema": null,
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 8192}
+    },
+    "world.recent-hacks-opening": {
+      "script": "src/game/world/recent_hacks_opening.lua",
+      "exports": {
+        "seed_allowed": {"function": "seed_allowed", "arguments": ["boolean", "integer"], "result": "boolean"}
+      },
+      "state_schema": null
     },
     "world.recent-hacks": {
       "script": "src/game/world/recent_hacks.lua",

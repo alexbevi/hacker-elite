@@ -6,6 +6,14 @@ local function cases()
   for _, name in ipairs({"weekly_deadline", "rollover", "signed_decay", "wrapped_decay"}) do
     host.test(name, target, "")
   end
+  host.test("opening_eligibility", "hacker-elite:world.recent-hacks-opening", "")
+  return nil
+end
+
+local function opening_eligibility()
+  assert(not host.seed_allowed(false, 0))
+  assert(host.seed_allowed(true, 0))
+  assert(host.seed_allowed(true, 3))
   return nil
 end
 
@@ -46,6 +54,7 @@ end
 
 return {
   cases = cases,
+  opening_eligibility = opening_eligibility,
   weekly_deadline = weekly_deadline,
   rollover = rollover,
   signed_decay = signed_decay,

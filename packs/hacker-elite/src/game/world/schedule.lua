@@ -6,6 +6,10 @@ local function can_seed_growth()
   return host.company_growth_seed_allowed("world.company-growth")
 end
 
+local function can_seed_recent_hack_check()
+  return host.recent_hack_seed_allowed("world.recent-hacks-opening")
+end
+
 local function can_seed_membership_fee()
   return host.membership_fee_seed_allowed("world.membership-fee-opening")
 end
@@ -15,7 +19,7 @@ local recurring = {
   { kind = "mission-generation", fact = "company-world", cadence = "missions.generate" },
   { kind = "security-reset", cadence = reset_policy.rule },
   { kind = "mission-due-check", fact = "fine-phase-unknown", cadence = "missions.fine-expiry", initializes_phase = true },
-  { kind = "recent-hack-check", fact = "company-world", calendar_start = true, cadence = "world.recent-hacks" },
+  { kind = "recent-hack-check", eligible = can_seed_recent_hack_check, calendar_start = true, cadence = "world.recent-hacks" },
   { kind = "npc-dispatch", fact = "npc-world", cadence = "missions.npc-dispatch" },
   { kind = "membership-fee", eligible = can_seed_membership_fee, calendar_start = true, cadence = "world.membership-fee" },
   { kind = "offer-expiry", cadence = "missions.expire" },

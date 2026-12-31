@@ -1881,6 +1881,13 @@ recurring. Only this invocation can call `host.date(year, month, day, hour,
 minute, second)` to convert calendar fields to game seconds. The returned
 deadline must advance within the uint32 calendar.
 
+For a missing event, the [opening schedule](mission-scheduling.md#opening-registration)
+selects a stateless `seed_allowed(company_world_known, computer_count) -> boolean`
+rule. The count is the size of the validated canonical computer index, or zero
+when it is unknown. The bundled rule admits a known index, including an empty
+one. A replacement can decline seeding. Opening preserves existing events
+without evaluating this rule.
+
 The default seeds missing events on day 1 of the following month at 01:01:01.
 It advances a saved deadline by seven days when its day is below 22 and
 otherwise schedules day 1 of the following month at 01:01:01. In the current
