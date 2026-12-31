@@ -1579,6 +1579,16 @@ replacement can pair its own phase IDs with a matching layout and progress
 policy. Reload also requires the candidate layout to declare the currently
 displayed phase. A missing phase rejects the candidate.
 
+The [placement view](../../packs/hacker-elite/src/ui/tasks/progress_panel_caption_placement.lua)
+receives `compose(program, borderWidth, progressHeight)` after layout. It calls
+`place_caption(inset, baseline, clipX, clipY, clipWidth, clipHeight, clipReference)`
+once and returns `"caption-placement"`. Coordinates are relative to the
+progress control. Keep the inset and nonempty clip inside the supplied panel
+width, the clip inside the progress height, and the baseline in 0…767.
+The clip always applies to shaped text and applies to reference glyphs when
+`clipReference` is true. The bundled placement leaves reference glyphs
+unclipped and draws captions five pixels in and nine pixels down.
+
 At attachment and on F5, the selected
 [update router](../../packs/hacker-elite/src/ui/tasks/progress_panel_policy_route.lua)
 receives `handle(program)` and returns the qualified target of an update

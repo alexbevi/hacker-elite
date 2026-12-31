@@ -374,6 +374,22 @@ return { open = empty, compose = compose, handle = empty }
             encoding="utf-8")
         write_json(progress_pack / (name + ".json"), progress_manifest)
     del progress_manifest["views"]["layers"]
+    for name, clip_width in (("caption-placement", 5), ("invalid-caption-placement", 100)):
+        progress_manifest["views"]["placement"] = {
+            "script": name + ".lua", "replaces": "hacker-elite:progress-panel-caption-placement",
+        }
+        (progress_pack / (name + ".lua")).write_text(f"""return {{
+  open = function() return "" end,
+  handle = function() return "" end,
+  compose = function(program, width, height)
+    assert(program == "Proxy_Disable" and width == 120 and height == 13)
+    host.place_caption(30, 9, 30, 0, {clip_width}, height, true)
+    return "caption-placement"
+  end,
+}}
+""", encoding="utf-8")
+        write_json(progress_pack / (name + ".json"), progress_manifest)
+    del progress_manifest["views"]["placement"]
     progress_manifest["views"]["update"]["script"] = "invalid-update.lua"
     (progress_pack / "invalid-update.lua").write_text("return {}", encoding="utf-8")
     write_json(progress_pack / "invalid-update.json", progress_manifest)

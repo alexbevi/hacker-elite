@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move progress caption placement into Lua.**
-Let the [progress layouts](content/security.md#progress-tool-view) select the
-caption inset and clipping area. Preserve reference text positioning, grapheme
-reveal, and caption state across a task's movement and reload.
+**Share progress caption rendering with the canvas text primitives.**
+Replace the progress panel's private text painters using the
+[shared rendering path](content/runtime.md#presentation-views). Preserve both
+reference glyph placement and shaped text clipping under Lua-selected geometry.
 
 ## Desktop and core simulation priorities
 

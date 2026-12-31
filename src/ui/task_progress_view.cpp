@@ -269,6 +269,24 @@ void TaskProgressView::compose(const Resources &resources, std::string instance,
     if (_captions.at("title").millisPerGrapheme)
         throw std::runtime_error("Initial progress tool caption must be immediate");
 
+    const auto borderWidth = _controls[Border]->bounds.w;
+    const auto progressHeight = _controls[Progress]->bounds.h;
+    const std::array<ScriptValue, 3> placementArgs{args.back(), std::int64_t(borderWidth), std::int64_t(progressHeight)};
+    std::optional<CaptionPlacement> placement;
+    const auto placed = _content.invokeView("hacker-elite:progress-panel-caption-placement", "compose", placementArgs, {
+        {"place_caption", {Integer, Integer, Integer, Integer, Integer, Integer, Boolean}, Nil, [&](auto a) -> ScriptValue {
+            if (placement) throw std::runtime_error("Duplicate progress caption placement");
+            const SDL_Point origin{number(a[0], 0, borderWidth - 1), number(a[1], 0, 767)};
+            const auto clip = region(a.subspan(2, 4));
+            if (clip.x + clip.w > borderWidth || clip.y + clip.h > progressHeight)
+                throw std::runtime_error("Progress caption clip exceeds its panel");
+            placement = CaptionPlacement{origin, clip, std::get<bool>(a[6])};
+            return {};
+        }},
+    });
+    if (placed != "caption-placement" || !placement) throw std::runtime_error("Invalid progress caption placement");
+    _captionPlacement = *placement;
+
     const auto required = _content.invokeView("hacker-elite:progress-panel-caption-requirements", "compose",
         std::span(args).last<1>(), {
             {"require_caption", {String}, Nil, [&](auto a) -> ScriptValue {
@@ -343,19 +361,29 @@ void TaskProgressView::advanceCaption(std::uint32_t now) {
 
 void TaskProgressView::shape(Caption &value) {
     const auto &text = value.reveal.text();
+    const auto &clip = _captionPlacement.clip;
     if (value.reference) (void)_fonts.get(FontRole::Small).layoutLegacy(text);
     else value.shaped = prepareTextLine(_data, text, value.language, _target, _fonts,
-        {0, 0, _controls[Border]->bounds.w, _controls[Progress]->bounds.h}, FontRole::Small);
+        {0, 0, clip.w, clip.h}, FontRole::Small);
 }
+
 void TaskProgressView::paint(const Caption &value, int x, int y, std::uint8_t opacity) {
-    RenderState restore(_renderer); check(SDL_SetRenderClipRect(&_renderer, nullptr));
-    if (value.reference) _legacy.drawLegacy(value.reveal.text(),x+5,y+9,{255,255,255},opacity);
+    RenderState restore(_renderer);
+    const auto &placement = _captionPlacement;
+    auto clip = placement.clip;
+    clip.x += x;
+    clip.y += y;
+    check(SDL_SetRenderClipRect(&_renderer, !value.reference || placement.clipReference ? &clip : nullptr));
+
+    x += placement.origin.x;
+    y += placement.origin.y;
+    if (value.reference) _legacy.drawLegacy(value.reveal.text(), x, y, {255, 255, 255}, opacity);
     else if (value.shaped) {
         const auto &line = value.shaped->lines.front();
-        const SDL_Rect box{x+5,y,_controls[Border]->bounds.w - 5,_controls[Progress]->bounds.h}; check(SDL_SetRenderClipRect(&_renderer,&box));
-        _shaped.drawShaped(line.shaped.runs,x+5-line.left,y+9,{255,255,255},opacity);
+        _shaped.drawShaped(line.shaped.runs, x - line.left, y, {255, 255, 255}, opacity);
     }
 }
+
 std::unique_ptr<TaskProgressView::Caption> TaskProgressView::prepareCaption(std::string_view phase, std::uint32_t now, bool animate) {
     const auto &spec = _captions.at(std::string(phase));
     const auto message = _content.viewText(_target, _locale, spec.key);

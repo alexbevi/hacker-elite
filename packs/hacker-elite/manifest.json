@@ -586,6 +586,7 @@
     "trace-tracker-window": { "script": "src/ui/tasks/trace_tracker.lua" },
     "motion-sensor-window": { "script": "src/ui/tasks/motion_sensor.lua" },
     "gateway-confirmation-window": { "script": "src/ui/tasks/gateway_confirmation.lua" },
+    "progress-panel-caption-placement": { "script": "src/ui/tasks/progress_panel_caption_placement.lua" },
     "progress-panel-layers": { "script": "src/ui/tasks/progress_panel_layers.lua" },
     "progress-panel-palette": { "script": "src/ui/tasks/progress_panel_palette.lua", "imports": ["progress_fill"] },
     "progress-panel-program": { "script": "src/ui/tasks/progress_panel_program.lua", "imports": ["progress_panel_definitions"] },

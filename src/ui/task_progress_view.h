@@ -87,6 +87,12 @@ private:
         bool work = false;
     };
 
+    struct CaptionPlacement {
+        SDL_Point origin;
+        SDL_Rect clip;
+        bool clipReference;
+    };
+
     struct CaptionSpec {
         std::string key;
         int millisPerGrapheme;
@@ -121,6 +127,7 @@ private:
     SDL_FColor _borderOutline{};
     std::uint8_t _borderOpacity{};
     TextRenderer _legacy, _shaped;
+    CaptionPlacement _captionPlacement{};
     std::map<std::string, CaptionSpec, std::less<>> _captions;
     std::unique_ptr<Caption> _caption;
 };
