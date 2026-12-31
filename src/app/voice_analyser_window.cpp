@@ -64,6 +64,7 @@ struct VoiceObservation {
 struct CaptionRecipe {
     std::string key;
     std::map<std::string, CaptionFact, std::less<>> arguments;
+    std::optional<std::uint32_t> interval;
 };
 
 struct Timing {
@@ -250,7 +251,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             const auto &key = string(args[1]);
             if (next.captions.size() >= 64 || recipe.size() > 64 || !validContentPackId(recipe) || key.empty())
                 throw std::runtime_error("Invalid Voice Analyser caption declaration");
-            const auto [entry, inserted] = next.captions.emplace(recipe, CaptionRecipe{key, {}});
+            const auto [entry, inserted] = next.captions.emplace(recipe, CaptionRecipe{key, {}, {}});
             if (!inserted) throw std::runtime_error("Duplicate Voice Analyser caption recipe");
             return entry->second;
         };
@@ -272,6 +273,13 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             const auto fact = source == "percentage" ? CaptionFact::Percentage : CaptionFact::WorkUnits;
             if (caption == next.captions.end() || !scriptIdentifier(name) || !caption->second.arguments.emplace(name, fact).second)
                 throw std::runtime_error("Invalid or duplicate Voice Analyser caption argument");
+            return {};
+        }});
+        hosts.push_back({"caption_timing", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto caption = next.captions.find(string(args[0]));
+            if (caption == next.captions.end() || caption->second.interval)
+                throw std::runtime_error("Invalid or duplicate Voice Analyser caption timing");
+            caption->second.interval = static_cast<std::uint32_t>(number(args[1], 0, 60000));
             return {};
         }});
         hosts.push_back({"timing", {Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
@@ -334,15 +342,17 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         };
         auto recipe = chooseCaption(observation);
         const CaptionFacts facts{change.state.percentage, change.workUnits};
-        std::optional<ViewCanvas::Caption> initial;
+        std::optional<ViewCanvas::Caption> immediate;
         std::shared_ptr<ViewCanvas::PreparedReveal> animation;
         if (!recipe.empty()) {
-            auto selection = selectCaption(content(), chrome.requireCaption(recipe), facts);
-            if (captionRecipe.empty()) {
-                initial = chrome.canvas->prepareLiveCaption(*chrome.caption, selection, RemoteTextStyle::ClippedBody);
+            const auto &caption = chrome.requireCaption(recipe);
+            auto selection = selectCaption(content(), caption, facts);
+            const auto interval = caption.interval.value_or(captionRecipe.empty() ? 0 : chrome.timing->graphemeInterval);
+            if (interval == 0) {
+                immediate = chrome.canvas->prepareLiveCaption(*chrome.caption, selection, RemoteTextStyle::ClippedBody);
             } else {
                 auto reveal = chrome.canvas->prepareCaptionReveal(*chrome.caption, std::move(selection),
-                    RemoteTextStyle::ClippedBody, chrome.timing->graphemeInterval, now);
+                    RemoteTextStyle::ClippedBody, interval, now);
                 animation = std::make_shared<ViewCanvas::PreparedReveal>(std::move(reveal));
             }
         }
@@ -372,10 +382,13 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
                 return active() && serial == expected && (!child || child->current()) &&
                        (!sounds || sounds->publicationReady(audio));
             },
-            [this, initial = std::move(initial), animation = std::move(animation), motion,
+            [this, immediate = std::move(immediate), animation = std::move(animation), motion,
             recipe = std::move(recipe), facts, phase = change.state.phase, sounds, child]() mutable {
                 chrome.showPhase(phase);
-                if (initial) chrome.canvas->publishCaption(std::move(*initial));
+                if (immediate) {
+                    chrome.canvas->clearCaption(*chrome.caption);
+                    chrome.canvas->publishCaption(std::move(*immediate));
+                }
                 if (animation) chrome.canvas->publishCaptionReveal(std::move(*animation));
                 if (!recipe.empty()) {
                     captionRecipe = std::move(recipe);

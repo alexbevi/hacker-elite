@@ -48,6 +48,7 @@ local function compose(_, instance)
   for _, phase in ipairs(phases) do
     host.caption_template(phase, key("status." .. phase))
   end
+  host.caption_timing("awaiting-data", 0)
   host.caption_argument("downloading", "percentage", "percentage")
   return "window"
 end

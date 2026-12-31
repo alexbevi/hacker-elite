@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser caption reveal timing into Lua.** Let a declared
-recipe select immediate display or a bounded reveal interval. Keep grapheme
-shaping and progression in the shared canvas. Check that recipe-specific
-timing applies to new reveals and F5 preserves an active deadline.
+**Move another desktop route behind the pack router.** Use a route that
+can share the existing desktop bindings. Remove its native selection policy
+and check the default route, a replacement and rejected publication through
+the Lua desktop tests.
 
 ## Desktop and core simulation priorities
 

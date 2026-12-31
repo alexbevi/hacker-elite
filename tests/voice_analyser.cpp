@@ -713,8 +713,10 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
     f.step();
     require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Awaiting,
             "Caption observation unexpectedly changed the task phase");
+    require(status->caption == "Recording voice pattern...",
+            "Replacement did not publish the immediate caption during an unchanged awaiting phase");
     tick(2011);
-    require(status->caption == "R", "Replacement could not start a reveal during an unchanged awaiting phase");
+    require(status->caption == "Recording voice pattern...", "A timer replaced the immediate caption");
     const auto sourceStart = now;
     load();
     tick(sourceStart + 1);
@@ -728,20 +730,32 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
         f.step();
     require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Downloading, "Download did not start");
     const auto downloadStart = now;
-    tick(downloadStart + 9);
+    tick(downloadStart + 19);
     require(status->caption.empty(), "Selected caption interval revealed its first grapheme early");
-    tick(downloadStart + 11);
+    tick(downloadStart + 21);
     require(status->caption == "R", "Replacement caption did not reveal at the selected interval");
     f.step();
     require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Downloading &&
                 f.game.voiceAnalyser(task)->completed > 0, "The restart check did not receive download work");
-    tick(downloadStart + 21);
+    tick(downloadStart + 41);
     require(status->caption == "Re", "Replacement view did not retain its active caption reveal");
     rejects([&] { window->reload(legacy, now); });
     require(buttons.get("analyser_text" + suffix) == status && status->caption == "Re",
             "Reload dropped the current custom recipe or changed its reveal");
-    tick(downloadStart + 200);
+    tick(downloadStart + 320);
     require(status->caption == "Recording 0%", "Replacement caption lost progress from the observation that started its reveal");
+
+    for (int step = 0; step < 100 && f.game.voiceAnalyser(task)->phase != VoiceAnalyserPhase::Ready; ++step)
+        f.step();
+    require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Ready, "Download did not complete");
+    const auto playbackStart = now + 11;
+    tick(playbackStart);
+    require(status->caption == "D", "Download completion did not start a reveal at the layout's default interval");
+
+    f.game.playVoiceAnalyser(task);
+    require(status->caption == "Reproducing voice sample...", "Playback caption did not appear immediately");
+    tick(playbackStart + 50);
+    require(status->caption == "Reproducing voice sample...", "The interrupted download caption resumed");
 }
 void remote(Fixture &f, bool holdsOnDisconnect = false) {
     stage="remote file bank";

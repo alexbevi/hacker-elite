@@ -797,8 +797,13 @@ and returns `"window"`. Use the instance in each registration ID.
   data. The selected Play policy controls drawing and hit testing for the
   Play control.
 - Call `timing(grapheme_ms, source_move_ms)` once. Both values are integers
-  from 1 to 60,000 ms. A first caption appears immediately. Changed captions and
-  moves to a file source use the declared durations. Declare
+  from 1 to 60,000 ms. By default, the first caption appears immediately and
+  later captions use the declared grapheme interval. After declaring a recipe,
+  call `caption_timing(recipe, grapheme_ms)` at most once to override that
+  default. Use 0 to display the complete caption immediately or 1 to 60,000 ms
+  per grapheme. Reload preserves an active reveal's deadline. The new timing
+  applies to subsequent captions. Moves to a file source use the declared
+  movement duration. Declare
   `source_motion(profile)` once to choose `float-rate`, `integer-offset`, or
   `absolute` from the [shared panel profiles](security.md#progress-tool-view).
   The bundled layout declares `float-rate`. Older layouts without this

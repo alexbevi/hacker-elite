@@ -46,6 +46,12 @@ local function reload(instance, other)
   assert(host.control(status) == accepted)
   host.dismiss()
 
+  host.select_manifest("voice-reload", "bad-caption-timing")
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid or duplicate Voice Analyser caption timing"))
+  assert(host.control(status) == accepted and host.caption(status) == caption)
+  host.dismiss()
+
   host.tick(350)
   assert(host.caption(status) ~= caption and host.caption(status) ~= "Reproducing voice sample...",
     "F5 rescheduled the running caption reveal")

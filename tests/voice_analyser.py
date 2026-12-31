@@ -78,14 +78,20 @@ end}
                    .replace('host.caption_argument("downloading", "percentage", "percentage")',
                             'host.caption_argument("downloading", "percentage", "percentage")\n'
                             '  host.caption_template("transfer-status", "voice-reload:recording")\n'
-                            '  host.caption_argument("transfer-status", "progress", "percentage")'))
+                            '  host.caption_argument("transfer-status", "progress", "percentage")\n'
+                            '  host.caption_timing("transfer-status", 20)\n'
+                            '  host.caption_timing("playing", 0)\n'
+                            '  host.caption_timing("recording", 0)'))
     rejected = source.replace('"software/play_h.tif"', '"software/missing-reload.tif"')
     bad_timing = moved.replace("host.timing(10, 400)", "host.timing(0, 400)")
     bad_motion = moved.replace('host.source_motion("absolute")', 'host.source_motion("invalid")')
     bad_caption = moved.replace('host.caption_argument("transfer-status", "progress", "percentage")',
                                 'host.caption_argument("transfer-status", "wrong_progress", "percentage")')
+    bad_caption_timing = moved.replace('host.caption_timing("transfer-status", 20)',
+                                       'host.caption_timing("playing", 20)')
     for variant, script in (("moved", moved), ("rejected", rejected), ("bad-timing", bad_timing),
-                            ("bad-motion", bad_motion), ("bad-caption-argument", bad_caption)):
+                            ("bad-motion", bad_motion), ("bad-caption-argument", bad_caption),
+                            ("bad-caption-timing", bad_caption_timing)):
         reload_manifest["views"]["window"]["script"] = variant + ".lua"
         write_json(folder / (variant + ".json"), reload_manifest)
         (folder / (variant + ".lua")).write_text(script, encoding="utf-8")
