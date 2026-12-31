@@ -104,7 +104,8 @@ text stays UTF-8, uses measured shaping/fallback and never truncates bytes.
 WorldMapLayout now accepts measured height; the width-only API still means 13px.
 Upper candidates use -height-1 and 1-height, preserving native geometry at 13px.
 A label that cannot fit is omitted; its marker remains. Localized hover panels
-measure both rows, clamp width to the map and clip long content.
+measure both rows, clamp width to the map and clip long content. The [hover placement](../content/runtime.md#map-locations) places the panel using the measured
+size and the marker's logical bounds.
 
 Controls and hover templates are catalog-owned with named address/owner arguments.
 Stable control IDs and protocol addresses do not depend on translated captions.

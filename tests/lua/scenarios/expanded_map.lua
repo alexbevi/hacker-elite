@@ -545,6 +545,41 @@ local function reload_layers()
   return nil
 end
 
+local function reload_hover()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  local surface = "worldmap_largemap"
+  local marker = "worldmap " .. host.hop(false, 1)
+  local left, top = host.bounds(surface, "x"), host.bounds(surface, "y")
+  local right = left + host.bounds(surface, "w")
+  local bottom = top + host.bounds(surface, "h")
+  local rgb_border = 0x518ad7
+  host.point_at(marker)
+  assert(host.selection() == marker)
+  assert(host.rgb(right - 2, bottom - 2) == rgb_border,
+    "Bundled hover panel did not clamp to the right and bottom edges")
+
+  host.select_manifest("map-reload", "move-hover")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  assert(host.selection() == marker)
+  assert(host.rgb(left + 10, top + 10) == rgb_border)
+  assert(host.rgb(right - 2, bottom - 2) ~= rgb_border)
+  local retained = host.control(marker)
+
+  host.select_manifest("map-reload", "bad-hover")
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "hover panel origin is outside the supported range"), rejected)
+  assert(host.control(marker) == retained)
+  host.dismiss()
+  host.point_at(marker)
+  assert(host.rgb(left + 10, top + 10) == rgb_border and host.diagnostic() == "",
+    "Rejected hover policy disturbed the previous panel")
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
@@ -556,6 +591,7 @@ return {
   reload_route_edit = reload_route_edit,
   reload_zoom = reload_zoom,
   reload_layers = reload_layers,
+  reload_hover = reload_hover,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,

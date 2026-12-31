@@ -122,6 +122,20 @@ end}}
             (pack / script).write_text(
                 f'return {{paint = function(_, width, _, zoom) {paint} return nil end}}\n', encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, place in (
+            ("move-hover", 'assert(not placed) placed = true host.place(map_x + 10, map_y + 10)'),
+            ("bad-hover", 'host.place(65536, map_y)'),
+        ):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["hover"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-hover",
+            }
+            (pack / script).write_text(
+                'local placed = false\n'
+                f'return {{place = function(_, _, _, _, _, _, map_x, map_y) {place} return nil end}}\n',
+                encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         invalid = copy.deepcopy(replacement)
         script = Path(invalid["views"]["expanded"]["script"])
         invalid["views"]["expanded"]["script"] = script.with_name("rejected.lua").as_posix()

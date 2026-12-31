@@ -961,6 +961,16 @@ in the selected order. Return `"form"` from each call.
   Use `""` for plain text, or `"address"`, `"name"` or `"owner"` for a
   string argument of that name.
 
+The [hover placement view](../../packs/hacker-elite/src/ui/widgets/map_hover.lua)
+exports `place(x, y, w, h, panel_w, panel_h, map_x, map_y, map_w, map_h, dx, dy)`.
+The first rectangle describes the marker control. The remaining values give
+the measured panel size, viewport and offsets from `host.hover`. Call
+`host.place(left, top)` once with logical coordinates, then return `nil`.
+The adapter keeps the marker's hit bounds and clips the panel to the map.
+The bundled rule applies the configured offsets and caps the panel at
+the right and bottom edges. The adapter reuses the origin while the
+marker bounds and panel size stay the same.
+
 The [marker order view](../../packs/hacker-elite/src/ui/widgets/map_marker_order.lua)
 exports `select(count)` for markers that need a new control. Indices start at
 one and follow the selected location order. Read `host.temporary(i)` and

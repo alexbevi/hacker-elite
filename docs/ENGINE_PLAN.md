@@ -189,11 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map hover panel placement into Lua.**
-Give the pack the hovered marker bounds, measured panel size and viewport.
-Preserve the bundled panel's edge behavior. Keep hit testing, text measurement
-and clipped drawing in C++. Replay hover near a map edge and a replacement
-that changes placement.
+**Draw expanded-map hover panels with shared view primitives.**
+Move the panel's gradient, border and measured text onto the shared
+drawing path. Let the pack compose the details while C++ retains the
+renderer and clipping. Verify localized text and hover near the map edge.
 
 ## Desktop and core simulation priorities
 

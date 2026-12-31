@@ -22,6 +22,7 @@
 #include "ui/world_map_viewport.h"
 #include <algorithm>
 #include <cmath>
+#include <climits>
 #include <cstdlib>
 #include <limits>
 #include <map>
@@ -204,6 +205,10 @@ struct HoverPanel {
     int x, y;
 };
 enum class Outline { None, Solid, Dashed };
+struct HoverPlacement {
+    SDL_Rect marker;
+    SDL_Point origin;
+};
 struct Node {
     Input input;
     MapText name, top, bottom;
@@ -214,6 +219,7 @@ struct Node {
     std::shared_ptr<const ImageTexture> panel;
     Outline outline;
     std::shared_ptr<Button> button;
+    std::optional<HoverPlacement> placement;
 };
 std::vector<Node *> orderNewMarkers(const ContentSet &content, std::vector<Node> &nodes,
                                     const std::vector<std::string> &links) {
@@ -312,6 +318,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::unique_ptr<WorldMapLayout> layout;
     int screenWidth = 0;
     HoverPanel hover{};
+    std::unique_ptr<ScriptProgram> hoverPolicy;
+    std::optional<SDL_Point> hoverOutput;
     std::uint32_t accessInterval = 0;
     std::optional<ViewPollPolicy> accessPoll;
     std::vector<int> observedAccess;
@@ -586,6 +594,16 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             hover.topKey.empty() || !accessInterval || stopped())
             throw std::runtime_error("Incomplete expanded map");
         selectDrawLayers();
+        hoverPolicy = form.content.activateView("hacker-elite:expanded-map-hover", {
+            {"place", {Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
+                if (hoverOutput)
+                    throw std::runtime_error("Expanded map hover panel has more than one origin");
+                hoverOutput = SDL_Point{number(a[0], INT_MIN, INT_MAX), number(a[1], INT_MIN, INT_MAX)};
+                return {};
+            }},
+        });
+        const std::array<std::string, 1> hoverExports{"place"};
+        hoverPolicy->requireExports(hoverExports);
         if (slider) {
             zoomPolicy = form.content.activateView("hacker-elite:expanded-map-zoom");
             const std::array<std::string, 1> exports{"select"};
@@ -850,7 +868,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                         *renderer, makeButtonBackground(width, height, hover.start, hover.end));
                 const auto id = temp ? "worldmaptempcon " + std::to_string(temporary++) : "worldmap " + input.address;
                 next.push_back({input, sessionText(input.name), std::move(top), std::move(bottom), color, temp,
-                                std::move(caption), std::move(tip), id, width, height, panel, outline, {}});
+                                std::move(caption), std::move(tip), id, width, height, panel, outline, {}, {}});
                 return {};
             };
             const std::array<ScriptValue, 5> args{form.page, std::int64_t(screenWidth), gateway.defcon,
@@ -934,10 +952,13 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 const auto retained = std::ranges::find_if(next, [&](const Node &node) {
                     return node.input.address == old.input.address && node.controlId == old.controlId;
                 });
-                if (retained == next.end())
+                if (retained == next.end()) {
                     removed.push_back(old.button);
-                else
+                } else {
                     retained->button = old.button;
+                    if (retained->popupWidth == old.popupWidth && retained->popupHeight == old.popupHeight)
+                        retained->placement = old.placement;
+                }
             }
             const auto registration = orderNewMarkers(form.content, next, model.links);
             ButtonManager::Replacement replacement(*buttons, removed);
@@ -1100,24 +1121,57 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         drawMapRoute(*renderer, points, routeAnimation.pattern(), *routeView.style());
     }
 
+    bool canHover(const Node &node) const {
+        const auto b = node.button->bounds;
+        const auto bounds = camera->bounds();
+        const SDL_Rect extent{b.x - 2, b.y - 2, b.w + 4, b.h + 4};
+        SDL_Rect intersection;
+        return SDL_GetRectIntersection(&bounds, &extent, &intersection) && SDL_RectsEqual(&extent, &intersection);
+    }
+
+    SDL_Point hoverOrigin(Node &node) {
+        const auto marker = node.button->bounds;
+        if (node.placement && SDL_RectsEqual(&node.placement->marker, &marker))
+            return node.placement->origin;
+        const auto bounds = camera->bounds();
+        const std::array<ScriptValue, 12> facts{
+            std::int64_t(marker.x), std::int64_t(marker.y), std::int64_t(marker.w), std::int64_t(marker.h),
+            std::int64_t(node.popupWidth), std::int64_t(node.popupHeight),
+            std::int64_t(bounds.x), std::int64_t(bounds.y), std::int64_t(bounds.w), std::int64_t(bounds.h),
+            std::int64_t(hover.x), std::int64_t(hover.y)};
+        hoverOutput.reset();
+        const auto result = hoverPolicy->invoke("place", facts);
+        if (!std::holds_alternative<std::monostate>(result) || !hoverOutput)
+            throw std::runtime_error("Expanded map hover panel requires one origin");
+        const auto origin = *hoverOutput;
+        if (origin.x < -node.popupWidth || origin.x > 1024 || origin.y < -node.popupHeight || origin.y > 768)
+            throw std::runtime_error("Expanded map hover panel origin is outside the supported range");
+        node.placement = HoverPlacement{marker, origin};
+        return origin;
+    }
+
     void drawLocationDetails(RenderState &restore) {
         const auto bounds = camera->bounds();
         if (!restore.within(bounds))
             return;
         RenderState mapClip(*renderer);
-        for (const auto &node : nodes) {
+        for (auto &node : nodes) {
             const auto &control = node.button;
-            const auto b = control->bounds;
-            if (node.outline != Outline::None && buttons->contains(control) && restore.within(bounds))
-                drawAccessOutline(bounds, b, node.outline);
-            const SDL_Rect extent{b.x - 2, b.y - 2, b.w + 4, b.h + 4};
-            SDL_Rect intersection;
-            if (!buttons->contains(control) || buttons->state(control) == ButtonState::Normal ||
-                !SDL_GetRectIntersection(&bounds, &extent, &intersection) ||
-                !SDL_RectsEqual(&extent, &intersection))
+            if (!buttons->contains(control))
                 continue;
-            const int x = std::min(std::max(0, b.x + hover.x), bounds.x + bounds.w - node.popupWidth - 2);
-            const int y = std::min(std::max(0, b.y + hover.y), bounds.y + bounds.h - node.popupHeight - 2);
+            const auto b = control->bounds;
+            if (node.outline != Outline::None && restore.within(bounds))
+                drawAccessOutline(bounds, b, node.outline);
+            if (failed || buttons->state(control) == ButtonState::Normal || !canHover(node))
+                continue;
+            SDL_Point origin;
+            try {
+                origin = hoverOrigin(node);
+            } catch (const std::exception &why) {
+                fail(why);
+                continue;
+            }
+            const auto [x, y] = origin;
             if (!restore.within(bounds))
                 continue;
             node.panel->draw(x, y, ImageDrawMode::Opaque);
@@ -1239,15 +1293,18 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
         if (!old.statusField->caption.empty())
             next->showStatus(old.statusField->caption);
     }
-    next->draw();
-
     std::shared_ptr<Button> focus;
     if (selected != old.nodes.end()) {
         const auto found = std::ranges::find_if(next->nodes, [&](const Node &node) {
             return node.input.address == selected->input.address;
         });
-        if (found != next->nodes.end()) focus = found->button;
+        if (found != next->nodes.end()) {
+            if (next->canHover(*found))
+                next->hoverOrigin(*found);
+            focus = found->button;
+        }
     }
+    next->draw();
     next->reveal = std::move(old.reveal);
     next->sounds = std::move(old.sounds);
     _state = std::move(next);
