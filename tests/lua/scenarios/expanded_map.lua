@@ -382,6 +382,57 @@ local function reload_marker_order()
   return nil
 end
 
+local function reload_route_edit()
+  local a, b, c = host.hop(false, 0), host.hop(false, 1), host.hop(false, 2)
+  local permanent, temporary = "worldmap " .. b, "worldmaptempcon 0"
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  click("worldmap_saveconnection")
+  route(true, a, b, c)
+  click("worldmap_loadconnection")
+  host.tick(4000)
+  assert(not host.modal() and host.silent())
+  route(false, a, b, c)
+
+  host.offline()
+  host.tick(1)
+  click(permanent)
+  host.expect_cue("sounds/addlink.wav", 25)
+  route(false, a, c)
+  click(permanent)
+  host.expect_cue("sounds/addlink.wav", 25)
+  route(false, a, c, b)
+  click("worldmap_cancel")
+  route(false, a)
+  assert(not host.exists(temporary) and host.silent())
+  click("worldmap_loadconnection")
+  route(false, a, b, c)
+  assert(host.silent())
+
+  host.select_manifest("map-reload", "reverse-load")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  local saved_control, hop_control = host.control(permanent), host.control(temporary)
+  click("worldmap_loadconnection")
+  route(false, a, c, b)
+  route(true, a, b, c)
+  assert(host.control(permanent) == saved_control and host.control(temporary) == hop_control and host.silent())
+
+  host.select_manifest("map-reload", "bad-route-edit")
+  host.key("F5", false)
+  accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  saved_control, hop_control = host.control(permanent), host.control(temporary)
+  click(permanent)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "Invalid session fields or references"), rejected)
+  route(false, a, c, b)
+  route(true, a, b, c)
+  assert(host.control(permanent) == saved_control and host.control(temporary) == hop_control and host.silent())
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
@@ -390,6 +441,7 @@ return {
   reload_motion = reload_motion,
   reload_order = reload_order,
   reload_marker_order = reload_marker_order,
+  reload_route_edit = reload_route_edit,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,

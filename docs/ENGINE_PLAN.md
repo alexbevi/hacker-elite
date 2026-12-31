@@ -189,10 +189,11 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map route edit planning into Lua.**
-Let the pack compute the proposed route for append, remove, load and reset.
-Keep route validation and atomic publication in C++. Replay connected
-rejection, retained marker controls and a replacement edit rule.
+**Move expanded-map zoom selection into Lua.**
+Give the pack the current zoom, pointer position relative to the slider and
+configured increment. Let it choose the target zoom. Keep camera bounds,
+projection and atomic texture updates in C++. Replay slider and step inputs,
+including a replacement and a retained camera on reload.
 
 ## Desktop and core simulation priorities
 

@@ -870,13 +870,25 @@ and issue at most one `host.command(name, argument)`. Omit it to ignore input.
 
 - `save` snapshots the current route even while connected. Both `save` and
   `status` take a feedback key. All other commands take an empty string.
-- `append` and `remove` apply only to the clicked remote address. These
+- `append` and `remove` require a clicked remote address. These
   [edits](../evidence/route-edits.md), `load` and `reset` require a disconnected
-  session. Reset keeps localhost.
+  session.
 - `zoom`, `zoom-in` and `zoom-out` require a slider. The first reads the pointer.
 - `close`, `connect` and `disconnect` request a Desktop transition. The
   [handoff](../evidence/map-handoff.md#standalone-ownership) retains the
   camera and clears transient feedback on reopen.
+
+The [route edit planner](../../packs/hacker-elite/src/ui/widgets/map_route_edit.lua)
+exports `plan(action, count, clicked)`. It runs on an edit after the command
+and session have been checked. Read source hops with `host.address(i)` and
+emit them in the proposed order with `host.keep(i)`. Indices start at one
+and address the saved route for `load` and the current route otherwise.
+For `append`, `host.insert_clicked()` can add the clicked address. Return
+`"route"` after emitting the proposal. The bundled planner appends or
+removes the clicked address while preserving other hops, loads the saved
+order, and resets to localhost. The session validates that proposals start
+at localhost and contain at most 256 unique, known hops. Route and control
+changes publish together.
 
 The [expanded-map motion view](../../packs/hacker-elite/src/ui/widgets/expanded_map_motion.lua)
 exports `select(running, has_pointer)`. Return an integer mask with bit values

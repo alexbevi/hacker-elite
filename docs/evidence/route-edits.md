@@ -44,9 +44,10 @@ It loads a saved route silently, resets to localhost for an empty snapshot
 and shows a rejection at 50 ms per grapheme for connected edits or loads.
 [Save](route-snapshot.md) remains available while connected.
 
-The adapter accepts one command. Append and remove address only the clicked
-remote host. `SessionRouteEdit` rejects connected route changes and validates
-known, unique, localhost-first routes with a 256-hop bound. It checks the
+The [route planner](../content/runtime.md#expanded-map) computes the
+proposal from the authorized command and its source route. `SessionRouteEdit`
+rejects connected route changes and validates known, unique, localhost-first
+routes with a 256-hop bound. It checks the
 session revision, connection and both routes again at commit. The adapter
 prepares candidate state, feedback, sound capacity and a copied layout first.
 Controls that retain an address/ID keep their identity,
@@ -75,6 +76,6 @@ limits reject the whole invocation before mutation.
 The [route-edit contract](../../tests/expanded_map.cpp) covers route order,
 temporary controls, snapshot independence, hidden hops, connected rejection
 and retained pointer and control identity. The [Desktop scenario](../../tests/lua/scenarios/expanded_map.lua)
-checks the saved order after reset and reload, sound commands and rejection
-of a connected reset from a replacement view. These synthetic checks do
+checks default and replacement route order, saved snapshot independence,
+sound commands, and rejection of invalid proposals. These synthetic checks do
 not establish physical input, audible output or exact native rendering.

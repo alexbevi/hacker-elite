@@ -74,6 +74,18 @@ end}}
             (pack / script).write_text(
                 f'return {{select = function(count) {body} return "ordered" end}}\n', encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, body in (
+            ("reverse-load", 'assert(action == "load") host.keep(1) for i = count, 2, -1 do host.keep(i) end'),
+            ("bad-route-edit", 'assert(action == "remove") host.keep(1) host.keep(1)'),
+        ):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["route-edit"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-route-edit",
+            }
+            (pack / script).write_text(
+                f'return {{plan = function(action, count) {body} return "route" end}}\n', encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         invalid = copy.deepcopy(replacement)
         script = Path(invalid["views"]["expanded"]["script"])
         invalid["views"]["expanded"]["script"] = script.with_name("rejected.lua").as_posix()

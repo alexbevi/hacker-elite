@@ -119,6 +119,41 @@ std::vector<std::size_t> selectLocationOrder(const ContentSet &content, const Se
     return order;
 }
 
+std::vector<std::string> planRouteEdit(const ContentSet &content, const std::string &action,
+                                       const std::vector<std::string> &source, const std::string &clicked) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    using Args = std::span<const ScriptValue>;
+    std::vector<std::string> proposed;
+    proposed.reserve(source.size());
+    const auto address = [&](Args a) -> const std::string & {
+        return source[number(a[0], 1, static_cast<int>(source.size())) - 1];
+    };
+    const auto add = [&](const std::string &hop) -> ScriptValue {
+        if (proposed.size() == 256)
+            throw std::runtime_error("Expanded map route exceeds 256 hops");
+        proposed.push_back(hop);
+        return {};
+    };
+    ScriptLimits limits;
+    limits.hostCalls = 768;
+    auto view = content.activateView("hacker-elite:expanded-map-route-edit", {
+        {"address", {Integer}, String, [&](Args a) { return address(a); }},
+        {"keep", {Integer}, Nil, [&](Args a) { return add(address(a)); }},
+        {"insert_clicked", {}, Nil, [&](Args) {
+            if (action != "append" || clicked.empty())
+                throw std::runtime_error("Only an append can insert the clicked location");
+            return add(clicked);
+        }},
+    }, limits);
+    const std::array<ScriptValue, 3> args{action, std::int64_t(source.size()), clicked};
+    const auto result = view->invoke("plan", args);
+    const auto *status = std::get_if<std::string>(&result);
+    if (!status || *status != "route")
+        throw std::runtime_error("Expanded map route planner did not return a route");
+    return proposed;
+}
+
 int accountSecurity(const SessionState &model, std::string_view address) {
     const SessionComputer *computer = nullptr;
     int best = -1;
@@ -585,12 +620,11 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     }
     void changeRoute(const ViewCommand &command, const Request &clicked, const SessionState &model) {
         const auto &name = command.name;
-        auto route = clicked.route;
         if (name == "save") {
             auto message = status(command.argument);
             CaptionReveal caption(data, reveal.text());
             caption.start(message.selected.message.text, now, message.duration);
-            SessionRouteEdit edit(*session, form.content, SessionRouteEdit::Target::SavedRoute, std::move(route));
+            SessionRouteEdit edit(*session, form.content, SessionRouteEdit::Target::SavedRoute, clicked.route);
             edit.commit(*session);
             static_assert(std::is_nothrow_move_assignable_v<CaptionReveal>);
             static_assert(std::is_nothrow_move_assignable_v<std::optional<CatalogSelection>>);
@@ -598,21 +632,17 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             statusSelection = std::move(message.selected);
             return;
         }
-        if (name == "load") {
-            route = model.savedRoute;
-        } else if (name == "reset") {
-            route.resize(1);
-        } else if ((name == "append" || name == "remove") && clicked.location) {
-            const auto &address = clicked.location->address;
-            const auto found = std::ranges::find(route, address);
-            if (name == "append" && found == route.end()) route.push_back(address);
-            else if (name == "remove" && found != route.end()) route.erase(found);
-            else throw std::runtime_error("Invalid route membership change");
-            if (editSound) sounds.stage(*editSound);
-        } else {
+        const bool locationEdit = name == "append" || name == "remove";
+        if (locationEdit ? !clicked.location : (name != "load" && name != "reset"))
             throw std::runtime_error("Invalid expanded map command");
-        }
+        if (model.connected)
+            throw std::logic_error("Route edit requires an active session and a writable route");
+
+        auto route = planRouteEdit(form.content, name, name == "load" ? model.savedRoute : clicked.route,
+                                   locationEdit ? clicked.location->address : std::string{});
         SessionRouteEdit edit(*session, form.content, SessionRouteEdit::Target::Route, std::move(route));
+        if (locationEdit && editSound)
+            sounds.stage(*editSound);
         auto nextView = routeView;
         const auto &preview = edit.state();
         nextView.prepare(form, preview.gateway.upgrades, preview.connected, preview.route.size());
