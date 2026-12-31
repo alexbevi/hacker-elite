@@ -2,6 +2,7 @@
 #include "engine/pack_rule.h"
 #include "content/content_set.h"
 #include <algorithm>
+#include <exception>
 #include <stdexcept>
 #include <utility>
 
@@ -52,6 +53,35 @@ void selectPackPolicyTargets(const ContentSet &content, std::string_view selecto
     rule->invoke("select", arguments, std::move(cancellation));
     if (selection.size() != targets.size()) throw std::runtime_error("Pack policies are missing");
     std::ranges::move(selection, targets.begin());
+}
+
+void invokeCheckedPackFlow(const ContentSet &content, std::string_view target,
+                           std::vector<ScriptHostFunction> hosts, const ScriptCancellation &cancellation,
+                           std::span<const ScriptValue> arguments, std::string_view scriptError) {
+    bool running = false;
+    std::exception_ptr failure;
+    for (auto &host : hosts) {
+        host.call = [&running, &failure, apply = std::move(host.call)](auto args) {
+            if (failure) std::rethrow_exception(failure);
+            try {
+                if (!running) throw std::runtime_error("Pack effect host requires an active flow");
+                return apply(args);
+            } catch (...) {
+                failure = std::current_exception();
+                throw;
+            }
+        };
+    }
+    try {
+        auto flow = content.activate(target, std::move(hosts), cancellation);
+        running = true;
+        flow->invoke("run", arguments, cancellation);
+    } catch (const ScriptError &error) {
+        if (failure) std::rethrow_exception(failure);
+        if (!scriptError.empty()) throw ScriptError(error.reason, std::string(scriptError));
+        throw;
+    }
+    if (failure) std::rethrow_exception(failure);
 }
 
 ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,

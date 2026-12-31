@@ -175,4 +175,11 @@ end}
         scenario = Path(__file__).parent / "lua/scenarios/fine_expiry_effects.lua"
         shutil.copyfile(scenario, run_named / "scenario.lua")
         subprocess.run([binary, data, base, run_named, path], check=True, timeout=120)
+        eager = shutil.copytree(path, root / "expiry-module-effect")
+        script = eager / "scripts/select.lua"
+        script.write_text(
+            script.read_text().replace("return {run = function()", "").replace(
+                "  return nil\nend}", "return {run = function() return nil end}"))
+        actual = invoke(binary, data, base, root, [dict(missions=[dict(due=1)])], eager)[0]
+        assert actual.get("error"), actual
         print('Fine expiry order, selected legal composition, cadence, default/custom, typed failures, rollback and saved continuation passed')

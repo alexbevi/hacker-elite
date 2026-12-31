@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace HackerElite {
 
@@ -23,6 +24,10 @@ std::string requirePackBehavior(std::string_view id, std::string_view owner, std
 void selectPackPolicyTargets(const ContentSet &content, std::string_view selector, std::string_view feature,
                              std::span<std::string> targets, ScriptCancellation cancellation = {},
                              std::span<const ScriptValue> arguments = {});
+// The caller validates the run export and owns the candidate used by the hosts.
+void invokeCheckedPackFlow(const ContentSet &content, std::string_view target,
+                          std::vector<ScriptHostFunction> hosts, const ScriptCancellation &cancellation,
+                          std::span<const ScriptValue> arguments = {}, std::string_view scriptError = {});
 ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
                                      const ResolvedBehavior &handler, const char *unavailable,
                                      std::function<ScriptValue(std::string_view)> apply);

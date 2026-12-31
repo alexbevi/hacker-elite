@@ -4,7 +4,6 @@
 #include "engine/pack_rule.h"
 #include <algorithm>
 #include <array>
-#include <exception>
 
 namespace HackerElite {
 namespace {
@@ -203,27 +202,7 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
     FineExpiryEffects effects(content, detached, schedule, cancellation);
     std::vector<ScriptHostFunction> hosts;
     effects.bind(hosts, "hacker-elite", policy);
-    std::exception_ptr childFailure;
-    bool running = false;
-    for (auto &host : hosts) {
-        host.call = [apply = std::move(host.call), &childFailure, &running](auto args) {
-            if (childFailure) std::rethrow_exception(childFailure);
-            try {
-                require(running);
-                return apply(args);
-            }
-            catch (...) { childFailure = std::current_exception(); throw; }
-        };
-    }
-    try {
-        auto flow = content.activate(target, std::move(hosts), cancellation);
-        running = true;
-        flow->invoke("run", {}, cancellation);
-    } catch (const ScriptError &error) {
-        if (childFailure) std::rethrow_exception(childFailure);
-        throw ScriptError(error.reason, "Fine expiry effects evaluation failed");
-    }
-    if (childFailure) std::rethrow_exception(childFailure);
+    invokeCheckedPackFlow(content, target, std::move(hosts), cancellation, {}, "Fine expiry effects evaluation failed");
     require(effects.applied);
     effects.finish();
     stopped(cancellation);

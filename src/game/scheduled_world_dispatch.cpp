@@ -75,29 +75,7 @@ void runEventEffectFlow(const ContentSet &content, std::string_view target, std:
         exports.size() != 1 || run == exports.end() || run->second.arguments.size() != arguments.size() || run->second.result != ScriptKind::Nil)
         throw std::runtime_error("Invalid event effect flow contract");
 
-    bool running = false;
-    std::exception_ptr failure;
-    for (auto &effect : effects) {
-        effect.call = [&, apply = std::move(effect.call)](auto args) {
-            if (failure) std::rethrow_exception(failure);
-            try {
-                if (!running) throw std::runtime_error("Event effects require active dispatch");
-                return apply(args);
-            } catch (...) {
-                failure = std::current_exception();
-                throw;
-            }
-        };
-    }
-    try {
-        auto flow = content.activate(target, std::move(effects), cancellation);
-        running = true;
-        flow->invoke("run", arguments, cancellation);
-    } catch (const ScriptError &) {
-        if (failure) std::rethrow_exception(failure);
-        throw;
-    }
-    if (failure) std::rethrow_exception(failure);
+    invokeCheckedPackFlow(content, target, std::move(effects), cancellation, arguments);
 }
 
 struct RecurringCompatibilityBinding {
