@@ -132,11 +132,15 @@ return {open = empty, compose = empty, handle = handle}
     audio_target = "voice-analyser-audio"
     audio = (base / model["views"][audio_target]["script"]).read_text(encoding="utf-8")
     for name, script in (
-        ("voice-audio-custom", audio.replace(
+        ("voice-audio-custom", audio.replace("local function handle()", "local function handle(legacy_voice)").replace(
             'host.play("analyser/verifyme" .. voice .. ".wav", 100)',
-            'assert(voice == 2)\n  host.play("ringout.wav", 75)',
+            'assert(voice == 2 and legacy_voice == voice)\n'
+            '  assert(host.previous_phase() == "ready" and host.phase() == "playing")\n'
+            '  assert(host.playback_event() == "start" and not host.source_move_pending())\n'
+            '  assert(host.sample_count() == 25 and host.sample_height(25) >= 0)\n'
+            '  host.play("ringout.wav", 75)',
         )),
-        ("voice-audio-rejected", audio.replace('return ""', 'return "rejected"', 1)),
+        ("voice-audio-rejected", audio.replace('return ""', 'host.sample_height(0)\n  return ""', 1)),
     ):
         audio_pack = view_pack(root, model["version"], name, audio_target)
         (audio_pack / "layout.lua").write_text(script, encoding="utf-8")
@@ -146,7 +150,11 @@ return {open = empty, compose = empty, handle = handle}
         ("voice-captions-custom", captions.replace(
             'if phase == "downloading" and (previous ~= phase or work_units > 0) then\n    return "downloading"',
             'if previous == "awaiting" and phase == previous then return "recording" end\n'
-            '  if phase == "downloading" and previous ~= phase then\n    return "transfer-status"',
+            '  if phase == "downloading" and previous ~= phase then\n'
+            '    assert(host.sample_count() == 25 and host.sample_height(1) >= 0)\n'
+            '    assert(host.voice_index() == -1 and host.playback_event() == "none")\n'
+            '    assert(host.percentage() == 0 and not host.source_move_pending())\n'
+            '    return "transfer-status"',
         ).replace('"playing", "played", "downloading", "downloaded",',
                   '"playing", "played", "downloading", "downloaded", "transfer-status",')),
         ("voice-captions-rejected", captions.replace(

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/view_observation.h"
 #include "content/view_action.h"
 #include "content/view_route.h"
 #include "log_deleter_fixture.h"
@@ -126,8 +127,9 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         cues.verify();
         return result;
     };
-    const auto callRetainedView = [&](std::string_view entry, Args args) {
-        auto program = content.activateView(test.target, cues.bindings());
+    const auto callRetainedView = [&](std::string_view entry, Args args, std::vector<ScriptHostFunction> hosts = {}) {
+        for (auto &cue : cues.bindings()) hosts.push_back(std::move(cue));
+        auto program = content.activateView(test.target, std::move(hosts));
         auto result = std::get<std::string>(program->invoke(entry, args));
         cues.verify();
         return result;
@@ -296,10 +298,14 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             return callRetainedView("handle", args);
         }},
         {"voice_analyser_audio", {Integer}, String, [&](Args args) {
-            return callRetainedView("handle", args);
+            return callRetainedView("handle", {}, {ViewObservation::field("voice_index", args[0])});
         }},
         {"voice_analyser_caption", {Number, String, String, Integer, Integer}, String, [&](Args args) {
-            return callRetainedView("handle", args);
+            using ViewObservation::field;
+            return callRetainedView("handle", {}, {
+                field("task_version", args[0]), field("previous_phase", args[1]), field("phase", args[2]),
+                field("work_units", args[3]), field("percentage", args[4]),
+            });
         }},
         {"view_decision", {String}, String, [&](Args args) {
             auto result = content.invokeView(test.target, "handle", args, cues.bindings());

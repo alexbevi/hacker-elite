@@ -242,11 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Expose Voice Analyser task observations through shared view bindings.**
-Project the checked phase, waveform and pending media facts through reusable
-task view services. Keep source publication and audio lifetime checked.
-Verify a second view consuming those facts without a dedicated observation
-binding.
+**Share task-view media preparation for Voice Analyser.** Use the common
+view audio command staging path for its selected playback cue. Preserve
+queue limits and the atomic publication of the task, cue, and current child.
+Verify that rejected media preparation preserves all three.
 
 ## Desktop and core simulation priorities
 

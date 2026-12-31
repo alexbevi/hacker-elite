@@ -840,9 +840,9 @@ The selected [caption view](../../packs/hacker-elite/src/ui/tasks/voice_analyser
 calls `host.require_caption(recipe)` from `compose()` and returns
 `caption-requirements`. Legacy policies may return an empty string from
 `compose()` without declaring requirements. Reload also requires the
-currently displayed recipe to remain available. The caption view receives `handle(version, previous_phase, phase, work_units, percentage)` at
+currently displayed recipe to remain available. The caption view runs at
 window creation and for each prepared task observation, including unchanged
-phases and zero work. An empty `previous_phase` marks creation and requires a
+phases and zero work. An empty previous phase marks creation and requires a
 recipe. For later observations, return a declared recipe to start a reveal or
 an empty string to retain the current one. The bundled view retains the reveal
 when the phase stays the same unless the download receives positive work.
@@ -851,12 +851,23 @@ The phases are `awaiting`, `recording`, `analysing`, `ready`, `playing`,
 selected caption before committing the task observation.
 
 The selected [playback audio view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_audio.lua)
-receives `handle(voice_index)` when Play has a checked sample. It must call
+runs when Play has a checked sample. It must call
 `host.play(wav, gain_percent)` once and return an empty string. The bundled
 view selects `analyser/verifyme<voice_index>.wav` at full gain. C++ validates
 the relative WAV path and integer gain, reserves queue capacity and publishes
 the cue with the analyser and any current Voice Analysis child. A rejected
 cue leaves the sample ready and the child unchanged.
+
+Both `handle` functions can read the same candidate observation through
+`host.task_version()`, `host.previous_phase()`, `host.phase()`,
+`host.work_units()`, and `host.percentage()`. `host.sample_count()` and
+`host.sample_height(index)` read the waveform with one-based indexing.
+`host.playback_event()` returns `none`, `start`, or `finish`.
+`host.voice_index()` returns the pending playback index or −1, and
+`host.source_move_pending()` reports whether a source move is staged.
+These bindings expose no file, contact, or playback handles. Existing
+caption scripts can still use `handle(version, previous_phase, phase, work_units, percentage)`.
+Existing audio scripts can still use `handle(voice_index)`.
 
 In [development mode](runtime.md#development-reload), point at the analyser and
 press **F5**. The selected layout replaces that instance's controls around the

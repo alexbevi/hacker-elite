@@ -6,7 +6,11 @@ local ready_captions = {
   downloading = "downloaded",
 }
 
-local function handle(version, previous, phase, work_units)
+local function handle()
+  local version = host.task_version()
+  local previous = host.previous_phase()
+  local phase = host.phase()
+  local work_units = host.work_units()
   if previous == "" then
     return version >= 2 and "awaiting-data" or "awaiting-voice"
   end

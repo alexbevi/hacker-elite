@@ -5,6 +5,7 @@
 #include "app/view_arguments.h"
 #include "app/view_audio.h"
 #include "app/view_canvas.h"
+#include "app/view_observation.h"
 #include "app/view_order.h"
 #include "content/view_action.h"
 #include "ui/render_state.h"
@@ -31,6 +32,34 @@ enum class CaptionFact { Percentage, WorkUnits };
 struct CaptionFacts {
     std::int32_t percentage = 0;
     std::int32_t workUnits = 0;
+};
+
+struct VoiceObservation {
+    double version;
+    std::string_view previousPhase, phase;
+    const VoiceAnalyserChange &change;
+
+    std::array<ScriptValue, 5> captionArguments() const {
+        return {version, std::string(previousPhase), std::string(phase),
+                std::int64_t(change.workUnits), std::int64_t(change.state.percentage)};
+    }
+
+    std::vector<ScriptHostFunction> bindings() const {
+        using ViewObservation::field;
+        constexpr std::array events{"none", "start", "finish"};
+        std::vector<ScriptHostFunction> hosts{
+            field("task_version", version),
+            field("previous_phase", std::string(previousPhase)),
+            field("phase", std::string(phase)),
+            field("work_units", std::int64_t(change.workUnits)),
+            field("percentage", std::int64_t(change.state.percentage)),
+            field("playback_event", std::string(events.at(static_cast<std::size_t>(change.playback)))),
+            field("voice_index", std::int64_t(change.playVoice.value_or(-1))),
+            field("source_move_pending", change.sourcePosition.has_value()),
+        };
+        ViewObservation::addSamples(hosts, change.state.waveform);
+        return hosts;
+    }
 };
 
 struct CaptionRecipe {
@@ -139,15 +168,8 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         }
         return source.viewText(target, shared.locale, caption.key, arguments);
     }
-    std::string chooseCaption(const VoiceAnalyserChange &change) const {
-        const auto before = session.voiceAnalyser(handle)->phase;
-        const auto phase = change.state.phase;
-        const std::array<ScriptValue, 5> args{
-            double(session.tasks()->record(handle)->version),
-            reveal ? std::string(voiceAnalyserPhaseName(before)) : std::string{},
-            std::string(voiceAnalyserPhaseName(phase)), std::int64_t(change.workUnits), std::int64_t(change.state.percentage),
-        };
-        auto recipe = content().invokeView(captionPolicy, "handle", args, {});
+    std::string chooseCaption(const VoiceObservation &observation) const {
+        auto recipe = content().invokeView(captionPolicy, "handle", observation.captionArguments(), observation.bindings());
         if (recipe.empty() && !reveal) throw std::runtime_error("Voice Analyser requires an initial caption");
         return recipe;
     }
@@ -309,7 +331,12 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     }
     std::unique_ptr<VoiceAnalyserCommit> prepare(const VoiceAnalyserChange &change) override {
         if (!active() || serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view is no longer current");
-        auto recipe = chooseCaption(change);
+        const VoiceObservation observation{
+            double(session.tasks()->record(handle)->version),
+            reveal ? voiceAnalyserPhaseName(session.voiceAnalyser(handle)->phase) : std::string_view{},
+            voiceAnalyserPhaseName(change.state.phase), change,
+        };
+        auto recipe = chooseCaption(observation);
         const CaptionFacts facts{change.state.percentage, change.workUnits};
         std::optional<ViewCanvas::Caption> next;
         auto animation = reveal;
@@ -341,8 +368,9 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         if (change.playVoice) {
             if (audio.size() >= maxPendingSoundCommands) throw std::runtime_error("Voice Analyser sound queue is full");
             const std::array<ScriptValue, 1> args{std::int64_t(*change.playVoice)};
-            const auto result = content().invokeView("hacker-elite:voice-analyser-audio", "handle", args,
-                                                     {ViewAudio::cue("play", sound)});
+            auto hosts = observation.bindings();
+            hosts.push_back(ViewAudio::cue("play", sound));
+            const auto result = content().invokeView("hacker-elite:voice-analyser-audio", "handle", args, std::move(hosts));
             if (!result.empty() || !sound)
                 throw std::runtime_error("Voice Analyser audio must request one cue and return an empty string");
             audio.reserve(audio.size() + 1);
