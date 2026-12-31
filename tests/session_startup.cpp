@@ -9863,6 +9863,12 @@ void verifyOpeningRules(const fs::path &root, const fs::path &base, const Catalo
         {"campaign_program_version", {String}, Number, [&](auto args) -> double {
             return opening->state()->campaignProgramVersion(std::get<std::string>(args[0])).value_or(-1.f);
         }},
+        {"campaign_faction", {}, Integer, [&](auto) -> std::int64_t {
+            return opening->state()->campaignState.get(baseCampaignOwner, campaignFactionKey).value_or(-2);
+        }},
+        {"random_seed", {}, Integer, [&](auto) -> std::int64_t {
+            return std::get<std::uint32_t>(opening->state()->randomSeed.value());
+        }},
         {"scene_deadline", {Integer, Integer, Boolean}, Integer, [&](auto args) -> std::int64_t {
             return sceneEntry(args).date;
         }},
@@ -10097,8 +10103,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto shared = sharedData();
         if (scope != StartupScope::OpeningCampaignRule)
             verifyOpeningRules(root, base, *shared, "initial_offer_rules.lua");
-        if (scope != StartupScope::InitialMissionRules)
+        if (scope != StartupScope::InitialMissionRules) {
             verifyOpeningRules(root, base, *shared, "opening_campaign_rule.lua");
+            verifyOpeningRules(root, base, *shared, "legacy_campaign_values.lua");
+        }
         if (scope != StartupScope::Full) return;
     }
     const auto click = [&](Frontend &frontend, SDL_Rect area, std::uint32_t now) {

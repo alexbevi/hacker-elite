@@ -322,6 +322,7 @@
     "authored-main-server-security-v1",
     "plot-companies-v1",
     "plot-opening-v4",
+    "legacy-plot-opening-values-v1",
     "campaign-program-versions-v1",
     "campaign-version-report-v1",
     "special-objectives-v1",
@@ -5324,6 +5325,13 @@
       "script": "src/game/campaign/plot_opening.lua",
       "exports": {
         "initialize": {"function": "initialize", "arguments": [], "result": "nil"}
+      },
+      "state_schema": null
+    },
+    "world.legacy-plot-opening-values": {
+      "script": "src/game/campaign/plot_opening.lua",
+      "exports": {
+        "run": {"function": "legacy_values", "arguments": [], "result": "nil"}
       },
       "state_schema": null
     },

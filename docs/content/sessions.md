@@ -218,10 +218,16 @@ New Game applies this opening directly and queues scene 2. An explicit
 scene 1 deadline uses the [campaign scene queue](#campaign-scene-queue).
 
 Opening versions 1 through 3 capture Revelation once with
-`revelation_version(number)` and seed Faith to zero. Version 4 starts with
-an empty registry and lets Lua seed the program versions. `date(year, month,
-day, hour)` converts checked calendar fields to a serial with zero minutes
-and seconds. `random(minimum, maximum)` uses inclusive int32 bounds.
+`revelation_version(number)`. Before they run, stateless
+[`hacker-elite:world.legacy-plot-opening-values`](../../packs/hacker-elite/src/game/campaign/plot_opening.lua)
+requires `legacy-plot-opening-values-v1` and exports `run() -> nil`. It calls
+`host.seed_defaults(faith, faction)` exactly once. The host applies Faith to
+versions 1 through 3 and applies faction to version 1's base campaign state.
+The bundled values are zero, with faction zero meaning unaligned. Version 4
+starts with an empty program registry and initializes its own values.
+`date(year, month, day, hour)` converts checked calendar fields to a serial
+with zero minutes and seconds. `random(minimum, maximum)` uses inclusive
+int32 bounds.
 `schedule_scene(date, act, scene)` requires positive identifiers.
 Version 3 also requires a captured Revelation version. Versions 3 and 4
 can submit any number of opening scenes

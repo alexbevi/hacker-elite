@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy campaign starting values into Lua.**
-Use the pack to initialize the campaign program versions and alignment
-that older initializer contracts omit. Preserve their opening RNG and
-queued scenes through the first save and restore.
+**Move the legacy opening scene identity into Lua.**
+Translate `schedule_scene_two(date)` into the same checked scene scheduling
+used by newer initializers. Preserve the deadline, insertion identity and
+one-scene requirement for older providers.
 
 ## Desktop and core simulation priorities
 

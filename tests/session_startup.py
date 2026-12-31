@@ -520,6 +520,39 @@ end}
         write_json(path, manifest)
 
 
+def legacy_campaign_value_fixtures(root, model):
+    script = Path(__file__).parent / "lua/scenarios/legacy_campaign_values.lua"
+    shutil.copyfile(script, root / script.name)
+    stock = root / "boot-fixtures/inquiry-at-cutover"
+    for fixture, defaults in (
+        ("legacy-campaign-defaults", ""),
+        ("custom-campaign-defaults", "host.seed_defaults(0.5, -1)"),
+        ("duplicate-campaign-defaults", "host.seed_defaults(0.0, 0); host.seed_defaults(0.0, 0)"),
+    ):
+        pack = root / "boot-fixtures" / fixture
+        shutil.copytree(stock, pack)
+        (pack / "scripts/flow.lua").write_text("""
+return {initialize = function()
+    host.revelation_version(0.25)
+    local hour = host.random(0, 11)
+    host.schedule_scene_two(host.date(2010, 3, 26, hour))
+    return nil
+end}
+""", encoding="utf-8")
+        if defaults:
+            path = pack / "manifest.json"
+            manifest = json.loads(path.read_text())
+            manifest["requires"].append("legacy-plot-opening-values-v1")
+            target = "world.legacy-plot-opening-values"
+            declaration = model["behaviors"][target]
+            manifest["behaviors"]["defaults"] = dict(declaration, script="scripts/defaults.lua")
+            manifest["replacements"][f"hacker-elite:{target}"] = "defaults"
+            (pack / "scripts/defaults.lua").write_text(
+                f"return {{legacy_values = function() {defaults}; return nil end}}", encoding="utf-8"
+            )
+            write_json(path, manifest)
+
+
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
     scope = sys.argv[4:]
@@ -571,6 +604,7 @@ if __name__ == "__main__":
         model = json.loads((Path(base) / "manifest.json").read_text())
         if tuple(scope) in ((), ("--opening-campaign-rule",)):
             campaign_opening_fixtures(root, model)
+            legacy_campaign_value_fixtures(root, model)
         pack = root / "boot-fixtures/authored-custom"
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.authored-lan"

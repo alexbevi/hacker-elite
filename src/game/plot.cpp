@@ -213,8 +213,22 @@ SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &s
     auto candidate = state;
     candidate.plotInfectionAttempts = 0;
     candidate.campaignPrograms.emplace();
-    if (!namedPrograms) candidate.setCampaignProgramVersion("faith", 0.0f);
-    if (!ownsState) candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, 0);
+    if (!namedPrograms) {
+        invokeCheckedPackEffect(content, "hacker-elite:world.legacy-plot-opening-values",
+                                "legacy-plot-opening-values-v1", {
+            {"seed_defaults", {Number, Integer}, Nil, [&](auto args) -> ScriptValue {
+                const auto faith = std::get<double>(args[0]);
+                const auto faction = std::get<std::int64_t>(args[1]);
+                require(!candidate.campaignProgramVersion("faith") && std::isfinite(faith) &&
+                            faith >= 0 && faith <= std::numeric_limits<float>::max() && faction >= -1 && faction <= 1,
+                        "Invalid or repeated legacy plot opening values");
+                candidate.setCampaignProgramVersion("faith", static_cast<float>(faith));
+                if (!ownsState) candidate.campaignState.set(baseCampaignOwner, campaignFactionKey, faction);
+                return {};
+            }},
+        }, cancellation);
+        require(candidate.campaignProgramVersion("faith").has_value(), "Legacy plot opening omitted its starting values");
+    }
     candidate.plotPhase = PlotScene{0, 0};
     candidate.plotRecoveryGate = false;
     SessionRandom random(state.randomSeed);
