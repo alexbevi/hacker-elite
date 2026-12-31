@@ -213,17 +213,19 @@ std::string_view npcAttemptInvestigator(const WorldEvent &event) {
     return {};
 }
 
-std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event) {
-    if (event.kind == WorldEventKind::MissionDeadline) return event.mission;
-    if (!isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) return std::nullopt;
-
-    const auto &payload = event.pack->payload;
+std::optional<std::uint32_t> parseMissionAssignmentId(std::string_view payload) {
     if (payload.empty() || payload.front() == '0') return std::nullopt;
     std::uint32_t id;
     const auto end = payload.data() + payload.size();
     const auto [parsed, error] = std::from_chars(payload.data(), end, id);
     if (error != std::errc{} || parsed != end || !id) return std::nullopt;
     return id;
+}
+
+std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event) {
+    if (event.kind == WorldEventKind::MissionDeadline) return event.mission;
+    if (!isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) return std::nullopt;
+    return parseMissionAssignmentId(event.pack->payload);
 }
 
 std::string_view hardwareKindName(HardwareKind kind) {

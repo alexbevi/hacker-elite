@@ -129,6 +129,7 @@ inline constexpr std::string_view npcAttemptEventName = "npc-attempt";
 bool isNpcAttemptEvent(const WorldEvent &event);
 std::string_view npcAttemptInvestigator(const WorldEvent &event);
 inline constexpr std::string_view missionDeadlineEventName = "mission-deadline";
+std::optional<std::uint32_t> parseMissionAssignmentId(std::string_view payload);
 std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event);
 void validateWorldEventAttachments(const WorldEvent &event);
 struct PlotSceneEvent {

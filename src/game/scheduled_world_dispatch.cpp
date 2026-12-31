@@ -934,6 +934,8 @@ private:
                                 const ResolvedBehavior &handler, std::optional<bool> &requiredEffect);
     void addPersonLegalBindings(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
                                 const ResolvedBehavior &handler, std::optional<bool> &requiredEffect);
+    void bindAssignmentDeadline(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
+                                const ResolvedBehavior &handler, std::optional<bool> &expiryAllowed);
     bool missionExpiryAllowed(std::string_view target, const SessionMission &mission, std::uint32_t deadline) const;
     NpcDispatchObservation stageNpcMission(const WorldEvent &event, std::string_view rule);
     void completeNpcMission(const WorldEvent &event, NpcDispatchObservation observation);
@@ -1478,53 +1480,11 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool selectsInterest = interest.bindSelected(actions, handler);
         if (isStatelessPackEvent(event, "hacker-elite", npcAttemptEventName))
             addNpcAttemptBindings(actions, event, handler, npcAttempted, pendingNpcAttempt);
-        if (const auto assignment = missionDeadlineAssignment(event)) {
-            using enum ScriptKind;
-            const auto mission = std::ranges::find(_after.missions, *assignment, &SessionMission::id);
-            const bool present = mission != _after.missions.end();
-            actions.push_back({"assignment_present", {}, Boolean, [present](auto) -> ScriptValue { return present; }});
-
-            const auto check = [this, &content, cancellation, &expiryAllowed, mission, present, deadline = event.date]
-                               (std::optional<std::string_view> rule) -> ScriptValue {
-                if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
-                expiryAllowed = false;
-                if (!present) return false;
-
-                std::array<std::string, 1> compatibility;
-                if (!rule) {
-                    selectPackPolicyTargets(content, "hacker-elite:missions.deadline-compatibility",
-                                            "deadline-compatibility-v1", compatibility, cancellation);
-                    rule = compatibility.front();
-                }
-                expiryAllowed = missionExpiryAllowed(*rule, *mission, deadline);
-                return *expiryAllowed;
-            };
-            const ScriptHostFunction remove{"expire_assignment", {}, Nil, [this, &expiryAllowed, mission](auto) -> ScriptValue {
-                if (!expiryAllowed.value_or(false)) throw std::runtime_error("Assignment expiry requires approval");
-                _effects.expiredContributions.push_back(mission->id);
-                _after.missions.erase(mission);
-                expiryAllowed = false;
-                return {};
-            }};
-            if (handler.requirements.contains("pack-mission-deadline-rule-v1")) {
-                actions.push_back(packRuleOperation("select_assignment_expiry", Boolean, event.pack->owner, handler,
-                                                   "Unavailable assignment expiry rule", check));
-            } else {
-                const ScriptHostFunction approve{"expiry_allowed", {}, Boolean, [check](auto) {
-                    return check(std::nullopt);
-                }};
-                actions.push_back(approve);
-                actions.push_back({"apply", {}, Nil, [&content, cancellation, &expiryAllowed, approve, remove](auto) -> ScriptValue {
-                    if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
-                    invokeCheckedPackEffect(content, "hacker-elite:missions.deadline-legacy-effects", "legacy-assignment-expiry-v1",
-                                       {approve, remove}, cancellation);
-                    if (!expiryAllowed || *expiryAllowed)
-                        throw std::runtime_error("Incomplete legacy assignment expiry");
-                    return {};
-                }});
-            }
-            actions.push_back(remove);
-        }
+        const auto effect = content.eventEffect(target);
+        if (effect == "assignment-expiry")
+            bindAssignmentDeadline(actions, event, handler, expiryAllowed);
+        else if (!effect.empty())
+            throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
         if (isGatewayExchangeEvent(event))
             addGatewayExchangeBindings(actions, event, handler, target, requiredEffect, exchangeStaged);
         if (isHardwareOrderEvent(event))
@@ -1822,6 +1782,60 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         throw std::runtime_error("Pack event must apply once and consume its entry");
     if (npcDispatchStarted)
         _effects.npcDispatches.back().nextDate = successor.value_or(0);
+}
+
+void SessionSecurity::ScheduledDispatch::bindAssignmentDeadline(
+        std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
+        std::optional<bool> &expiryAllowed) {
+    const auto assignment = parseMissionAssignmentId(event.pack->payload);
+    if (!assignment) throw std::runtime_error("Invalid assignment expiry payload");
+    const auto &content = *_security._content;
+    const auto cancellation = _security._cancellation;
+    using enum ScriptKind;
+    const auto mission = std::ranges::find(_after.missions, *assignment, &SessionMission::id);
+    const bool present = mission != _after.missions.end();
+    actions.push_back({"assignment_present", {}, Boolean, [present](auto) -> ScriptValue { return present; }});
+
+    const auto check = [this, &content, cancellation, &expiryAllowed, mission, present, deadline = event.date]
+                       (std::optional<std::string_view> rule) -> ScriptValue {
+        if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
+        expiryAllowed = false;
+        if (!present) return false;
+
+        std::array<std::string, 1> compatibility;
+        if (!rule) {
+            selectPackPolicyTargets(content, "hacker-elite:missions.deadline-compatibility",
+                                    "deadline-compatibility-v1", compatibility, cancellation);
+            rule = compatibility.front();
+        }
+        expiryAllowed = missionExpiryAllowed(*rule, *mission, deadline);
+        return *expiryAllowed;
+    };
+    const ScriptHostFunction remove{"expire_assignment", {}, Nil, [this, &expiryAllowed, mission](auto) -> ScriptValue {
+        if (!expiryAllowed.value_or(false)) throw std::runtime_error("Assignment expiry requires approval");
+        _effects.expiredContributions.push_back(mission->id);
+        _after.missions.erase(mission);
+        expiryAllowed = false;
+        return {};
+    }};
+    if (handler.requirements.contains("pack-mission-deadline-rule-v1")) {
+        actions.push_back(packRuleOperation("select_assignment_expiry", Boolean, event.pack->owner, handler,
+                                           "Unavailable assignment expiry rule", check));
+    } else {
+        const ScriptHostFunction approve{"expiry_allowed", {}, Boolean, [check](auto) {
+            return check(std::nullopt);
+        }};
+        actions.push_back(approve);
+        actions.push_back({"apply", {}, Nil, [&content, cancellation, &expiryAllowed, approve, remove](auto) -> ScriptValue {
+            if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
+            invokeCheckedPackEffect(content, "hacker-elite:missions.deadline-legacy-effects", "legacy-assignment-expiry-v1",
+                               {approve, remove}, cancellation);
+            if (!expiryAllowed || *expiryAllowed)
+                throw std::runtime_error("Incomplete legacy assignment expiry");
+            return {};
+        }});
+    }
+    actions.push_back(remove);
 }
 
 bool SessionSecurity::ScheduledDispatch::missionExpiryAllowed(std::string_view target, const SessionMission &mission,

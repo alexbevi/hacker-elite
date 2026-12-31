@@ -29,6 +29,14 @@ local function run()
     assert(host.pending_deadlines() == 0 and host.assignment_count() == 2)
     assert(host.late_assignment_active(), "The handler's own rule should retain the late assignment")
 
+    assert(host.reject_registered("unregistered", "") == "script-error")
+    assert(host.live_unchanged() and host.save_unchanged(), "An unregistered event received assignment operations")
+    assert(host.reject_registered("registered", "01") == "host-error")
+    assert(host.live_unchanged() and host.save_unchanged(), "An invalid assignment payload published an expiry")
+    host.replay_registered()
+    assert(host.pending_deadlines() == 0 and host.assignment_count() == 1)
+    assert(not host.late_assignment_active() and host.matches_live(), "A registered event did not apply the same effect")
+
     for _, provider in ipairs({ "deadline-apply", "deadline-legacy-check", "" }) do
         host.replay(provider)
         assert(host.pending_deadlines() == 0 and host.assignment_count() == 1)

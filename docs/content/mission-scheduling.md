@@ -630,8 +630,14 @@ The [stateless pack event](sessions.md#stateless-pack-events)
 `hacker-elite:events.mission-deadline` carries the active authored assignment
 ID as a canonical decimal unsigned 32-bit integer greater than zero. The
 shared queue dispatches by pack and event name only after the due date.
-Runtime v1088 exposes `host.assignment_present()`, which reports whether
-the captured assignment exists at the start of dispatch. The bundled handler
+The owning event declaration registers `"event_effect": "assignment-expiry"`
+to receive the checked expiry operations. A pack can register the same
+effect on its own stateless event with the same canonical payload format.
+The built-in assignment scheduler and completion cleanup still use
+`hacker-elite:events.mission-deadline`.
+
+`host.assignment_present()` reports whether the captured assignment exists at
+the start of dispatch. The bundled handler
 consumes the deadline without selecting a rule when the assignment is absent.
 When present, it calls `host.select_assignment_expiry("missions.deadline")`
 once under `pack-mission-deadline-rule-v1`. A bare name resolves in the

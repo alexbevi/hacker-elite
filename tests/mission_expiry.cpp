@@ -201,6 +201,38 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     };
     bool rejectedLiveUnchanged = false;
     bool rejectedSaveUnchanged = false;
+    const auto rejectedDispatch = [&] {
+        auto &state = *replay->state();
+        state.date = due + 1;
+        state.worldNextUpdate = due;
+        const auto before = encodeSessionRecord(state, *selection);
+        const auto saved = storage.load(profile, *selection);
+        require(saved && saved->state.generation == legacy.generation &&
+                    saved->state.worldSchedule == legacy.worldSchedule,
+                "The read-only load did not select the legacy deadline fixture");
+
+        std::string failure;
+        try {
+            (void)replay->prepareWorldUpdate();
+        } catch (const ScriptError &error) {
+            failure = error.reason == ScriptFailure::Instructions ? "instruction-limit" : "script-error";
+        } catch (const std::exception &) {
+            failure = "host-error";
+        }
+        const auto unchanged = storage.load(profile, *selection);
+        rejectedLiveUnchanged = encodeSessionRecord(state, *selection) == before;
+        rejectedSaveUnchanged = unchanged && unchanged->record == saved->record;
+        return failure;
+    };
+    const auto registeredReplay = [&](const std::string &name, const std::string &payload) {
+        restoreReplay("deadline-registration");
+        for (auto &event : replay->state()->worldSchedule->events) {
+            if (!missionDeadlineAssignment(event)) continue;
+            event.pack->owner = "org.example.flow";
+            event.pack->name = name;
+            if (!payload.empty()) event.pack->payload = payload;
+        }
+    };
     ScriptProgram suite(std::string(source.begin(), source.end()), "assignment_deadline.lua", {
         {"paid_count", {}, Integer, [&](Args) { return std::int64_t(paid.completed); }},
         {"unpaid_deadlines_preserved", {}, Boolean, [&](Args) { return afterPayment == ids; }},
@@ -212,27 +244,16 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
         }},
         {"reject_replay", {String}, String, [&](Args args) -> ScriptValue {
             restoreReplay(std::get<std::string>(args[0]));
-            auto &state = *replay->state();
-            state.date = due + 1;
-            state.worldNextUpdate = due;
-            const auto before = encodeSessionRecord(state, *selection);
-            const auto saved = storage.load(profile, *selection);
-            require(saved && saved->state.generation == legacy.generation &&
-                        saved->state.worldSchedule == legacy.worldSchedule,
-                    "The read-only load did not select the legacy deadline fixture");
-
-            std::string failure;
-            try {
-                (void)replay->prepareWorldUpdate();
-            } catch (const ScriptError &error) {
-                failure = error.reason == ScriptFailure::Instructions ? "instruction-limit" : "script-error";
-            } catch (const std::exception &) {
-                failure = "host-error";
-            }
-            const auto unchanged = storage.load(profile, *selection);
-            rejectedLiveUnchanged = encodeSessionRecord(state, *selection) == before;
-            rejectedSaveUnchanged = unchanged && unchanged->record == saved->record;
-            return failure;
+            return rejectedDispatch();
+        }},
+        {"replay_registered", {}, Nil, [&](Args) -> ScriptValue {
+            registeredReplay("registered", "");
+            tick(*replay, due + 1);
+            return {};
+        }},
+        {"reject_registered", {String, String}, String, [&](Args args) -> ScriptValue {
+            registeredReplay(std::get<std::string>(args[0]), std::get<std::string>(args[1]));
+            return rejectedDispatch();
         }},
         {"live_unchanged", {}, Boolean, [&](Args) { return rejectedLiveUnchanged; }},
         {"save_unchanged", {}, Boolean, [&](Args) { return rejectedSaveUnchanged; }},

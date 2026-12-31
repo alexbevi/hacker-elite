@@ -242,10 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Let pack registration select the authored assignment deadline effect.**
-Keep assignment lookup, expiry approval and removal in a checked candidate.
-Preserve canonical saved payloads and legacy handler compatibility, and
-remove assignment-specific selection from the main dispatch loop.
+**Register the checked gateway exchange effect on its pack event.**
+Preserve captured hardware orders, legacy save decoding and the checked
+publication transaction. Move effect selection out of the event-name branch.
 
 ## Desktop and core simulation priorities
 

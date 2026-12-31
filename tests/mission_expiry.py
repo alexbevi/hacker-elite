@@ -59,6 +59,7 @@ def fixtures(root, base):
     def write_deadline_event(folder, manifest, dispatch):
         declaration = dict(event_declaration)
         declaration.pop("imports", None)
+        declaration.pop("event_effect", None)
         declaration["script"] = "scripts/event.lua"
         manifest["behaviors"]["event"] = declaration
         manifest["replacements"]["hacker-elite:" + event_target] = "event"
@@ -144,6 +145,35 @@ def fixtures(root, base):
             (folder / declaration["script"]).write_text(
                 f"return {{run = function() {body}; return nil end}}", encoding="utf-8")
         write_json(folder / "manifest.json", manifest)
+
+    folder = root / "deadline-registration"
+    manifest = gameplay_pack(folder)
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    manifest["requires"].extend(["world-event-handlers-v1", "mission-deadline-v1", "pack-mission-deadline-rule-v1"])
+    event = dict(event_declaration, script="scripts/event.lua")
+    event.pop("imports", None)
+    unregistered = dict(event)
+    unregistered.pop("event_effect")
+    deadline = dict(model["behaviors"]["missions.deadline"], script="scripts/expiry.lua")
+    manifest["behaviors"] = {
+        "events.registered": event,
+        "events.unregistered": unregistered,
+        "deadline": deadline,
+    }
+    (folder / "scripts/event.lua").write_text("""
+return {
+  accepts = function() return true end,
+  dispatch = function()
+    if host.assignment_present() and host.select_assignment_expiry("deadline") then
+      host.expire_assignment()
+    end
+    return nil
+  end,
+}
+""", encoding="utf-8")
+    (folder / "scripts/expiry.lua").write_text(
+        "return {expire = function(_, _, now, due) return now > due end}\n", encoding="utf-8")
+    write_json(folder / "manifest.json", manifest)
 
     staged = 'host.prepare_board_housekeeping("missions.expire"); '
     legacy_staged = ("host.prepare_offer_expiry(); host.prune_offer_expiry_logs(); "

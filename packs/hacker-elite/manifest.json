@@ -3932,6 +3932,7 @@
     },
     "events.mission-deadline": {
       "script": "src/game/missions/assignment_deadline_event.lua",
+      "event_effect": "assignment-expiry",
       "imports": ["assignment_expiry"],
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},

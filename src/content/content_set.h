@@ -70,6 +70,7 @@ public:
     const std::string &sha256() const { return _sha256; }
     ResolvedBehavior behavior(std::string_view target) const;
     bool oneShotEvent(std::string_view target) const;
+    std::string_view eventEffect(std::string_view target) const;
     // Plain text in the selected provider's namespace or a direct dependency.
     CatalogSelection lookup(std::string_view target, std::string_view locale, std::string_view qualifiedId) const;
     // Plain owner text for raw compatibility fields, before translation contributions.
@@ -95,6 +96,7 @@ private:
         const BehaviorChunks &chunks, std::vector<ScriptHostFunction> host, ScriptCancellation cancellation);
     const std::string &viewProvider(std::string_view target) const;
     const ContentPack &providerPack(std::string_view target) const;
+    const BehaviorDeclaration &eventDeclaration(std::string_view target) const;
     void authorizeCatalog(std::string_view target, std::string_view qualifiedId) const;
     explicit ContentSet(CatalogSet catalogs) : _catalogs(std::move(catalogs)) {}
     std::shared_ptr<const void> _selectionIdentity = std::make_shared<const char>(0);

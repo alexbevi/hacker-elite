@@ -2924,9 +2924,14 @@ deadline and a new insertion sequence. A stateless event declaration
 with `"one_shot": true` omits the reschedule operation. Replacements inherit
 the owning declaration's policy and may omit the field. Hardware delivery,
 Gateway exchange and seizure, scheduled legal events, bank robbery, and plot
-scenes use this policy. Native bindings that require a world change record
-completion after staging the effect and its required notices. Missing or
-duplicate effects discard the update. This check also rejects successors for
+scenes use this policy. An event can declare an `event_effect` ID to request
+a checked operation from the game host when it dispatches. Replacements inherit
+the owning declaration's effect and may omit the field. A replacement cannot
+change the effect, and dispatch rejects effects the host does not support.
+
+Native bindings that require a world change record completion after staging
+the effect and its required notices. Missing or duplicate effects discard the
+update. This check also rejects successors for
 required effects in older declarations. Save records keep the same event fields.
 
 Gateway delivery payloads have a 32 KiB JSON
