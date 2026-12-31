@@ -13,6 +13,7 @@ local function cases()
   host.scenario("stacking_invalid", "en", "stacking-layout", "stacking-invalid", "", 12345, false)
   host.scenario("stacking_reload", "en", "stacking-layout", "", "stacking-development", 12345, false)
   host.scenario("stacking_task_event", "en", "stacking-layout", "", "stacking-task-development", 12345, false)
+  host.scenario("stacking_foreground_reload", "en", "", "", "foreground-development", 12345, false)
   host.scenario("hud_reload_registration", "en", "", "", "hud-reload-development", 12345, false)
   host.scenario("hud_reload_visibility", "en", "", "", "hud-visibility-development", 12345, false)
   return nil
@@ -315,6 +316,64 @@ end}
   return nil
 end
 
+local function stacking_foreground_reload()
+  click("okbutton 0 0 127.0.0.1")
+  host.install("File_Copier", 1)
+  click("hud_software")
+  host.tick(600)
+  host.point_at(category)
+  host.tick(600)
+  local program = host.find_control("hud_software ", "File_Copier")
+  assert(program ~= "", host.diagnostic())
+  click(program)
+  local copier = host.instance("File_Copier")
+  host.install("IP_Probe", 10)
+  local probe = host.run_software("IP_Probe", 1)
+  assert(copier > 0 and probe > 0, host.diagnostic())
+  host.tick(1)
+  host.activate("svb_priority 1")
+  host.point_at("hud_sendmail")
+  local title, field = "filecopier_title " .. copier, "ipprobe_display " .. probe
+  local copier_control, probe_control = host.control(title), host.control(field)
+  host.set("speed", 0)
+  host.select_task(copier)
+  host.tick(1)
+  assert(host.control_above(title, field), "Bundled policy did not raise the selected copier")
+  local record = host.record()
+
+  host.write_lua_source("layout", [[
+local function empty() return "" end
+return {open = empty, compose = empty, handle = function(capability, phase, visible)
+  if phase == "foreground" and visible and host.window_in_front() then host.command("lower", "") end
+  return capability
+end}
+]])
+  host.key(shortcut, false)
+  local diagnostic = host.diagnostic()
+  assert(not host.modal() and diagnostic == "", diagnostic)
+  host.tick(1)
+  assert(host.control_above(field, title), "The reloaded policy did not lower the selected copier")
+  assert(host.control(title) == copier_control and host.control(field) == probe_control)
+  assert(host.selected_task() == copier and host.record() == record)
+
+  host.write_lua_source("layout", [[
+local function empty() return "" end
+return {open = empty, compose = empty, handle = function(capability, phase)
+  if phase == "foreground" then host.command("lower", "unexpected") end
+  return capability
+end}
+]])
+  host.key(shortcut, false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Incompatible task window stacking action"))
+  host.dismiss()
+  assert(host.control_above(field, title) and host.selected_task() == copier)
+  host.select_task(probe)
+  host.tick(1)
+  assert(host.control_above(title, field) and host.selected_task() == probe and host.diagnostic() == "")
+  assert(host.control(title) == copier_control and host.control(field) == probe_control and host.record() == record)
+  return nil
+end
+
 local function reload_hud()
   local header, toolbar, pane = "hud_speed 2", "hud_hardware", "hw_showgateway"
   local key = "Ctrl+Alt+F5"
@@ -447,6 +506,7 @@ local function layers(name)
   if name == "hud_reload_visibility" then return reload_hud_visibility() end
   if name == "stacking_reload" then return reload_stacking() end
   if name == "stacking_task_event" then return stacking_task_event() end
+  if name == "stacking_foreground_reload" then return stacking_foreground_reload() end
   if name:sub(1, 9) == "stacking_" then return stacking(name) end
   if name == "layers_reload" then return reload_layers() end
   local invalid = name == "layers_duplicate" or name == "layers_omitted"

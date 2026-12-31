@@ -81,11 +81,16 @@ public:
             window->raise();
     }
 
-    void raiseToFront(TaskHandle task) {
+    enum class StackPlacement { Front, Back };
+
+    void place(TaskHandle task, StackPlacement placement) {
         auto *window = find(task);
         const auto found = std::ranges::find(_stacking, window);
-        if (found != _stacking.end())
+        if (found == _stacking.end()) return;
+        if (placement == StackPlacement::Front)
             std::rotate(found, found + 1, _stacking.end());
+        else
+            std::rotate(_stacking.begin(), found, found + 1);
     }
 
     void remove(TaskHandle task) {

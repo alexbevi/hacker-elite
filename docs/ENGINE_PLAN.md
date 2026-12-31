@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Retire a native desktop presentation decision.** Put the view's ordering
-or lifecycle policy in Lua. Verify a replacement against the live desktop
-with the existing controls and state retained through reload.
+**Move a saved world-update decision into its registered handler.** Give the
+pack control of the outcome and verify default and replacement rules against
+the same pending save. Remove the corresponding native policy.
 
 ## Desktop and core simulation priorities
 

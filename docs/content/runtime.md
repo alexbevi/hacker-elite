@@ -2923,17 +2923,22 @@ reloaded window while other tasks stay open. Voice Analyser title focus enables
 pointer following when the accepted command selects the task. Raising or
 reopening the window preserves its follow state.
 
-For `foreground`, Desktop uses its startup selection. `following` reports a
-pointer-follow request and `running` reports an unpaused session. Both flags
-are false in the other phases. Desktop evaluates the foreground policy when
-the selected task, front window, or either flag changes. A `raise` moves
-the selected window to the front of the task stack. C++ uses that stack
-for drawing and control order and keeps modals above the task windows.
+For `foreground`, `following` reports a pointer-follow request and `running`
+reports an unpaused session. Both flags are false in other phases.
+`host.window_in_front()` is available during `foreground` and returns whether
+the selected task window is frontmost. Desktop evaluates the policy when the
+selected task, front window, or either flag changes. The bundled
+router skips a raise when the selected task is already in front.
+A [layer reload](#desktop-layer-order) validates the candidate against the
+selected live task and applies it on the next task service pass. Rejected
+reloads retain the accepted rule and window order. C++ uses the task stack
+for drawing and control order and keeps modals above it.
 
 | Command | Preconditions and effect |
 | --- | --- |
 | `host.command("show", target)` | Requires a task without a window and a qualified view target compatible with the task's presenter. |
 | `host.command("raise", "")` | Accepts `focus`, `reopen` or `foreground` for an existing window. Raises it without changing the selected task. |
+| `host.command("lower", "")` | Accepts `foreground` for an existing window. Moves it behind the other task windows without changing selection. |
 | `host.command("select", "")` | Accepts `focus` or `reopen` for an existing window and selects its task. |
 | `host.command("select-and-raise", "")` | Accepts `focus` or `reopen` for an existing window. Selects its task and raises the window. |
 | `host.command("close", "")` | Accepts a `close` request for the current window and retires its task and controls. |

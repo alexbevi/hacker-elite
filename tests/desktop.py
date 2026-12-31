@@ -678,6 +678,11 @@ return {{order = function() return nil end, visible = visible}}
     manifest["views"]["stacking"] = {"script": "stacking.lua", "replaces": "hacker-elite:desktop-overlay-stacking"}
     write_json(manifest_path, manifest)
 
+    task_scripts = base / "src/ui/tasks"
+    pack = view_pack(root, "0.1.0", "foreground-development", "task-window-routing",
+                     modules={"file_tool_registration": task_scripts / "file_tool_registration.lua"})
+    (pack / "layout.lua").write_bytes((task_scripts / "window_routing.lua").read_bytes())
+
     pack = view_pack(root, "0.1.0", "hud-reload-development", "desktop-reload")
     (pack / "layout.lua").write_bytes((scripts / "reload.lua").read_bytes())
     (pack / "registration.lua").write_bytes((scripts / "hud_reload_registration.lua").read_bytes())

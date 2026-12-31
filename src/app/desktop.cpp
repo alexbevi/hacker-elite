@@ -55,6 +55,7 @@ struct TaskWindowRouteFacts {
     bool visible;
     bool following = false;
     bool running = false;
+    bool front = false;
 };
 
 struct TaskWindowPresentation {
@@ -101,6 +102,10 @@ ViewAction taskWindowRoute(const ContentSet &content, TaskWindowRouteFacts facts
     if (facts.phase == "attach") {
         bindings.push_back({"attaching", {}, ScriptKind::Boolean, [](auto) -> ScriptValue { return true; }});
         facts.phase = "reopen";
+    }
+    if (facts.phase == "foreground") {
+        bindings.push_back({"window_in_front", {}, ScriptKind::Boolean,
+                            [front = facts.front](auto) -> ScriptValue { return front; }});
     }
     const std::array<ScriptValue, 6> args{std::string(facts.capability), std::string(facts.phase), facts.visible,
                                         facts.following, facts.running, std::string(facts.kind)};
@@ -6329,12 +6334,15 @@ void Desktop::reloadDesktopLayers(const ContentSet &content) {
     const auto policy = content.activateView("hacker-elite:desktop-reload-stacking");
     const std::array<ScriptValue, 3> facts{bool(_software), bool(_layout), _expandedActive};
     const auto order = selectOverlayPhases(std::get<std::string>(policy->invoke("order", facts)));
+    if (const auto *tasks = _session->tasks())
+        selectTaskStacking(content, observeTaskStacking(tasks->selected()));
     ButtonManager::Replacement controls(_buttons, {});
     for (const auto phase : order)
         raiseOverlays(stacking[static_cast<std::size_t>(phase)]);
     prepareDrawLayers(content, drawLayerFacts());
     _overlayStacking = std::move(stacking);
     _overlayEventOrders = std::move(events);
+    _taskStacking = {};
     controls.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 
@@ -6557,7 +6565,7 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
         if (!task) return std::nullopt;
         return taskWindowCommand(content, capability, task->window, action);
     };
-    options.raise = [this, task = identity.task] { _taskWindows.raiseToFront(task); };
+    options.raise = [this, task = identity.task] { _taskWindows.place(task, TaskWindows::StackPlacement::Front); };
     options.observeInteraction = [this, task = identity.task] { return sessionFileToolInteraction(*_session, task); };
     options.execute = [this](FileToolCommand command) {
         if (!live()) throw std::logic_error("File tool command requires a live Desktop");
@@ -6698,7 +6706,7 @@ bool Desktop::applyTaskWindowCommand(TaskHandle task, TaskWindowCommand command,
         if (fromFocus) window->onFocusSelection();
         tasks->select(task);
     }
-    if (command == Raise || command == SelectAndRaise) _taskWindows.raiseToFront(task);
+    if (command == Raise || command == SelectAndRaise) _taskWindows.place(task, TaskWindows::StackPlacement::Front);
     return true;
 }
 
@@ -6952,7 +6960,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         }
         auto &[action, target] = *choice.command;
         if (action == "raise" && visible && target.empty()) {
-            _taskWindows.raiseToFront(handle);
+            _taskWindows.place(handle, TaskWindows::StackPlacement::Front);
             return;
         }
         if (action != "show" || visible || target.empty())
@@ -7383,27 +7391,44 @@ void Desktop::serviceCpuPanel(std::uint32_t now) {
     }
 }
 
-void Desktop::serviceTaskStacking(TaskHandle selected) {
+Desktop::TaskStacking Desktop::observeTaskStacking(TaskHandle selected) const {
     const auto *window = _taskWindows.find(selected);
-    if (!window || !window->active() || window->capability().empty()) {
-        _taskStacking = {};
-        return;
+    if (!window || !window->active() || window->capability().empty()) return {};
+    return {selected, _taskWindows.frontTask(), window->followsPointer(), _session->state()->speed > 0};
+}
+
+std::optional<TaskWindows::StackPlacement> Desktop::selectTaskStacking(const ContentSet &content,
+                                                                     const TaskStacking &facts) const {
+    const auto *window = _taskWindows.find(facts.selected);
+    const auto *tasks = _session->tasks();
+    if (!window || !tasks) return {};
+    const auto task = tasks->record(facts.selected);
+    if (!task) return {};
+
+    const auto choice = taskWindowRoute(content,
+        {window->capability(), "foreground", taskWindowKindId(task->window), true, facts.following, facts.running,
+         facts.front == facts.selected});
+    if (!choice.command) return {};
+    if (choice.command->argument.empty()) {
+        if (choice.command->name == "raise") return TaskWindows::StackPlacement::Front;
+        if (choice.command->name == "lower") return TaskWindows::StackPlacement::Back;
     }
-    const TaskStacking observed{selected, _taskWindows.frontTask(), window->followsPointer(), _session->state()->speed > 0};
+    throw std::runtime_error("Incompatible task window stacking action");
+}
+
+void Desktop::serviceTaskStacking(TaskHandle selected) {
+    const auto observed = observeTaskStacking(selected);
     if (observed == _taskStacking) return;
     _taskStacking = observed;
 
     try {
         auto *tasks = _session->tasks();
         if (!tasks || !tasks->active()) return;
-        const auto task = tasks->record(selected);
-        if (!task) return;
-        const auto choice = taskWindowRoute(*_shared->content,
-            {window->capability(), "foreground", taskWindowKindId(task->window), true, observed.following, observed.running});
-        if (!choice.command) return;
-        if (choice.command->name != "raise" || !choice.command->argument.empty())
-            throw std::runtime_error("Incompatible task window stacking action");
-        _taskWindows.raiseToFront(selected);
+        const auto source = _viewSources.find("hacker-elite:desktop-reload");
+        const auto &content = source != _viewSources.end() && source->second ? *source->second : *_shared->content;
+        const auto placement = selectTaskStacking(content, observed);
+        if (!placement) return;
+        _taskWindows.place(selected, *placement);
         _taskStacking.front = _taskWindows.frontTask();
     } catch (const std::exception &error) {
         record("desktop.task-window", error.what());

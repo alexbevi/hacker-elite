@@ -661,6 +661,8 @@ private:
         bool operator==(const TaskStacking &) const = default;
     };
     TaskStacking _taskStacking;
+    TaskStacking observeTaskStacking(TaskHandle selected) const;
+    std::optional<TaskWindows::StackPlacement> selectTaskStacking(const ContentSet &content, const TaskStacking &facts) const;
     bool _attachTaskViews = false;
     ButtonFlash _buttonFlash;
     class ActiveLocalPane {

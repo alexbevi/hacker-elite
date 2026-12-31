@@ -25,6 +25,7 @@ local function handle(capability, phase, visible, following, running, device_kin
   elseif phase == "close" and visible then
     host.command("close", "")
   elseif phase == "foreground" and visible then
+    if host.window_in_front and host.window_in_front() then return capability end
     if raise_when_selected[capability] or file_tools.layout_for(capability)
       or (capability == "voice-analyser" and following and running) then
       host.command("raise", "")

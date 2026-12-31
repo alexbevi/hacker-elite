@@ -67,7 +67,7 @@ void taskWindowOrdering() {
     for (auto *tool : windows.updating("tools")) {
         serviced.push_back(tool->task());
         if (tool->task() == first)
-            windows.raiseToFront(first);
+            windows.place(first, TaskWindows::StackPlacement::Front);
     }
     windows.draw();
     windows.raise();
@@ -75,6 +75,14 @@ void taskWindowOrdering() {
             "Task window stacking changed specialist service order or diverged between draw and raise");
 
     require(windows.find(first) == firstTool, "Raised Tool disappeared from lookup");
+    windows.place(first, TaskWindows::StackPlacement::Back);
+    drawn.clear();
+    raised.clear();
+    windows.draw();
+    windows.raise();
+    require(drawn == std::vector{first, middle, last} && raised == drawn && windows.frontTask() == last,
+            "Lowering a task window diverged between draw, hit order and front identity");
+
     firstTool->live = false;
     windows.removeInactive("tracker");
     require(windows.find(first), "Tracker retirement removed a Tool before its service pass");
