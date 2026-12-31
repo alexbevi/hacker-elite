@@ -42,6 +42,19 @@ local function reload(instance, other)
   return nil
 end
 
+local function raise_focus(instance)
+  local title = "analyser_title " .. instance
+  local original = host.control(title)
+  host.select_manifest("voice-reload", "raise-focus")
+  host.point_at(title)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "" and host.control(title) ~= original)
+  host.mouse(title, true)
+  host.mouse(title, false)
+  assert(not host.modal() and host.diagnostic() == "")
+  return nil
+end
+
 local function follow(instance, other)
   local title = "analyser_title " .. instance
   local other_title = "analyser_title " .. other
@@ -70,4 +83,4 @@ local function follow(instance, other)
   return nil
 end
 
-return {reload = reload, follow = follow}
+return {reload = reload, raise_focus = raise_focus, follow = follow}

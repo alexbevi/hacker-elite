@@ -2881,7 +2881,9 @@ Software invokes `launch`. The CPU panel and automatic attachment invoke
 true. Selection controls invoke `focus`, and window dismissal invokes
 `close`. Window actions and a CPU reopen of a visible window use that window's
 accepted selection. A successful F5 reload changes the selection for the
-reloaded window while other tasks stay open.
+reloaded window while other tasks stay open. Voice Analyser title focus enables
+pointer following when the accepted command selects the task. Raising or
+reopening the window preserves its follow state.
 
 For `foreground`, Desktop uses its startup selection. `following` reports a
 pointer-follow request and `running` reports an unpaused session. Both flags

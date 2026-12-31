@@ -395,7 +395,13 @@ void ui(Fixture &f, SDL_Renderer &renderer, const fs::path &root, bool custom) {
     auto phone = std::make_unique<TimedRemoteForm>(renderer, ViewSource(shared, *shared.content), buttons, messages,
         std::move(binding), TimedFormSession::lifetime(f.game, route), [&] { return now; });
     phone->start(); const auto h=f.launch(); std::vector<SoundCommand> audio;
-    auto window=std::make_unique<VoiceAnalyserWindow>(renderer,shared,buttons,messages,f.game,h,audio,0,TaskWindowActionHandler{},[&]{return PhonePresentation::observe(phone.get());},[&]{return now;});
+    auto window = std::make_unique<VoiceAnalyserWindow>(renderer, shared, buttons, messages, f.game, h, audio, 0,
+        [&](const ContentSet &, TaskWindowAction action) {
+            if (action != TaskWindowAction::Select) return false;
+            f.game.enableVoiceAnalyserFollow(h);
+            f.select(h);
+            return true;
+        }, [&] { return PhonePresentation::observe(phone.get()); }, [&] { return now; });
     const auto id=[&](const char *name){return std::string(name)+" "+std::to_string(h.instance);};
     const auto tick=[&] {
         window->update(static_cast<std::uint32_t>(now),false);
@@ -1101,6 +1107,10 @@ void reloadWindow(Fixture &f, Desktop &page, SDL_Renderer &renderer, TaskHandle 
     require(f.game.voiceAnalyser(task) && *f.game.voiceAnalyser(task) == playing &&
                 f.game.tasks()->snapshot().size() == 2 && page.takeSoundCommands().empty(),
             "Reload changed playback, recreated a task, or replayed audio");
+    f.select(task);
+    scenario.invoke("raise_focus", args);
+    require(f.game.tasks()->selected() == task && !f.game.voiceAnalyser(task)->followMouse,
+            "Raise-only focus enabled following on an already selected task");
     scenario.invoke("follow", args);
     require(f.game.tasks()->selected() == task && f.game.voiceAnalyser(task)->followMouse &&
                 f.game.voiceAnalyser(task)->phase == playing.phase && f.game.voiceAnalyser(task)->deadline == playing.deadline,

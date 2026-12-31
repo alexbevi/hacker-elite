@@ -791,11 +791,11 @@ and returns `"window"`. Use the instance in each registration ID.
   moves to a file source use the declared durations.
 
 `handle(state, action, ready)` returns the same state and can emit one
-`host.command` with an empty argument. `select` starts follow-mouse selection,
-`close` requests retirement through the [desktop task router](runtime.md#desktop-task-window-routing),
-and `play` requires a ready sample. The host validates
-the entire layout before attaching the view and discards pending releases when
-modal input blocks the task window. The selected
+`host.command` with an empty argument. `select` and `close` request focus and
+retirement through the [desktop task router](runtime.md#desktop-task-window-routing).
+`play` requires a ready sample. The host validates the entire layout before
+attaching the view and discards pending releases when modal input blocks the
+task window. The selected
 [input-order view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_input_order.lua)
 `hacker-elite:voice-analyser-input-order` returns all five control roles exactly
 once from `handle()`, in a space-separated order. The bundled order is

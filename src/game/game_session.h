@@ -640,7 +640,7 @@ public:
     const VoiceAnalyserState *voiceAnalyser(TaskHandle handle) const;
     void attachVoiceAnalyser(TaskHandle handle, std::shared_ptr<VoiceAnalyserPresentation> view);
     void playVoiceAnalyser(TaskHandle handle);
-    void selectVoiceAnalyser(TaskHandle handle);
+    void enableVoiceAnalyserFollow(TaskHandle handle);
     const GatewayDeviceState *gatewayDevice(TaskHandle handle) const;
     void setGatewayDeviceVisible(TaskHandle handle, bool visible);
     std::optional<SessionSecurityChange> prepareGatewayDestruction(TaskHandle handle, const ContentSet &content);

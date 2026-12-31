@@ -335,9 +335,8 @@ class GameSession::VoiceAnalyserTask final : public Task {
         publication->publish();
         committed(next.phase);
     }
-    void select() {
-        require(current() && !_busy && _serial != UINT64_MAX, "Voice Analyser selection is stale");
-        _registry.lock()->select(_handle);
+    void enableFollow() {
+        require(current() && !_busy && _serial != UINT64_MAX, "Voice Analyser focus is stale");
         _state.followMouse = true;
         ++_serial;
     }
@@ -487,11 +486,11 @@ void GameSession::attachVoiceAnalyser(TaskHandle handle, std::shared_ptr<VoiceAn
     require(task, "Voice Analyser handle is stale or foreign");
     task->attach(std::move(view));
 }
-void GameSession::selectVoiceAnalyser(TaskHandle handle) {
+void GameSession::enableVoiceAnalyserFollow(TaskHandle handle) {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     auto *task = entry ? dynamic_cast<VoiceAnalyserTask *>(entry->task.get()) : nullptr;
     require(task, "Voice Analyser handle is stale or foreign");
-    task->select();
+    task->enableFollow();
 }
 void GameSession::playVoiceAnalyser(TaskHandle handle) {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;

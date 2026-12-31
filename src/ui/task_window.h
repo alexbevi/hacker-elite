@@ -31,6 +31,7 @@ public:
     virtual bool active() const = 0;
     virtual bool animating() const { return false; }
     virtual bool followsPointer() const { return false; }
+    virtual void onFocusSelection() {}
     virtual TaskWindowService updateService() const { return {}; }
     virtual void serviceUpdate(std::uint32_t, bool) {}
     virtual std::string_view inputPreparationPhase() const { return {}; }

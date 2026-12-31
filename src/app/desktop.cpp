@@ -6628,12 +6628,12 @@ bool Desktop::applyTaskWindowAction(const ContentSet &content, TaskHandle task, 
     const auto record = tasks->record(task);
     if (!record) return false;
     const auto command = taskWindowCommand(content, window->capability(), record->window, action);
-    return command && applyTaskWindowCommand(task, *command);
+    return command && applyTaskWindowCommand(task, *command, action == TaskWindowAction::Select);
 }
 
-bool Desktop::applyTaskWindowCommand(TaskHandle task, TaskWindowCommand command) {
+bool Desktop::applyTaskWindowCommand(TaskHandle task, TaskWindowCommand command, bool fromFocus) {
     auto *tasks = _session->tasks();
-    const auto *window = _taskWindows.find(task);
+    auto *window = _taskWindows.find(task);
     if (!live() || !tasks || !tasks->active() || !tasks->contains(task) || !window || !window->active())
         return false;
     using enum TaskWindowCommand;
@@ -6645,7 +6645,10 @@ bool Desktop::applyTaskWindowCommand(TaskHandle task, TaskWindowCommand command)
             throw;
         }
     }
-    if (command == Select || command == SelectAndRaise) tasks->select(task);
+    if (command == Select || command == SelectAndRaise) {
+        if (fromFocus) window->onFocusSelection();
+        tasks->select(task);
+    }
     if (command == Raise || command == SelectAndRaise) _taskWindows.raiseToFront(task);
     return true;
 }

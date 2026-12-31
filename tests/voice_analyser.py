@@ -52,6 +52,18 @@ def packs(root, base):
             source_follow.replace('host.follow("running", 3, 0)', f'host.follow("paused", {x}, 11)'),
             encoding="utf-8")
         write_json(folder / (name + ".json"), follow)
+    raise_focus = json.loads((folder / "moved.json").read_text(encoding="utf-8"))
+    raise_focus["views"]["routing"] = {
+        "script": "raise-focus.lua", "replaces": "hacker-elite:task-window-routing",
+    }
+    (folder / "raise-focus.lua").write_text("""local function empty() return "" end
+local function handle(capability, phase)
+  if capability == "voice-analyser" and phase == "focus" then host.command("raise", "") end
+  return capability
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+    write_json(folder / "raise-focus.json", raise_focus)
     shutil.copyfile(folder / "moved.json", folder / "manifest.json")
     scenario = Path(__file__).parent / "lua/scenarios/voice_analyser_reload.lua"
     shutil.copyfile(scenario, root / "voice_analyser_reload.lua")

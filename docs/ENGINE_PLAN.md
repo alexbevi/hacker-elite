@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Use shared task-window actions for Voice Analyser selection and close.**
-Route both through the existing desktop task action service, preserving
-follow behavior and retirement. Keep the domain playback command scoped to
-the task. Verify input ordering, blocked releases and reload.
+**Share queued task-control input with Voice Analyser.** Reuse the task
+panel's release queue and callback lifetime checks for the Analyser controls.
+Preserve Lua's per-view order, hidden Play, and modal blocking. Verify competing
+releases and retired controls during reload.
 
 ## Desktop and core simulation priorities
 

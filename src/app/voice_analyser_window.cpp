@@ -131,12 +131,12 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         if (result.state != viewState || (result.command && !result.command->argument.empty()))
             throw std::runtime_error("Invalid Voice Analyser view action");
         if (!result.command) return;
-        if (result.command->name == "close") {
-            routeAction(content(), TaskWindowAction::Close);
+        const auto &command = result.command->name;
+        if (command == "select" || command == "close") {
+            if (routeAction)
+                routeAction(content(), command == "select" ? TaskWindowAction::Select : TaskWindowAction::Close);
             if (!active()) retire();
-        } else if (result.command->name == "select") {
-            session.selectVoiceAnalyser(handle);
-        } else if (result.command->name == "play" && ready()) {
+        } else if (command == "play" && ready()) {
             session.playVoiceAnalyser(handle);
         } else {
             throw std::runtime_error("Unavailable Voice Analyser command");
@@ -330,6 +330,9 @@ bool VoiceAnalyserWindow::active() const { return _state->active(); }
 bool VoiceAnalyserWindow::followsPointer() const {
     const auto *task = _state->session.voiceAnalyser(_state->handle);
     return task && task->followMouse;
+}
+void VoiceAnalyserWindow::onFocusSelection() {
+    _state->session.enableVoiceAnalyserFollow(_state->handle);
 }
 std::string_view VoiceAnalyserWindow::layoutView() const { return _state->target; }
 bool VoiceAnalyserWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
