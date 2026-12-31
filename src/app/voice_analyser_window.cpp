@@ -30,6 +30,7 @@ struct Timing {
 };
 
 struct Chrome {
+    std::shared_ptr<TaskControlInput> input;
     std::unique_ptr<ViewCanvas> canvas;
     std::array<std::shared_ptr<Button>, roles.size()> controls;
     std::array<SDL_Point, roles.size()> offsets{};
@@ -71,7 +72,6 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     bool alive = true;
     std::string target, viewState;
     Chrome chrome;
-    std::array<std::optional<std::string>, roles.size()> requested;
     std::function<std::optional<VoicePhoneObservation>()> observePhone;
     VoiceAnalyserClock clock;
     VoicePlaybackPreparation playback;
@@ -142,13 +142,6 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             throw std::runtime_error("Unavailable Voice Analyser command");
         }
     }
-    std::optional<std::size_t> interactiveRole(const Button &button) const {
-        if (!active() || !button.visible) return {};
-        const auto found = std::ranges::find_if(chrome.controls, [&](const auto &control) { return control.get() == &button; });
-        if (found == chrome.controls.end()) return {};
-        return static_cast<std::size_t>(found - chrome.controls.begin());
-    }
-
     Chrome prepareChrome(const ContentSet &source, std::optional<SDL_Point> anchor = {}) {
         using enum ScriptKind;
         using namespace ViewArguments;
@@ -163,23 +156,12 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
                 throw std::runtime_error("Invalid Voice Analyser Play visibility");
             next.playByPhase[i] = result == "show";
         }
-        const auto current = [weak = weak_from_this()](const Button &button) {
-            auto owner = weak.lock();
-            auto role = owner ? owner->interactiveRole(button) : std::nullopt;
-            return std::pair{std::move(owner), role};
-        };
-        next.canvas = std::make_unique<ViewCanvas>(renderer, ViewSource(shared, source), buttons, messages, target, now,
-            [current](const auto &control, std::string action) {
-                control->on(PointerAction::Move, [current](Button &button) {
-                    if (auto [owner, role] = current(button); role) owner->buttons.hover(owner->chrome.controls[*role], owner->now);
-                });
-                control->on(PointerAction::Down, [current](Button &button) {
-                    if (auto [owner, role] = current(button); role) owner->buttons.press(owner->chrome.controls[*role]);
-                });
-                control->on(PointerAction::Up, [current, action = std::move(action)](Button &button) {
-                    if (auto [owner, role] = current(button); role) owner->requested[*role] = action;
-                });
-            });
+        next.input = std::make_shared<TaskControlInput>(buttons, [weak = weak_from_this()]() -> std::optional<std::uint32_t> {
+            if (auto owner = weak.lock(); owner && owner->active()) return owner->now;
+            return {};
+        });
+        next.canvas = std::make_unique<ViewCanvas>(renderer, ViewSource(shared, source), buttons, messages,
+            target, now, next.input->binding());
         auto hosts = next.canvas->bindings();
         hosts.push_back({"anchor", {String, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
             const auto role = indexOf(roles, string(args[0]));
@@ -227,6 +209,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         for (std::size_t i = 0; i < captionRecipes.size(); ++i)
             (void)next.canvas->prepareLiveCaption(*next.caption,
                 selectCaption(source, next, i, INT32_MIN), RemoteTextStyle::ClippedBody);
+        for (auto &role : next.inputOrder) role = next.input->indexOf(next.controls[role]);
         next.showPhase(session.voiceAnalyser(handle)->phase);
         return next;
     }
@@ -341,7 +324,7 @@ bool VoiceAnalyserWindow::ownsLayoutControl(const std::shared_ptr<Button> &butto
 }
 void VoiceAnalyserWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
     auto &s = *_state;
-    if (!active() || s.serial == UINT64_MAX || std::ranges::any_of(s.requested, [](const auto &pending) { return pending.has_value(); }))
+    if (!active() || s.serial == UINT64_MAX || s.chrome.input->pending())
         throw std::runtime_error("Voice Analyser reload is inactive");
 
     RenderState restore(s.renderer);
@@ -393,11 +376,13 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
     auto &s = *_state;
     s.now = now;
     if (!active()) { s.retire(); return; }
-    const auto requested = std::exchange(s.requested, {});
-    if (!blocked) {
-        for (const auto role : s.chrome.inputOrder) {
-            if (!requested[role] || !s.interactiveRole(*s.chrome.controls[role])) continue;
-            s.dispatch(*requested[role]);
+    const auto input = s.chrome.input;
+    const auto releases = input->take(blocked);
+    if (releases.any()) {
+        for (const auto index : s.chrome.inputOrder) {
+            const auto *action = input->action(releases, index);
+            if (!action) continue;
+            s.dispatch(*action);
             if (!s.active()) { s.retire(); return; }
         }
     }

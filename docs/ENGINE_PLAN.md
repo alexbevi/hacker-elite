@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Share queued task-control input with Voice Analyser.** Reuse the task
-panel's release queue and callback lifetime checks for the Analyser controls.
-Preserve Lua's per-view order, hidden Play, and modal blocking. Verify competing
-releases and retired controls during reload.
+**Share task-window pointer movement with Voice Analyser.** Use the common
+panel movement mechanism for its source and follow moves. Keep the layout's
+Lua anchors and motion time, and preserve the native sampling, overlap and
+in-flight reload behavior.
 
 ## Desktop and core simulation priorities
 

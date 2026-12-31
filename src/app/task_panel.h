@@ -5,6 +5,7 @@
 #include "audio/sound_command.h"
 #include "game/task_panel_presentation.h"
 #include "ui/task_window.h"
+#include <bitset>
 
 namespace HackerElite {
 
@@ -15,6 +16,31 @@ struct PointerFollow {
 };
 
 PointerFollow composePointerFollow(const ContentSet &content, std::string_view target);
+
+class TaskControlInput : public std::enable_shared_from_this<TaskControlInput> {
+public:
+    using Releases = std::bitset<256>;
+    using ActiveTime = std::function<std::optional<std::uint32_t>()>;
+
+    TaskControlInput(ButtonManager &buttons, ActiveTime activeTime);
+    ViewCanvas::Bind binding();
+    bool pending() const { return _pending.any(); }
+    Releases take(bool blocked);
+    std::size_t size() const { return _actions.size(); }
+    std::size_t indexOf(const std::shared_ptr<Button> &control) const;
+    const std::string *action(const Releases &releases, std::size_t index) const;
+
+private:
+    struct Entry {
+        std::weak_ptr<Button> control;
+        std::string name;
+    };
+
+    ButtonManager &_buttons;
+    ActiveTime _activeTime;
+    Releases _pending;
+    std::vector<Entry> _actions;
+};
 
 class TaskPanel final : public ReloadableTaskWindow {
 public:

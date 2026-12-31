@@ -6,7 +6,6 @@
 #include "content/view_action.h"
 #include "game/game_session.h"
 #include "ui/render_state.h"
-#include <bitset>
 
 namespace HackerElite {
 namespace {
@@ -22,13 +21,8 @@ struct Phase {
     MessageArguments example;
 };
 
-struct Actions {
-    std::vector<std::string> names;
-    std::bitset<256> pending;
-};
-
 struct Panel {
-    std::shared_ptr<Actions> actions;
+    std::shared_ptr<TaskControlInput> input;
     std::unique_ptr<ViewCanvas> canvas;
     std::map<std::string, Phase, std::less<>> phases;
     std::optional<std::size_t> caption;
@@ -37,6 +31,45 @@ struct Panel {
 };
 
 } // namespace
+
+TaskControlInput::TaskControlInput(ButtonManager &buttons, ActiveTime activeTime)
+    : _buttons(buttons), _activeTime(std::move(activeTime)) {}
+
+ViewCanvas::Bind TaskControlInput::binding() {
+    return [owner = shared_from_this()](const auto &button, std::string name) {
+        const auto index = owner->_actions.size();
+        if (index >= owner->_pending.size()) throw std::runtime_error("Too many task panel actions");
+        owner->_actions.push_back({button, std::move(name)});
+        ViewCanvas::bindPointerEvents(button, [weak = std::weak_ptr(owner), index](PointerAction event, const auto &control) {
+            const auto input = weak.lock();
+            if (!input || !control->visible || !input->_buttons.contains(control)) return;
+            const auto now = input->_activeTime();
+            if (!now) return;
+            switch (event) {
+            case PointerAction::Move: input->_buttons.hover(control, *now); break;
+            case PointerAction::Down: input->_buttons.press(control); break;
+            case PointerAction::Up: input->_pending.set(index); break;
+            }
+        });
+    };
+}
+
+TaskControlInput::Releases TaskControlInput::take(bool blocked) {
+    const auto releases = std::exchange(_pending, {});
+    return blocked ? Releases{} : releases;
+}
+
+std::size_t TaskControlInput::indexOf(const std::shared_ptr<Button> &control) const {
+    const auto entry = std::ranges::find_if(_actions, [&](const Entry &item) { return item.control.lock() == control; });
+    return static_cast<std::size_t>(entry - _actions.begin());
+}
+
+const std::string *TaskControlInput::action(const Releases &releases, std::size_t index) const {
+    if (index >= _actions.size() || !releases[index]) return nullptr;
+    const auto &entry = _actions[index];
+    const auto control = entry.control.lock();
+    return control && control->visible && _buttons.contains(control) ? &entry.name : nullptr;
+}
 
 PointerFollow composePointerFollow(const ContentSet &content, std::string_view target) {
     using namespace ViewArguments;
@@ -80,7 +113,7 @@ struct TaskPanel::State final : Surface, TaskPanelPresentation, std::enable_shar
 
     bool active() const noexcept override { return current(); }
     bool animating() const override { return panel.canvas->animating(now) || driver.animating(); }
-    bool pending() const override { return panel.actions->pending.any(); }
+    bool pending() const override { return panel.input->pending(); }
 
     ViewCanvas::Caption prepareLabel(Panel &layout, const ContentSet &source, const TaskPanelStatus &status) {
         const auto entry = layout.phases.find(status.phase);
@@ -93,28 +126,12 @@ struct TaskPanel::State final : Surface, TaskPanelPresentation, std::enable_shar
         using enum ScriptKind;
         using namespace ViewArguments;
         Panel next;
-        next.actions = std::make_shared<Actions>();
+        next.input = std::make_shared<TaskControlInput>(buttons, [weak = weak_from_this()]() -> std::optional<std::uint32_t> {
+            if (auto owner = weak.lock(); owner && owner->active()) return owner->now;
+            return {};
+        });
         next.canvas = std::make_unique<ViewCanvas>(renderer, ViewSource(shared, source), buttons, messages,
-            target, started, [this, owner = std::weak_ptr(next.actions)](const auto &button, std::string name) {
-                const auto actions = owner.lock();
-                const auto index = actions->names.size();
-                if (index >= actions->pending.size()) throw std::runtime_error("Too many task panel actions");
-                actions->names.push_back(std::move(name));
-                const auto current = [this, owner](Button &control) {
-                    if (owner.expired() || !active()) return std::shared_ptr<Button>{};
-                    auto button = buttons.get(control.id());
-                    return button.get() == &control ? button : nullptr;
-                };
-                button->on(PointerAction::Down, [this, current](Button &control) {
-                    if (auto button = current(control)) buttons.press(button);
-                });
-                button->on(PointerAction::Move, [this, current](Button &control) {
-                    if (auto button = current(control)) buttons.hover(button, now);
-                });
-                button->on(PointerAction::Up, [owner, current, index](Button &control) {
-                    if (auto actions = owner.lock(); actions && current(control)) actions->pending.set(index);
-                });
-            });
+            target, started, next.input->binding());
         auto hosts = next.canvas->bindings();
         hosts.push_back({"live_caption", {Integer}, Nil, [&](auto args) -> ScriptValue {
             if (next.caption) throw std::runtime_error("Duplicate task panel caption");
@@ -194,12 +211,13 @@ struct TaskPanel::State final : Surface, TaskPanelPresentation, std::enable_shar
 
     void update(bool blocked) override {
         panel.canvas->update(now);
-        const auto &actions = *panel.actions;
-        const auto requests = std::exchange(panel.actions->pending, {});
-        if (blocked) return;
-        for (std::size_t i = 0; i < actions.names.size(); ++i) {
-            if (!requests[i]) continue;
-            const std::array<ScriptValue, 3> args{viewState, actions.names[i], driver.audioEnabled()};
+        const auto input = panel.input;
+        const auto releases = input->take(blocked);
+        if (releases.none()) return;
+        for (std::size_t i = 0; i < input->size(); ++i) {
+            const auto *action = input->action(releases, i);
+            if (!action) continue;
+            const std::array<ScriptValue, 3> args{viewState, *action, driver.audioEnabled()};
             auto result = handleView(content(), target, args);
             viewState = std::move(result.state);
             if (!result.command) continue;

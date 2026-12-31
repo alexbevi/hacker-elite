@@ -566,6 +566,9 @@ void releaseOrder(Fixture &f, SDL_Renderer &renderer, const fs::path &base, cons
             buttons.activate(play);
         };
         queueBoth();
+        const auto beforeReload = buttons.get(close);
+        rejects([&] { window.reload(playFirst, 1); });
+        require(buttons.get(close) == beforeReload, "Reload replaced controls with queued releases");
         window.update(1, true);
         window.update(2, false);
         require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Ready && audio.empty(),
