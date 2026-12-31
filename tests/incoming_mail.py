@@ -14,6 +14,23 @@ from mission_board import mission_pack
 def fixtures(root, base, case):
     model = json.loads((base / 'manifest.json').read_text())
     survey_fixture(root, model)
+    for name, assignment_scope in [('scope-skip', 'skip'), ('scope-widen', 'assignment')]:
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest['id'] = f'org.example.{name}'
+        manifest['dependencies'] = {'hacker-elite': model['version']}
+        manifest['requires'].append('plot-reply-objective-scope-v1')
+        target = 'world.plot-reply-objective-scope'
+        manifest['behaviors'] = {'scope': dict(model['behaviors'][target], script='scripts/flow.lua')}
+        manifest['replacements'] = {'hacker-elite:' + target: 'scope'}
+        write_json(folder / 'manifest.json', manifest)
+        (folder / 'scripts/flow.lua').write_text(f"""
+return {{scope = function(ordered, assignment)
+    if not ordered then return "combined" end
+    if not assignment then return "contact" end
+    return "{assignment_scope}"
+end}}
+""", encoding='utf-8')
     for name, consume in {
         'custom': 'return kind~="agent"', 'hold': 'return false', 'late': 'if kind=="agent" then error("incoming-private-marker") end;return true',
         'module': 'return true', 'feature': 'return true', 'signature': 'return true', 'schema': 'return true',
@@ -115,6 +132,7 @@ def survey_fixture(root, model):
         end
         if body == "Verified survey: Survey the relay" then
             if host.reply_scope(17) ~= "assignment" then return false end
+            assert(host.reply_scope(19) == "skip")
             assert(host.special_assignment_target(17) == "")
             assert(host.campaign_state_get("site-visited", 0) == 73)
             host.campaign_state_set("site-visited", -4)

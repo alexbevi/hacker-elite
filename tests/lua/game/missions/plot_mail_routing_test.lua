@@ -8,6 +8,7 @@ local function cases()
   local scope = "hacker-elite:world.plot-reply-scope"
   host.test("ordered_replies_require_both_capabilities", scope, "")
   host.test("legacy_scope_keeps_reserved_reports", scope, "")
+  host.test("labels_match_captured_objective", "hacker-elite:world.plot-reply-objective-scope", "")
   return nil
 end
 
@@ -43,8 +44,17 @@ local function legacy_scope_keeps_reserved_reports()
   return nil
 end
 
+local function labels_match_captured_objective()
+  assert(host.scope(false, false, 0, 17) == "combined")
+  assert(host.scope(true, false, 0, 17) == "contact")
+  assert(host.scope(true, true, 17, 17) == "assignment")
+  assert(host.scope(true, true, 17, 18) == "skip")
+  return nil
+end
+
 return {
   cases = cases,
+  labels_match_captured_objective = labels_match_captured_objective,
   ordered_replies_require_both_capabilities = ordered_replies_require_both_capabilities,
   legacy_scope_keeps_reserved_reports = legacy_scope_keeps_reserved_reports,
   contact_available = contact_available,

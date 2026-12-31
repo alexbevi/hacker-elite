@@ -19,4 +19,10 @@ local function legacy_claim(has_assignment, retain_recipient)
   return retain_recipient and "reply-retain" or "reply"
 end
 
-return { route = route, ordered = ordered, legacy_claim = legacy_claim }
+local function scope(ordered_reply, assignment, captured_objective, requested_objective)
+  if not ordered_reply then return "combined" end
+  if not assignment then return "contact" end
+  return captured_objective == requested_objective and "assignment" or "skip"
+end
+
+return { route = route, ordered = ordered, legacy_claim = legacy_claim, scope = scope }

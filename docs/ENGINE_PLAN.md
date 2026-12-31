@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move ordered campaign reply scope labels into Lua.**
-Translate the captured contact or assignment scope for each objective in
-the pack, while keeping the host's checks on mission identity and order.
+**Move legacy campaign delivery claim matching into Lua.**
+Have the pack match captured claim wording against the submitted report.
+Keep assignment ownership and saved delivery links checked by the host.
 
 ## Desktop and core simulation priorities
 

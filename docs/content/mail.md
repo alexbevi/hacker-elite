@@ -1590,12 +1590,18 @@ selects separate contact and assignment calls. The host checks that both
 providers support ordered handling before enabling it. The bundled policy
 uses combined handling whenever either provider lacks support.
 
-`reply_scope(objective)`
-returns `contact` before the assignment scan, `assignment` at a matching
-special objective, `skip` at another objective, or `combined` with an older
-mail provider. During an assignment call the rule can handle a retry or
-remove that assignment. The recipient rejects deferral and changes to the
-identity or order of the other active assignments.
+`reply_scope(objective)` asks the stateless
+[`hacker-elite:world.plot-reply-objective-scope`](../../packs/hacker-elite/src/game/campaign/plot_mail_routing.lua)
+policy, which requires `plot-reply-objective-scope-v1` and exports
+`scope(ordered, assignment, captured_objective, requested_objective) -> string`.
+The host passes zero for the captured objective outside an assignment call.
+The bundled rule returns `contact` before the assignment scan, `assignment`
+at a matching special objective, `skip` at another objective, or `combined`
+during combined handling. A replacement may return `skip` for any query.
+The host rejects a result that reports a different scope or objective. During an
+assignment call the rule can handle a retry or remove that assignment.
+The recipient rejects deferral and changes to the identity or order of the
+other active assignments.
 [Native mailbox and award](../evidence/ordinary-missions.md#campaign-variable-delivery-awards)
 
 ### Incoming campaign programs

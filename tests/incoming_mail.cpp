@@ -33,7 +33,8 @@ template<class F> void rejects(F operation) {
     }
     throw std::runtime_error("Expected incoming-mail rejection");
 }
-void campaignContact(const ContentSet &selected, const SessionState &seed, const fs::path &home) {
+void campaignContact(const ContentSet &selected, const ContentSet &skipScope, const ContentSet &widenScope,
+                     const SessionState &seed, const fs::path &home) {
     constexpr auto contact = "dispatch@survey.net";
     auto input = seed;
     input.generation = 0;
@@ -104,6 +105,13 @@ void campaignContact(const ContentSet &selected, const SessionState &seed, const
                 resumed.account.balance == assigned.account.balance,
             "A report that failed the pack's success condition settled the assignment");
     send("Verified survey: Survey the relay");
+    const auto submission = resumed;
+    const auto skipped = SessionMail(skipScope).prepare(resumed);
+    require(skipped.state.mail->pending.empty() && skipped.state.missions == submission.missions &&
+                skipped.state.account == submission.account && skipped.state.campaignState == submission.campaignState,
+            "A skipped objective changed the campaign assignment or its reward");
+    rejects([&] { (void)SessionMail(widenScope).prepare(resumed); });
+    require(resumed.sameWorld(submission), "An out-of-scope objective changed the saved submission");
     update();
     require(resumed.mail->pending.empty() && resumed.missions == before.missions &&
                 resumed.account.balance == assigned.account.balance + 413 &&
@@ -1862,7 +1870,11 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     for (const auto &actor : known.actorWorld->order) if (!std::holds_alternative<PlayerActor>(actor))
         require(known.findIncomingMail(actor) && *known.findIncomingMail(actor) == SessionIncomingMail{},
                 "Selected preparation omitted a missing inbox");
-    campaignContact(selected("campaign-contact"), known, root / "campaign-contact-save");
+    const auto contactWithScope = [&](std::string_view scope) {
+        return ContentSet::load({base, root / "campaign-contact", root / scope}, &icu);
+    };
+    campaignContact(selected("campaign-contact"), contactWithScope("scope-skip"), contactWithScope("scope-widen"),
+                    known, root / "campaign-contact-save");
     std::cout << "Survey assignment, reload, refusal and 413-credit award passed\n";
     if (surveyOnly) return;
     contributedMissionPayment(selected("paid-relay"), known, false);

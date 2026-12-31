@@ -360,6 +360,7 @@
     "pack-plot-admission-policy-v1",
     "plot-reply-v22",
     "plot-reply-scope-v1",
+    "plot-reply-objective-scope-v1",
     "campaign-delivery-bank-v1",
     "special-assignment-contact-v1",
     "plot-scene-repeatable-award-v1",
@@ -1864,6 +1865,13 @@
       "exports": {
         "ordered": {"function": "ordered", "arguments": ["boolean", "boolean"], "result": "boolean"},
         "legacy_claim": {"function": "legacy_claim", "arguments": ["boolean", "boolean"], "result": "string"}
+      }
+    },
+    "world.plot-reply-objective-scope": {
+      "script": "src/game/campaign/plot_mail_routing.lua",
+      "state_schema": null,
+      "exports": {
+        "scope": {"function": "scope", "arguments": ["boolean", "boolean", "integer", "integer"], "result": "string"}
       }
     },
     "world.mail-head-choice": {

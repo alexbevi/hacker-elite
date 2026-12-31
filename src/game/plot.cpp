@@ -436,6 +436,20 @@ std::unique_ptr<BehaviorInstance> activatePlotReplyScope(const ContentSet &conte
     return content.activate(target, {}, cancellation);
 }
 
+std::unique_ptr<BehaviorInstance> activateReplyObjectiveScope(const ContentSet &content,
+                                                             const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:world.plot-reply-objective-scope";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto scope = exports.find("scope");
+    require(selected.requirements.contains("plot-reply-objective-scope-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && scope != exports.end() &&
+                scope->second.arguments == std::vector{Boolean, Boolean, Integer, Integer} &&
+                scope->second.result == String, "Invalid plot reply objective scope contract");
+    return content.activate(target, {}, cancellation);
+}
+
 std::string selectAdmissionRule(const ContentSet &content, bool requestsFilter, const ScriptCancellation &cancellation) {
     if (!content.providers().contains(admissionSelector))
         return std::string(requestsFilter ? legacyAdmissionTarget : "admit-all");
@@ -822,16 +836,22 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             return text;
         }});
     }
+    std::unique_ptr<BehaviorInstance> replyObjectiveScope;
     if (capabilities.replyScope) {
         hosts.push_back({"reply_scope", {Integer}, String, [&](auto args) -> ScriptValue {
             active();
-            switch (capabilities.replyScope->mode) {
-            case PlotReplyScope::Mode::Combined: return std::string("combined");
-            case PlotReplyScope::Mode::Contact: return std::string("contact");
-            case PlotReplyScope::Mode::Assignment:
-                return std::string(std::get<std::int64_t>(args[0]) == capabilities.replyScope->objective ? "assignment" : "skip");
-            }
-            throw std::runtime_error("Invalid plot reply scope");
+            const auto &captured = *capabilities.replyScope;
+            const bool ordered = captured.mode != PlotReplyScope::Mode::Combined;
+            const bool assignment = captured.mode == PlotReplyScope::Mode::Assignment;
+            const auto objective = std::get<std::int64_t>(args[0]);
+            const std::array<ScriptValue, 4> facts{ordered, assignment, std::int64_t(captured.objective), objective};
+            if (!replyObjectiveScope) replyObjectiveScope = activateReplyObjectiveScope(content, cancellation);
+            auto scope = std::get<std::string>(replyObjectiveScope->invoke("scope", facts, cancellation));
+            require(scope == "skip" || (scope == "combined" && !ordered) ||
+                        (scope == "contact" && ordered && !assignment) ||
+                        (scope == "assignment" && assignment && objective == captured.objective),
+                    "Plot reply scope exceeds the captured mail or assignment");
+            return scope;
         }});
     }
     if (capabilities.deferredReply) {
