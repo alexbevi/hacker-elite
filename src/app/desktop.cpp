@@ -3257,13 +3257,13 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         return std::ranges::any_of(owner.registrations(), pressed);
     };
 
-    enum class Registration { Fixed, Hud, Context, Page };
+    enum class Registration { Hud, Context, Page };
     struct ReloadTarget {
         std::string_view owner;
         std::function<bool()> ownsPress;
         std::function<bool()> replace;
         bool available = false;
-        Registration registration = Registration::Fixed;
+        Registration registration = Registration::Context;
         std::string_view operation{};
         std::string_view snapshot{};
     };
@@ -3277,7 +3277,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         offer(available, std::move(target));
     };
     const auto offerContext = [&](std::string_view operation, ReloadTarget target, std::string_view snapshot = {}) {
-        target.registration = Registration::Context;
         target.operation = operation;
         target.snapshot = snapshot;
         offer(!operation.empty(), std::move(target));
@@ -3295,7 +3294,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         std::set<std::string, std::less<>> ids;
         std::set<std::string_view> reservedForContext{"inspection"};
         for (const auto &target : targets) {
-            if (target.registration == Registration::Fixed) ids.emplace(target.owner);
             if (target.registration == Registration::Context || target.registration == Registration::Page)
                 reservedForContext.emplace(target.owner);
             if (target.registration != Registration::Hud || !target.available) continue;
@@ -3327,9 +3325,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         std::vector<OfferedReload> offered;
         for (const auto &target : targets) {
             if (!target.available) continue;
-            if (target.registration == Registration::Fixed) {
-                offered.push_back({std::string(target.owner), &target});
-            } else if (target.registration == Registration::Hud) {
+            if (target.registration == Registration::Hud) {
                 if (const auto registered = registrations.find(target.owner); registered != registrations.end())
                     offered.push_back({registered->second, &target});
             } else {
@@ -3363,7 +3359,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         return entry->target;
     };
 
-    offer(true, {"layers", [] { return false; }, [&] {
+    offerContext(reloadPolicy, {"layers", [] { return false; }, [&] {
         return publish(reloadPolicy, [&](const auto &candidate) {
             const auto offered = registerTargets(*candidate);
             for (unsigned combination = 0; combination < 8; ++combination)

@@ -3792,19 +3792,22 @@ map eligible, its new controls remain detached until the map returns.
 receives `register(...)` with the live owners among `quicksaves`, `hud.cpu`,
 `hud.header`, `hud.toolbar`, `hud.notifications` and `compact-map`. Call
 `host.register(owner, id)` at most once for each offered owner and return
-`nil`. Use a unique ID in pack ID format. The built-in layer ID and default
-contextual IDs are reserved for their respective policies. Shortcut selection
+`nil`. Use a unique ID in pack ID format. The default contextual IDs are
+reserved for the contextual registry. Shortcut selection
 omits unregistered owners. Changing an ID also requires a shortcut policy
 that can select it.
 
 [Contextual reload registration](../../packs/hacker-elite/src/app/desktop/context_reload_registration.lua)
 receives `resolve(owner, operation, snapshot)` once per live contextual owner.
-Owners are `task`, `launcher`, `gateway`, `pane`, `expanded-map`, `lan-overlay`
-and `page`. The operation identifies the live route or pointed task layout.
+Owners are `layers`, `task`, `launcher`, `gateway`, `pane`, `expanded-map`,
+`lan-overlay` and `page`. The operation identifies the live route or pointed
+task layout. For `layers`, it is `hacker-elite:desktop-reload`.
 The pane owner supplies its snapshot kind. Other owners pass an empty
 snapshot. Return a unique ID in pack ID format or `""` to omit the owner.
 The bundled registry maps the Status and Hardware pane snapshots to
-`inspection` and otherwise uses the owner as the ID.
+`inspection` and otherwise uses the owner as the ID. For an existing
+replacement registry, return `layers` for the new owner to retain the
+default layer shortcut.
 
 [Contextual page reload visibility](../../packs/hacker-elite/src/app/desktop/context_page_reload_visibility.lua)
 receives `eligible(owner, operation, expanded_map) -> boolean` for each live

@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move desktop layer reload registration into Lua.**
-Let the pack register the live layer operation alongside the other reload
-targets. Preserve the layer shortcut, active pointer capture, and validation
-of the replacement before publication.
+**Move overlay ordering during Desktop reload into Lua.**
+Let the pack choose which stacking phases to reapply to live overlays and in
+what order. Preserve pointer priority and roll back invalid orders before they
+can replace the active controls.
 
 ## Desktop and core simulation priorities
 

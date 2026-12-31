@@ -42,6 +42,24 @@ return { order = function() return nil end, visible = function(_, expanded_map)
 end }
 ]])
   assert(messageVisible(), "Editing source changed the live policy without reload")
+  host.write_lua_source("registration", [[
+return { resolve = function(owner, operation, snapshot)
+  if owner ~= "layers" then return owner end
+  assert(operation == "hacker-elite:desktop-reload" and snapshot == "")
+  return "layer-preview"
+end }
+]])
+  host.write_lua_source("shortcuts", [[
+local function empty() return "" end
+local function handle(shift, control, alt, ...)
+  for _, id in ipairs({...}) do
+    assert(id ~= "layers", "Native layer registration survived the replacement")
+    if not (shift or control or alt) and id == "layer-preview" then return id end
+  end
+  return ""
+end
+return { open = empty, compose = empty, handle = handle }
+]])
   host.mouse("worldmap_largemap", true)
   host.key(shortcut, false)
   host.mouse("worldmap_largemap", false)
@@ -59,11 +77,20 @@ return { order = function() return nil end, visible = function(_, expanded_map)
 end }
 ]])
   host.key(shortcut, false)
+  assert(not host.modal() and not messageVisible(), "Retired shortcut reloaded the layers")
+  host.key("F5", false)
   local diagnostic = host.diagnostic()
   assert(host.modal() and host.contains(diagnostic, "desktop.reload"), diagnostic)
   host.dismiss()
   assert(not messageVisible(), "Rejected layers displaced the active policy")
   assert(host.control("worldmap_largemap") == map and host.record() == state)
+  host.write_lua_source("registration", [[return { resolve = function() return false end }]])
+  host.key("F5", false)
+  diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "Invalid or duplicate contextual reload registration"), diagnostic)
+  host.dismiss()
+  assert(not messageVisible() and host.control("worldmap_largemap") == map and host.record() == state,
+    "Rejected registration displaced the active layers")
   host.mouse("worldmap_close", false)
   assert(messageVisible(), "Reloaded policy did not respond after the map closed")
   return nil
