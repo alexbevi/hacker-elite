@@ -343,6 +343,19 @@ struct Desktop::Connection {
     SessionConnectionChange change;
     DialSite site{Destination::Unavailable, {}};
 };
+struct Desktop::PaneNavigation {
+    std::shared_ptr<const ContentSet> retained;
+    GameEntry::Form form;
+    std::optional<PlaySound> closeSound;
+
+    explicit PaneNavigation(const ContentSet &content, std::shared_ptr<const ContentSet> owner = {})
+        : retained(std::move(owner)), form(content, "desktop.panes", "", "Desktop panes") {
+        const std::array<ScriptValue, 1> args{form.page};
+        if (content.invokeView(form.target, "compose", args, {ViewAudio::cue("close_sound", closeSound)}) != "form")
+            throw std::runtime_error("Invalid desktop pane route");
+    }
+};
+
 Desktop::Entry Desktop::restoredEntry(const SessionOpening &opening) {
     if (opening.gatewayExchanged()) return Entry::GatewayExchanged;
     if (opening.gatewayRecovered()) return Entry::GatewayRecovered;
@@ -356,7 +369,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
       _messages(shared.data, _buttons, shared.assets->fonts, *shared.content, shared.locale, 1024, 768,
                 shared.localized),
       _quicksaves(renderer, shared, _buttons, _messages, QuicksaveBar::Placement::Desktop),
-      _paneRoute(*shared.content, "desktop.panes", "", "Desktop panes"),
+      _paneRoute(std::make_unique<PaneNavigation>(*shared.content)),
       _tooltips(renderer, shared.assets->fonts, shared.assets->theme),
       _messageView(renderer, shared.assets->fonts, shared.assets->theme) {
     if (!initial.bootComplete || !shared.resources)
@@ -369,9 +382,6 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                                                 initial.connected ? "connected" : "disconnected");
     _map = std::make_unique<CompactMap>(renderer, ViewSource(shared, content), _buttons, _messages, session,
                                         initial, 1024, mapOperation);
-    const std::array<ScriptValue, 1> args{_paneRoute.page};
-    if (content.invokeView(_paneRoute.target, "compose", args, {ViewAudio::cue("close_sound", _emptyClose)}) != "form")
-        throw std::runtime_error("Invalid desktop pane route");
     _toolbar = std::make_unique<HudToolbar>(renderer, shared, _buttons, _messages, 768, now);
     _toolbar->configureUpgrades(initial.gateway.upgrades, now);
     const auto setSpeed = [this](unsigned speed) {
@@ -3365,9 +3375,11 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             auto requests = selectRequestOrders(*candidate);
             auto input = selectInputRouting(*candidate);
             auto frame = selectFramePolicies(*candidate, true);
+            auto paneRoute = std::make_unique<PaneNavigation>(*candidate, candidate);
             reloadDesktopLayers(*candidate);
             _requests = std::move(requests);
             _framePolicies = std::move(frame);
+            _paneRoute = std::move(paneRoute);
             _remotePriorityResult.reset();
             _pendingInputRouting.emplace(std::move(input));
         });
@@ -3750,7 +3762,7 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
     std::string overlay = _expandedActive ? "expanded" : "compact";
     if (_layout) overlay = "layout";
     const bool launcher = _software && _software->visible();
-    const auto command = _paneRoute.dispatch({"action", action}, launcher, false, current, overlay).command;
+    const auto command = _paneRoute->form.dispatch({"action", action}, launcher, false, current, overlay).command;
     if (!command) return;
 
     const auto &[name, argument] = *command;
@@ -3766,7 +3778,7 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         prepare();
         installLocal(pane);
     } else if (name == "close" && argument.empty()) {
-        prepare(_localPane.closeSound(_emptyClose));
+        prepare(_localPane.closeSound(_paneRoute->closeSound));
         installLocal(HudToolbar::ClosePane{});
     } else if (name == "notification" && argument.empty() && notification && !notification->close) {
         prepare();
@@ -3798,7 +3810,7 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         installMap(true, argument == "keep" ? PaneHandoff::Keep : PaneHandoff::Retire);
     } else if (!_layout && (name == "layout" || name == "layout-keep")) {
         const auto handoff = name == "layout-keep" ? PaneHandoff::Keep : PaneHandoff::Retire;
-        if (handoff == PaneHandoff::Retire) prepare(_localPane.closeSound(_emptyClose));
+        if (handoff == PaneHandoff::Retire) prepare(_localPane.closeSound(_paneRoute->closeSound));
         else prepare();
         failure = FailureRoute::Desktop;
         openLayout(handoff, argument, overlay);
@@ -3904,9 +3916,9 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
             if (snapshot == LocalFormPane::hardwareSnapshot)
                 return gatewaySource(_session->state()->gateway, LocalFormPane::Display::Pane);
             if (snapshot == LocalFormPane::statusSnapshot)
-                return LocalFormPane::RegisteredForm{_emptyClose, sessionHudStatus(*_session->state())};
+                return LocalFormPane::RegisteredForm{_paneRoute->closeSound, sessionHudStatus(*_session->state())};
             if (snapshot.empty())
-                return LocalFormPane::RegisteredForm{_emptyClose, {}};
+                return LocalFormPane::RegisteredForm{_paneRoute->closeSound, {}};
             throw std::runtime_error("Unsupported local form snapshot");
         };
         const auto phase = selectPanePhase(content, operation, snapshot);

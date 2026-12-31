@@ -19,6 +19,7 @@ local function cases()
     host.scenario("request_order", "en", "", "", "", 12345, false)
     host.scenario("request_order_replaced", "en", "requests-local-first", "", "", 12345, false)
     host.scenario("request_order_invalid", "en", "requests-invalid-order", "", "", 12345, false)
+    host.scenario("pane_route_reload", "en", "", "", "pane-route-development", 12345, false)
     host.scenario("request_orders_reload", "en", "", "", "requests-development", 12345, false)
     host.scenario("map_request_reload", "en", "", "", "map-requests-development", 12345, false)
     host.scenario("stale_map_request", "en", "requests-local-first", "", "", 12345, false)
@@ -194,6 +195,45 @@ function check.request_order_invalid()
     local diagnostic = host.diagnostic()
     assert(host.contains(diagnostic, "Invalid Desktop request order"), diagnostic)
     competing_requests(false, on_tick)
+end
+
+function check.pane_route_reload()
+    local function replace(destination, result)
+        host.write_lua_source("layout", ([[
+return {
+    open = function() return "desktop" end,
+    compose = function() return %q end,
+    handle = function(state, action)
+        if action == "hacker-elite:status-pane" then
+            host.command("show", %q)
+        elseif action == "close" then
+            host.command("close", "")
+        end
+        return state
+    end
+}
+]]):format(result, destination))
+        host.key("Shift+Alt+F5", false)
+        return host.diagnostic()
+    end
+
+    click("hud_status")
+    local status = host.control("status_title")
+    local accepted = replace("hacker-elite:hardware-pane", "form")
+    assert(accepted == "" and not host.modal(), accepted)
+    assert(host.control("status_title") == status, "Reload replaced the open pane")
+    click("status_title")
+    click("hud_status")
+    assert(host.exists("hw_title") and not host.exists("status_title"))
+    local hardware = host.control("hw_title")
+
+    local rejected = replace("hacker-elite:memory-pane", "invalid")
+    assert(host.modal() and host.contains(rejected, "Invalid desktop pane route"), rejected)
+    assert(host.control("hw_title") == hardware, "Rejection changed the open pane")
+    host.dismiss()
+    click("hw_title")
+    click("hud_status")
+    assert(host.exists("hw_title") and not host.exists("memory_title"), "Rejection replaced the accepted route")
 end
 
 function check.request_orders_reload()

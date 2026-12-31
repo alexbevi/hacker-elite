@@ -1213,9 +1213,14 @@ Reply requires a captured reader request and a form registered for the
 selects it. A form registered for `connection-systems` requires the purchased
 Connection Analysis upgrade, including when another button routes to it.
 
-F5 resolves the captured form ID against its registration. The open pane
-requires its original snapshot. A conflicting declaration rejects reload and
-keeps the current controls.
+**Shift+Alt+F5** prepares the pane router and its fallback close cue with
+the desktop layer and input policies. A failed `open` or `compose` keeps the
+active router and controls. A successful reload changes how subsequent
+actions route and leaves the current pane open.
+
+Pane-targeted F5 resolves the captured form ID against its registration. The
+open pane requires its original snapshot. A conflicting declaration rejects
+reload and keeps the current controls.
 
 [`hacker-elite:desktop-overlay-form`](../../packs/hacker-elite/src/app/desktop/overlay_form.lua)
 receives `handle(destination, overlay)` when opening the launcher or

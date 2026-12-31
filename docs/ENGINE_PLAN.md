@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move the next desktop routing decision into its reloadable pack view.**
-Exercise the selected action in a running session and verify that an invalid
-replacement preserves the active route.
+**Move the next world-update decision into its pack rule.**
+Compare the accepted world and ordered effects after a restart. Check that
+rejecting a replacement preserves the pending save and the active world.
 
 ## Desktop and core simulation priorities
 

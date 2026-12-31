@@ -535,7 +535,7 @@ return {{open = empty, compose = empty, handle = handle}}
 
 
 def request_order_fixtures(root, base):
-    from view_fixture import view_pack
+    from view_fixture import view_imports, view_pack
 
     for name, order in (
         ("shell-notifications-first", "logoff notifications lan-view connection-analysis toolbar compact-map expanded-map"),
@@ -598,6 +598,11 @@ return {open = empty, compose = empty, handle = handle}
         (pack / script).write_bytes((scripts / script).read_bytes())
         manifest["views"][name] = {"script": script, "replaces": f"hacker-elite:desktop-{name}-requests"}
     write_json(manifest_path, manifest)
+
+    model = json.loads((base / "manifest.json").read_text())
+    pane_route = view_pack(root, model["version"], "pane-route-development", "desktop-panes",
+                           modules=view_imports(base, model, "desktop-panes"))
+    (pane_route / "layout.lua").write_bytes((scripts / "panes.lua").read_bytes())
 
     map_requests = view_pack(root, "0.1.0", "map-requests-development", "desktop-map-requests")
     (map_requests / "layout.lua").write_bytes((scripts / "map_requests.lua").read_bytes())

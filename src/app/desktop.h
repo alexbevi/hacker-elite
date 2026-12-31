@@ -642,8 +642,8 @@ private:
     QuicksaveBar _quicksaves;
     std::unique_ptr<CompactMap> _map;
     std::unique_ptr<ExpandedMap> _expanded;
-    GameEntry::Form _paneRoute;
-    std::optional<PlaySound> _emptyClose;
+    struct PaneNavigation;
+    std::unique_ptr<PaneNavigation> _paneRoute;
     std::unique_ptr<HudToolbar> _toolbar;
     std::unique_ptr<HudHeader> _header;
     std::unique_ptr<HudCpu> _cpu;
