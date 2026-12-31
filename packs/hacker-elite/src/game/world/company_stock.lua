@@ -48,6 +48,7 @@ local function advance(growth)
 end
 
 local function apply(company_count)
+    host.company_order("name-preorder")
     for index = 1, company_count do
         local growth = host.growth_rate(index)
         host.grow_stock(index, monthly_days)

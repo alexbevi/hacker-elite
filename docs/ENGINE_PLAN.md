@@ -265,10 +265,10 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move a scheduled effect's policy into the pack.** Identify an effect for
-which the native adapter still chooses which saved facts to change. Give Lua
-those facts and checked operations. Compare default and replacement outcomes
-through dispatch and reload.
+**Move a task's view attachment choice into the pack.** Reuse the desktop
+attachment and view selection contracts to remove a native presentation
+decision. Verify default and replacement attachment, reload and retirement
+through the regular desktop path.
 
 ## Desktop and core simulation priorities
 

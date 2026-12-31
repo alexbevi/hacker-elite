@@ -28,6 +28,7 @@ end
 
 local function signed_rate_after_stock()
   host.extended_arithmetic()
+  host.expect_string("company_order", "name-preorder")
   for index, rate in ipairs({-25, 25}) do
     host.stub_index_integer("growth_rate", index, rate)
     host.expect_integers("grow_stock", index, 30)

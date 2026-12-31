@@ -379,14 +379,18 @@ saved events. Growth providers without this optional export retain the original
 eligibility rule.
 
 The handler calls `apply(company_count) -> nil` once for each due event.
-Indices are one-based in reconstructed company name order (root, left, right).
-Lua chooses which indices to process and in what order. It reads the signed
+Providers declaring `company-growth-order-v1` must call
+`host.company_order(traversal)` once before accessing company indices.
+Use `name-preorder` for the reconstructed name tree (root, left, right)
+or `storage` for saved company order. Both expose one-based indices.
+Earlier providers receive name preorder automatically. Lua chooses
+which indices to process and in what order. It reads the signed
 rate with `host.growth_rate(index)`, requests `host.grow_stock(index, days)`
 and publishes the new signed rate with `host.set_growth_rate(index, rate)`.
 Each stock update requires exactly one matching rate update. Extended
 arithmetic handles expire after setting a rate so each company has fresh
 scratch space. The stock rule uses the actual dispatch month and staged RNG.
-The default visits every index in order, grows for 30 days, and varies the
+The default selects name preorder, visits every company, grows for 30 days, and varies the
 prior rate by 20 percent. Older providers can still use
 `advance(growth) -> integer` and `host.grow_company(days)` once per company.
 
@@ -401,8 +405,10 @@ batch leaves the accepted world intact. The caught fine rule uses the
 resulting size and signed division toward zero. [Native mapping](../evidence/session-start-date.md#monthly-company-growth).
 The [Lua rule tests](../../tests/lua/game/world/company_growth_test.lua) check
 cadence, signed growth and draw order. The
-[growth contract check](../../tests/monthly_company_growth.py) compares two due periods and a fresh-process restart under default and replacement
-rules, then opens the saved size-based fine in the Mission pane.
+[growth contract check](../../tests/monthly_company_growth.py) compares two
+due periods and a fresh-process restart under default and replacement rules.
+It covers a replacement that updates a subset in saved order and opens the
+saved size-based fine in the Mission pane.
 
 ### Computer activity
 

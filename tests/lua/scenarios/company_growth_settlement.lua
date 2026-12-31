@@ -3,6 +3,7 @@
 local function run()
   for _, provider in ipairs({
     "growth-error",
+    "growth-duplicate-order",
     "growth-handler-partial",
     "growth-handler-partial-named",
     "growth-handler-premature-rng",

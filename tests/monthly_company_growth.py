@@ -20,7 +20,7 @@ DAY = 86400
 MONTH = 30 * DAY
 
 
-def reference(custom, *, tied=False):
+def reference(custom, *, tied=False, storage=False):
     seed = 12345
 
     def draw():
@@ -43,15 +43,16 @@ def reference(custom, *, tied=False):
         return int(ext(base * ext(ext(percent + 100) / 100)))
 
     companies = [
-        dict(name="Fixture Company", size=19, growth=30, prices=[0, 0, 0, *range(11, 20)]),
-        dict(name="Alpha", size=14, growth=11, prices=[0] * 12),
-        dict(name="Zulu", size=19, growth=-350, prices=[0] * 12),
+        dict(name="Fixture Company", size=19, growth=30, prices=[0, 0, 0, *range(11, 20)], month=1),
+        dict(name="Alpha", size=14, growth=11, prices=[0] * 12, month=0),
+        dict(name="Zulu", size=19, growth=-350, prices=[0] * 12, month=0),
     ]
+    recipients = [companies[2], companies[1]] if storage else companies
     deadline = ((2010 - 1970) * 12 + 2) * MONTH + 3962 + (21 if custom else 0)
     result = []
     for _ in range(2):
         month = ((deadline + 1) // MONTH) % 12
-        for company in companies:
+        for company in recipients:
             growth = company["growth"]
             scale = ext(ext(ext(ext(Fraction(180 if custom else 30, 90)) * growth) + 100) / 100)
             size = int(ext(scale * company["size"]))
@@ -75,9 +76,11 @@ def reference(custom, *, tied=False):
     return result
 
 
-def growth_pack(root, model, script, *, legacy=False):
+def growth_pack(root, model, script, *, legacy=False, selects_order=False):
     manifest = gameplay_pack(root)
     manifest["requires"].append("company-growth-v1")
+    if selects_order:
+        manifest["requires"].append("company-growth-order-v1")
     manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["behaviors"] = {
         "growth": dict(model["behaviors"]["world.company-growth"], script="scripts/flow.lua")
@@ -141,6 +144,16 @@ advance = function(growth) host.grow_company(180); return growth + 5 end}""", le
         write_json(custom / "manifest.json", custom_manifest)
         stock = (base / model["behaviors"]["world.company-stock"]["script"]).read_text(encoding="utf-8")
         assert stock.count("    return next_size\n") == 1
+        traversal = '    host.company_order("name-preorder")\n    for index = 1, company_count do'
+        assert stock.count(traversal) == 1
+        storage_order = '    host.company_order("storage")\n    for index = 2, company_count do'
+        growth_pack(root / "growth-storage", model, stock.replace(traversal, storage_order), selects_order=True)
+        duplicate_order = stock.replace(
+            "    return nil\nend\n\nlocal function next_deadline",
+            '    host.company_order("storage")\n    return nil\nend\n\nlocal function next_deadline',
+        )
+        assert duplicate_order != stock
+        growth_pack(root / "growth-duplicate-order", model, duplicate_order, selects_order=True)
         (custom / "scripts/stock.lua").write_text(stock.replace("    return next_size\n", "    return next_size + 1\n"),
                                                 encoding="utf-8")
         (custom / "scripts/event.lua").write_text("""
@@ -275,14 +288,15 @@ end}
         handler_pack(root / "fee-handler-defer", model, fee,
                      "host.reschedule(host.membership_fee_deadline(deadline) + 45)")
         write_json(root / "growth.json", {
-            "default": reference(False), "custom": reference(True), "tied": reference(False, tied=True)[1],
+            "default": reference(False), "custom": reference(True), "storage": reference(False, storage=True),
+            "tied": reference(False, tied=True)[1],
         })
         command = [str(binary), str(root), str(icu), str(base), str(font), "--company-growth"]
         for phase in ("live", "resume"):
             run = subprocess.run([*command, phase], capture_output=True, text=True, timeout=120)
             if run.returncode:
                 raise RuntimeError(f"{phase}: {run.stderr}")
-        for name in ("default", "custom"):
+        for name in ("default", "custom", "storage"):
             records = [json.loads(path.read_bytes()[8:-4])
                        for path in (root / f"growth-{name}-profiles").glob("Agent.state[01]")]
             body = max(records, key=lambda record: record["state"]["generation"])

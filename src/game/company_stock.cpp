@@ -7,6 +7,7 @@
 #include "scripts/extended_math.h"
 #include <algorithm>
 #include <array>
+#include <numeric>
 
 namespace HackerElite {
 namespace {
@@ -30,6 +31,7 @@ void validateGrowth(const ResolvedBehavior &selected) {
     require(seed == exports.end() ||
         (seed->second.arguments == std::vector{Integer, Integer} && seed->second.result == Boolean));
     require(apply != exports.end() || advance != exports.end());
+    require(!selected.requirements.contains("company-growth-order-v1") || apply != exports.end());
     require(apply == exports.end() ||
         (apply->second.arguments == std::vector{Integer} && apply->second.result == Nil));
     require(advance == exports.end() ||
@@ -149,14 +151,19 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
     using enum ScriptKind;
     const auto &captured = state.companyWorld->companies;
     auto companies = captured;
-    const auto order = namePreorder(companies.size(), [&](auto i) { return companies[i].nativeName(); });
-    const bool batch = content.behavior(growth).declaration.exports.contains("apply");
+    const auto selected = content.behavior(growth);
+    const bool selectsOrder = selected.requirements.contains("company-growth-order-v1");
+    const auto namesPreorder = [&] {
+        return namePreorder(captured.size(), [&](auto i) { return captured[i].nativeName(); });
+    };
+    auto order = selectsOrder ? std::vector<std::size_t>{} : namesPreorder();
+    const bool batch = selected.declaration.exports.contains("apply");
     SessionRandom random(_seedBefore);
     ScriptExtendedMath math;
     auto hosts = math.bindings();
     hosts.push_back(math.binary32StoreBinding());
     enum class UpdateStatus { Pending, StockGrown, Complete };
-    std::vector<UpdateStatus> updates(order.size(), UpdateStatus::Pending);
+    std::vector<UpdateStatus> updates(captured.size(), UpdateStatus::Pending);
     bool invoking = false;
     std::size_t current = 0;
     const auto company = [&](std::size_t at) -> SessionCompany & { return companies[order[at]]; };
@@ -184,6 +191,20 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
         require(invoking);
         return std::int64_t(random.draw(0, INT32_MAX));
     }});
+    if (selectsOrder) {
+        hosts.push_back({"company_order", {String}, Nil, [&](auto args) -> ScriptValue {
+            require(invoking && order.empty());
+            const auto &traversal = std::get<std::string>(args[0]);
+            if (traversal == "name-preorder") {
+                order = namesPreorder();
+            } else {
+                require(traversal == "storage");
+                order.resize(captured.size());
+                std::iota(order.begin(), order.end(), std::size_t{0});
+            }
+            return {};
+        }});
+    }
 
     if (batch) {
         hosts.push_back({"growth_rate", {Integer}, Integer, [&](auto args) -> ScriptValue {
@@ -210,10 +231,10 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
     invoking = true;
     if (batch) {
         math.begin();
-        const std::array<ScriptValue, 1> args{std::int64_t(order.size())};
+        const std::array<ScriptValue, 1> args{std::int64_t(captured.size())};
         rule->invoke("apply", args, cancellation);
         math.end();
-        require(std::ranges::find(updates, UpdateStatus::StockGrown) == updates.end());
+        require(!order.empty() && std::ranges::find(updates, UpdateStatus::StockGrown) == updates.end());
     } else {
         for (; current < order.size(); ++current) {
             math.begin();

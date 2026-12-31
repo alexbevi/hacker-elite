@@ -927,9 +927,9 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
     auto shared = services(root, icu, base, font);
     nlohmann::json vectors;
     std::ifstream(root / "growth.json") >> vectors;
-    for (const std::string name : {"default", "custom"}) {
+    for (const std::string name : {"default", "custom", "storage"}) {
         std::vector packs{base};
-        if (name == "custom") packs.push_back(root / "growth-custom");
+        if (name != "default") packs.push_back(root / ("growth-" + name));
         const auto home = root / ("growth-" + name + "-profiles");
         const auto expectedRecord = root / ("growth-" + name + ".bin");
         const auto &expected = vectors.at(name);
