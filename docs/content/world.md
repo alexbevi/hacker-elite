@@ -385,19 +385,25 @@ saved events. Growth providers without this optional export retain the original
 eligibility rule.
 
 The handler calls `apply(company_count) -> nil` once for each due event.
-Providers declaring `company-growth-order-v1` must call
-`host.company_order(traversal)` once before accessing company indices.
-Use `name-preorder` for the reconstructed name tree (root, left, right)
-or `storage` for saved company order. Both expose one-based indices.
-Earlier providers receive name preorder automatically. Lua chooses
-which indices to process and in what order. It reads the signed
+Providers declaring `company-growth-indices-v1` receive one-based indices
+in saved company order. Use `host.company_compare(first, second) -> integer`
+to compare the captured names in native byte order. The sign gives their
+ordering. The [bundled traversal](../../packs/hacker-elite/src/game/world/name_tree.lua)
+reconstructs the insertion tree in Lua and visits its root, left subtree
+and right subtree. Providers can choose any order or subset of the captured
+indices.
+
+Providers declaring the earlier `company-growth-order-v1` call
+`host.company_order(traversal)` once to use `name-preorder` or `storage`.
+Earlier providers without either feature receive name preorder automatically.
+Lua reads the signed
 rate with `host.growth_rate(index)`, requests `host.grow_stock(index, days)`
 and publishes the new signed rate with `host.set_growth_rate(index, rate)`.
 Each stock update requires exactly one matching rate update. Extended
 arithmetic handles expire after setting a rate so each company has fresh
 scratch space. The stock rule uses the actual dispatch month and staged RNG.
-The default selects name preorder, visits every company, grows for 30 days, and varies the
-prior rate by 20 percent. Older providers can still use
+The default grows every company for 30 days and varies the prior rate by
+20 percent. Older providers can still use
 `advance(growth) -> integer` and `host.grow_company(days)` once per company.
 
 The live scheduler identifies growth by pack and event name. Opening converts

@@ -10730,8 +10730,9 @@ for all 254 visits. The batch replay used synthetic names to preserve each
 captured macOS traversal position. It consumed both complete draw streams
 and matched every final row. The base cadence produced the March 1 and
 April 1 midnight deadlines found in the native queue. Normal standalone
-scheduling still uses the Linux name-tree traversal, and the two openings
-can reach these callbacks with different starting company histories.
+scheduling uses the Linux name-tree traversal through the bundled Lua rule.
+The two openings can reach these callbacks with different starting company
+histories.
 
 ##### Carrying company histories through warm-up
 

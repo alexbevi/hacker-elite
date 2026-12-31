@@ -31,7 +31,9 @@ void validateGrowth(const ResolvedBehavior &selected) {
     require(seed == exports.end() ||
         (seed->second.arguments == std::vector{Integer, Integer} && seed->second.result == Boolean));
     require(apply != exports.end() || advance != exports.end());
-    require(!selected.requirements.contains("company-growth-order-v1") || apply != exports.end());
+    const bool selectsOrder = selected.requirements.contains("company-growth-order-v1") ||
+                              selected.requirements.contains("company-growth-indices-v1");
+    require(!selectsOrder || apply != exports.end());
     require(apply == exports.end() ||
         (apply->second.arguments == std::vector{Integer} && apply->second.result == Nil));
     require(advance == exports.end() ||
@@ -152,11 +154,18 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
     const auto &captured = state.companyWorld->companies;
     auto companies = captured;
     const auto selected = content.behavior(growth);
+    const bool usesCapturedIndices = selected.requirements.contains("company-growth-indices-v1");
     const bool selectsOrder = selected.requirements.contains("company-growth-order-v1");
     const auto namesPreorder = [&] {
         return namePreorder(captured.size(), [&](auto i) { return captured[i].nativeName(); });
     };
-    auto order = selectsOrder ? std::vector<std::size_t>{} : namesPreorder();
+    std::vector<std::size_t> order;
+    const auto useStorageOrder = [&] {
+        order.resize(captured.size());
+        std::iota(order.begin(), order.end(), std::size_t{0});
+    };
+    if (usesCapturedIndices) useStorageOrder();
+    else if (!selectsOrder) order = namesPreorder();
     const bool batch = selected.declaration.exports.contains("apply");
     SessionRandom random(_seedBefore);
     ScriptExtendedMath math;
@@ -191,7 +200,13 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
         require(invoking);
         return std::int64_t(random.draw(0, INT32_MAX));
     }});
-    if (selectsOrder) {
+    if (usesCapturedIndices) {
+        hosts.push_back({"company_compare", {Integer, Integer}, Integer, [&](auto args) -> ScriptValue {
+            const auto first = captured[index(args[0])].nativeName();
+            const auto second = captured[index(args[1])].nativeName();
+            return std::int64_t(first.compare(second));
+        }});
+    } else if (selectsOrder) {
         hosts.push_back({"company_order", {String}, Nil, [&](auto args) -> ScriptValue {
             require(invoking && order.empty());
             const auto &traversal = std::get<std::string>(args[0]);
@@ -199,8 +214,7 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
                 order = namesPreorder();
             } else {
                 require(traversal == "storage");
-                order.resize(captured.size());
-                std::iota(order.begin(), order.end(), std::size_t{0});
+                useStorageOrder();
             }
             return {};
         }});

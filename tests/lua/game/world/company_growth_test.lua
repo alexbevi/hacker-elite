@@ -28,8 +28,16 @@ end
 
 local function signed_rate_after_stock()
   host.extended_arithmetic()
-  host.expect_string("company_order", "name-preorder")
-  for index, rate in ipairs({-25, 25}) do
+  local names = {"Middle", "Zulu", "Alpha"}
+  for a, left in ipairs(names) do
+    for b, right in ipairs(names) do
+      local comparison = left == right and 0 or (left < right and -1 or 1)
+      host.stub_binary_integer("company_compare", a, b, comparison)
+    end
+  end
+  local rates = {-25, 50, 25}
+  for _, index in ipairs({1, 3, 2}) do
+    local rate = rates[index]
     host.stub_index_integer("growth_rate", index, rate)
     host.expect_integers("grow_stock", index, 30)
     for _ = 1, 12 do
@@ -37,7 +45,7 @@ local function signed_rate_after_stock()
     end
     host.expect_integers("set_growth_rate", index, rate * 4 // 5)
   end
-  host.apply(2)
+  host.apply(#names)
   return nil
 end
 

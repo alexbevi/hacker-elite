@@ -76,15 +76,18 @@ def reference(custom, *, tied=False, storage=False):
     return result
 
 
-def growth_pack(root, model, script, *, legacy=False, selects_order=False):
+def growth_pack(root, model, script, *, legacy=False, selects_order=False, captured_indices=False):
     manifest = gameplay_pack(root)
     manifest["requires"].append("company-growth-v1")
     if selects_order:
         manifest["requires"].append("company-growth-order-v1")
+    if captured_indices:
+        manifest["requires"].append("company-growth-indices-v1")
     manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["behaviors"] = {
         "growth": dict(model["behaviors"]["world.company-growth"], script="scripts/flow.lua")
     }
+    manifest["behaviors"]["growth"].pop("imports", None)
     exports = manifest["behaviors"]["growth"]["exports"]
     if legacy:
         advance = dict(exports["advance"])
@@ -144,15 +147,20 @@ advance = function(growth) host.grow_company(180); return growth + 5 end}""", le
         write_json(custom / "manifest.json", custom_manifest)
         stock = (base / model["behaviors"]["world.company-stock"]["script"]).read_text(encoding="utf-8")
         assert stock.count("    return next_size\n") == 1
-        traversal = '    host.company_order("name-preorder")\n    for index = 1, company_count do'
+        traversal = ("    local order = imports.name_tree.preorder(company_count, host.company_compare)\n"
+                     "    for _, index in ipairs(order) do")
         assert stock.count(traversal) == 1
         storage_order = '    host.company_order("storage")\n    for index = 2, company_count do'
         growth_pack(root / "growth-storage", model, stock.replace(traversal, storage_order), selects_order=True)
-        duplicate_order = stock.replace(
+        for name, indices in (("growth-index-selection", "3, 2"), ("growth-index-duplicate", "3, 2, 3")):
+            growth_pack(root / name, model, stock.replace(traversal, f"    for _, index in ipairs({{{indices}}}) do"),
+                        captured_indices=True)
+        legacy_order = stock.replace(traversal, '    host.company_order("name-preorder")\n    for index = 1, company_count do')
+        duplicate_order = legacy_order.replace(
             "    return nil\nend\n\nlocal function next_deadline",
             '    host.company_order("storage")\n    return nil\nend\n\nlocal function next_deadline',
         )
-        assert duplicate_order != stock
+        assert duplicate_order != legacy_order
         growth_pack(root / "growth-duplicate-order", model, duplicate_order, selects_order=True)
         (custom / "scripts/stock.lua").write_text(stock.replace("    return next_size\n", "    return next_size + 1\n"),
                                                 encoding="utf-8")

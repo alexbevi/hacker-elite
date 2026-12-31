@@ -871,6 +871,23 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
                     std::ranges::count_if(loaded.worldSchedule->events, isCompanyGrowth) == 2,
                 "The replacement handler could not defer growth while the tied fee ran");
     });
+    verifyReplacement("growth-index-selection", [&](const SessionState &loaded) {
+        const auto source = Detail::readFile(fixture.home.parent_path() / "registered_company_growth.lua", 65536);
+        using enum ScriptKind;
+        ScriptProgram replay(std::string(source.begin(), source.end()), "registered_company_growth.lua", {
+            {"company_changed", {Integer}, Boolean, [&](auto args) {
+                const auto index = std::get<std::int64_t>(args[0]) - 1;
+                return loaded.companyWorld->companies.at(index) != before.at(index);
+            }},
+            {"same_other_effects", {}, Boolean, [&](auto) {
+                auto expectedWorld = restored;
+                expectedWorld.companyWorld->companies = loaded.companyWorld->companies;
+                expectedWorld.randomSeed = loaded.randomSeed;
+                return loaded.sameWorld(expectedWorld);
+            }},
+        });
+        replay.invoke("verify_indices");
+    });
     verifyReplacement("fee-handler-legacy", [&](const SessionState &loaded) {
         require(loaded.sameWorld(restored), "The legacy handler diverged on the tied membership fee");
     });

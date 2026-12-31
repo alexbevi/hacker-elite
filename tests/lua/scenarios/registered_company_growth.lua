@@ -7,4 +7,11 @@ local function run()
   return nil
 end
 
-return {run = run}
+local function verify_indices()
+  assert(not host.company_changed(1), "A company outside the requested indices changed")
+  assert(host.company_changed(3) and host.company_changed(2), "The selected companies did not grow")
+  assert(host.same_other_effects(), "Changing company selection changed the tied fee or queue")
+  return nil
+end
+
+return {run = run, verify_indices = verify_indices}

@@ -66,6 +66,7 @@
     "company-factory-v1": ["company-world-v1"],
     "company-growth-effects-v1": ["company-growth-v1"],
     "company-growth-order-v1": ["company-growth-v1"],
+    "company-growth-indices-v1": ["company-growth-v1"],
     "company-growth-v1": ["behaviors-v1"],
     "company-lan-creation-v1": [["company-world-v1", "financial-world-v1", "financial-world-v2"]],
     "company-mainframe-creation-v1": [["company-world-v1", "financial-world-v1", "financial-world-v2"]],
@@ -771,7 +772,7 @@
     "pack-actor-account-effects-v2",
     "company-stock-v1",
     "company-growth-v1",
-    "company-growth-order-v1",
+    "company-growth-indices-v1",
     "legacy-company-growth-flow-v1",
     "pack-company-stock-effects-v1",
     "pack-company-stock-effects-v2",
@@ -1364,6 +1365,7 @@
     "offer_generation_effects": {"script": "src/game/missions/offer_generation_effects.lua"},
     "board_housekeeping_effects": {"script": "src/game/missions/board_housekeeping_effects.lua"},
     "actor_account_effects": {"script": "src/game/world/actor_account_effects.lua"},
+    "name_tree": {"script": "src/game/world/name_tree.lua"},
     "company_growth_effects": {"script": "src/game/world/company_growth_effects.lua"},
     "recent_hack_effects": {"script": "src/game/world/recent_hack_effects.lua"},
     "npc_dispatch_effects": {"script": "src/game/missions/npc_dispatch_effects.lua"},
@@ -3733,6 +3735,7 @@
     },
     "world.company-growth": {
       "script": "src/game/world/company_stock.lua",
+      "imports": ["name_tree"],
       "exports": {
         "seed_allowed": {"function": "seed_allowed", "arguments": ["integer", "integer"], "result": "boolean", "optional": true},
         "next_deadline": {"function": "next_deadline", "arguments": ["integer", "boolean"], "result": "integer"},

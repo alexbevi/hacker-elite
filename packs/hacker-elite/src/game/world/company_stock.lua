@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local imports = ...
 local number, integer = host.ext_number, host.ext_integer
 local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
 local compare = host.ext_compare
@@ -48,8 +49,8 @@ local function advance(growth)
 end
 
 local function apply(company_count)
-    host.company_order("name-preorder")
-    for index = 1, company_count do
+    local order = imports.name_tree.preorder(company_count, host.company_compare)
+    for _, index in ipairs(order) do
         local growth = host.growth_rate(index)
         host.grow_stock(index, monthly_days)
         host.set_growth_rate(index, variance(growth, growth_spread))
