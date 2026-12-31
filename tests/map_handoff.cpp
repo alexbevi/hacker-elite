@@ -546,7 +546,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     for (const std::string_view name : {"reload", "reload_compact", "reload_account_poll", "reload_motion",
                                         "reload_order", "reload_marker_order", "reload_route_edit", "reload_zoom",
                                         "reload_layers", "reload_hover", "reload_outline", "reload_labels",
-                                        "reload_marker_geometry", "reload_pan", "reload_camera", "reload_surface"}) {
+                                        "reload_marker_geometry", "reload_pan", "reload_camera", "reload_surface",
+                                        "reload_account_level"}) {
         fs::copy_file(root / "map-reload/original.json", root / "map-reload/manifest.json",
                       fs::copy_options::overwrite_existing);
         auto shared = sharedData("reload");
@@ -565,6 +566,17 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             session.state()->hosts[1].location = {579, 298};
         if (name == "reload_outline" || name == "reload_marker_geometry")
             session.state()->hosts[1].location = {3, 180};
+        if (name == "reload_account_level") {
+            auto &model = *session.state();
+            const auto address = model.hosts[1].address;
+            model.hosts[1].targetable = true;
+            auto records = Test::accountRecords({{"level-zero", "zero-key", 0}, {"level-one", "one-key", 1}});
+            model.companyWorld = SessionCompanyWorld{{{"Outline", "", "", 0, 0, 0, 0, false}},
+                                                     {{address, "Fixture bank", "Outline", {}, 0, true, true,
+                                                       std::move(records)}}};
+            model.rememberCode({address, userIdAccessCode("level-zero", "zero-key")});
+            model.rememberCode({address, userIdAccessCode("level-one", "one-key")});
+        }
         const auto files = snapshot(root / "active");
         const auto rng = session.state()->randomSeed;
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);

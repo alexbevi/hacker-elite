@@ -55,6 +55,22 @@ return {{ready = function(speed, elapsed, interval)
 end}}
 """, encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, body in (
+            ("select-account-level", """
+  assert(count == 2 and host.level(1) == 0 and host.level(2) == 1)
+  return 2
+"""),
+            ("bad-account-level", "return count + 1"),
+        ):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["account-level"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-account-level",
+            }
+            (pack / script).write_text(
+                f"return {{select = function(count) {body} end}}\n",
+                encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         for name, result in (("motion", "not running and has_pointer and 2 or 0"), ("bad-motion", "2")):
             manifest = copy.deepcopy(original)
             script = f"{name}.lua"

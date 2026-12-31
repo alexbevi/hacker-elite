@@ -987,8 +987,7 @@ in the selected order. Return `"form"` from each call.
 - Read the current range with `host.localhost(i)`, `host.saved(i)`,
   `host.routed(i)`, `host.referenced(i)`, `host.display(i)` and `host.access(i)`.
   References come from messages or missions. Display is 0, 1 or 2.
-  Access is the remembered security level or −1 when absent. Credentials
-  stay private.
+  Access is the selected remembered-account security level or −1 when absent.
 - Emit `host.marker(i, temporary, rgb, outline, captionKey, tipKey, tipField)`
   in ascending index order. Include localhost as a permanent marker. Skip
   other indices to hide them. Temporary controls follow the selected order
@@ -1078,6 +1077,15 @@ return `"ordered"`. The bundled rule registers saved permanent markers in
 link order, then the other markers in location order. Existing controls
 keep their relative registration order during route edits. Localhost keeps
 its fixed hover registration.
+
+The [account level view](../../packs/hacker-elite/src/ui/widgets/map_account_level.lua)
+exports `select(count)` for a remote location with one or more matched levels.
+Read each signed numeric level with `host.level(i)`, using one-based indices
+in remembered-code order. Return a matched index or zero for no level.
+The bundled rule skips the −1 sentinel and selects the lowest remaining
+level, retaining the first index on ties. An invalid index rejects the
+candidate. C++ keeps credentials and account records private and offers only
+parsed numeric levels from matched accounts.
 
 The adapter samples account levels when location inputs change and when the
 map resumes. For a recurring sample on the live map, the selected

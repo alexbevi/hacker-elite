@@ -150,7 +150,8 @@ exercise save, edit, reset and reload, including replacement hover panels,
 marker paint and hit geometry at the viewport edge, and rollback. A full
 256-link bank checks later composition batches.
 
-C++ still computes remembered account levels. The [shared map view](map-handoff.md#map-show-trace)
+The [account level view](../content/runtime.md#map-locations) selects among
+matched numeric levels. The [shared map view](map-handoff.md#map-show-trace)
 selects trace colors independently of location dots.
 Exact native random, font and GL results remain unverified. Allocation
 failure is not fault-injected.

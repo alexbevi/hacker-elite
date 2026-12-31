@@ -153,9 +153,9 @@ std::vector<std::string> planRouteEdit(const ContentSet &content, const std::str
     return proposed;
 }
 
-int accountSecurity(const SessionState &model, std::string_view address) {
+void collectAccountLevels(const SessionState &model, std::string_view address, std::vector<int> &levels) {
+    levels.clear();
     const SessionComputer *computer = nullptr;
-    int best = -1;
     for (const auto &stored : model.codes) {
         if (stored.address != address || stored.lanNode)
             continue;
@@ -165,7 +165,7 @@ int accountSecurity(const SessionState &model, std::string_view address) {
         if (!computer) {
             computer = model.computerAt(address);
             if (!computer)
-                return -1;
+                return;
         }
         std::string name(code->key), password(code->code);
         std::ranges::replace(name, ';', '.');
@@ -184,10 +184,9 @@ int accountSecurity(const SessionState &model, std::string_view address) {
         char *end;
         const auto level = std::strtoll(start, &end, 10);
         if (end != start && level >= std::numeric_limits<std::int32_t>::min() &&
-            level <= std::numeric_limits<std::int32_t>::max() && level != -1 && (best == -1 || level < best))
-            best = static_cast<int>(level);
+            level <= std::numeric_limits<std::int32_t>::max())
+            levels.push_back(static_cast<int>(level));
     }
-    return best;
 }
 struct HoverPanel {
     std::string topKey, topField, bottomKey, bottomField;
@@ -329,6 +328,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::optional<SDL_Point> hoverOutput;
     std::uint32_t accessInterval = 0;
     std::optional<ViewPollPolicy> accessPoll;
+    std::vector<int> matchedAccountLevels;
+    std::unique_ptr<ScriptProgram> accountLevelPolicy;
     std::vector<int> observedAccess;
     std::vector<Input> observed;
     std::vector<std::string> observedLinks;
@@ -585,6 +586,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         preparePanPolicy();
         selectDrawLayers();
         selectOutlinePaths();
+        prepareAccountLevelPolicy();
         labelClearance = selectLabelClearance();
         hoverPolicy = form.content.activateView("hacker-elite:expanded-map-hover", {
             {"place", {Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
@@ -983,6 +985,32 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         prepareHoverPanels(next, hoverRows);
         return next;
     }
+    void prepareAccountLevelPolicy() {
+        using enum ScriptKind;
+        accountLevelPolicy = form.content.activateView("hacker-elite:expanded-map-account-level", {
+            {"level", {Integer}, Integer, [this](std::span<const ScriptValue> args) -> ScriptValue {
+                const auto index = ViewArguments::number(args[0], 1, static_cast<int>(matchedAccountLevels.size()));
+                return std::int64_t(matchedAccountLevels[index - 1]);
+            }},
+        });
+        const std::array<std::string, 1> exports{"select"};
+        accountLevelPolicy->requireExports(exports);
+    }
+
+    int selectAccountLevel(const SessionState &model, const Input &input) {
+        if (input.local)
+            return -1;
+        collectAccountLevels(model, input.address, matchedAccountLevels);
+        if (matchedAccountLevels.empty())
+            return -1;
+        const std::array<ScriptValue, 1> facts{std::int64_t(matchedAccountLevels.size())};
+        const auto value = accountLevelPolicy->invoke("select", facts);
+        const auto *selected = std::get_if<std::int64_t>(&value);
+        if (!selected || *selected < 0 || *selected > static_cast<std::int64_t>(matchedAccountLevels.size()))
+            throw std::runtime_error("Expanded map account level must select a matched level or zero");
+        return *selected == 0 ? -1 : matchedAccountLevels[*selected - 1];
+    }
+
     void selectAccessPoll(const SessionState &model) {
         const std::array<ScriptValue, 3> facts{std::int64_t(model.speed),
             std::int64_t(now - lastAccess.value_or(now)), std::int64_t(accessInterval)};
@@ -1150,7 +1178,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         if (changed || resume || (lastAccess && accessPoll->ready(model.speed, now - *lastAccess, accessInterval))) {
             levels.reserve(values.size());
             for (const auto &input : values)
-                levels.push_back(input.local ? -1 : accountSecurity(model, input.address));
+                levels.push_back(selectAccountLevel(model, input));
         }
         const bool sampledAccess = !levels.empty();
         if (changed || (sampledAccess && levels != observedAccess)) {

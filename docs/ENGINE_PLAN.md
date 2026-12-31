@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map remembered-account level selection into Lua.**
-Pass matched numeric security levels to the pack and let it choose the
-level that drives the outline. Keep credential matching and account records
-private to C++. Verify the bundled minimum-level rule and poll cadence.
+**Move expanded-map referenced-location emphasis into Lua.**
+Expose separate mail and mission link facts and let the pack decide which
+references change marker emphasis. Keep checked location snapshots in C++.
+Verify the bundled colors and a replacement using one source after reload.
 
 ## Desktop and core simulation priorities
 

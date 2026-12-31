@@ -269,6 +269,33 @@ local function reload_account_poll()
   return nil
 end
 
+local function reload_account_level()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  local marker = "worldmap " .. host.hop(false, 1)
+  local function has_outline()
+    local x, y = host.bounds(marker, "x"), host.bounds(marker, "y")
+    return host.rgb(x - 2, y - 2) == 0xffffff
+  end
+  assert(not has_outline(), "Bundled policy did not select level zero")
+
+  host.select_manifest("map-reload", "select-account-level")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  assert(has_outline(), "Replacement account level did not select the solid outline")
+  local retained = host.control(marker)
+
+  host.select_manifest("map-reload", "bad-account-level")
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "must select a matched level or zero"), rejected)
+  assert(host.control(marker) == retained)
+  host.dismiss()
+  assert(has_outline(), "Rejected policy replaced the accepted outline")
+  return nil
+end
+
 local function reload_motion()
   click("worldmap_smallmap")
   host.expect_cue("sounds/close.wav", 25)
@@ -823,6 +850,7 @@ return {
   reload = reload,
   reload_compact = reload_compact,
   reload_account_poll = reload_account_poll,
+  reload_account_level = reload_account_level,
   reload_motion = reload_motion,
   reload_pan = reload_pan,
   reload_order = reload_order,
