@@ -23,8 +23,7 @@ struct Commit final : VoiceAnalyserCommit {
     void publish() noexcept override { operation(); }
 };
 constexpr std::array<std::string_view, 5> roles{"title", "close", "status", "waveform", "play"};
-constexpr std::array<std::string_view, 9> captionRecipes{"awaiting-voice", "awaiting-data", "recording", "analysing",
-    "analysed", "playing", "played", "downloading", "downloaded"};
+constexpr auto captionPolicy = "hacker-elite:voice-analyser-captions";
 
 enum class CaptionFact { Percentage, WorkUnits };
 
@@ -47,13 +46,20 @@ struct Chrome {
     std::unique_ptr<ViewCanvas> canvas;
     std::array<std::shared_ptr<Button>, roles.size()> controls;
     std::array<SDL_Point, roles.size()> offsets{};
-    std::array<CaptionRecipe, captionRecipes.size()> captions;
+    std::map<std::string, CaptionRecipe, std::less<>> captions;
     std::optional<std::size_t> caption;
     std::optional<Timing> timing;
     std::optional<PanelMotion::Sampling> sourceSampling;
     PointerFollow follow;
     std::array<std::size_t, roles.size()> inputOrder{};
     std::array<bool, std::size_t(VoiceAnalyserPhase::Stored) + 1> playByPhase{};
+
+    const CaptionRecipe &requireCaption(std::string_view recipe) const {
+        const auto found = captions.find(recipe);
+        if (found == captions.end())
+            throw std::runtime_error("Missing Voice Analyser caption recipe '" + std::string(recipe) + "'");
+        return found->second;
+    }
 
     void showPhase(VoiceAnalyserPhase phase) const noexcept {
         controls.back()->visible = playByPhase[std::size_t(phase)];
@@ -89,7 +95,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     TaskWindowActionHandler routeAction;
     std::shared_ptr<CaptionReveal> reveal;
     CatalogSelection captionSelection;
-    std::size_t captionRecipe = 0;
+    std::string captionRecipe;
     CaptionFacts captionFacts;
     std::optional<Movement> movement;
     State(SDL_Renderer &r, const CatalogLoginData &data, ButtonManager &b, MessageBox &m,
@@ -114,9 +120,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
     double time() const override { return clock(); }
     std::optional<VoicePhoneObservation> phone() const override { return active() && observePhone ? observePhone() : std::nullopt; }
     const ContentSet &content() const { return accepted ? *accepted : *shared.content; }
-    CatalogSelection selectCaption(const ContentSet &source, const Chrome &layout,
-                                   std::size_t recipe, CaptionFacts facts) const {
-        const auto &caption = layout.captions.at(recipe);
+    CatalogSelection selectCaption(const ContentSet &source, const CaptionRecipe &caption, CaptionFacts facts) const {
         MessageArguments arguments;
         for (const auto &[name, fact] : caption.arguments) {
             const auto value = fact == CaptionFact::Percentage ? facts.percentage : facts.workUnits;
@@ -124,7 +128,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         }
         return source.viewText(target, shared.locale, caption.key, arguments);
     }
-    std::optional<std::size_t> chooseCaption(const VoiceAnalyserChange &change) const {
+    std::string chooseCaption(const VoiceAnalyserChange &change) const {
         const auto before = session.voiceAnalyser(handle)->phase;
         const auto phase = change.state.phase;
         const std::array<ScriptValue, 5> args{
@@ -132,10 +136,9 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             reveal ? std::string(voiceAnalyserPhaseName(before)) : std::string{},
             std::string(voiceAnalyserPhaseName(phase)), std::int64_t(change.workUnits), std::int64_t(change.state.percentage),
         };
-        const auto recipe = content().invokeView("hacker-elite:voice-analyser-captions", "handle", args, {});
-        if (!recipe.empty()) return indexOf(captionRecipes, recipe);
-        if (!reveal) throw std::runtime_error("Voice Analyser requires an initial caption");
-        return {};
+        auto recipe = content().invokeView(captionPolicy, "handle", args, {});
+        if (recipe.empty() && !reveal) throw std::runtime_error("Voice Analyser requires an initial caption");
+        return recipe;
     }
     bool ready() const {
         return session.voiceAnalyser(handle)->phase == VoiceAnalyserPhase::Ready;
@@ -195,11 +198,13 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             return {};
         }});
         const auto declareCaption = [&](auto args) -> CaptionRecipe & {
-            auto &caption = next.captions[indexOf(captionRecipes, string(args[0]))];
-            if (!caption.key.empty() || string(args[1]).empty())
-                throw std::runtime_error("Invalid or duplicate Voice Analyser caption");
-            caption.key = string(args[1]);
-            return caption;
+            const auto &recipe = string(args[0]);
+            const auto &key = string(args[1]);
+            if (next.captions.size() >= 64 || recipe.size() > 64 || !validContentPackId(recipe) || key.empty())
+                throw std::runtime_error("Invalid Voice Analyser caption declaration");
+            const auto [entry, inserted] = next.captions.emplace(recipe, CaptionRecipe{key, {}});
+            if (!inserted) throw std::runtime_error("Duplicate Voice Analyser caption recipe");
+            return entry->second;
         };
         hosts.push_back({"caption", {String, String}, Nil, [&](auto args) -> ScriptValue {
             auto &caption = declareCaption(args);
@@ -211,13 +216,13 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             return {};
         }});
         hosts.push_back({"caption_argument", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
-            auto &caption = next.captions[indexOf(captionRecipes, string(args[0]))];
+            const auto caption = next.captions.find(string(args[0]));
             const auto &name = string(args[1]);
             const auto &source = string(args[2]);
             if (source != "percentage" && source != "work_units")
                 throw std::runtime_error("Unknown Voice Analyser caption argument source");
             const auto fact = source == "percentage" ? CaptionFact::Percentage : CaptionFact::WorkUnits;
-            if (caption.key.empty() || !scriptIdentifier(name) || !caption.arguments.emplace(name, fact).second)
+            if (caption == next.captions.end() || !scriptIdentifier(name) || !caption->second.arguments.emplace(name, fact).second)
                 throw std::runtime_error("Invalid or duplicate Voice Analyser caption argument");
             return {};
         }});
@@ -236,7 +241,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         if (source.invokeView(target, "compose", args, std::move(hosts)) != "window" || !next.caption || !next.timing ||
             next.canvas->registrations().size() != roles.size() ||
             std::ranges::any_of(next.controls, [](const auto &control) { return !control; }) ||
-            std::ranges::any_of(next.captions, [](const auto &caption) { return caption.key.empty(); }))
+            next.captions.empty())
             throw std::runtime_error("Incomplete Voice Analyser layout");
         if (anchor) {
             const auto &title = next.controls[0]->bounds;
@@ -247,22 +252,30 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             }
         }
         for (const auto &button : next.controls) buttons.bringToFront(button->id());
-        for (std::size_t i = 0; i < captionRecipes.size(); ++i)
+        const auto requirements = source.invokeView(captionPolicy, "compose", {}, {
+            {"require_caption", {String}, Nil, [&](auto args) -> ScriptValue {
+                (void)next.requireCaption(string(args[0]));
+                return {};
+            }},
+        });
+        if (!requirements.empty() && requirements != "caption-requirements")
+            throw std::runtime_error("Invalid Voice Analyser caption requirements");
+        for (const auto &[id, caption] : next.captions)
             (void)next.canvas->prepareLiveCaption(*next.caption,
-                selectCaption(source, next, i, {INT32_MIN, INT32_MAX}), RemoteTextStyle::ClippedBody);
+                selectCaption(source, caption, {INT32_MIN, INT32_MAX}), RemoteTextStyle::ClippedBody);
         for (auto &role : next.inputOrder) role = next.input->indexOf(next.controls[role]);
         next.showPhase(session.voiceAnalyser(handle)->phase);
         return next;
     }
     std::unique_ptr<VoiceAnalyserCommit> prepare(const VoiceAnalyserChange &change) override {
         if (!active() || serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view is no longer current");
-        const auto recipe = chooseCaption(change);
+        auto recipe = chooseCaption(change);
         const CaptionFacts facts{change.state.percentage, change.workUnits};
         std::optional<ViewCanvas::Caption> next;
         auto animation = reveal;
         auto selection = captionSelection;
-        if (recipe) {
-            selection = selectCaption(content(), chrome, *recipe, facts);
+        if (!recipe.empty()) {
+            selection = selectCaption(content(), chrome.requireCaption(recipe), facts);
             auto full = chrome.canvas->prepareLiveCaption(*chrome.caption, selection, RemoteTextStyle::ClippedBody);
             if (!reveal) {
                 animation = std::make_shared<CaptionReveal>(shared.data, full.text);
@@ -302,11 +315,11 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             },
             [this, next = std::move(next),
             animation = std::move(animation), selection = std::move(selection), motion,
-            recipe, facts, phase = change.state.phase, sound = std::move(sound), child]() mutable {
+            recipe = std::move(recipe), facts, phase = change.state.phase, sound = std::move(sound), child]() mutable {
                 chrome.showPhase(phase);
                 if (next) chrome.canvas->publishCaption(std::move(*next));
-                if (recipe) {
-                    captionRecipe = *recipe;
+                if (!recipe.empty()) {
+                    captionRecipe = std::move(recipe);
                     captionFacts = facts;
                 }
                 reveal = std::move(animation);
@@ -367,8 +380,9 @@ void VoiceAnalyserWindow::reload(std::shared_ptr<const ContentSet> content, std:
     Replacement replacement(s.buttons, s.chrome.controls);
     const auto &title = s.chrome.controls[0]->bounds;
     auto next = s.prepareChrome(*content, SDL_Point{title.x, title.y});
+    const auto &captionRecipe = next.requireCaption(s.captionRecipe);
     const bool revealing = s.reveal->active();
-    auto selection = revealing ? s.captionSelection : s.selectCaption(*content, next, s.captionRecipe, s.captionFacts);
+    auto selection = revealing ? s.captionSelection : s.selectCaption(*content, captionRecipe, s.captionFacts);
     auto visible = selection;
     if (revealing) {
         auto pending = selection;

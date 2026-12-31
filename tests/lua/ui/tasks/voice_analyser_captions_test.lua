@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("transitions", "hacker-elite:voice-analyser-captions", "")
+  host.test("recipe_requirements", "hacker-elite:voice-analyser-captions", "")
   return nil
 end
 
@@ -22,4 +23,15 @@ local function transitions()
   return nil
 end
 
-return {cases = cases, transitions = transitions}
+local function recipe_requirements()
+  for _, recipe in ipairs({
+    "awaiting-voice", "awaiting-data", "recording", "analysing", "analysed",
+    "playing", "played", "downloading", "downloaded",
+  }) do
+    host.expect_text("require_caption", recipe)
+  end
+  assert(host.layout("compose", "") == "caption-requirements")
+  return nil
+end
+
+return {cases = cases, transitions = transitions, recipe_requirements = recipe_requirements}

@@ -779,14 +779,14 @@ and returns `"window"`. Use the instance in each registration ID.
   control, call `anchor(role, dx, dy)` once for its role. The offsets position
   the control during pointer movement and source targeting.
 - Use `live_body()` after anchoring `status`. It receives the revealed body
-  caption. Register `caption_template(recipe, key)` for `awaiting-voice`,
-  `awaiting-data`, `recording`, `analysing`, `analysed`, `playing`,
-  `played`, `downloading`, and `downloaded`. After declaring a template,
-  call `caption_argument(recipe, name, source)` for each named catalog
-  argument. The available integer sources are `percentage` and `work_units`
-  from the observation that selected the recipe. The host validates each
-  recipe during layout preparation. Legacy `caption(recipe, key)` still binds
-  `percentage` for `downloading`.
+  caption. Register up to 64 recipes with `caption_template(recipe, key)`.
+  Recipe IDs use lowercase identifiers with digits, hyphens or dot-separated
+  segments, up to 64 characters. After declaring a template, call
+  `caption_argument(recipe, name, source)` for each named catalog argument.
+  The available integer sources are `percentage` and `work_units` from the
+  observation that selected the recipe. The host validates each recipe during
+  layout preparation. Legacy `caption(recipe, key)` still binds `percentage`
+  for `downloading`.
 - Use `sample_plot` on the waveform region to style the task's current sample
   data. The selected Play policy controls drawing and hit testing for the
   `play` anchor.
@@ -831,7 +831,10 @@ offset (3, 0), before applying the individual control anchors. Reload
 validates the replacement before accepting its offsets.
 
 The selected [caption view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_captions.lua)
-receives `handle(version, previous_phase, phase, work_units, percentage)` at
+calls `host.require_caption(recipe)` from `compose()` and returns
+`caption-requirements`. Legacy policies may return an empty string from
+`compose()` without declaring requirements. Reload also requires the
+currently displayed recipe to remain available. The caption view receives `handle(version, previous_phase, phase, work_units, percentage)` at
 window creation and for each prepared task observation, including unchanged
 phases and zero work. An empty `previous_phase` marks creation and requires a
 recipe. For later observations, return a declared recipe to start a reveal or

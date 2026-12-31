@@ -20,8 +20,18 @@ local function handle(version, previous, phase, work_units)
   return ""
 end
 
+local function compose()
+  for _, recipe in ipairs({
+    "awaiting-voice", "awaiting-data", "recording", "analysing", "analysed",
+    "playing", "played", "downloading", "downloaded",
+  }) do
+    host.require_caption(recipe)
+  end
+  return "caption-requirements"
+end
+
 local function empty()
   return ""
 end
 
-return {open = empty, compose = empty, handle = handle}
+return {open = empty, compose = compose, handle = handle}

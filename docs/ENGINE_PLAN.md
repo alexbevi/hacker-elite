@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Let Voice Analyser layouts declare their caption recipes.** Validate recipe
-IDs and catalog entries at layout preparation and resolve the selected recipe
-from that declaration. Keep the current reveal across reload and verify
-a replacement recipe plus rollback when its declaration is missing.
+**Move Voice Analyser anchor roles into its Lua layout.** Let the layout
+register movable controls and declare which controls own caption and Play
+behavior. Preserve native placement and provide a legacy declaration path
+for existing layouts. Verify replacement control roles and reload.
 
 ## Desktop and core simulation priorities
 

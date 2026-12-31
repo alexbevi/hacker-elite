@@ -727,6 +727,9 @@ void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::
                 f.game.voiceAnalyser(task)->completed > 0, "The restart check did not receive download work");
     tick(downloadStart + 21);
     require(status->caption == "Re", "Replacement view did not retain its active caption reveal");
+    rejects([&] { window->reload(legacy, now); });
+    require(buttons.get("analyser_text" + suffix) == status && status->caption == "Re",
+            "Reload dropped the current custom recipe or changed its reveal");
     tick(downloadStart + 200);
     require(status->caption == "Recording 0%", "Replacement caption lost progress from the observation that started its reveal");
 }
@@ -1165,7 +1168,7 @@ void desktop(Fixture &f, SDL_Renderer &renderer, const fs::path &missingArt = {}
     if (!missingArt.empty() || incompleteLayout) {
         if (!missingArt.empty()) fs::rename(parked, missingArt);
         const auto error = page.takeError();
-        require(error && (!incompleteLayout || error->find("Incomplete Voice Analyser layout") != std::string::npos) &&
+        require(error && (!incompleteLayout || error->find("Missing Voice Analyser caption recipe 'played'") != std::string::npos) &&
                     page.messages().visible() && f.game.tasks()->snapshot().empty() &&
                     !page.buttons().get("svb_priority 0") &&
                     std::ranges::none_of(page.buttons().drawing(), [](const auto &row) {

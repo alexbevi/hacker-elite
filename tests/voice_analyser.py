@@ -50,16 +50,16 @@ def packs(root, base):
                    .replace('host.source_motion("float-rate")', 'host.source_motion("absolute")')
                    .replace('return text .. suffix',
                             'if suffix == "title" then return "voice-reload:title" end\n'
-                            '  if suffix == "status.recording" then return "voice-reload:recording" end\n'
                             '  return text .. suffix')
                    .replace('host.caption_argument("downloading", "percentage", "percentage")',
                             'host.caption_argument("downloading", "percentage", "percentage")\n'
-                            '  host.caption_argument("recording", "progress", "percentage")'))
+                            '  host.caption_template("transfer-status", "voice-reload:recording")\n'
+                            '  host.caption_argument("transfer-status", "progress", "percentage")'))
     rejected = source.replace('"software/play_h.tif"', '"software/missing-reload.tif"')
     bad_timing = moved.replace("host.timing(10, 400)", "host.timing(0, 400)")
     bad_motion = moved.replace('host.source_motion("absolute")', 'host.source_motion("invalid")')
-    bad_caption = moved.replace('host.caption_argument("recording", "progress", "percentage")',
-                                'host.caption_argument("recording", "wrong_progress", "percentage")')
+    bad_caption = moved.replace('host.caption_argument("transfer-status", "progress", "percentage")',
+                                'host.caption_argument("transfer-status", "wrong_progress", "percentage")')
     for variant, script in (("moved", moved), ("rejected", rejected), ("bad-timing", bad_timing),
                             ("bad-motion", bad_motion), ("bad-caption-argument", bad_caption)):
         reload_manifest["views"]["window"]["script"] = variant + ".lua"
@@ -122,8 +122,9 @@ return {open = empty, compose = empty, handle = handle}
         ("voice-captions-custom", captions.replace(
             'if phase == "downloading" and (previous ~= phase or work_units > 0) then\n    return "downloading"',
             'if previous == "awaiting" and phase == previous then return "recording" end\n'
-            '  if phase == "downloading" and previous ~= phase then\n    return "recording"',
-        )),
+            '  if phase == "downloading" and previous ~= phase then\n    return "transfer-status"',
+        ).replace('"playing", "played", "downloading", "downloaded",',
+                  '"playing", "played", "downloading", "downloaded", "transfer-status",')),
         ("voice-captions-rejected", captions.replace(
             '  if phase == previous then return "" end',
             '  if phase == "download-start" then return "undeclared" end\n  if phase == previous then return "" end',
