@@ -430,6 +430,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "file-server-v1",
     "gateway-catalogue-v1",
     "gateway-devices-v1",
+    "gateway-replacement-select-v1",
     "gateway-device-identity-v1",
     "gateway-exchange-v1",
     "gateway-exchange-v2",
@@ -1080,7 +1081,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         !features.contains("hardware-delivery-v1"))
         fail(context, "hardware-delivery-driver-v1 requires hardware-market-v2 or hardware-delivery-v1");
     requireGameplay({"hardware-default-driver-v1", "hardware-default-notice-v1", "security-bypass-v1",
-                     "gateway-devices-v1"});
+                     "gateway-devices-v1", "gateway-replacement-select-v1"});
     if (features.contains("gateway-revelation-v1") && !features.contains("gateway-devices-v1"))
         fail(context, "gateway-revelation-v1 requires gateway-devices-v1");
     if (features.contains("gateway-install-effects-v1") && !features.contains("gateway-exchange-v2") &&
@@ -1148,7 +1149,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1295";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1296";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

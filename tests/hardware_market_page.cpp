@@ -134,14 +134,22 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
             session = std::move(next);
             return {};
         }},
-        {"release_gateway", {String, Number}, Boolean, [&](Args args) {
+        {"gateway_definition", {}, String, [&](Args) { return world().gateway.definition; }},
+        {"release_gateway", {String, Number}, String, [&](Args args) -> std::string {
             const auto task = session->runInstalledSoftware(std::get<std::string>(args[0]),
                 static_cast<float>(std::get<double>(args[1])), *content, "en");
             require(task.has_value(), "Restored driver failed to launch");
-            auto release = session->prepareGatewayDestruction(*task, *content);
-            if (!release) return false;
-            session->commitSecurity(*release);
-            return world().gateway.selfDestructed;
+            try {
+                auto release = session->prepareGatewayDestruction(*task, *content);
+                if (!release) return "unavailable";
+                session->commitSecurity(*release);
+                require(world().gateway.selfDestructed, "Gateway replacement did not publish");
+                return "replaced";
+            } catch (const std::runtime_error &error) {
+                if (std::string_view(error.what()).find("Gateway replacement definition is out of range") ==
+                    std::string_view::npos) throw;
+                return "rejected";
+            }
         }},
         {"driver_count", {String, Integer, Number}, Integer, [&](Args args) -> std::int64_t {
             const FileData driver{std::get<std::string>(args[0]), 2, static_cast<std::int32_t>(std::get<std::int64_t>(args[1])),

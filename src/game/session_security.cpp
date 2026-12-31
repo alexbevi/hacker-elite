@@ -458,6 +458,39 @@ DeviceToggleObservations observeDeviceToggle(const ContentSet &content, std::spa
         throw std::runtime_error("Missing device toggle observations");
     return *observations;
 }
+
+const GatewayDefinition &selectReplacementGateway(const ContentSet &content,
+                                                   std::span<const GatewayDefinition> definitions,
+                                                   const std::string &preferred, const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:gateway.replacement-definition";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto select = exports.find("select");
+    if (!selected.requirements.contains("gateway-replacement-select-v1") || selected.declaration.stateSchema ||
+        exports.size() != 1 || select == exports.end() ||
+        select->second.arguments != std::vector{String} || select->second.result != Integer)
+        throw std::runtime_error("Invalid gateway replacement definition contract");
+
+    bool selecting = false;
+    const auto entry = [&](std::int64_t ordinal) -> const GatewayDefinition & {
+        if (!selecting || ordinal < 1 || std::uint64_t(ordinal) > definitions.size())
+            throw std::runtime_error("Gateway replacement definition is out of range");
+        return definitions[static_cast<std::size_t>(ordinal - 1)];
+    };
+    auto rule = content.activate(target, {
+        {"definition_count", {}, Integer, [&](auto) -> ScriptValue {
+            if (!selecting) throw std::runtime_error("Gateway definitions require an active selector");
+            return std::int64_t(definitions.size());
+        }},
+        {"definition_name", {Integer}, String, [&](auto args) -> ScriptValue {
+            return entry(std::get<std::int64_t>(args[0])).name;
+        }},
+    }, cancellation);
+    const std::array<ScriptValue, 1> args{preferred};
+    selecting = true;
+    return entry(std::get<std::int64_t>(rule->invoke("select", args, cancellation)));
+}
 } // namespace
 struct SessionSecurity::ConnectedAdmission {
     struct Query {
@@ -1697,10 +1730,10 @@ std::optional<SessionSecurityChange> GameSession::prepareGatewayReplacement(cons
                 throw std::runtime_error("Invalid replacement gateway");
             GatewayDefinitions definitions;
             definitions.load(_security->_resources);
-            const auto *definition = definitions.find(std::get<std::string>(args[0]));
-            if (!definition) definition = &definitions.entries().front();
-            gateway.definition = definition->name;
-            gateway.definitionValue = definition->cost;
+            const auto &definition = selectReplacementGateway(content, definitions.entries(),
+                                                              std::get<std::string>(args[0]), cancellation);
+            gateway.definition = definition.name;
+            gateway.definitionValue = definition.cost;
             gateway.snapshot.reset();
             gateway.cpus = {static_cast<std::uint32_t>(cpu)};
             gateway.modem = static_cast<std::uint32_t>(modem);

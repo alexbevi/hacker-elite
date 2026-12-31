@@ -156,13 +156,22 @@ local function run()
     if not full then
       host.reopen_installed_hardware()
       assert(host.has_device("Pack Explosives") and host.has_device("Pack Sensor"))
-      assert(host.release_gateway("Pack_Release_Driver", 1.5))
+      assert(host.release_gateway("Pack_Release_Driver", 1.5) == "replaced")
     end
     return balance
   end
 
   local fitted_balance = check_drivers(false)
   assert(check_drivers(true) == fitted_balance)
+
+  check_default_drivers("replacement-spare", false, "Gateway_Nuke", "Motion_Sensor", 1, 1.0)
+  assert(host.release_gateway("Gateway_Nuke", 1.0) == "replaced")
+  assert(host.gateway_definition() == "Gateway SPARE       " and host.saved() == saved)
+
+  check_default_drivers("replacement-invalid", false, "Gateway_Nuke", "Motion_Sensor", 1, 1.0)
+  local hardware = host.hardware()
+  assert(host.release_gateway("Gateway_Nuke", 1.0) == "rejected")
+  assert(host.hardware() == hardware and host.saved() == saved)
   return nil
 end
 

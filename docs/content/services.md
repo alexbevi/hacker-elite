@@ -526,10 +526,16 @@ The stateless `hacker-elite:gateway.devices` behavior requires
 signed proximity value. It returns a speed from 0 through 4 or -1 to leave
 speed alone. The default returns Normal speed. `destruct(installed) -> boolean`
 runs after the second Yes. True requires an installed device and one
-`replace_gateway(name, cpu, modem, memory)` call. The host looks up the
-preferred definition and otherwise uses the first mounted definition. The
-rule may then place executable files using `gateway_file(title, size,
-category, slot)`. The default returns false when the device is missing.
+`replace_gateway(name, cpu, modem, memory)` call. The stateless
+[`hacker-elite:gateway.replacement-definition`](../../packs/hacker-elite/src/game/hardware/gateway_replacement_definition.lua)
+requires `gateway-replacement-select-v1` and exports
+`select(preferred) -> integer`. It reads the mounted names with
+`host.definition_count()` and `host.definition_name(index)`. The bundled rule
+selects the exact preferred name, including padding, or the first mounted
+definition. The host validates the one-based index against the same loaded
+table before changing any gateway fields. The device rule may then place
+executable files using `gateway_file(title, size, category, slot)`. The
+default returns false when the device is missing.
 
 Runtime v437 adds `gateway-revelation-v1` for gateway device providers. The
 same hosts are available to `revelation(elapsed_seconds, released) -> boolean`.

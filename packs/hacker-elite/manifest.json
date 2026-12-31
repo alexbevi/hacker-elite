@@ -112,6 +112,7 @@
     "hardware-delivery-selector-v1",
     "legacy-hardware-delivery-v1",
     "gateway-devices-v1",
+    "gateway-replacement-select-v1",
     "gateway-device-identity-v1",
     "gateway-revelation-v1",
     "revelation-launch-v1",
@@ -2463,6 +2464,13 @@
       },
       "state_schema": null,
       "limits": {"instructions": 20000, "host_calls": 32, "heap_bytes": 1048576}
+    },
+    "gateway.replacement-definition": {
+      "script": "src/game/hardware/gateway_replacement_definition.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["string"], "result": "integer"}
+      }
     },
     "gateway.catalogue": {
       "script": "src/gateway_catalogue.lua",

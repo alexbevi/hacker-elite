@@ -205,6 +205,17 @@ end}}
         "modem 1 2\n"
         "power 1 2\n"
     )
+    gateway_addons = root / "data/gateways"
+    gateway_addons.mkdir(exist_ok=True)
+    (gateway_addons / "spare.txt").write_text(
+        "Gateway SPARE       \n"
+        "4321 1 4 0 2 2 200 140 Spare fixture\n"
+        "cpu 1 2\n"
+        "mem 1 2 1 2 1 2 1 2\n"
+        "sec 1 2 3 4\n"
+        "modem 1 2\n"
+        "power 1 2\n", encoding="utf-8"
+    )
     for name, width, height in (
         ("userid", 220, 120),
         ("proceed", 80, 15),
@@ -562,6 +573,24 @@ end}
 """, encoding="utf-8")
     invalid_identity = root / "hardware-duplicate-identity"
     shutil.copytree(root / "hardware-driver-delivery", invalid_identity)
+    for name, selected_index in (("replacement-spare", 2), ("replacement-invalid", 3)):
+        folder = root / name
+        shutil.copytree(root / "hardware-default-driver-delivery", folder)
+        path = folder / "manifest.json"
+        manifest = json.loads(path.read_text())
+        target = "gateway.replacement-definition"
+        manifest["requires"].append("gateway-replacement-select-v1")
+        manifest["behaviors"]["replacement"] = dict(base_manifest["behaviors"][target], script="scripts/replacement.lua")
+        manifest["replacements"]["hacker-elite:" + target] = "replacement"
+        write_json(path, manifest)
+        (folder / "scripts/replacement.lua").write_text(f"""
+return {{select = function(preferred)
+    assert(preferred == "Gateway ALPHA       ")
+    assert(host.definition_count() == 2)
+    assert(host.definition_name(2) == "Gateway SPARE       ")
+    return {selected_index}
+end}}
+""", encoding="utf-8")
     (invalid_identity / "scripts/identity.lua").write_text(
         'return {name = function() return "Pack Device" end}', encoding="utf-8")
     device_script = behavior_script(base, "gateway.devices").read_text()

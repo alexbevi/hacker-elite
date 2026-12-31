@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move fallback gateway definition selection into Lua.**
-Give the gateway replacement rule the mounted definition names and let it
-choose the replacement. Preserve the bundled fallback and keep resource
-decoding and gateway publication in C++.
+**Move legacy gateway removal notice admission into Lua.**
+Let the pack decide whether a legacy removal summary should stage a notice.
+Preserve the current wording and keep notice publication with the
+gateway exchange candidate.
 
 ## Desktop and core simulation priorities
 
