@@ -242,10 +242,11 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Build Log Modifier's draft editor on the shared canvas input primitives.**
-Retire its separate field registration and text drawing paths. Preserve
-draft edits, focus and modal routing during movement and reload. Keep log
-mutation behind checked publication. Verify the
+**Compose Log Modifier's draft form directly in Lua.**
+The editor uses shared canvas controls, input and text rendering. Move its
+remaining layout and drawing adapter to canvas composition. Preserve draft
+text and focus when the editor moves or reloads, and keep submission behind
+the checked session command. Verify the
 [Log Modifier layout journey](../tests/lua/scenarios/log_modifier_layout.lua)
 through `log-modifier-ui-contract`.
 

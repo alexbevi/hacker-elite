@@ -214,7 +214,9 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
         if (!applyClip(part.style == Style::ClippedStatus ? &part.bounds : &box.bounds)) return;
         for (const auto &line : box.lines) {
             int x = box.bounds.x - line.left;
-            if (centered)
+            if (box.alignment == TextAlignment::PenOrigin)
+                x = box.bounds.x;
+            else if (centered)
                 x += box.bounds.w / 2 - (line.right - line.left) / 2;
             else if (box.alignment == TextAlignment::Center)
                 x += (box.bounds.w - (line.right - line.left)) / 2;

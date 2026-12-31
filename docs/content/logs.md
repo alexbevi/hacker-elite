@@ -467,8 +467,8 @@ retain their representation. Pending editor and task work are transient.
 The [selected Log Modifier view](../../packs/hacker-elite/src/ui/tasks/log_modifier.lua)
 uses the [file-tool bindings](file-tools.md#file-tool-window-bindings) and declares
 the editor in the same composition. The native adapter anchors the editor to
-the task panel, clips placement to the viewport, and owns editable field input
-and checked submission.
+the task panel, clips placement to the viewport, and uses shared canvas input
+and text rendering. Submission uses the checked session command.
 
 | Host | Contract |
 | --- | --- |

@@ -10,7 +10,7 @@
 
 namespace HackerElite {
 
-enum class TextAlignment { Start, Center, Right };
+enum class TextAlignment { Start, Center, Right, PenOrigin };
 
 struct TextBoxLine {
     TextLine shaped;

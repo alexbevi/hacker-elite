@@ -35,6 +35,7 @@ public:
     std::shared_ptr<Button> registerControl(std::string id, SDL_Rect bounds) {
         return _controls.addNew(std::move(id), bounds);
     }
+    std::shared_ptr<Button> registerRegion(const std::string &id, SDL_Rect bounds);
     std::shared_ptr<Button> addRegion(std::span<const ScriptValue> args);
     PublicServerControls::Replacement replaceControls(std::span<const std::shared_ptr<Button>> removed) {
         return PublicServerControls::Replacement(_controls, removed);

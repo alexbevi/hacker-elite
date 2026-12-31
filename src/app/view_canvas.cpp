@@ -242,6 +242,12 @@ ViewCanvas::Item &ViewCanvas::add(Args args, std::size_t geometry, std::size_t a
     return item;
 }
 
+std::shared_ptr<Button> ViewCanvas::registerRegion(const std::string &id, SDL_Rect bounds) {
+    auto &item = control(id, bounds, true);
+    item.region = true;
+    return item.control;
+}
+
 std::shared_ptr<Button> ViewCanvas::addRegion(Args args) {
     auto &item = add(args, 1, 5);
     item.region = true;

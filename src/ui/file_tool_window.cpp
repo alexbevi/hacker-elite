@@ -2,7 +2,6 @@
 #include "ui/file_tool_window.h"
 #include "app/view_arguments.h"
 #include "app/view_canvas.h"
-#include "ui/restore_clip.h"
 #include "content/content_set.h"
 #include "math/extended_float.h"
 #include "ui/button_background.h"
@@ -849,7 +848,6 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::unique_ptr<ImageTexture> icon;
     std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
     ThemeColor borderOutline{};
-    TextRenderer shaped;
     std::unique_ptr<Caption> caption;
     std::array<TextButton, labelRoles.size()> textButtons;
     std::unique_ptr<ScriptProgram> startPolicy;
@@ -867,13 +865,14 @@ struct FileToolWindow::State final : FileToolPresentation,
     std::optional<std::uint32_t> moveDuration;
     struct EditorView {
         EditorLayout layout;
-        std::array<std::string, EditorLabelCount> labels;
-        std::array<std::string, 9> types;
+        std::array<RemoteText, EditorLabelCount> labels;
+        std::array<RemoteText, 9> types;
         std::array<std::vector<EditorDraw>, 2> drawing;
         std::unique_ptr<ScriptProgram> inputPolicy;
     };
     std::optional<EditorView> editorView;
     std::array<std::shared_ptr<Button>, EditorControlCount> editor;
+    std::unique_ptr<ViewCanvas> editorCanvas;
     std::unique_ptr<LoginInput> input;
     std::optional<LogModificationDraft> suspendedDraft;
     int editedType = 0;
@@ -881,8 +880,7 @@ struct FileToolWindow::State final : FileToolPresentation,
     State(SDL_Renderer &r, ViewSource source, ButtonManager &b, MessageBox &m, FileToolState initial, std::uint32_t time)
         : renderer(r), data(source.data), content(source.content), locale(std::move(source.locale)),
           fonts(source.assets.fonts), resources(source.resources), buttons(b), messages(m), theme(source.assets.theme),
-          localized(source.localized), values(std::move(initial)), now(time), reference(!localized && locale == "en"),
-          shaped(r, fonts.cascade(FontRole::Small)) {}
+          localized(source.localized), values(std::move(initial)), now(time), reference(!localized && locale == "en") {}
     ~State() { retire(); }
     const ContentSet &viewContent() const { return accepted ? *accepted : content; }
     bool isDefrag() const { return values.kind == FileToolKind::Defrag; }
@@ -900,22 +898,20 @@ struct FileToolWindow::State final : FileToolPresentation,
     void removeEditor() noexcept {
         submitEdit = false;
         input.reset();
-        for (auto &control : editor) {
-            buttons.remove(control);
-            control.reset();
-        }
+        editorCanvas.reset();
+        editor = {};
     }
-    void layoutEditor() noexcept {
-        if (!editor[Panel]) return;
+    void layoutEditor(const decltype(editor) &fields) noexcept {
+        if (!fields[Panel]) return;
         const auto &anchor = controls[0]->bounds;
         const auto &layout = editorView->layout;
         const auto panel = layout.controls[Panel];
         const auto x = int(std::clamp<std::int64_t>(std::int64_t(anchor.x) + panel.x, 0, 1024 - panel.w));
         const auto y = int(std::clamp<std::int64_t>(std::int64_t(anchor.y) + panel.y, 0, 768 - panel.h));
-        editor[Panel]->bounds = {x, y, panel.w, panel.h};
-        for (std::size_t i = From; i < editor.size(); ++i) {
+        fields[Panel]->bounds = {x, y, panel.w, panel.h};
+        for (std::size_t i = From; i < fields.size(); ++i) {
             const auto bounds = layout.controls[i];
-            editor[i]->bounds = {x + bounds.x, y + bounds.y, bounds.w, bounds.h};
+            fields[i]->bounds = {x + bounds.x, y + bounds.y, bounds.w, bounds.h};
         }
     }
     std::optional<EditorView> prepareEditor(const ContentSet &views, const EditorLayout &layout) const {
@@ -930,8 +926,11 @@ struct FileToolWindow::State final : FileToolPresentation,
             const auto &text = selected.message.text;
             if (text.find_first_of("\r\n\v\f") != std::string::npos)
                 throw std::runtime_error("File editor labels must be single lines");
-            (void)prepareTextLine(data, text, locale, "file-tool.editor", fonts, bounds, FontRole::Small);
-            return text;
+            RemoteText line{text, RemoteTextStyle::Text, FontRole::Small, bounds, false, {},
+                            prepareTextLine(data, text, locale, "file-tool.editor", fonts, bounds, FontRole::Small)};
+            line.shaped->alignment = TextAlignment::PenOrigin;
+            positionMeasuredLine(line, bounds, bounds.y + 13, layout.ink);
+            return line;
         };
         for (std::size_t i = 0; i < result.labels.size(); ++i) {
             if (i != TypeValue) result.labels[i] = label(layout.labelKeys[i], layout.labels[i]);
@@ -974,7 +973,7 @@ struct FileToolWindow::State final : FileToolPresentation,
         }
         if (command == "cycle-type") {
             const int next = editorView->layout.nextType[editedType + 1];
-            editor[Type]->caption = editorView->types[next + 1];
+            editor[Type]->caption = editorView->types[next + 1].text;
             editedType = next;
             return true;
         }
@@ -1007,16 +1006,21 @@ struct FileToolWindow::State final : FileToolPresentation,
         ButtonManager::Replacement replacement(buttons, {});
         constexpr std::array names{"editor ", "fromip ", "data1 ", "type ", "commit "};
         const auto instance = std::to_string(values.interaction.identity.task.instance);
-        for (std::size_t i = 0; i < editor.size(); ++i)
-            editor[i] = buttons.add("logmodifier_" + std::string(names[i]) + instance, {});
-        editor[From]->caption = draft.source;
-        editor[Data]->caption = draft.data1;
-        editor[Submit]->caption = editorView->labels[SubmitLabel];
-        editedType = std::clamp(draft.type, -1, 7);
-        editor[Type]->caption = editorView->types[editedType + 1];
+        auto form = std::make_unique<ViewCanvas>(renderer,
+            ViewSource(data, content, {fonts, theme}, resources, locale, localized),
+            buttons, messages, layoutTarget, now, ViewCanvas::Bind{});
+        decltype(editor) fields;
+        for (std::size_t i = 0; i < fields.size(); ++i) {
+            const auto id = "logmodifier_" + std::string(names[i]) + instance;
+            const auto bounds = editorView->layout.controls[i];
+            fields[i] = i == From || i == Data ? form->registerRegion(id, bounds) : form->registerControl(id, bounds);
+        }
+        fields[Submit]->caption = editorView->labels[SubmitLabel].text;
+        const int type = std::clamp(draft.type, -1, 7);
+        fields[Type]->caption = editorView->types[type + 1].text;
         const auto weak = weak_from_this();
         for (const auto control : editorCommandControls) {
-            editor[control]->on(PointerAction::Up, [weak, control](Button &button) {
+            fields[control]->on(PointerAction::Up, [weak, control](Button &button) {
                 const auto self = weak.lock();
                 if (!self || self->editor[control].get() != &button) return;
                 const auto command = self->editorView->layout.commands.byControl[control].value();
@@ -1024,13 +1028,16 @@ struct FileToolWindow::State final : FileToolPresentation,
                     self->deliverEditorCommand(editorCommandNames[static_cast<std::size_t>(command)]);
             });
         }
-        buttons.makeEditable(editor[From]->id());
-        buttons.makeEditable(editor[Data]->id());
-        layoutEditor();
-        input = std::make_unique<LoginInput>(*SDL_GetRenderWindow(&renderer), renderer, data, fonts,
-            buttons, messages, content.catalogs(), theme, locale, reference,
-            InputConfiguration{{{editor[From]->id(), InputFieldStyle::OverlayText},
-                                {editor[Data]->id(), InputFieldStyle::OverlayText}}, editor[Submit]->id()});
+        const std::array initial{InputFieldReplacement{fields[From]->id(), draft.source},
+                                 InputFieldReplacement{fields[Data]->id(), draft.data1}};
+        InputConfiguration config{{{fields[From]->id(), InputFieldStyle::OverlayText},
+                                   {fields[Data]->id(), InputFieldStyle::OverlayText}}, fields[Submit]->id()};
+        layoutEditor(fields);
+        auto preparedInput = form->prepareInput(std::move(config), initial, form->registrations(), reference);
+        editor = std::move(fields);
+        editorCanvas = std::move(form);
+        input = std::move(preparedInput);
+        editedType = type;
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     }
     static void drawSprite(const ImageTexture &sprite, const SDL_Rect &bounds, bool fit) {
@@ -1091,15 +1098,9 @@ struct FileToolWindow::State final : FileToolPresentation,
     }
     void drawEditorLabel(EditorLabel role) {
         const auto &view = *editorView;
-        const auto &text = role == TypeValue ? editor[Type]->caption : view.labels[role];
-        const auto &orig = editor[Panel]->bounds;
-        auto bounds = view.layout.labels[role];
-        bounds.x += orig.x;
-        bounds.y += orig.y;
-        const auto box = prepareTextLine(data, text, locale, "file-tool.editor", fonts, bounds, FontRole::Small);
-        const RestoreClip clip(&renderer);
-        check(SDL_SetRenderClipRect(&renderer, &bounds));
-        shaped.drawShaped(box.lines.front().shaped.runs, bounds.x, bounds.y + 13, view.layout.ink, 255);
+        const auto &text = role == TypeValue ? view.types[editedType + 1] : view.labels[role];
+        const auto &panel = editor[Panel]->bounds;
+        editorCanvas->drawText(text, {panel.x, panel.y});
     }
     void drawEditor() {
         if (!input) return;
@@ -1314,7 +1315,7 @@ struct FileToolWindow::State final : FileToolPresentation,
             controls[i]->bounds.y = position.y + movementOffsets[i].y;
         }
         moved = true;
-        layoutEditor();
+        layoutEditor(editor);
     }
     std::unique_ptr<FileToolPresentationCommit> prepare(const FileCopierChange &change) override {
         if (!active()) throw std::runtime_error("File Copier view is inactive");
@@ -1751,8 +1752,8 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     std::optional<LogModificationDraft> suspended;
     if (s.input) {
         if (show) {
-            editedType = editor->types[s.editedType + 1];
-            submit = editor->labels[SubmitLabel];
+            editedType = editor->types[s.editedType + 1].text;
+            submit = editor->labels[SubmitLabel].text;
         } else {
             suspended = s.editorDraft();
         }
@@ -1775,7 +1776,7 @@ void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint
     if (s.input && !suspended) {
         s.editor[Type]->caption.swap(editedType);
         s.editor[Submit]->caption.swap(submit);
-        s.layoutEditor();
+        s.layoutEditor(s.editor);
     }
     s.now = now;
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
