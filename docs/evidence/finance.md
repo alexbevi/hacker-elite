@@ -40,8 +40,8 @@ positive speed. The pane survives remote replacement and pending dial
 completion. Map expansion retires it only after successful preparation.
 Opening Finance leaves expanded mode intact.
 
-Finance captures the saved Player references in order, with one row per account
-and 20-pixel spacing. Each row has its own previous displayed balance and native
+The bundled Finance view uses the saved Player order, with one row per account
+and 20-pixel spacing. Each account has its own previous displayed balance and native
 signed comparison/wrapped subtraction. Known references resolve to the actual
 current or additional Player owner. Older unknown financial histories retain the
 single current-account view. Typed captions never supply state or credentials.

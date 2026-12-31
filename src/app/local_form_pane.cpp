@@ -22,6 +22,35 @@ std::span<const GatewayPoint> slots(const GatewayDefinition &definition, std::st
     throw std::runtime_error("Unknown gateway slot type");
 }
 
+std::vector<FinancialAccountReference> selectFinanceRows(
+    const ContentSet &content, std::span<const FinancialAccountReference> accounts) {
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    std::vector<bool> emitted(accounts.size());
+    std::vector<FinancialAccountReference> rows;
+    rows.reserve(accounts.size());
+    const auto index = [&](const ScriptValue &value) {
+        return ViewArguments::number(value, 1, int(accounts.size())) - 1;
+    };
+    const auto rule = content.activateView("hacker-elite:finance-account-order", {
+        {"bank", {Integer}, String, [&](Args args) { return accounts[index(args[0])].bank; }},
+        {"account_number", {Integer}, Integer, [&](Args args) -> ScriptValue {
+            return std::int64_t(accounts[index(args[0])].number);
+        }},
+        {"row", {Integer}, Nil, [&](Args args) -> ScriptValue {
+            const auto position = index(args[0]);
+            if (emitted[position]) throw std::runtime_error("Duplicate Finance account row");
+            rows.push_back(accounts[position]);
+            emitted[position] = true;
+            return {};
+        }},
+    }, ScriptLimits{.hostCalls = 8192});
+    const std::array<ScriptValue, 1> args{std::int64_t(accounts.size())};
+    if (!std::holds_alternative<std::monostate>(rule->invoke("order", args)) || rows.size() != accounts.size())
+        throw std::runtime_error("Incomplete Finance account order");
+    return rows;
+}
+
 } // namespace
 
 struct LocalFormPane::HardwareSnapshot {
@@ -93,17 +122,30 @@ struct LocalFormPane::AccountTable {
     void compose(const ContentSet &content, const SessionState &state, bool initial, bool preview,
                  std::uint32_t now, Present present) {
         const bool linked = state.financial && state.financial->playerAccounts;
-        auto accounts = linked ? *state.financial->playerAccounts :
+        auto captured = linked ? *state.financial->playerAccounts :
             std::vector<FinancialAccountReference>{{state.account.bank, state.account.number}};
+        auto accounts = captured == sourceReferences ? references : selectFinanceRows(content, captured);
+        auto previousBalances = balances;
+        if (accounts != references) {
+            previousBalances.clear();
+            for (std::size_t row = 0; row < accounts.size(); ++row) {
+                const auto previous = std::ranges::find(references, accounts[row]);
+                const auto index = std::size_t(previous - references.begin());
+                if (index >= balances.size()) continue;
+                previousBalances.resize(row + 1, -1);
+                previousBalances[row] = balances[index];
+            }
+        }
 
         ViewList::Model table{int(accounts.size()), false, false, {}, {}};
         table.layout = ViewList::Layout::Form;
         table.grid = true;
         table.preview = preview;
+        table.replaceRows = accounts != references;
         const auto selected = std::ranges::find(accounts,
             FinancialAccountReference{state.account.bank, state.account.number});
         if (selected != accounts.end()) table.selectedRow = int(selected - accounts.begin()) + 1;
-        table.extra = {std::int64_t(now), std::int64_t(balances.size())};
+        table.extra = {std::int64_t(now), std::int64_t(previousBalances.size())};
         std::optional<std::uint32_t> nextDelay;
         using enum ScriptKind;
         table.bindings.push_back({"refresh_after", {Integer}, Nil, [&](auto args) -> ScriptValue {
@@ -128,7 +170,7 @@ struct LocalFormPane::AccountTable {
                 if (!index && field == "total") return total;
                 if (index && field == "number") return accounts.at(index - 1).number;
                 if (index && field == "balance") return nextBalances.at(index - 1);
-                if (index && field == "previous") return balances.at(index - 1);
+                if (index && field == "previous") return previousBalances.at(index - 1);
                 throw std::runtime_error("Unknown Finance value");
             };
             table.bindings.push_back({"bank", {Integer}, String, [&](auto args) {
@@ -137,6 +179,7 @@ struct LocalFormPane::AccountTable {
         }
         present(table);
         if (preview) return;
+        sourceReferences.swap(captured);
         references.swap(accounts);
         balances.swap(nextBalances);
         delay = nextDelay;
@@ -158,6 +201,7 @@ struct LocalFormPane::AccountTable {
     std::vector<std::int32_t> balances;
 
 private:
+    std::vector<FinancialAccountReference> sourceReferences;
     std::optional<ViewPollPolicy> pollPolicy;
     std::optional<std::uint32_t> delay;
     std::uint32_t start = 0;

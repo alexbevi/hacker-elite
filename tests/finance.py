@@ -204,6 +204,20 @@ return {
         (folder / path).write_text(script)
         candidate["views"]["finance"]["script"] = path.as_posix()
         write_json(folder / (name + ".json"), candidate)
+    for name, body in (
+        ("reordered", """
+    assert(count == 3 and host.account_number(1) == host.account_number(count))
+    assert(host.bank(1) ~= host.bank(count))
+    host.row(count)
+    for i = 1, count - 1 do host.row(i) end
+"""),
+        ("bad-order", "host.row(1); host.row(1)"),
+    ):
+        candidate = json.loads((folder / "reloaded.json").read_text())
+        script = f"{name}.lua"
+        candidate["views"]["account-order"] = {"script": script, "replaces": "hacker-elite:finance-account-order"}
+        (folder / script).write_text(f"return {{order = function(count) {body}; return nil end}}", encoding="utf-8")
+        write_json(folder / f"{name}.json", candidate)
 
 
 def app_checks(app, root, data, base):

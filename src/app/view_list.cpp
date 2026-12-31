@@ -915,7 +915,7 @@ struct ViewList::Batch {
     template<class Publish>
     void publishKeyed(Publish publish) {
         auto &keyed = *list._keyed;
-        if (std::ranges::equal(rows, list._rows, {}, &Row::id, &Row::id)) {
+        if (!model.replaceRows && std::ranges::equal(rows, list._rows, {}, &Row::id, &Row::id)) {
             publish();
             return;
         }

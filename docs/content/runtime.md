@@ -1672,12 +1672,20 @@ Finance form with that snapshot. The shared desktop form owns the controls,
 reload and retirement. It delivers account and close actions to the selected
 Lua view.
 The form receives `compose(state, address, initial, count, _, _, now, previous_count)`.
-Accounts follow saved Player order. The initial call can declare the
+The [account order view](../../packs/hacker-elite/src/ui/panes/finance_account_order.lua)
+receives `order(count)` when the account list is first composed or changes.
+Read `host.bank(index)` and `host.account_number(index)` in captured Player
+order. Emit each one-based index exactly once using `host.row(index)` and
+return `nil`. The bundled rule preserves saved Player order. Reload
+validates the replacement order before publishing its controls.
+
+The initial call can declare the
 [close sound](#status-pane), frame and loading rows. On later calls
 `host.number(0, "total")` reads the selected Player balance. For each
 one-based row, `host.bank(i)` supplies the address and `host.number(i, field)`
 accepts `number`, `balance` or, up to `previous_count`, `previous` for the last
-published balance at that row.
+published balance of that account. A row without a sample within that range
+returns −1.
 
 Call `host.refresh_after(ms)` once per composition to arm a refresh after
 0–2147483647 milliseconds. Omit the call to stop polling. The default form
@@ -1718,7 +1726,7 @@ border use packed RGB. Alpha is a byte. Capacity is 1–256. Rows may extend
 below the window. The current account highlight updates independently of polling.
 
 On every composition emit one `host.grid_row(id)` per account. Unchanged IDs
-in the same order retain their controls. Use up to 16
+in the same account order retain their controls. Use up to 16
 `host.grid_text(ref, x, width, spaces, word)` calls per row. Supply a catalog
 key or formatted reference, relative x, legacy wrap width and 0–64 spaces
 before the value in the control caption. Word 0 draws the whole value.
