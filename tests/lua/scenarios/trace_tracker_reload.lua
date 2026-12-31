@@ -4,6 +4,7 @@ local function reload(instance)
   local suffix = " " .. instance
   local display, close = "tracetracker_display" .. suffix, "tracetracker_close" .. suffix
   local audio = "tracetracker_audio " .. instance
+  assert(host.bounds(display, "x") == 909 and host.bounds(display, "y") == 753)
   local original, retired = host.control(display), host.control(close)
   local caption = host.caption(display)
   local cpu = host.control("svb_priority 0")
@@ -49,4 +50,19 @@ local function reload(instance)
   return nil
 end
 
-return {reload = reload}
+local function retire(instance)
+  local suffix = " " .. instance
+  local close, audio = "tracetracker_close" .. suffix, "tracetracker_audio" .. suffix
+  local retired = host.control(audio)
+  host.mouse(close, true)
+  host.mouse(close, false)
+  host.advance(1)
+  assert(not host.exists(close) and not host.exists(audio))
+  assert(not host.exists("tracetracker_display" .. suffix) and not host.exists("svb_priority 0"))
+  host.activate_retired(retired)
+  host.advance(1)
+  assert(not host.modal() and host.diagnostic() == "")
+  return nil
+end
+
+return {reload = reload, retire = retire}

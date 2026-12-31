@@ -2,11 +2,15 @@
 #pragma once
 
 #include "app/view_canvas.h"
+#include "audio/sound_command.h"
+#include "game/task_panel_presentation.h"
 #include "ui/scroll_text.h"
 #include "ui/task_window.h"
 #include <variant>
 
 namespace HackerElite {
+class TaskControlInput;
+
 class CanvasTaskWindow final : public ReloadableTaskWindow {
 public:
     using Caption = std::function<ScriptValue(std::string_view, std::optional<std::string_view>)>;
@@ -31,7 +35,18 @@ public:
         virtual void detach() noexcept = 0;
         virtual void submit(std::uint32_t now) = 0;
     };
-    using Model = std::variant<Rows, Document, std::shared_ptr<Editor>>;
+    struct Status {
+        std::function<bool()> current;
+        std::span<const std::string_view> phases;
+        std::function<TaskPanelStatus(bool)> caption;
+        std::function<void(std::shared_ptr<TaskPanelPresentation>)> attach;
+        std::function<bool()> animating;
+        std::function<std::pair<float, bool>(const std::optional<TaskPanelSignalStyle> &)> signals;
+        std::function<bool()> audioEnabled;
+        std::function<void(std::string_view, std::string_view)> command;
+        std::vector<SoundCommand> &sounds;
+    };
+    using Model = std::variant<Rows, Document, std::shared_ptr<Editor>, Status>;
     enum class InputCaption { Prompt, Missing, Result };
 
     CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -62,15 +77,32 @@ private:
         std::string prompt, missing;
         int revealRate = 0;
     };
+    struct LiveLayout {
+        struct CaptionRecipe {
+            std::string key;
+            MessageArguments example;
+        };
+        std::shared_ptr<TaskControlInput> input;
+        std::map<std::string, CaptionRecipe, std::less<>> captions;
+        std::optional<std::size_t> caption;
+        std::optional<PlaySound> cue;
+        std::optional<TaskPanelSignalStyle> signalStyle;
+    };
     struct Page {
         std::string state;
         std::shared_ptr<std::optional<std::string>> action;
         std::unique_ptr<ViewCanvas> canvas;
         std::unique_ptr<ScrollText> document;
         std::optional<Field> field;
+        std::optional<LiveLayout> live;
         std::vector<std::shared_ptr<Button>> controls;
     };
+    class Observer;
     Editor *editor() const;
+    const Status *status() const { return std::get_if<Status>(&_model); }
+    void bindStatus(Page &page, std::vector<ScriptHostFunction> &hosts);
+    ViewCanvas::Caption prepareStatus(Page &page, const ContentSet &source, const TaskPanelStatus &label);
+    void updateStatus(bool blocked);
     bool documentView() const { return std::holds_alternative<Document>(_model); }
     bool editableView() const { return editor() != nullptr; }
     void dispatchInput(const std::string &action, bool blocked);
@@ -87,6 +119,8 @@ private:
     TaskWindowActionHandler _routeAction;
     Page _page;
     std::optional<std::uint32_t> _wake;
+    std::shared_ptr<Observer> _observer;
+    const std::uint32_t _started;
     std::uint32_t _now;
 };
 } // namespace HackerElite

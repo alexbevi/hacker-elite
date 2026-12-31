@@ -463,6 +463,7 @@ private:
     void publishGatewayDestruction(SessionSecurityChange &change);
     void presentIpLookup(TaskHandle task, std::uint32_t now, std::string target);
     void presentDecypher(TaskHandle task, std::uint32_t now, std::string target);
+    void presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target);
     void presentProgressTool(TaskHandle task, std::uint32_t now, std::string target);
     void presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::string target, std::optional<TutorialObservation> recreate);

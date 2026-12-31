@@ -11,12 +11,12 @@
 #include "app/revelation_tracker_report.h"
 #include "app/task_panel.h"
 #include "app/progress_tool_panel.h"
-#include "app/trace_tracker_panel.h"
 #include "app/view_arguments.h"
 #include "app/view_audio.h"
 #include "content/view_action.h"
 #include "app/remote_page_input.h"
 #include "debug/log.h"
+#include "game/trace_tracker.h"
 #include "game/plot.h"
 #include <charconv>
 #include <set>
@@ -6605,6 +6605,52 @@ void Desktop::presentDecypher(TaskHandle task, std::uint32_t now, std::string ta
             return page ? page->decypherGrid() : nullptr;
         }, taskWindowActions(task), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
+void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target) {
+    const auto tracker = [session = _session, task]() -> const TraceTrackerState & {
+        const auto *state = session->traceTracker(task);
+        if (!state) throw std::runtime_error("Trace Tracker task is not current");
+        return *state;
+    };
+    const auto tracing = [session = _session] {
+        const auto *security = session->security();
+        return security && security->progress.tracing;
+    };
+    auto clock = _taskClock ? _taskClock : TaskClock([this] { return _now; });
+    CanvasTaskWindow::Status status{
+        .current = [session = _session, task, revision = _session->revision()] {
+            auto *tasks = session->tasks();
+            return session->revision() == revision && tasks && tasks->active() && tasks->contains(task);
+        },
+        .phases = traceTrackerPhases,
+        .caption = [tracker](bool opening) {
+            auto state = tracker();
+            if (opening) state.recreate();
+            return state.panelStatus();
+        },
+        .attach = [session = _session, task](auto view) { session->attachTraceTracker(task, std::move(view)); },
+        .animating = tracing,
+        .signals = [tracker, tracing, clock = std::move(clock)](const auto &style) {
+            constexpr TaskPanelSignalStyle legacyHighlight{100, .8f, .7f};
+            const auto &state = tracker();
+            return std::pair{state.highlight(clock, tracing(), style.value_or(legacyHighlight)), state.audio};
+        },
+        .audioEnabled = [tracker] { return tracker().audio; },
+        .command = [session = _session, task, tracker](std::string_view name, std::string_view argument) {
+            if (name == "toggle-audio" && argument.empty()) {
+                session->setTraceTrackerAudio(task, !tracker().audio);
+                return;
+            }
+            if (name != "set-audio" || (argument != "on" && argument != "off"))
+                throw std::runtime_error("Invalid Trace Tracker audio command");
+            session->setTraceTrackerAudio(task, argument == "on");
+        },
+        .sounds = _taskSounds,
+    };
+    const auto accepted = _viewSources.find(target);
+    _taskWindows.add(std::make_unique<CanvasTaskWindow>(
+        *_renderer, *_shared, _buttons, _messages, task, now, std::move(target),
+        accepted == _viewSources.end() ? nullptr : accepted->second, std::move(status), taskWindowActions(task)));
+}
 void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(makeProgressToolPanel(
@@ -6845,17 +6891,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
                     if (!tool) throw std::logic_error("File tool is no longer available");
                     desktop.presentFileTool(std::move(*tool), request.now, std::move(request.target), request.capability);
                 }},
-            {"trace-tracker", acceptsWindowKind<TraceTracker>,
-                [](Desktop &desktop, TaskWindowPresentation request) {
-                    const auto accepted = desktop._viewSources.find(request.target);
-                    auto clock = desktop._taskClock ? desktop._taskClock : TaskClock([owner = &desktop] { return owner->_now; });
-                    desktop._taskWindows.add(std::make_unique<TaskPanel>(
-                        *desktop._renderer, *desktop._shared, desktop._buttons, desktop._messages, *desktop._session,
-                        request.handle, desktop._taskSounds, request.now, std::move(request.target),
-                        accepted == desktop._viewSources.end() ? nullptr : accepted->second,
-                        traceTrackerPanelDriver(*desktop._session, request.handle, std::move(clock)),
-                        desktop.taskWindowActions(request.handle)));
-                }},
+            taskPresenter<&Desktop::presentTraceTracker, TraceTracker>("trace-tracker"),
             {"tutorial", acceptsWindowKind<Tutorial>,
                 [](Desktop &desktop, TaskWindowPresentation request) {
                     const auto observation = request.reopening ? std::optional{desktop.tutorialObservation()} : std::nullopt;

@@ -2100,10 +2100,11 @@ keys, tooltip keys, images, and cue. The task-window router selects it on launch
 or when reopening a hidden tracker. The default view moves over 500 ms and
 requests `sounds/tracebleep.wav` at 25% gain.
 
-The view uses the [task panel](runtime.md#task-panels) bindings. Its
-[driver](../../src/app/trace_tracker_panel.cpp) connects the live observer and
-audio state to the shared panel. The view draws a passive caption over a
-two-color gradient, with separate Close and Audio controls. The observation
+The view uses the [task panel](runtime.md#task-panels) bindings. The
+[shared canvas task host](../../src/app/canvas_task_window.cpp) subscribes to
+the task's caption updates and draws its current signal. The view draws a
+passive caption over a two-color gradient, with separate Close and Audio
+controls. The observation
 supplies the gradient's dynamic channels and the mute state selects the
 artwork. The bundled layout uses a steady level of 0.8 below a 100 ms beep
 interval and scales the pulse by 0.7 at longer intervals. Older layouts

@@ -547,12 +547,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Tracker did not stage its native quarter-gain beep");
             click("tracetracker_audio " + suffix);
             require(!session.traceTracker(task)->audio, "Audio control did not mute the observer");
+            Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
+            std::optional<ScriptProgram> trackerScenario;
             if (caseName == "tracker-reload") {
                 const auto before = *session.traceTracker(task);
                 const TaskClock probe = [sample = now + 100] { return sample; };
                 constexpr TaskPanelSignalStyle probeStyle{100, .8f, .7f};
                 const float phase = before.highlight(probe, true, probeStyle);
-                Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
                 const auto source = Detail::readFile(root / "trace_tracker_reload.lua", maxScriptSourceBytes);
                 auto bindings = input.bindings(shared->assets->theme, root, "trace-reload");
                 bindings.push_back({"audio_enabled", {}, ScriptKind::Boolean, [&](auto) {
@@ -560,9 +561,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     require(tracker, "Trace Tracker is no longer live");
                     return tracker->audio;
                 }});
-                ScriptProgram suite(std::string(source.begin(), source.end()), "trace_tracker_reload.lua",
-                                    std::move(bindings));
-                suite.invoke("reload", std::array<ScriptValue, 1>{suffix});
+                trackerScenario.emplace(std::string(source.begin(), source.end()), "trace_tracker_reload.lua",
+                                        std::move(bindings));
+                trackerScenario->invoke("reload", std::array<ScriptValue, 1>{suffix});
+                now = input.now;
                 const auto *after = session.traceTracker(task);
                 require(after && !after->audio && after->caption == before.caption && after->value == before.value &&
                             after->estimate == before.estimate && after->highlight(probe, true, probeStyle) == phase,
@@ -777,7 +779,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                             "Tracker display lost its opposed translucent gradient");
                 }
             }
-            click("tracetracker_close " + suffix);
+            if (trackerScenario) {
+                input.now = now;
+                trackerScenario->invoke("retire", std::array<ScriptValue, 1>{suffix});
+                now = input.now;
+            } else {
+                click("tracetracker_close " + suffix);
+            }
             require(!session.traceTracker(task) && !desktop.buttons().get(body) && session.security()->progress.tracing,
                     "Closing the observer cancelled tracing or retained its controls");
             require(files(home) == saved && !desktop.takeError(),

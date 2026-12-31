@@ -44,7 +44,7 @@ private:
 
 class TaskPanel final : public ReloadableTaskWindow {
 public:
-    enum class Service { Caption, Progress, Decypher };
+    enum class Service { Progress, Decypher };
 
     class Surface {
     public:
@@ -83,20 +83,6 @@ public:
         bool _retired = false;
     };
 
-    struct Driver {
-        std::span<const std::string_view> phases;
-        std::function<TaskPanelStatus(bool opening)> status;
-        std::function<void(std::shared_ptr<TaskPanelPresentation>)> attach;
-        std::function<bool()> animating;
-        std::function<std::pair<float, bool>(const std::optional<TaskPanelSignalStyle> &)> signals;
-        std::function<bool()> audioEnabled;
-        std::function<void(std::string_view, std::string_view)> command;
-    };
-
-    TaskPanel(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
-              GameSession &session, TaskHandle task, std::vector<SoundCommand> &sounds, std::uint32_t now,
-              std::string target, std::shared_ptr<const ContentSet> accepted, Driver driver,
-              TaskWindowActionHandler routeAction);
     explicit TaskPanel(std::shared_ptr<Surface> surface);
     ~TaskPanel() override;
     TaskHandle task() const override;
@@ -114,7 +100,6 @@ public:
     void raise() override;
 
 private:
-    struct State;
     std::shared_ptr<Surface> _surface;
 };
 

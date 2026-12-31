@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/canvas_task_window.h"
+#include "app/task_panel.h"
 #include "app/view_arguments.h"
+#include "app/view_audio.h"
+#include "ui/render_state.h"
 #include "content/view_action.h"
 #include "engine/view.h"
 #include <iterator>
@@ -8,11 +11,55 @@
 
 namespace HackerElite {
 
+namespace {
+class PublishStatus final : public TaskPanelCommit {
+public:
+    explicit PublishStatus(std::function<void()> operation) : _operation(std::move(operation)) {}
+    void publish() noexcept override { _operation(); }
+
+private:
+    std::function<void()> _operation;
+};
+}
+
+class CanvasTaskWindow::Observer final : public TaskPanelPresentation {
+public:
+    explicit Observer(CanvasTaskWindow &window) : _window(&window) {}
+    void detach() noexcept { _window = nullptr; }
+    bool active() const noexcept override { return _window && _window->active(); }
+    std::optional<std::uint32_t> activeTime() const {
+        if (active()) return _window->_now;
+        return {};
+    }
+
+    std::unique_ptr<TaskPanelCommit> prepare(const TaskPanelStatus &label, bool cue) override {
+        if (!active()) throw std::runtime_error("Task panel is no longer current");
+        auto &window = *_window;
+        auto &sounds = window.status()->sounds;
+        auto caption = window.prepareStatus(window._page, window.content(), label);
+        std::optional<SoundCommand> sound;
+        if (cue) {
+            sound = *window._page.live->cue;
+            if (sounds.size() == maxPendingSoundCommands) throw std::runtime_error("Task panel sound queue is full");
+            sounds.reserve(sounds.size() + 1);
+        }
+        return std::make_unique<PublishStatus>([this, caption = std::move(caption), sound = std::move(sound)]() mutable {
+            _window->_page.canvas->publishCaption(std::move(caption));
+            if (sound) _window->status()->sounds.push_back(std::move(*sound));
+        });
+    }
+
+private:
+    CanvasTaskWindow *_window;
+};
+
 CanvasTaskWindow::CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                                    MessageBox &messages, TaskHandle task, std::uint32_t now, std::string target,
                                    std::shared_ptr<const ContentSet> accepted, Model model, TaskWindowActionHandler routeAction)
     : _renderer(renderer), _shared(shared), _buttons(buttons), _messages(messages), _model(std::move(model)), _task(task),
-      _target(std::move(target)), _accepted(std::move(accepted)), _routeAction(std::move(routeAction)), _now(now) {
+      _target(std::move(target)), _accepted(std::move(accepted)), _routeAction(std::move(routeAction)),
+      _started(now), _now(now) {
+    if (status()) _observer = std::make_shared<Observer>(*this);
     if (const auto *input = editor()) {
         if (!input->taskActive()) throw std::logic_error("Canvas task is unavailable");
         const std::array<ScriptValue, 1> args{input->alternate()};
@@ -21,7 +68,10 @@ CanvasTaskWindow::CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginDat
     }
     if (!active()) throw std::logic_error("Canvas task is unavailable");
     if (!documentView()) {
-        compose(content(), content().invokeView(_target, "open", {}, {}), now);
+        auto state = content().invokeView(_target, "open", {}, {});
+        if (status() && (state.empty() || state.size() > 256))
+            throw std::runtime_error("Invalid task panel view state");
+        compose(content(), std::move(state), now);
         return;
     }
 
@@ -41,6 +91,7 @@ CanvasTaskWindow::CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginDat
 }
 
 CanvasTaskWindow::~CanvasTaskWindow() {
+    if (_observer) _observer->detach();
     if (auto *input = editor()) input->detach();
 }
 
@@ -60,6 +111,11 @@ bool CanvasTaskWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) 
 void CanvasTaskWindow::reload(std::shared_ptr<const ContentSet> source, std::uint32_t now) {
     if (_page.field && (!active() || *_page.action || _page.field->input->composing()))
         throw std::runtime_error("Canvas task input reload is busy or inactive");
+    std::optional<RenderState> render;
+    if (_page.live) {
+        if (!active() || _page.live->input->pending()) throw std::runtime_error("Task panel reload is inactive");
+        render.emplace(_renderer);
+    }
     compose(*source, _page.state, now);
     _accepted = std::move(source);
 }
@@ -67,8 +123,53 @@ void CanvasTaskWindow::reload(std::shared_ptr<const ContentSet> source, std::uin
 bool CanvasTaskWindow::active() const {
     if (const auto *rows = std::get_if<Rows>(&_model)) return rows->count().has_value();
     if (const auto *document = std::get_if<Document>(&_model)) return document->active();
+    if (const auto *live = status())
+        return live->current() &&
+               std::ranges::all_of(_page.controls, [&](const auto &button) { return _buttons.contains(button); });
     return _page.field && editor()->taskActive() &&
            std::ranges::all_of(_page.controls, [&](const auto &button) { return _buttons.contains(button); });
+}
+
+void CanvasTaskWindow::bindStatus(Page &page, std::vector<ScriptHostFunction> &hosts) {
+    using namespace ViewArguments;
+    using enum ScriptKind;
+    auto &live = *page.live;
+    hosts.push_back({"live_caption", {Integer}, Nil, [&](auto args) -> ScriptValue {
+        if (live.caption) throw std::runtime_error("Duplicate task panel caption");
+        live.caption = page.canvas->bindCenteredCaption(number(args[0], 0, 255));
+        return {};
+    }});
+    hosts.push_back({"caption_phase", {String, String, String, String}, Nil, [&](auto args) -> ScriptValue {
+        LiveLayout::CaptionRecipe recipe{string(args[1]), {}};
+        for (const auto &arg : args.subspan(2)) {
+            const auto &name = string(arg);
+            if (name.empty()) continue;
+            if (!scriptIdentifier(name) || !recipe.example.emplace(name, std::int64_t(0)).second)
+                throw std::runtime_error("Invalid task caption argument");
+        }
+        if (!live.captions.emplace(string(args[0]), std::move(recipe)).second)
+            throw std::runtime_error("Duplicate task caption phase");
+        return {};
+    }});
+    hosts.push_back({"signal_style", {Integer, Number, Number}, Nil, [&](auto args) -> ScriptValue {
+        if (live.signalStyle) throw std::runtime_error("Duplicate task panel signal style");
+        const auto channel = [](const ScriptValue &arg) {
+            const auto value = std::get<double>(arg);
+            if (!(value >= 0 && value <= 1)) throw std::runtime_error("Task panel signal level is out of range");
+            return static_cast<float>(value);
+        };
+        live.signalStyle = TaskPanelSignalStyle{number(args[0], 1, INT32_MAX), channel(args[1]), channel(args[2])};
+        return {};
+    }});
+    hosts.push_back(ViewAudio::cue("cue", live.cue));
+}
+
+ViewCanvas::Caption CanvasTaskWindow::prepareStatus(Page &page, const ContentSet &source, const TaskPanelStatus &label) {
+    const auto &live = *page.live;
+    const auto entry = live.captions.find(label.phase);
+    if (entry == live.captions.end()) throw std::runtime_error("Unknown task panel caption phase");
+    const auto text = source.viewText(_target, _shared.locale, entry->second.key, label.arguments);
+    return page.canvas->prepareLiveCaption(*live.caption, text, RemoteTextStyle::CenteredCaption);
 }
 
 void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std::uint32_t now) {
@@ -80,13 +181,24 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
     ButtonManager::Replacement replacement(_buttons, _page.controls);
     Page next;
     next.state = std::move(state);
-    next.action = std::make_shared<std::optional<std::string>>();
-    next.canvas = std::make_unique<ViewCanvas>(_renderer, ViewSource(_shared, source), _buttons, _messages, _target, now,
-        [action = std::weak_ptr(next.action)](const auto &button, std::string name) {
+    ViewCanvas::Bind bind;
+    if (status()) {
+        auto &live = next.live.emplace();
+        live.input = std::make_shared<TaskControlInput>(_buttons, [weak = std::weak_ptr(_observer)] {
+            if (auto observer = weak.lock()) return observer->activeTime();
+            return std::optional<std::uint32_t>{};
+        });
+        bind = live.input->binding();
+    } else {
+        next.action = std::make_shared<std::optional<std::string>>();
+        bind = [action = std::weak_ptr(next.action)](const auto &button, std::string name) {
             button->on(PointerAction::Up, [action, name = std::move(name)](Button &) {
                 if (auto pending = action.lock()) *pending = name;
             });
-        });
+        };
+    }
+    next.canvas = std::make_unique<ViewCanvas>(_renderer, ViewSource(_shared, source), _buttons, _messages,
+                                               _target, next.live ? _started : now, std::move(bind));
 
     std::map<std::string, CatalogSelection> captions;
     auto hosts = next.canvas->bindings([&](const ScriptValue &reference) {
@@ -120,6 +232,8 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
             next.field->revealRate = number(values[3], 1, 1000);
             return {};
         }});
+    } else if (next.live) {
+        bindStatus(next, hosts);
     } else {
         hosts.push_back({"document", {String, Integer, Integer, Integer, Integer, String, String, String, String}, Nil,
             [&](auto values) -> ScriptValue {
@@ -155,6 +269,23 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
         }
         if (opening) input->attach(*this);
     }
+    std::optional<SoundCommand> cache;
+    if (const auto *model = status()) {
+        const auto &live = *next.live;
+        if (!live.caption || !live.cue) throw std::runtime_error("Incomplete task panel layout");
+        for (const auto phase : model->phases)
+            if (!live.captions.contains(phase)) throw std::runtime_error("Required task panel caption phase is missing");
+        for (const auto &[phase, recipe] : live.captions)
+            (void)prepareStatus(next, source, {phase, recipe.example});
+        next.canvas->publishCaption(prepareStatus(next, source, model->caption(opening)));
+        if (!opening) next.canvas->update(now, _page.canvas->animating(now));
+        if (opening || live.cue->resource != _page.live->cue->resource) {
+            cache = CacheSound{live.cue->resource};
+            if (model->sounds.size() == maxPendingSoundCommands) throw std::runtime_error("Task panel sound queue is full");
+            model->sounds.reserve(model->sounds.size() + 1);
+        }
+        if (opening) model->attach(_observer);
+    }
     if (next.document) {
         const auto controls = next.document->registrations();
         next.controls.insert(next.controls.end(), controls.begin(), controls.end());
@@ -167,8 +298,9 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
     }
     using Replacement = ButtonManager::Replacement;
     replacement.commit(Replacement::Interaction::Retain,
-        opening && editableView() ? Replacement::Placement::Front : Replacement::Placement::PreviousLayer);
+        opening && (editableView() || status()) ? Replacement::Placement::Front : Replacement::Placement::PreviousLayer);
     _page = std::move(next);
+    if (cache) status()->sounds.push_back(std::move(*cache));
     _now = now;
     if (focused) _buttons.highlight(_page.field->control);
 }
@@ -194,6 +326,7 @@ bool CanvasTaskWindow::inputEvent(const SDL_Event &event, std::uint32_t now) {
 }
 
 bool CanvasTaskWindow::animating() const {
+    if (const auto *live = status()) return active() && (_page.canvas->animating(_now) || live->animating());
     return editableView() && active() && (_page.field->input->animating() || _page.canvas->animating(_now));
 }
 
@@ -233,12 +366,42 @@ void CanvasTaskWindow::dispatchInput(const std::string &action, bool blocked) {
 }
 
 TaskWindowService CanvasTaskWindow::updateService() const {
+    if (status()) return {"task-panel"};
     if (editableView()) return {"ip-lookup"};
     return {documentView() ? "revelation-tracker" : "agent-directory"};
 }
 
+void CanvasTaskWindow::updateStatus(bool blocked) {
+    const auto input = _page.live->input;
+    const auto releases = input->take(blocked);
+    if (releases.none()) return;
+    const auto &model = *status();
+    for (std::size_t i = 0; i < input->size(); ++i) {
+        const auto *action = input->action(releases, i);
+        if (!action) continue;
+        const std::array<ScriptValue, 3> args{_page.state, *action, model.audioEnabled()};
+        auto result = handleView(content(), _target, args);
+        _page.state = std::move(result.state);
+        if (!result.command) continue;
+        const auto &[command, argument] = *result.command;
+        if (command == "close") {
+            if (!argument.empty()) throw std::runtime_error("Unexpected task panel close argument");
+            _routeAction(content(), TaskWindowAction::Close);
+        } else {
+            model.command(command, argument);
+        }
+        if (!active()) return;
+    }
+}
+
 void CanvasTaskWindow::serviceUpdate(std::uint32_t now, bool blocked) {
     if (!active()) return;
+    if (_page.live) {
+        _now = now;
+        _page.canvas->update(now);
+        updateStatus(blocked);
+        return;
+    }
     if (auto *input = editor()) {
         _now = now;
         if (auto action = std::exchange(*_page.action, {})) dispatchInput(*action, blocked);
@@ -275,6 +438,10 @@ void CanvasTaskWindow::serviceUpdate(std::uint32_t now, bool blocked) {
 
 void CanvasTaskWindow::draw() {
     if (!active()) return;
+    if (const auto *live = status()) {
+        const auto [level, enabled] = live->signals(_page.live->signalStyle);
+        _page.canvas->signals(level, enabled);
+    }
     if (_page.document) _page.canvas->draw(false, [this] { _page.document->draw(); });
     else if (_page.field) _page.canvas->draw(false, [this] { _page.field->input->draw(_now / 1000); });
     else _page.canvas->draw();

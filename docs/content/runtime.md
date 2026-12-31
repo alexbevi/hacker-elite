@@ -4042,10 +4042,10 @@ are transient and absent from saved world records.
 
 ### Task panels
 
-A task panel uses the canvas operations above and displays a running task's
-status. `open()` returns its view state. `compose(state, instance)` declares
-controls and returns `window`. The instance identifies the task and can suffix
-control IDs. `handle(state, action, audio_enabled)` maps a released control
+A task panel uses the [shared canvas task host](../../src/app/canvas_task_window.cpp)
+and displays a running task's status. `open()` returns its view state.
+`compose(state, instance)` declares controls and returns `window`. The instance
+identifies the task and can suffix control IDs. `handle(state, action, audio_enabled)` maps a released control
 to the checked commands available for that task. Desktop supplies the
 current audio state for each action. The live task owns the signals and timing.
 

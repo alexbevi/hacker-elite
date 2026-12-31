@@ -240,12 +240,16 @@ common canvas for control ownership, pointer callbacks and drawing scope.
 Control and caption consolidation in the file-tool family cut a further
 **43 nonblank native lines**.
 
+Trace Tracker uses the same canvas task host for live captions, signal drawing,
+and control lifetime. Its reload scenario exercises the default layout, a
+replacement, and window retirement through Lua.
+
 ## Next checkpoint
 
-**Retire a native desktop view path.** Choose a view family that already
-has a pack route and can use a shared host for its current controls and
-lifecycle. Exercise the default layout, a replacement and clean retirement
-through the same Lua-driven scenario.
+**Move a queued world outcome into a pack handler.** Choose an event whose
+native adapter still decides an effect. Keep the checked publication and
+scheduling primitives in C++. Verify the default effect, a replacement and
+its ordered consequences after restoring a saved pending event.
 
 ## Desktop and core simulation priorities
 
