@@ -80,6 +80,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "late-world-opening-v1",
     "opening-schedule-flow-v1",
     "opening-authored-events-flow-v1",
+    "legacy-authored-opening-v1",
     "opening-schedule-selection-v1",
     "legacy-opening-eligibility-v1",
     "legacy-opening-completion-v1",
@@ -783,7 +784,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
     requireGameplay({"debug-log-v1", "opening-registration-v1", "opening-registration-flow-v1",
                      "opening-route-handoff-v1", "opening-menu-update-v1", "opening-public-connection-v1",
                      "late-world-opening-v1", "opening-schedule-flow-v1", "opening-authored-events-flow-v1",
-                     "opening-schedule-selection-v1", "legacy-opening-eligibility-v1",
+                     "legacy-authored-opening-v1", "opening-schedule-selection-v1", "legacy-opening-eligibility-v1",
                      "legacy-opening-completion-v1", "world-schedule-facts-v1",
                      "session-finalization-v1", "world-placement-mask-v1",
                      "world-schedule-stateless-v9", "world-schedule-stateless-v10", "world-schedule-stateless-v11",
@@ -1130,7 +1131,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1282";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1283";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

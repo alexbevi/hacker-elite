@@ -242,9 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy authored opening event seeding into Lua.**
-Let the pack invoke authored event seeding after an older session opening
-schedule finishes. Keep queue validation and rollback in the host.
+**Move legacy campaign initializer selection into Lua.**
+Resolve the campaign initializer through the pack when an older opening
+schedule calls `prepare_campaign()`. Keep initializer scope checks and
+candidate publication in the host.
 
 ## Desktop and core simulation priorities
 

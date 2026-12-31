@@ -316,7 +316,21 @@ void prepareOpeningSchedule(const ContentSet &content, SessionState &state, bool
     auto rule = content.activate(target, std::move(hosts), cancellation);
     const std::array<ScriptValue, 1> args{campaignAvailable};
     steps.invoke(*rule, "prepare", args);
-    if (!sequencesAuthoredEvents) seedAuthoredEvents();
+    if (sequencesAuthoredEvents) return;
+
+    bool seeded = false;
+    invokeCheckedPackEffect(content, "hacker-elite:session.legacy-authored-opening",
+                            "legacy-authored-opening-v1", {
+        {"seed_authored_opening_events", {}, Nil, [&](auto) -> ScriptValue {
+            checkOpeningCancellation(cancellation);
+            if (std::exchange(seeded, true))
+                throw std::runtime_error("Legacy authored opening events already seeded");
+            seedAuthoredEvents();
+            return {};
+        }},
+    }, cancellation);
+    checkOpeningCancellation(cancellation);
+    if (!seeded) throw std::runtime_error("Legacy opening flow omitted authored event seeding");
 }
 
 void closeOpeningRoute(const ContentSet &content, SessionState &state, std::string_view entry,

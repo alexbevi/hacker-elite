@@ -107,7 +107,10 @@ resources support a fresh campaign, it then calls
 Flows declaring `opening-authored-events-flow-v1` then call
 `seed_authored_opening_events()` to run the
 [selected pack seeders](sessions.md#opening-stateless-events).
-Older flows receive the same seeding step after `prepare` returns.
+After an older flow returns from `prepare`, the stateless
+[`hacker-elite:session.legacy-authored-opening`](../../packs/hacker-elite/src/game/session/legacy_authored_opening.lua)
+provider runs the same step. It requires `legacy-authored-opening-v1` and
+exports `run() -> nil`.
 Each available step runs once on the private candidate. A missing, repeated
 or out-of-order step rejects the opening. Restoring a save bypasses this flow
 and applies the existing queue upgrade rules.

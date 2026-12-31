@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("campaign_follows_notifications", "hacker-elite:session.opening-schedule", "")
+  host.test("legacy_seeds_authored_events", "hacker-elite:session.legacy-authored-opening", "")
   return nil
 end
 
@@ -19,4 +20,14 @@ local function campaign_follows_notifications()
   return nil
 end
 
-return {cases = cases, campaign_follows_notifications = campaign_follows_notifications}
+local function legacy_seeds_authored_events()
+  host.expect_call("seed_authored_opening_events")
+  host.run()
+  return nil
+end
+
+return {
+  cases = cases,
+  campaign_follows_notifications = campaign_follows_notifications,
+  legacy_seeds_authored_events = legacy_seeds_authored_events,
+}

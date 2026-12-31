@@ -696,9 +696,30 @@ def opening_events(root):
     run(legacy_home, "new", flow_pack, first)
     assert one in latest(legacy_home)["state"]["world_schedule"]["events"]
 
+    seed = "host.seed_authored_opening_events()"
+    manifest["requires"].append("legacy-authored-opening-v1")
+    target = "session.legacy-authored-opening"
+    declaration = model["behaviors"][target]
+    declaration["script"] = "legacy.lua"
+    manifest["behaviors"]["legacy"] = declaration
+    manifest["replacements"][f"hacker-elite:{target}"] = "legacy"
+    flow_path.write_text(json.dumps(manifest))
+    legacy_source = flow_pack / "legacy.lua"
+    for name, steps, error in (
+        ("omitted", "", "flow omitted authored event seeding"),
+        ("duplicate", f"{seed}; {seed}", "events already seeded"),
+        ("aborted", f'{seed}; error("discard legacy authored events")', "discard legacy authored events"),
+    ):
+        legacy_source.write_text(f"return {{run=function() {steps}\nreturn nil end}}")
+        home = root / f"{name}-legacy-authored-seeding"
+        home.mkdir()
+        run(home, "new", flow_pack, first, reject=True, error_contains=error)
+
+    run(legacy_home, "open", flow_pack, first)
+    assert one in latest(legacy_home)["state"]["world_schedule"]["events"]
+
     manifest["requires"].append("opening-authored-events-flow-v1")
     flow_path.write_text(json.dumps(manifest))
-    seed = "host.seed_authored_opening_events()"
     for name, steps, error in (
         ("missing", prepare, "flow omitted required steps"),
         ("early", f"{seed}; {prepare}", "step is unavailable"),

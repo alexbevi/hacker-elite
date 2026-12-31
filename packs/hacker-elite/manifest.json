@@ -21,6 +21,7 @@
     "late-world-opening-v1",
     "opening-schedule-flow-v1",
     "opening-authored-events-flow-v1",
+    "legacy-authored-opening-v1",
     "opening-schedule-selection-v1",
     "legacy-opening-eligibility-v1",
     "legacy-opening-completion-v1",
@@ -834,6 +835,13 @@
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": ["boolean"], "result": "nil"}
+      }
+    },
+    "session.legacy-authored-opening": {
+      "script": "src/game/session/legacy_authored_opening.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
       }
     },
     "session.opening-finalization": {
