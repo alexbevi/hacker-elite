@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/fine_failure.h"
+#include "engine/pack_rule.h"
 #include <array>
 
 namespace HackerElite {
@@ -20,6 +21,13 @@ std::int32_t integer(const ScriptValue &value) {
     require(n >= INT32_MIN && n <= INT32_MAX); return std::int32_t(n);
 }
 }
+std::string selectLegacyFineFollowup(const ContentSet &content, const ScriptCancellation &cancellation) {
+    std::array<std::string, 1> selection;
+    selectPackPolicyTargets(content, "hacker-elite:missions.fine-followup-compatibility",
+                            "fine-followup-rule-selector-v1", selection, cancellation);
+    return std::move(selection.front());
+}
+
 WorldSchedule prepareUnpaidFineRequests(const ContentSet &content, const SessionState &state,
         const WorldSchedule &schedule, const SessionActorReference &actor, std::int32_t amount,
         std::string_view target, ScriptCancellation cancellation) {

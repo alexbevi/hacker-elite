@@ -12,6 +12,7 @@
 #include <nlohmann/json.hpp>
 
 namespace {
+constexpr std::string_view fineFailureTarget = "hacker-elite:missions.fine-failure";
 using namespace HackerElite;
 using Json = nlohmann::json;
 namespace fs = std::filesystem;

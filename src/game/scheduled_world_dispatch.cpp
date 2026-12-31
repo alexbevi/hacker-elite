@@ -1479,8 +1479,11 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         }
         const auto legacyFineExpiryRule = legacyRule(legacyFineExpiryProvider, "hacker-elite:missions.fine-expiry-compatibility",
                                                        "fine-expiry-rule-selector-v1");
-        const auto legacyFineFollowupRule = legacyRule(legacyFineFollowupProvider,
-            "hacker-elite:missions.fine-followup-compatibility", "fine-followup-rule-selector-v1");
+        const auto legacyFineFollowupRule = [&content, cancellation, &legacyFineFollowupProvider]() -> std::string_view {
+            if (!legacyFineFollowupProvider)
+                legacyFineFollowupProvider = selectLegacyFineFollowup(content, cancellation);
+            return *legacyFineFollowupProvider;
+        };
         const bool selectsFineRule = handler.requirements.contains("pack-fine-expiry-effects-v1");
         if (selectsFineRule || handler.requirements.contains("fine-expiry-effects-v1")) {
             const bool selectsFollowup = handler.requirements.contains("pack-fine-followup-rule-v1");

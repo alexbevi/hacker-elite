@@ -101,8 +101,10 @@ Custom handlers may omit the follow-up operation or choose different failure
 effects. Custom unpaid-fine rules may omit or change legal requests. Failure of
 the selected rule rejects abandonment. Gateway capture is required only when
 the child requests it. Mail handlers from v11 through v20 use
-`refuse_fine(index)` with the `missions.fine-failure` target. Legacy v8
-through v10 reject fine abandonment before invoking process.
+`refuse_fine(index)`. Starting in runtime v1257, a valid refusal chooses its
+rule through the same [Lua follow-up selector](fines-and-investigations.md#known-daily-phase-dispatch)
+as legacy expiry. Mail handlers v8 through v10 reject fine abandonment
+before invoking process.
 
 Assigned Player fines may reopen. Earned primary-account payment, expiry and
 [abandonment UI](../evidence/fines.md#earned-fine-abandonment) now have

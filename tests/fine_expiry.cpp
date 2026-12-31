@@ -15,6 +15,7 @@
 
 using namespace HackerElite;
 namespace {
+constexpr std::string_view fineFailureTarget = "hacker-elite:missions.fine-failure";
 using Json=nlohmann::json;
 namespace fs=std::filesystem;
 std::string stage;

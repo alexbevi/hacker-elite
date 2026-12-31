@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Use the Lua follow-up selector for legacy fine abandonment.**
-Let pack policy select the unpaid-fine rule invoked by older mail handlers
-while preserving the checked publication of the removal and its requests.
+**Move legacy NPC attempt rule selection into Lua.**
+Let pack policy choose the rule used by the immediate and staged attempt
+callbacks. Preserve investigator lookup, attempt effects and saved queue order.
 
 ## Desktop and core simulation priorities
 

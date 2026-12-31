@@ -444,11 +444,11 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     }
     if (_fineAbandonment) {
         using enum ScriptKind;
-        const auto refuseFine = [this](const ScriptValue &index, std::string_view rule) -> ScriptValue {
+        const auto refuseFine = [this](const ScriptValue &index, const auto &selectRule) -> ScriptValue {
             const auto &value = mission(index).mission;
             require(_event == MailEvent::Abandon && value.type == 20 && value.fine &&
                     _input->refuseFine && !_fineFailureRequested);
-            try { _input->refuseFine(value.fine->amount, rule); }
+            try { _input->refuseFine(value.fine->amount, selectRule()); }
             catch (const ScriptError &error) { _nestedFailure = error.reason; throw; }
             _fineFailureRequested = true;
             return {};
@@ -456,14 +456,15 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         if (selectsFineFollowup) {
             hosts.push_back({"select_fine_followup", {Integer, String}, Nil,
                 [provider = selected.provider, refuseFine](auto args) -> ScriptValue {
-                    const auto owner = mailRuleTarget.substr(0, mailRuleTarget.find(':'));
-                    const auto target = requirePackBehavior(string(args[1]), owner, provider,
-                                                            "Unavailable fine follow-up provider");
-                    return refuseFine(args[0], target);
+                    return refuseFine(args[0], [&] {
+                        const auto owner = mailRuleTarget.substr(0, mailRuleTarget.find(':'));
+                        return requirePackBehavior(string(args[1]), owner, provider,
+                                                   "Unavailable fine follow-up provider");
+                    });
                 }});
         } else {
-            hosts.push_back({"refuse_fine", {Integer}, Nil, [refuseFine](auto args) {
-                return refuseFine(args[0], fineFailureTarget);
+            hosts.push_back({"refuse_fine", {Integer}, Nil, [this, refuseFine](auto args) {
+                return refuseFine(args[0], [this] { return selectLegacyFineFollowup(*_content, _cancellation); });
             }});
         }
     }

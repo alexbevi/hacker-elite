@@ -4,7 +4,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view fineFailureTarget = "hacker-elite:missions.fine-failure";
+std::string selectLegacyFineFollowup(const ContentSet &content, const ScriptCancellation &cancellation);
 // Prepares legal requests only. The parent owns due checks, assignment removal,
 // explicit failure effects and complete-world publication.
 SessionState prepareUnpaidFine(const ContentSet &content, const SessionState &state,

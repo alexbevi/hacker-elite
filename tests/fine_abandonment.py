@@ -19,14 +19,16 @@ failure = behavior_script(base, 'missions.fine-failure').read_text()
 BODY='You have chosen not to pay a fine. As such, legal proceedings will begin against you shortly.\n\nYou are advised to seek legal assistance.'
 
 
-def invoke(root,name,cases,replacements=None,feature='world-mail-v11', *, named_followup=False, **limits):
+def invoke(root,name,cases,replacements=None,feature='world-mail-v11', *, alternate_followup=False, **limits):
     home=root/name;home.mkdir();write_json(home/'cases.json',cases)
     command=[str(binary),str(data),str(base),str(home)]
     if replacements:
         pack=home/'pack';manifest=gameplay_pack(pack);manifest['id']='org.example.'+name
         manifest['dependencies']={'hacker-elite':model['version']};manifest['requires']+=[feature,'fine-failure-v1']
         manifest['behaviors']={};manifest['replacements']={}
-        if named_followup:
+        if 'missions.fine-followup-compatibility' in replacements:
+            manifest['requires'].append('fine-followup-rule-selector-v1')
+        if alternate_followup:
             manifest['id'] = 'org.example.fine-dispatch'
             manifest['requires'].append('messageformat-v1')
             fixture = Path(__file__).parent / 'fixtures/fine-followup'
@@ -37,7 +39,10 @@ def invoke(root,name,cases,replacements=None,feature='world-mail-v11', *, named_
             shutil.copyfile(fixture / 'en.json', pack / 'locales/en.json')
             shutil.copyfile(Path(__file__).parent / 'lua/scenarios/fine_abandonment.lua', home / 'scenario.lua')
         for key,source in replacements.items():
-            declaration=copy.deepcopy(model['behaviors'][key]);declaration['script']='scripts/'+key+'.lua';declaration['limits'].update(limits)
+            declaration = copy.deepcopy(model['behaviors'][key])
+            declaration['script'] = 'scripts/' + key + '.lua'
+            if limits:
+                declaration.setdefault('limits', {}).update(limits)
             manifest['behaviors'][key]=declaration;manifest['replacements']['hacker-elite:'+key]=key
             (pack/declaration['script']).write_text(source)
         write_json(pack/'manifest.json',manifest);command.append(str(pack))
@@ -84,10 +89,22 @@ with tempfile.TemporaryDirectory(prefix='he fine abandonment ') as temporary:
     assert [event['offset'] for event in legacy['events']] == [10680, 10800], legacy
     followup = selected_mail.replace(selection,
         'host.select_fine_followup(0, "org.example.fine-dispatch:missions.alternate-followup")')
-    invoke(root, 'named-followup', [
+    followup_cases = [
         dict(rank=3, score=6, difficulty=1, amount=501, reload=True),
         dict(rank=3, score=6, difficulty=1, amount=999),
-    ], {'world.mail': followup}, feature='world-mail-v21', named_followup=True)
+    ]
+    named = invoke(root, 'named-followup', followup_cases, {'world.mail': followup},
+                   feature='world-mail-v21', alternate_followup=True)
+    selector = 'missions.fine-followup-compatibility'
+    compatibility = invoke(root, 'compatibility-followup', followup_cases, {
+        'world.mail': mail,
+        selector: 'return {select=function() host.bind("org.example.fine-dispatch:missions.alternate-followup"); return nil end}',
+    }, alternate_followup=True)
+    assert compatibility == named, (compatibility, named)
+    rejected_selector = {selector: 'return {select=function() error("fine-abandon-private") end}'}
+    assert invoke(root, 'unused-selector', [dict(unknown_gateway=True, no_schedule=True)],
+                  {'world.mail': omit} | rejected_selector) == [omitted]
+    assert invoke(root, 'failed-selector', [{}], {'world.mail': mail} | rejected_selector)[0].get('error')
     for name,script in [('duplicate',mail.replace('host.refuse_fine(0)','host.refuse_fine(0);host.refuse_fine(0)')),
                         ('index',mail.replace('host.refuse_fine(0)','host.refuse_fine(-1)')),
                         ('late',mail.replace('host.refuse_fine(0)','host.refuse_fine(0);error("private")')),
