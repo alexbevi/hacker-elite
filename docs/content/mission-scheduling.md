@@ -504,6 +504,25 @@ See [native recovery and checks](../evidence/ordinary-missions.md#ms5a-scheduled
 bank-transfer/shutdown attempts share this dispatcher. Remaining native event
 families stay unsupported.
 
+### Legacy recurring operations
+
+The [compatibility selector](../../packs/hacker-elite/src/game/world/recurring_compatibility.lua)
+`hacker-elite:world.recurring-compatibility` exports stateless
+`bind(owner, event) -> nil`. It runs before older handlers whose feature
+sets could require compatibility bindings. `host.has_feature(feature)`
+queries the selected handler. Call `host.bind(event, original)` once per
+event to expose its historical named effect and cadence operations. The
+available bindings are `recent-hack-check`, `mission-due-check`,
+`security-reset` and `npc-dispatch`. An original binding also exposes
+`apply()` and `next_deadline()` for the event's recorded date and is
+available only when dispatching that exact Hacker Elite event.
+
+The bundled selector retains the named operations for compatible handlers
+and the unqualified operations for the original event. It uses modern
+features to omit superseded bindings. Invalid bindings reject the event.
+Effects and successor dates still use the checked candidate, so dispatch
+failure discards both.
+
 ## Authored assignment deadlines
 
 The [stateless pack event](sessions.md#stateless-pack-events)

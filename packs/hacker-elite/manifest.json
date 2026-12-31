@@ -2918,6 +2918,13 @@
       },
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 513}
     },
+    "world.recurring-compatibility": {
+      "script": "src/game/world/recurring_compatibility.lua",
+      "exports": {
+        "bind": {"function": "bind", "arguments": ["string", "string"], "result": "nil"}
+      },
+      "state_schema": null
+    },
     "events.mission-due-check": {
       "script": "src/game/missions/fine_expiry_event.lua",
       "imports": ["fine_expiry_effects"],

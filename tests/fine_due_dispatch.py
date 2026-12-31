@@ -131,6 +131,23 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     legacy = daily_handler('host.apply(); host.reschedule(host.next_deadline())')
     assert invoke(root, 'legacy-handler', paired_cases, legacy) == [equal, expired]
 
+    named_only = """return {bind = function(owner, name)
+        if owner == "hacker-elite" and name == "mission-due-check" then
+            assert(host.has_feature("fine-expiry-v2"))
+            host.bind(name, false)
+        end
+        return nil
+    end}"""
+    registry = {'world.recurring-compatibility': named_only}
+    named = daily_handler('host.expire_due_fines(); host.reschedule(host.fine_expiry_deadline(deadline))')
+    assert invoke(root, 'named-only', paired_cases, named | registry) == [equal, expired]
+    failure_case = [dict(paired_cases[1], expect_error=True)]
+    assert invoke(root, 'omitted-original', failure_case, legacy | registry) == [dict(error=True)]
+
+    duplicate = named_only.replace('host.bind(name, false)', 'host.bind(name, false); host.bind(name, false)')
+    assert invoke(root, 'duplicate-compatibility', failure_case,
+                  named | {'world.recurring-compatibility': duplicate}) == [dict(error=True)]
+
     defer = daily_handler('host.reschedule(host.fine_expiry_deadline(deadline) + 45)')
     deferred = invoke(root, 'deferred-handler', paired_cases[1:], defer)[0]
     assert deferred['missions'] == equal['missions'] and deferred['message_delta'] == deferred['completed'] == 0, deferred

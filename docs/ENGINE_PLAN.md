@@ -242,12 +242,11 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Separate recurring-event compatibility from live world dispatch.**
-Trace the older mission-due and security-reset handler contracts through
-[scheduled dispatch](content/mission-scheduling.md#dispatch). Keep retained
-queue data and checked effects valid while moving legacy operation selection
-out of the live dispatcher. Verify the default handlers and a compatible
-replacement through dispatch and save/restore.
+**Use pack-owned compatibility selection for loan interest.**
+Route the older interest handler contracts through
+[recurring compatibility](content/mission-scheduling.md#legacy-recurring-operations).
+Retain checked settlements and successor dates. Verify tied interest events
+with a saved queue under both the default handler and an older replacement.
 
 ## Desktop and core simulation priorities
 
