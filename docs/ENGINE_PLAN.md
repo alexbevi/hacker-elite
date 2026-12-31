@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Separate legacy row validation from live event validation.**
-Keep typed row checks with the [save adapter](content/mission-scheduling.md#scheduled-world-events).
-Make the live queue validate named pack events and their checked payloads.
-Preserve malformed-save rejection and keep old rows readable in save inspection.
+**Separate saved event references from live session validation.**
+Validate [queued world references](content/mission-scheduling.md#scheduled-world-events)
+by pack and event name. Keep the lookup for typed row identities at the save
+boundary and preserve rejection of dangling references in old and current saves.
 
 ## Desktop and core simulation priorities
 

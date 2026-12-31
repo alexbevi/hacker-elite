@@ -49,19 +49,34 @@ void validateText(std::string_view value, std::size_t maximum) {
     try { (void)nlohmann::json(value).dump(); }
     catch (const nlohmann::json::exception &) { require(false); }
 }
-void validateRobbery(const BankRobberyEventData &data) {
-    require(data.attemptDate != 0);
-    data.transfer.validate();
+void validatePackEvent(const WorldEvent &event) {
+    require(event.kind == WorldEventKind::Pack && event.pack && event.date && event.sequence);
+    require(!event.agent && !event.robbery && !event.mission && !event.legacyPlot && !event.exchange && !event.hardware);
+    require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
+    validateWorldEventAttachments(event);
+    if (event.seizure || event.legal) {
+        require(event.pack->payload == attachedEventPayload);
+    } else if (isNpcAttemptEvent(event)) {
+        require(!event.pack->payload.empty());
+        validateText(event.pack->payload, 127);
+    } else if (isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) {
+        require(missionDeadlineAssignment(event).has_value());
+    } else if (isGatewayExchangeEvent(event)) {
+        (void)gatewayExchangeOrder(event);
+    } else if (isHardwareOrderEvent(event)) {
+        hardwareEventOrder(event).validate();
+    } else if (isBankRobberyEvent(event)) {
+        bankRobberyEventData(event).value().validate();
+    } else if (isPlotSceneEvent(event)) {
+        const auto scene = event.plotScene().value();
+        require(scene.act && scene.scene);
+    } else {
+        validateText(event.pack->payload, packPayloadLimit(event));
+    }
 }
 } // namespace
 
-void validateWorldEvent(const WorldEvent &event) {
-    require((event.kind == WorldEventKind::Pack) == event.pack.has_value());
-    require((event.kind == WorldEventKind::BankRobbery) == event.robbery.has_value());
-    require((event.kind == WorldEventKind::MissionDeadline) == event.mission.has_value());
-    require((event.kind == WorldEventKind::PlotScene) == event.legacyPlot.has_value());
-    require((event.kind == WorldEventKind::GatewayExchange) == event.exchange.has_value());
-    require(isHardwareEvent(event.kind) == event.hardware.has_value());
+void validateWorldEventAttachments(const WorldEvent &event) {
     require(isGatewaySeizureEvent(event) == event.seizure.has_value());
     require(isPersonLegalEvent(event) == event.legal.has_value());
     if (event.seizure) {
@@ -77,76 +92,11 @@ void validateWorldEvent(const WorldEvent &event) {
         require(!event.legal->address || isArrestEvent(event) || isArrestWarningEvent(event));
         if (event.legal->address) validateText(*event.legal->address, 23);
     }
-    switch (event.kind) {
-    case WorldEventKind::Pack: {
-        require(!event.agent);
-        require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
-        if (event.seizure || event.legal) {
-            require(event.pack->payload == attachedEventPayload);
-        } else if (isNpcAttemptEvent(event)) {
-            require(!event.pack->payload.empty());
-            validateText(event.pack->payload, 127);
-        } else if (isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) {
-            require(missionDeadlineAssignment(event).has_value());
-        } else if (isGatewayExchangeEvent(event)) {
-            (void)gatewayExchangeOrder(event);
-        } else if (isHardwareOrderEvent(event)) {
-            hardwareEventOrder(event).validate();
-        } else if (isBankRobberyEvent(event)) {
-            validateRobbery(bankRobberyEventData(event).value());
-        } else if (isPlotSceneEvent(event)) {
-            const auto scene = event.plotScene().value();
-            require(scene.act && scene.scene);
-        } else {
-            validateText(event.pack->payload, packPayloadLimit(event));
-        }
-        break;
-    }
-    case WorldEventKind::MissionDeadline:
-        require(*event.mission && !event.agent && !event.seizure && !event.legal);
-        break;
-    case WorldEventKind::GatewayExchange:
-        require(!event.agent && !event.seizure && !event.legal);
-        event.exchange->validate();
-        break;
-    case WorldEventKind::PlotScene:
-        require(!event.agent && !event.seizure && !event.legal && event.legacyPlot->act && event.legacyPlot->scene);
-        break;
-    case WorldEventKind::HardwareWarning:
-    case WorldEventKind::HardwareInstall:
-        require(!event.agent && !event.seizure && !event.legal);
-        event.hardware->validate();
-        break;
-    case WorldEventKind::BankRobbery:
-        require(!event.agent && !event.seizure && !event.legal);
-        validateRobbery(*event.robbery);
-        break;
-    case WorldEventKind::MissionGeneration:
-    case WorldEventKind::MissionDueCheck:
-    case WorldEventKind::RecentHackCheck:
-    case WorldEventKind::MembershipFee:
-    case WorldEventKind::CompanyGrowth:
-    case WorldEventKind::OfferExpiry:
-    case WorldEventKind::LoanInterest:
-    case WorldEventKind::SecurityReset:
-    case WorldEventKind::NpcMissionDispatch:
-        require(!event.agent && !event.seizure && !event.legal);
-        break;
-    case WorldEventKind::NpcMissionAttempt:
-        require(!event.seizure && !event.legal && event.agent && !event.agent->empty());
-        validateText(*event.agent, 127);
-        break;
-    case WorldEventKind::GatewaySeizure:
-    case WorldEventKind::GatewaySeizureWarning:
-    case WorldEventKind::Arrest:
-    case WorldEventKind::ArrestWarning:
-    case WorldEventKind::ShotByFeds:
-    case WorldEventKind::ShotByFedsWarning:
-        require(!event.agent);
-        break;
-    default: require(false);
-    }
-    require(event.date && event.sequence);
+}
+
+void BankRobberyEventData::validate() const {
+    require(attemptDate != 0);
+    transfer.validate();
 }
 
 bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::string_view name) {
@@ -343,7 +293,9 @@ struct WorldSchedule::InsertionRule {
 void WorldSchedule::selectInsertion(const ContentSet &content) {
     auto selection = content.selectionIdentity();
     if (_insertion && _insertion->selection == selection) return;
-    require(std::ranges::all_of(events, [](const WorldEvent &event) { return event.pack.has_value(); }));
+    require(std::ranges::all_of(events, [](const WorldEvent &event) {
+        return event.kind == WorldEventKind::Pack && event.pack;
+    }));
 
     std::array<std::string, 1> policy;
     selectPackPolicyTargets(content, "hacker-elite:world.queue-policy-selector", "queue-policy-selection-v1", policy);
@@ -461,7 +413,7 @@ void WorldSchedule::requireRoom(std::string_view owner, std::string_view name) c
 void WorldSchedule::place(WorldEvent event) {
     const auto [owner, name] = reservationKey(event);
     requireRoom(owner, name);
-    validateWorldEvent(event);
+    validatePackEvent(event);
     // A clock shift can leave an earlier row with a later deadline.
     const auto at = _insertion
         ? events.begin() + static_cast<std::ptrdiff_t>(checkedQueuePosition(
@@ -511,7 +463,8 @@ void WorldSchedule::validate() const {
     }
     std::uint32_t latestDate = 0;
     for (const auto &event : events) {
-        validateWorldEvent(event);
+        if (event.kind == WorldEventKind::Pack) validatePackEvent(event);
+        else SessionRecordCodec::validateLegacyWorldEvent(event);
         if (event.pack && !event.pack->stateless) require(records.contains(event.pack->owner));
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         require(latestDate <= std::uint64_t(event.date) + 1);
@@ -523,9 +476,9 @@ void WorldSchedule::validate() const {
 std::int64_t LegalEventRequests::create(WorldEvent value) {
     require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||
         value.kind == WorldEventKind::Arrest || value.kind == WorldEventKind::ShotByFeds));
-    // Captures have no queue identity; use a placeholder for payload validation.
-    value.sequence = 1;
-    validateWorldEvent(value);
+    require(value.date && !value.pack && !value.agent && !value.robbery && !value.mission &&
+            !value.legacyPlot && !value.exchange && !value.hardware);
+    validateWorldEventAttachments(value);
     value.sequence = 0;
     _events.push_back({std::move(value)});
     return std::int64_t(_events.size() - 1);

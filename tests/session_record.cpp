@@ -1662,13 +1662,9 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
         auto invalid = queue;
         invalid.events[1].mission = 0;
         const auto before = invalid;
-        bool rejected = false;
-        try {
-            upgradeLegacyWorldSchedule(invalid);
-        } catch (const std::runtime_error &) {
-            rejected = true;
-        }
-        require(rejected && invalid == before, "A malformed typed row partially upgraded the queue");
+        rejects([&] { scheduleValue(scheduleJson(invalid), 148); }, SessionRecordCode::InvalidFields);
+        rejects([&] { upgradeLegacyWorldSchedule(invalid); }, SessionRecordCode::InvalidFields);
+        require(invalid == before, "A malformed typed row partially upgraded the queue");
 
         upgradeLegacyWorldSchedule(queue);
         require(queue.events[0].date == 100 && queue.events[0].sequence == 1 &&

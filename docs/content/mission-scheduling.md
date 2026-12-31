@@ -39,7 +39,9 @@ The decoder and detached queue enforce structural limits, including the hard
 capacity. The session record adapter converts older typed rows before the
 opening candidate binds Lua policies. It preserves deadlines, sequences and
 row order, and publishes the upgraded queue only after every row converts.
-Read-only save inspection retains the original typed rows. The stateless
+Read-only save inspection retains the original typed rows and validates them
+with the legacy record codec. Live insertion validates named pack events and
+their payloads before selecting a position. The stateless
 [queue policy selector](../../packs/hacker-elite/src/game/world/queue_policy_selector.lua)
 requires `queue-policy-selection-v1` and exports `select() -> nil`. It calls
 `host.bind(policy)` once with a bare Hacker Elite behavior ID or a qualified

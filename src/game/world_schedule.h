@@ -41,6 +41,7 @@ struct PersonLegalEventData {
 struct BankRobberyEventData {
     BankTransferSubmission transfer;
     std::uint32_t attemptDate;
+    void validate() const;
     bool operator==(const BankRobberyEventData &) const = default;
 };
 enum class HardwareKind { Cpu, Memory, Modem, Security };
@@ -129,7 +130,7 @@ bool isNpcAttemptEvent(const WorldEvent &event);
 std::string_view npcAttemptInvestigator(const WorldEvent &event);
 inline constexpr std::string_view missionDeadlineEventName = "mission-deadline";
 std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event);
-void validateWorldEvent(const WorldEvent &event);
+void validateWorldEventAttachments(const WorldEvent &event);
 struct PlotSceneEvent {
     std::uint32_t date;
     std::uint64_t sequence;

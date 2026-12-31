@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_record_codec.h"
 #include "game/pack_compatibility.h"
+#include "i18n/utf8.h"
 
 #include <algorithm>
 #include <utility>
@@ -14,7 +15,7 @@ void upgradeLegacyWorldSchedule(WorldSchedule &schedule) {
     auto upgraded = schedule.events;
     for (auto &event : upgraded) {
         if (event.kind == WorldEventKind::Pack) continue;
-        validateWorldEvent(event);
+        validateLegacyWorldEvent(event);
         auto payload = event.agent.value_or(std::string{});
         if (event.exchange)
             payload = exchangeJson(*event.exchange).dump();
@@ -38,6 +39,27 @@ void upgradeLegacyWorldSchedule(WorldSchedule &schedule) {
 } // namespace HackerElite
 
 namespace HackerElite::SessionRecordCodec {
+void validateLegacyWorldEvent(const WorldEvent &event) {
+    const auto kind = event.kind;
+    require(kind != WorldEventKind::Pack && !event.pack && !worldEventKindName(kind).empty() &&
+            event.date && event.sequence);
+    require((kind == WorldEventKind::BankRobbery) == event.robbery.has_value());
+    require((kind == WorldEventKind::MissionDeadline) == event.mission.has_value());
+    require((kind == WorldEventKind::PlotScene) == event.legacyPlot.has_value());
+    require((kind == WorldEventKind::GatewayExchange) == event.exchange.has_value());
+    require((kind == WorldEventKind::NpcMissionAttempt) == event.agent.has_value());
+    require(isHardwareEvent(kind) == event.hardware.has_value());
+    validateWorldEventAttachments(event);
+    if (event.robbery) event.robbery->validate();
+    if (event.mission) require(*event.mission != 0);
+    if (event.legacyPlot) require(event.legacyPlot->act && event.legacyPlot->scene);
+    if (event.exchange) event.exchange->validate();
+    if (event.hardware) event.hardware->validate();
+    if (event.agent)
+        require(!event.agent->empty() && event.agent->size() <= 127 &&
+                event.agent->find('\0') == std::string::npos && validUtf8(*event.agent));
+}
+
 namespace {
 Json seizureJson(const GatewaySeizureEventData &value) {
     Json result{{"name", value.name}, {"gateway_id", value.gatewayId}, {"reason", textJson(value.reason)}};

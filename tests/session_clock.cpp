@@ -196,6 +196,12 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         rejects([&] { bundled.insertPack(401, Test::basePackEvent("security-reset")); });
         require(bundled.nextSequence == fullSequence, "Capacity rejection consumed a sequence ID");
 
+        WorldSchedule named;
+        named.selectInsertion(content);
+        rejects([&] { named.insertPack(100, Test::basePackEvent("mission-deadline", "0")); });
+        require(named.events.empty() && named.nextSequence == 1,
+                "An invalid named event changed the live queue");
+
         const PackEvent notice{"org.example.reservations", "notice", "", true};
         auto detached = full;
         detached.insertPack(400, notice);
