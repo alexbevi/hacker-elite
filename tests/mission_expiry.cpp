@@ -506,6 +506,17 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     auto successor = std::ranges::find(deferredQueue.events,
                                        expectedExpiry(due + week, tied.worldSchedule->nextSequence));
     require(successor != deferredQueue.events.end(), "Expected tied expiry successor is absent");
+    auto selectedQueue = deferredQueue;
+    selectedQueue.events[std::size_t(successor - deferredQueue.events.begin())].date = due + 17;
+    for (const auto *name : {"offer-handler-selected", "offer-handler-selected-staged"}) {
+        const auto selection = ContentSet::load({base, root / name}, &data);
+        const auto selected = replay(selection);
+        verifyHousekeeping(root, selected, true, false);
+        require(ids(selected) == std::vector<std::uint32_t>{3, 4, 5, 6} &&
+                    selected.worldSchedule == selectedQueue && selected.account.loan == reference.account.loan &&
+                    selected.missions == reference.missions && selected.randomSeed == reference.randomSeed,
+                "The selected legacy expiry provider lost effects, cadence, or the tied update");
+    }
     successor->date += 45;
     require(deferred.worldSchedule == deferredQueue && deferred.account.loan == reference.account.loan &&
                 deferred.messages == reference.messages && deferred.missionBoard == tied.missionBoard &&
@@ -514,7 +525,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     for (const auto handler : {"offer-handler-error", "offer-handler-partial", "offer-handler-reordered",
                                "offer-handler-duplicate", "offer-handler-mixed", "offer-handler-early-deadline",
                                "offer-handler-staged-partial", "offer-handler-staged-duplicate",
-                               "offer-handler-invalid-binding"})
+                               "offer-handler-invalid-binding", "offer-handler-selected-bad-cadence"})
         (void)replay(ContentSet::load({base, root / handler}, &data), true);
 
     initial.generation = tied.generation;

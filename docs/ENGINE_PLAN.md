@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy offer-ageing provider selection into Lua.**
-Let the [pack's offer-expiry compatibility policy](content/mission-scheduling.md#offer-ageing-and-expiry)
-choose the rule used by legacy effects and cadence callbacks. Preserve
-transactional log, news, and board publication.
+**Move legacy recent-hack provider selection into Lua.**
+Let the [recurring compatibility policy](content/mission-scheduling.md#legacy-recurring-operations)
+choose the provider for older recent-hack callbacks. Preserve checked counter
+publication and the captured successor date.
 
 ## Desktop and core simulation priorities
 

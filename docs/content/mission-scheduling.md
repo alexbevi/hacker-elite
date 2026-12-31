@@ -638,6 +638,15 @@ choose those bindings for handlers without packed housekeeping. It uses the
 Bind `offer-expiry` for the named callbacks, with `original=true` to add the
 original aliases for the bundled event. Bind `offer-expiry-staged` with
 `original=false` to expose staged preparation and effects.
+
+Runtime v1250 uses the stateless
+[`missions.expiry-compatibility-rule`](../../packs/hacker-elite/src/game/missions/expiry_compatibility_rule.lua)
+to select one provider per legacy event for effects and cadence.
+The selector requires `offer-expiry-rule-selector-v1` and exports
+`select() -> nil`. Call `host.bind(rule)` once with a bare name in Hacker Elite
+or a qualified name in Hacker Elite or the selector's pack. The bundled
+selector binds `missions.expire`. Packed handlers still name their own provider.
+
 The live scheduler routes expiry by pack and event name. Opening converts typed expiry rows in place,
 retaining their deadlines and insertion sequences. The behavior exports
 `expire(now: integer) -> nil` and `next_deadline(date: integer, initial: boolean) -> integer`.

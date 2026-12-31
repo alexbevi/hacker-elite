@@ -131,6 +131,9 @@ def fixtures(root, base):
         write_json(folder / "manifest.json", manifest)
 
     staged = 'host.prepare_board_housekeeping("missions.expire"); '
+    legacy_staged = ("host.prepare_offer_expiry(); host.prune_offer_expiry_logs(); "
+                     "host.prune_offer_expiry_news(); host.remove_expired_offers(); "
+                     "host.reschedule(host.next_deadline())")
     for name, body in {
         "offer-handler-packed-v1": 'host.apply_board_housekeeping("missions.expire"); '
                                    'host.reschedule(host.event_deadline("missions.expire"))',
@@ -141,9 +144,10 @@ def fixtures(root, base):
         "offer-handler-named-only": 'assert(host.apply == nil and host.next_deadline == nil); '
                                     'host.expire_offers(); host.reschedule(host.offer_expiry_deadline(deadline))',
         "offer-handler-invalid-binding": "host.apply(); host.reschedule(host.next_deadline())",
-        "offer-handler-staged-legacy": "host.prepare_offer_expiry(); host.prune_offer_expiry_logs(); "
-                                       "host.prune_offer_expiry_news(); host.remove_expired_offers(); "
-                                       "host.reschedule(host.next_deadline())",
+        "offer-handler-staged-legacy": legacy_staged,
+        "offer-handler-selected": "host.apply(); host.reschedule(host.next_deadline())",
+        "offer-handler-selected-staged": legacy_staged,
+        "offer-handler-selected-bad-cadence": "host.apply(); host.reschedule(host.next_deadline())",
         "offer-handler-defer": "host.reschedule(host.offer_expiry_deadline(deadline) + 45)",
         "offer-handler-error": "host.expire_offers(); host.reschedule(deadline)",
         "offer-handler-duplicate": "host.apply(); host.expire_offers()",
@@ -156,7 +160,8 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["dependencies"] = {"hacker-elite": model["version"]}
-        if name in {"offer-handler-partial", "offer-handler-reordered", "offer-handler-mixed", "offer-handler-staged-legacy"}:
+        if name in {"offer-handler-partial", "offer-handler-reordered", "offer-handler-mixed",
+                    "offer-handler-staged-legacy", "offer-handler-selected-staged"}:
             manifest["requires"].extend(["mission-expiry-v1", "offer-expiry-effects-v1"])
         if name in {"offer-handler-staged-partial", "offer-handler-staged-duplicate"}:
             manifest["requires"].extend(["mission-expiry-v1", "world-event-handlers-v1",
@@ -177,6 +182,24 @@ def fixtures(root, base):
                 '  if owner == "hacker-elite" and event == "offer-expiry" then\n'
                 f'    {binding}\n'
                 '  end\n  return nil\nend}\n', encoding="utf-8")
+        if name.startswith("offer-handler-selected"):
+            target = "missions.expiry-compatibility-rule"
+            manifest["requires"].extend(["offer-expiry-rule-selector-v1", "world-housekeeping-v1"])
+            if "mission-expiry-v1" not in manifest["requires"]:
+                manifest["requires"].append("mission-expiry-v1")
+            manifest["behaviors"]["selector"] = dict(model["behaviors"][target], script="scripts/selector.lua")
+            manifest["replacements"][f"hacker-elite:{target}"] = "selector"
+            manifest["behaviors"]["expiry"] = dict(model["behaviors"]["missions.expire"], script="scripts/expiry.lua")
+            rule = manifest["id"] + ":expiry"
+            (folder / "scripts/selector.lua").write_text(
+                f'return {{select = function() host.bind("{rule}"); return nil end}}', encoding="utf-8")
+            cadence = "date" if name.endswith("bad-cadence") else "date + 17"
+            script = expiry_script(
+                "host.expire_logs(now - 86400); host.expire_news(now - 86400, false); "
+                "host.remove(host.offer_id(1)); return nil",
+                cadence,
+            )
+            (folder / "scripts/expiry.lua").write_text(script, encoding="utf-8")
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(
             'return {accepts=function(payload) return payload=="" end,'

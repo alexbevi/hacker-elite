@@ -138,6 +138,7 @@
     "pack-mission-deadline-rule-v1",
     "world-housekeeping-v1",
     "pack-board-housekeeping-v2",
+    "offer-expiry-rule-selector-v1",
     "offer-compatibility-rules-v1",
     "pack-mission-offer-effects-v2",
     "mission-contact-facts-v2",
@@ -1587,6 +1588,13 @@
       "state_schema": null,
       "exports": {
         "expire": { "function": "expire", "arguments": ["integer", "string", "integer", "integer"], "result": "boolean" }
+      }
+    },
+    "missions.expiry-compatibility-rule": {
+      "script": "src/game/missions/expiry_compatibility_rule.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
       }
     },
     "missions.offer-compatibility-rules": {

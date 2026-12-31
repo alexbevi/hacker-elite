@@ -1279,6 +1279,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<RecentHackCounters> pendingRecentCounters;
     LoanInterestEvent interest(_security._interest, _after, event, _interestAccounts);
     std::optional<MissionExpiryPlan> offerExpiry;
+    std::optional<std::string> legacyExpiryProvider;
     bool generationApplied = false;
     std::optional<std::size_t> generationPeopleBefore;
     std::optional<LegacyMissionOfferRules> legacyOfferRules;
@@ -1438,10 +1439,12 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         if (!_security._expiry.bindEvent(actions, offerExpiry, _after, event, handler, _effects.agedComputerLogs)) {
             std::array<RecurringCompatibilityBinding, 2> legacy{{
                 {"offer-expiry", [&](auto date) {
-                    _security._expiry.bindLegacyEvent(actions, offerExpiry, _after, _effects.agedComputerLogs, date);
+                    _security._expiry.bindLegacyEvent(actions, offerExpiry, _after, _effects.agedComputerLogs,
+                                                     legacyExpiryProvider, date);
                 }},
                 {"offer-expiry-staged", [&](auto) {
-                    _security._expiry.bindLegacyEffects(actions, offerExpiry, _after, _effects.agedComputerLogs);
+                    _security._expiry.bindLegacyEffects(actions, offerExpiry, _after, _effects.agedComputerLogs,
+                                                       legacyExpiryProvider);
                 }},
             }};
             bindRecurringCompatibility(content, event, handler, legacy, cancellation,

@@ -33,10 +33,11 @@ bool MissionExpiry::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();
     return !_failed;
 }
-std::uint32_t MissionExpiry::nextDeadline(std::uint32_t date, bool initial) {
+std::uint32_t MissionExpiry::nextDeadline(std::uint32_t date, bool initial, std::string_view target) {
     require(checkActive(), "Mission expiry is inactive");
     try {
-        auto instance = _content->activate(missionExpiryTarget, {}, _cancellation);
+        if (target != missionExpiryTarget) (void)housekeepingEnabled(*_content, target);
+        auto instance = _content->activate(target, {}, _cancellation);
         const std::array<ScriptValue, 2> args{std::int64_t(date), initial};
         const auto next = std::get<std::int64_t>(instance->invoke("next_deadline", args, _cancellation));
         require(checkActive() && next > 0 && next <= UINT32_MAX && (initial ? next >= date : next > date),
@@ -191,20 +192,39 @@ bool MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::opt
     return true;
 }
 
+std::string_view MissionExpiry::legacyProvider(std::optional<std::string> &provider) {
+    require(checkActive(), "Mission expiry is inactive");
+    if (!provider) {
+        std::array<std::string, 1> selected;
+        try {
+            selectPackPolicyTargets(*_content, "hacker-elite:missions.expiry-compatibility-rule",
+                                    "offer-expiry-rule-selector-v1", selected, _cancellation);
+        } catch (...) {
+            cancel();
+            throw;
+        }
+        provider.emplace(std::move(selected.front()));
+    }
+    return *provider;
+}
+
 void MissionExpiry::bindLegacyEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
-                                    SessionState &candidate, bool &logsChanged, std::optional<std::uint32_t> originalDate) {
+                                    SessionState &candidate, bool &logsChanged, std::optional<std::string> &provider,
+                                    std::optional<std::uint32_t> originalDate) {
     bindLegacyRecurringEvent(actions,
         {"expire_offers", "offer_expiry_deadline",
-         [this, &plan, &candidate, &logsChanged] { settleEvent(plan, candidate, logsChanged, missionExpiryTarget); },
+         [this, &plan, &candidate, &logsChanged, &provider] {
+             settleEvent(plan, candidate, logsChanged, legacyProvider(provider));
+         },
          [&plan] { return plan.has_value(); },
-         [this](auto date) { return nextDeadline(date); }},
+         [this, &provider](auto date) { return nextDeadline(date, false, legacyProvider(provider)); }},
         originalDate);
 }
 
 void MissionExpiry::bindLegacyEffects(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
-                                      SessionState &candidate, bool &logsChanged) {
-    actions.push_back({"prepare_offer_expiry", {}, ScriptKind::Nil, [this, &plan, &candidate](auto) -> ScriptValue {
-        prepareEvent(plan, candidate, missionExpiryTarget);
+                                      SessionState &candidate, bool &logsChanged, std::optional<std::string> &provider) {
+    actions.push_back({"prepare_offer_expiry", {}, ScriptKind::Nil, [this, &plan, &candidate, &provider](auto) -> ScriptValue {
+        prepareEvent(plan, candidate, legacyProvider(provider));
         return {};
     }});
     bindEffects(actions, plan, candidate, logsChanged, false);

@@ -47,14 +47,17 @@ class MissionExpiry {
                    SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
                    bool &logsChanged);
     void bindLegacyEvent(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
-                         SessionState &candidate, bool &logsChanged, std::optional<std::uint32_t> originalDate);
+                         SessionState &candidate, bool &logsChanged, std::optional<std::string> &provider,
+                         std::optional<std::uint32_t> originalDate);
     void bindLegacyEffects(std::vector<ScriptHostFunction> &actions, std::optional<MissionExpiryPlan> &plan,
-                           SessionState &candidate, bool &logsChanged);
+                           SessionState &candidate, bool &logsChanged, std::optional<std::string> &provider);
     MissionExpiryResult expire(const SessionState &state);
-    std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
+    std::uint32_t nextDeadline(std::uint32_t date, bool initial = false,
+                               std::string_view target = missionExpiryTarget);
     bool checkActive();
     void cancel() noexcept { _failed = true; }
   private:
+    std::string_view legacyProvider(std::optional<std::string> &provider);
     void prepareEvent(std::optional<MissionExpiryPlan> &plan, SessionState &candidate, std::string_view target);
     void settleEvent(std::optional<MissionExpiryPlan> &plan, SessionState &candidate,
                      bool &logsChanged, std::string_view target);
