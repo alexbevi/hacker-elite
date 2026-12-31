@@ -162,7 +162,8 @@ def fixtures(root, base):
             'host.allow_named("offer-expiry"); return nil end}', encoding="utf-8"
         )
     registration_packs("world.schedule", (), {
-        "legacy-deadline-selection": 'for _, event in ipairs({"loan-interest", "offer-expiry", "mission-due-check"}) do '
+        "legacy-deadline-selection": 'assert(not host.available("security-reset")); '
+        'for _, event in ipairs({"loan-interest", "offer-expiry", "mission-due-check"}) do '
         'if host.available(event) then host.register(event) end end',
         "legacy-deadline-rejected": 'if host.available("loan-interest") then host.register("loan-interest") '
         'else host.register("security-reset") end',
@@ -171,7 +172,26 @@ def fixtures(root, base):
         'if host.available(event) then host.register(event) end end',
         "legacy-eligibility-rejected": 'if host.available("loan-interest") then host.register("loan-interest") end',
         "legacy-eligibility-duplicate": register,
+        "legacy-inventory-duplicate": register,
+        "legacy-inventory-unknown": register,
     })
+    for name, events in {
+        "legacy-deadline-selection": ("loan-interest", "offer-expiry", "mission-due-check"),
+        "legacy-inventory-duplicate": ("loan-interest", "loan-interest"),
+        "legacy-inventory-unknown": ("loan-interest", "unrecognized"),
+    }.items():
+        directory = root / name
+        path = directory / "manifest.json"
+        pack = json.loads(path.read_text())
+        target = "world.opening-event-inventory"
+        pack["requires"].append("opening-event-inventory-v1")
+        pack["behaviors"]["inventory"] = dict(manifest["behaviors"][target], script="scripts/inventory.lua")
+        pack["replacements"][f"hacker-elite:{target}"] = "inventory"
+        write_json(path, pack)
+        declarations = "; ".join(f'host.declare("{event}")' for event in events)
+        (directory / "scripts/inventory.lua").write_text(
+            f"return {{run = function() {declarations}; return nil end}}", encoding="utf-8"
+        )
     for name, body in {
         "legacy-deadline-selection": 'if event == "loan-interest" then return host.interest_deadline() end; '
         'if event == "mission-due-check" then return 0 end; assert(event == "offer-expiry"); '

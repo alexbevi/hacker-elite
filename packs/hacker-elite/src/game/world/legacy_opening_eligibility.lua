@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function allow(event, eligible)
-  if eligible and not host.queued(event) then host.allow(event) end
+  if eligible and host.declared(event) and not host.queued(event) then host.allow(event) end
 end
 
 local function run()

@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move the legacy opening event inventory into the world schedule policy.**
-Have the pack declare the event names and their legacy or named registration
-path once. Preserve existing saved queues, registration order and rejection
-of unavailable or repeated events.
+**Share opening event cadence metadata across legacy and named schedules.**
+Give the pack one definition of each opening event and its cadence choices.
+Preserve provider-specific rule IDs, calendar start rules, equal-date order,
+and the deadlines loaded from existing saves.
 
 ## Desktop and core simulation priorities
 

@@ -24,6 +24,7 @@
     "legacy-authored-opening-v1",
     "opening-schedule-selection-v1",
     "legacy-opening-eligibility-v1",
+    "opening-event-inventory-v1",
     "legacy-opening-completion-v1",
     "opening-campaign-rule-v1",
     "legacy-campaign-initializer-v1",
@@ -1792,6 +1793,13 @@
       "state_schema": null,
       "exports": {
         "run": {"function": "complete", "arguments": [], "result": "nil"}
+      }
+    },
+    "world.opening-event-inventory": {
+      "script": "src/game/world/opening_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
       }
     },
     "world.opening-compatibility": {

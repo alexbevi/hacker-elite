@@ -24,6 +24,8 @@
 #include "game/obituary.h"
 #include "game/opening_steps.h"
 #include "engine/legacy_recurring_event.h"
+#include "engine/state_key.h"
+#include "engine/stateless_event.h"
 #include "game/pack_simulation.h"
 #include "game/person_legal.h"
 #include "game/session_creation.h"
@@ -331,11 +333,8 @@ class LegacyOpeningRegistration {
 public:
     LegacyOpeningRegistration(const ContentSet &content, const SessionState &state, const WorldSchedule &queue,
                               const ResolvedBehavior &provider, bool growthAllowed, const ScriptCancellation &cancellation)
-        : _content(content), _state(state), _selectsDeadlines(provider.requirements.contains("world-schedule-deadlines-v1")),
-          _events{{
-              {"company-growth"}, {"mission-generation"}, {"recent-hack-check"}, {"security-reset"},
-              {fineDueEvent}, {"npc-dispatch"}, {"membership-fee"}, {"offer-expiry"}, {loanInterestEventName},
-          }} {
+        : _content(content), _state(state), _selectsDeadlines(provider.requirements.contains("world-schedule-deadlines-v1")) {
+        declareEvents(cancellation);
         selectNamed(provider, cancellation);
         for (auto &entry : _events) {
             entry.queued = std::ranges::any_of(queue.events, [&](const auto &event) {
@@ -452,10 +451,28 @@ public:
 
 private:
     struct Event {
-        std::string_view name;
+        std::string name;
         bool eligible = false;
         bool named = false, missing = false, queued = false;
     };
+
+    bool declared(std::string_view name) const {
+        return std::ranges::find(_events, name, &Event::name) != _events.end();
+    }
+
+    void declareEvents(const ScriptCancellation &cancellation) {
+        using enum ScriptKind;
+        invokeCheckedPackEffect(_content, "hacker-elite:world.opening-event-inventory", "opening-event-inventory-v1", {
+            {"declare", {String}, Nil, [&](auto args) -> ScriptValue {
+                const auto &name = std::get<std::string>(args[0]);
+                if (!validStateKey(name) || !_content.providers().contains(statelessEventTarget(openingScheduleOwner, name)) ||
+                    declared(name))
+                    throw std::runtime_error("Invalid or duplicate legacy opening event declaration");
+                _events.push_back({name});
+                return {};
+            }},
+        }, cancellation);
+    }
 
     void selectNamed(const ResolvedBehavior &provider, const ScriptCancellation &cancellation) {
         using enum ScriptKind;
@@ -465,6 +482,9 @@ private:
 
         bool selecting = false;
         auto rule = _content.activate(target, {
+            {"declared", {String}, Boolean, [&](auto args) -> ScriptValue {
+                return declared(std::get<std::string>(args[0]));
+            }},
             {"has_feature", {String}, Boolean, [&](auto args) -> ScriptValue {
                 return provider.requirements.contains(std::get<std::string>(args[0]));
             }},
@@ -499,6 +519,9 @@ private:
         };
         invokeCheckedPackEffect(_content, "hacker-elite:world.legacy-opening-eligibility",
                                 "legacy-opening-eligibility-v1", {
+            {"declared", {String}, Boolean, [&](auto args) -> ScriptValue {
+                return declared(std::get<std::string>(args[0]));
+            }},
             {"fact", {String}, Boolean, [&](auto args) -> ScriptValue {
                 const auto found = facts.find(std::get<std::string>(args[0]));
                 if (found == facts.end()) throw std::runtime_error("Unknown legacy opening fact");
@@ -527,7 +550,7 @@ private:
     const ContentSet &_content;
     const SessionState &_state;
     bool _selectsDeadlines;
-    std::array<Event, 9> _events;
+    std::vector<Event> _events;
 };
 } // namespace
 

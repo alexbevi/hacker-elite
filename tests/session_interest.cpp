@@ -227,6 +227,17 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
         rejects([&] { prepareWorldSchedule(broken, seed, true); });
     }
     const auto cancelled = std::make_shared<std::atomic_bool>(true);
+    for (const auto name : {"legacy-inventory-duplicate", "legacy-inventory-unknown"}) {
+        const auto broken = ContentSet::load({base, root / name}, &data);
+        std::string diagnostic;
+        try {
+            prepareWorldSchedule(broken, seed, true);
+        } catch (const std::exception &error) {
+            diagnostic = error.what();
+        }
+        require(diagnostic.find("Invalid or duplicate legacy opening event declaration") != diagnostic.npos,
+                "Invalid inventory reached opening registration");
+    }
     rejects([&] { prepareWorldSchedule(custom, seed, true, cancelled); });
     require(seed.sameWorld(original), "Schedule preparation changed the caller's world");
 

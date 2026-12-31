@@ -224,9 +224,17 @@ for missing [NPC dispatch events](npc.md#opening-dispatch-eligibility).
 Earlier schedules can still read the `growth-seed-allowed` and
 `membership-data` facts.
 
-The legacy registration adapter owns the historical event table and default
-deadline selection. Earlier providers declaring `world-schedule-facts-v1` use
-the same fact names alongside that table. Older providers use
+The [opening compatibility policy](../../packs/hacker-elite/src/game/world/opening_compatibility.lua)
+owns the historical event inventory and the first named-registration version
+for each event. `world.opening-event-inventory` requires
+`opening-event-inventory-v1` and declares each name once through
+`host.declare(name)` in a stateless `run() -> nil` export. Each name must resolve
+to a registered stateless handler in the base event namespace. The named
+selection and eligibility policies can query `host.declared(name)`. Omitting a
+name removes it from the legacy registration API and leaves saved events intact.
+
+Earlier providers declaring `world-schedule-facts-v1` use the same fact names
+alongside this inventory. Older providers use
 `host.available(kind)`, which combines absence with the original eligibility
 checks. Both registration paths stage their requests in call order.
 

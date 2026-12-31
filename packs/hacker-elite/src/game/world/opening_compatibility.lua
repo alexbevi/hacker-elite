@@ -11,15 +11,24 @@ local namedEvents = {
   {"loan-interest"},
 }
 
+local function declare()
+  for _, events in ipairs(namedEvents) do
+    for _, event in ipairs(events) do
+      host.declare(event)
+    end
+  end
+  return nil
+end
+
 local function selectNamed()
   for version, events in ipairs(namedEvents) do
     if host.has_feature("world-schedule-stateless-v" .. version) then
       for _, event in ipairs(events) do
-        host.allow_named(event)
+        if host.declared(event) then host.allow_named(event) end
       end
     end
   end
   return nil
 end
 
-return {select = selectNamed}
+return {run = declare, select = selectNamed}
