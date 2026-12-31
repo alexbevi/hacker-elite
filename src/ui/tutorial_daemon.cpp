@@ -35,6 +35,7 @@ struct ControlSpec {
     std::string id, tooltip;
     Intent intent = Intent::None;
     SDL_Point follow{};
+    std::optional<int> bodyBottomOffset;
 };
 
 enum class HintSource { Control, Body, Route };
@@ -76,7 +77,7 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
     std::array<RemoteText, RoleCount> labels;
     std::array<ControlSpec, RoleCount> specs;
     std::map<TutorialHint, HintTarget> hints;
-    int initialHeight = 0, maxHeight = 0, nextBottomGap = 0;
+    int initialHeight = 0, maxHeight = 0;
     Rgb outline{};
     std::array<std::weak_ptr<Button>, maxTutorialHints> hintButtons;
     std::array<std::unique_ptr<ImageTexture>, 3> close;
@@ -189,28 +190,28 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
             }
         menu = visible;
     }
+    void translateControl(std::size_t i, SDL_Point delta) {
+        auto &text = labels[i];
+        text.bounds.x += delta.x;
+        text.bounds.y += delta.y;
+        if (text.shaped) {
+            text.shaped->bounds.x += delta.x;
+            text.shaped->bounds.y += delta.y;
+            if (text.shaped->baseline) *text.shaped->baseline += delta.y;
+        }
+        if (controls[i]) controls[i]->bounds = text.bounds;
+    }
     void moveTo(SDL_Point origin) {
         positioned = true;
         const int x = origin.x, y = origin.y;
         const SDL_Point translation{x + 1 - labels[Title].bounds.x, y + 1 - labels[Title].bounds.y};
         for (std::size_t i = 0; i < labels.size(); ++i) {
-            auto &text = labels[i];
+            const auto bounds = labels[i].bounds;
             const auto offset = specs[i].follow;
-            const int growth = i == Next ? labels[Body].bounds.h - initialHeight : 0;
-            const int dx = movement.dragging() ? translation.x : x + offset.x - text.bounds.x;
-            const int dy = movement.dragging() ? translation.y : y + offset.y + growth - text.bounds.y;
-            text.bounds.x += dx;
-            text.bounds.y += dy;
-            if (text.shaped) {
-                text.shaped->bounds.x += dx;
-                text.shaped->bounds.y += dy;
-                if (text.shaped->baseline)
-                    *text.shaped->baseline += dy;
-            }
-            if (controls[i]) {
-                controls[i]->bounds = text.bounds;
-                buttons.bringToFront(controls[i]->id());
-            }
+            const int growth = specs[i].bodyBottomOffset ? labels[Body].bounds.h - initialHeight : 0;
+            translateControl(i, movement.dragging() ? translation :
+                SDL_Point{x + offset.x - bounds.x, y + offset.y + growth - bounds.y});
+            if (controls[i]) buttons.bringToFront(controls[i]->id());
         }
         body.bounds = labels[Body].bounds;
     }
@@ -223,16 +224,11 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
         labels[Body].bounds.h = height;
         if (controls[Body])
             controls[Body]->bounds = labels[Body].bounds;
-        auto &next = labels[Next];
-        const int delta = labels[Body].bounds.y + height - nextBottomGap - next.bounds.y;
-        next.bounds.y += delta;
-        if (next.shaped) {
-            next.shaped->bounds.y += delta;
-            if (next.shaped->baseline)
-                *next.shaped->baseline += delta;
+        const int bottom = labels[Body].bounds.y + height;
+        for (std::size_t i = 0; i < specs.size(); ++i) {
+            if (const auto offset = specs[i].bodyBottomOffset)
+                translateControl(i, {0, bottom + *offset - labels[i].bounds.y});
         }
-        if (controls[Next])
-            controls[Next]->bounds = next.bounds;
     }
     void setHints(const TutorialLesson &lesson) {
         hintButtons = {};
@@ -396,7 +392,20 @@ void TutorialDaemon::State::compose() {
         s.specs[i].follow.x += bounds.x - anchor.x + 1;
         s.specs[i].follow.y += bounds.y - anchor.y + 1;
     }
-    s.nextBottomGap = s.labels[Body].bounds.y + s.initialHeight - s.labels[Next].bounds.y;
+    bool selectingAnchors = false;
+    auto anchors = content.activateView("hacker-elite:tutorial-body-anchors", {
+        {"follow_body_bottom", {String}, Nil, [&](auto args) -> ScriptValue {
+            const auto role = indexOf(roles, string(args[0]));
+            auto &offset = s.specs[role].bodyBottomOffset;
+            if (!selectingAnchors || role == Title || role == Body || offset)
+                throw std::runtime_error("Invalid tutorial body anchor");
+            offset = s.labels[role].bounds.y - (s.labels[Body].bounds.y + s.initialHeight);
+            return {};
+        }},
+    });
+    selectingAnchors = true;
+    if (!std::holds_alternative<std::monostate>(anchors->invoke("select")))
+        throw std::runtime_error("Invalid tutorial body anchor selection");
     for (std::size_t i = 0; i < MenuStart; ++i) s.create(i);
 }
 

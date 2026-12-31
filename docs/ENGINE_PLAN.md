@@ -265,10 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move a native task view decision into the pack.** Find a task view whose
-C++ adapter still chooses controls or their presentation state. Use existing
-canvas operations and test the default and a replacement during task progress,
-reload and retirement.
+**Move a saved simulation field's lifecycle into the pack.** Give its Lua
+owner checked state operations and preserve older saves through an import.
+Verify default and replacement updates and continuation after reload.
 
 ## Desktop and core simulation priorities
 

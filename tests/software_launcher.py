@@ -282,14 +282,32 @@ end}
              .replace('control("next", "next",', 'control("next", "advance",')
              .replace('ui .. label, action', '(label == "title" and "software-tutorial-reload:title" or ui .. label), action'))
     tutorial_manifest = json.loads((tutorial_pack / "manifest.json").read_text(encoding="utf-8"))
+    tutorial_manifest["views"]["anchors"] = {
+        "script": "anchors.lua", "replaces": "hacker-elite:tutorial-body-anchors",
+    }
+    (tutorial_pack / "anchors.lua").write_text(
+        'return {select = function() host.follow_body_bottom("skip"); return nil end}', encoding="utf-8")
+    (tutorial_pack / "invalid_anchor.lua").write_text(
+        'return {select = function() host.follow_body_bottom("title"); return nil end}', encoding="utf-8")
     for name, script in (
         ("moved", moved),
         ("bad", moved.replace('return "lesson"', 'error("fixture Tutorial reveal rejection")')),
+        ("bad-anchor", moved),
     ):
         tutorial_manifest["views"]["window"]["script"] = name + ".lua"
+        tutorial_manifest["views"]["anchors"]["script"] = "invalid_anchor.lua" if name == "bad-anchor" else "anchors.lua"
         write_json(tutorial_pack / (name + ".json"), tutorial_manifest)
         (tutorial_pack / (name + ".lua")).write_text(script, encoding="utf-8")
     shutil.copyfile(tutorial_pack / "moved.json", tutorial_pack / "manifest.json")
+    translations = {
+        "tutorial.desktop.welcome.prompt": message("Welcome\nTo the Tutorial\nUse these controls\nRead each lesson\nClick Next"),
+        "tutorial.desktop.move.prompt": message("Move the tutorial."),
+    }
+    translation_dir = root / "software-tutorial-wrapping"
+    translation, _ = translation_fixture(translation_dir, namespace="hacker-elite", locale="en",
+                                         messages=translations, replaces=list(translations))
+    translation["dependencies"]["hacker-elite"] = manifest["version"]
+    write_json(translation_dir / "manifest.json", translation)
 
     target = "progress-tool-window"
     progress_pack = view_pack(root, manifest["version"], "software-progress-reload", target,

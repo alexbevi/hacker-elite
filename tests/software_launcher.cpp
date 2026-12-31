@@ -987,8 +987,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         });
     }
     {
-        auto shared = sharedData();
-        shared->developmentPacks = {base, root / "software-tutorial-reload"};
+        auto shared = sharedData("tutorial-wrapping");
+        shared->localized = true;
+        shared->developmentPacks = {base, root / "software-tutorial-wrapping", root / "software-tutorial-reload"};
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();

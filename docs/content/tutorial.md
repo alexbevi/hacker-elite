@@ -159,6 +159,13 @@ whole graphemes, gates Next on the accepted lesson, and manages dragging and
 control lifetimes. The bundled view uses the existing English geometry, with
 localized expansion up to 200 pixels.
 
+The selected [body anchor view](../../packs/hacker-elite/src/ui/tasks/tutorial_body_anchors.lua)
+exports `select() -> nil`. Call `host.follow_body_bottom(role)` at most once
+for each control that should keep its declared vertical distance from the
+panel bottom as the body grows or shrinks. The title and body are fixed
+reference roles. The bundled view anchors `next`. The host uses the same
+anchor declarations during text reflow and pointer-follow movement.
+
 The shared task-window host runs the Tutorial in the
 [`tutorial` frame phase](runtime.md#desktop-task-view-services). The view
 receives the current Desktop observations when it handles an intent. If a
@@ -167,7 +174,7 @@ the task. The bundled order refreshes CPU rows in that pass and shows the
 failure notice on the next frame.
 
 With [development reload](runtime.md#development-reload) enabled, **F5** over
-the Tutorial replaces its layout, labels, actions and hint bindings. The
+the Tutorial replaces its layout, labels, actions, body anchors and hint bindings. The
 current lesson, reveal in progress, and manually moved position carry over.
 The task and CPU row remain live. A failed candidate leaves the current view
 and its controls usable.
