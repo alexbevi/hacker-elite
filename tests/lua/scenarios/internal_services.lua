@@ -21,6 +21,8 @@ local function cases(synthetic)
         add("task-attachment-news", "task-attachment-news")
         add("task-attachment-invalid", "task-attachment-invalid")
         add("task-attachment-deferred", "task-attachment-deferred")
+        add("task-attachment-selection", "task-attachment-selection", "task-attachment-reload")
+        add("task-attachment-duplicate", "task-attachment-duplicate")
         add("task-attachment-route", "task-attachment-route")
         add("task-attachment-legacy-router", "task-attachment-legacy-router")
         for _, name in ipairs({"remote-requests-default", "remote-requests-return-first", "remote-requests-invalid"}) do
@@ -319,6 +321,10 @@ local function task_attachment(name)
     local lookup = host.run_software("IP_Lookup", 1)
     assert(lookup > 0)
     local missing = "iplookup_close " .. lookup
+    local sibling
+    if name == "task-attachment-selection" then
+        sibling = "iplookup_close " .. host.run_software("IP_Lookup", 1)
+    end
     host.tick(1)
     assert(host.exists("svb_priority 1") and not host.exists(missing))
 
@@ -360,6 +366,29 @@ local function task_attachment(name)
         host.activate("svb_priority 1")
         host.point_at("hud_sendmail")
         assert(host.exists(missing) and host.control(sensor) == retained)
+    elseif name == "task-attachment-selection" then
+        assert(diagnostic == "" and host.exists(sibling) and not host.exists(missing))
+        local attached = host.control(sibling)
+        host.point_at(sibling)
+        reload("moved")
+        assert(not host.modal() and host.bounds(sibling, "x") == 530 and host.control(sibling) ~= attached)
+        assert(host.control(sensor) == retained and not host.exists(missing))
+        host.activate_retired(attached)
+        host.tick(1)
+        assert(host.exists(sibling))
+        click(sibling)
+        assert(not host.exists(sibling) and host.exists("svb_priority 1"))
+        host.activate("svb_priority 1")
+        host.tick(1)
+        assert(host.exists(missing) and host.control(sensor) == retained)
+    elseif name == "task-attachment-duplicate" then
+        assert(host.contains(diagnostic, "duplicate task attachment"), diagnostic)
+        assert(not host.exists(missing) and host.exists("svb_priority 1"))
+        host.tick(1)
+        if host.modal() then host.dismiss() end
+        host.activate("svb_priority 1")
+        host.point_at("hud_sendmail")
+        assert(host.exists(missing) and host.control(sensor) == retained, host.diagnostic())
     else
         assert(diagnostic == "", diagnostic)
         host.advance(1000)

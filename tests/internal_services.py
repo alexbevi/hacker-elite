@@ -82,6 +82,30 @@ return {admit = function(phase, count)
 end}
 """, encoding="utf-8")
 
+    for name, extra in (("task-attachment-selection", ""), ("task-attachment-duplicate", "host.attach_task(index)")):
+        pack = view_pack(root, version, name, "desktop-task-attachment-selection")
+        (pack / "layout.lua").write_text(f"""
+return {{select = function(count)
+    for index = count, 1, -1 do
+        if host.task_kind(index) == "ip-lookup" and not host.task_visible(index) then
+            host.attach_task(index)
+            {extra}
+            break
+        end
+    end
+    return nil
+end}}
+""", encoding="utf-8")
+
+    layout = view_pack(root, version, "task-attachment-reload", "ip-lookup-window")
+    original = (base / model["views"]["ip-lookup-window"]["script"]).read_text(encoding="utf-8")
+    assert original.count("510, 445") == 1
+    (layout / "layout.lua").write_text(original, encoding="utf-8")
+    (layout / "moved.lua").write_text(original.replace("510, 445", "530, 445"), encoding="utf-8")
+    manifest = json.loads((layout / "manifest.json").read_text(encoding="utf-8"))
+    manifest["views"]["window"]["script"] = "moved.lua"
+    write_json(layout / "moved.json", manifest)
+
     router = "task-window-routing"
     routes = (base / model["views"][router]["script"]).read_text(encoding="utf-8")
     entry = "local function handle(capability, phase, visible, following, running, device_kind)\n"

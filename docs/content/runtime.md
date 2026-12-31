@@ -2712,7 +2712,7 @@ without delivering requests or attaching windows.
 | --- | --- |
 | `request` | Apply the checked priority change or reopen the requested task window. Requires an admitted request. |
 | `sync` | Refresh CPU rows from the live task snapshot. |
-| `attach` | Offer the pending attachment to the [lifecycle policy](#desktop-task-view-attachment) and attach eligible tasks if admitted. |
+| `attach` | Offer the pending attachment to the [lifecycle policy](#desktop-task-view-attachment) and present the selected tasks if admitted. |
 | `sync-after-presentation` | Refresh rows if this pass delivered a reopen or admitted an attachment. |
 
 The bundled view changes priority before syncing rows, then attaches windows
@@ -2823,10 +2823,24 @@ returns a boolean. The `entry` and `reveal` phases offer a request and pass a
 count of zero. During `service`, Desktop
 offers only pending work and supplies the live task count. Returning false
 during service leaves the request pending. The bundled policy admits all
-three phases. C++ consumes an admitted request once and attaches eligible
-live tasks through the normal presenter. CPU reopen is an independent
-request. If the lifecycle view fails, Desktop reports the error and admits
-the work through its recovery path.
+three phases. If the lifecycle view fails, Desktop reports the error and
+admits the work through its recovery path.
+
+For each admitted pass, the
+[attachment selection](../../packs/hacker-elite/src/app/desktop/task_attachment_selection.lua)
+receives `select(count) -> nil` over the captured live-task list.
+`host.task_kind(index)` returns the registered window kind or an empty
+string. `host.task_visible(index)` reports whether a presenter is attached.
+Call `host.attach_task(index)` for each desired task in presentation order.
+Indices are one-based in the same order as the CPU snapshot. The base view
+selects all tasks with a window kind in that order, including open windows
+whose route may request a raise.
+
+Desktop validates the whole list before invoking any presenter. Duplicate
+indices, tasks without a window kind, and invalid indices reject the pass.
+Each admitted pass is consumed once. A later page request can retry, and CPU
+reopen remains independent. Window reload uses the accepted layout owner
+and does not run another attachment pass.
 
 ### Desktop task startup
 

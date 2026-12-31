@@ -265,10 +265,10 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move a task's view attachment choice into the pack.** Reuse the desktop
-attachment and view selection contracts to remove a native presentation
-decision. Verify default and replacement attachment, reload and retirement
-through the regular desktop path.
+**Move a task's completion effects into the pack.** Give the selected
+task rule explicit facts and checked commands for the outcome. Verify
+default and replacement effects through normal completion and save/reload,
+including rejection before publication.
 
 ## Desktop and core simulation priorities
 

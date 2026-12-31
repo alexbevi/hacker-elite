@@ -7108,6 +7108,42 @@ void Desktop::serviceTaskWindows(std::string_view phase, std::uint32_t now) {
 namespace {
 constexpr auto taskAttachmentTarget = "hacker-elite:desktop-task-view-attachment";
 constexpr auto taskAttachmentLifecycle = "hacker-elite:desktop-task-attachment-lifecycle";
+
+std::vector<TaskHandle> selectTaskAttachments(const ContentSet &content, std::span<const TaskRecord> records,
+                                              const TaskWindows &windows) {
+    using enum ScriptKind;
+    std::vector<TaskHandle> selected;
+    selected.reserve(records.size());
+    std::vector<bool> requested(records.size());
+    bool selecting = false;
+    const auto index = [&](const ScriptValue &argument) {
+        const auto value = std::get<std::int64_t>(argument);
+        if (!selecting || value < 1 || std::uint64_t(value) > records.size())
+            throw std::runtime_error("Invalid task attachment candidate index");
+        return static_cast<std::size_t>(value - 1);
+    };
+    auto policy = content.activateView("hacker-elite:desktop-task-attachment-selection", {
+        {"task_kind", {Integer}, String, [&](auto args) -> ScriptValue {
+            return std::string(taskWindowKindId(records[index(args[0])].window));
+        }},
+        {"task_visible", {Integer}, Boolean, [&](auto args) -> ScriptValue {
+            return windows.find(records[index(args[0])].handle) != nullptr;
+        }},
+        {"attach_task", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto at = index(args[0]);
+            if (requested[at] || taskWindowKindId(records[at].window).empty())
+                throw std::runtime_error("Unavailable or duplicate task attachment");
+            requested[at] = true;
+            selected.push_back(records[at].handle);
+            return {};
+        }},
+    }, {.hostCalls = 4 * TaskCpuPolicy::maxTasks});
+    const std::array<ScriptValue, 1> args{std::int64_t(records.size())};
+    selecting = true;
+    if (!std::holds_alternative<std::monostate>(policy->invoke("select", args)))
+        throw std::runtime_error("Invalid task attachment selection result");
+    return selected;
+}
 }
 
 void Desktop::reportTaskAttachmentFailure() {
@@ -7330,8 +7366,9 @@ void Desktop::serviceCpuPanel(std::uint32_t now) {
                 if (!admitTaskViewAttachment("service", records.size()))
                     break;
                 _attachTaskViews = false;
-                for (const auto &task : records)
-                    presentTaskWindow(task.handle, now, TaskWindowEntry::Attach);
+                const auto batch = selectTaskAttachments(*_shared->content, records, _taskWindows);
+                for (const auto task : batch)
+                    presentTaskWindow(task, now, TaskWindowEntry::Attach);
                 presented = true;
                 break;
             }

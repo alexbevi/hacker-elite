@@ -1136,6 +1136,7 @@
     "desktop-cpu-request": {"script": "src/app/desktop/cpu_request.lua"},
     "desktop-cpu-service": {"script": "src/app/desktop/cpu_service.lua"},
     "desktop-task-attachment-lifecycle": {"script": "src/app/desktop/task_attachment_lifecycle.lua"},
+    "desktop-task-attachment-selection": {"script": "src/app/desktop/task_attachment_selection.lua"},
     "desktop-task-view-services": {"script": "src/app/desktop/task_view_services.lua"},
     "desktop-services": {"script": "src/app/desktop/services.lua"},
     "desktop-world-refresh": {"script": "src/app/desktop/world_refresh.lua"},
