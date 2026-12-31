@@ -512,6 +512,17 @@ name in Hacker Elite or a qualified name in Hacker Elite or the selector
 provider's pack. The bundled selector binds `world.gateway-seizure` for
 both stages.
 
+Starting in runtime v1265, legacy resolution runs the stateless
+[compatibility flow](../../packs/hacker-elite/src/game/security/gateway_seizure_legacy_effects.lua)
+under `legacy-seizure-effects-v1`. Its `run() -> nil` uses
+`host.prepare_gateway_seizure()` for the saved identity and the same three
+checked effect operations as the event handler. The bundled flow and
+handler share the [Lua effect sequence](../../packs/hacker-elite/src/game/security/gateway_seizure_effects.lua).
+The compatibility flow records disavowal reasons under
+`hacker-elite:world.gateway-seizure`. Omitting the effect, applying an effect
+that disagrees with the outcome, or failing after staging it rejects the
+pending update.
+
 Opening converts typed rows while preserving dates,
 insertion order and the captured seizure data. Warning requires known current
 proximity and applies the selected increment with signed-int32 wrapping. It does

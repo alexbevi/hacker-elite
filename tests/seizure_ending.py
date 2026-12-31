@@ -56,6 +56,9 @@ end}
                 'events.gateway-seizure-warning': 'assert(host.reschedule == nil); host.apply()',
                 'events.gateway-seizure': 'assert(host.reschedule == nil); host.apply()',
             },
+            'seizure-handler-explicit': {
+                'events.gateway-seizure': 'host.resolve_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id())',
+            },
             'seizure-handler-mismatch': {
                 'events.gateway-seizure': 'host.resolve_gateway_seizure(host.seizure_subject(), host.seizure_gateway_id() + 1)'},
             'seizure-handler-duplicate': {
@@ -75,11 +78,37 @@ end}
                 script = f'scripts/{key}.lua'
                 declaration = dict(model['behaviors'][target], script=script)
                 declaration.pop('one_shot', None)
+                declaration.pop('imports', None)
                 manifest['behaviors'][key] = declaration
                 manifest['replacements'][f'hacker-elite:{target}'] = key
                 (folder / script).write_text(
                     'return {accepts=function(payload) return payload=="v1" end,'
                     f'dispatch=function() {body}; return nil end}}', encoding='utf-8')
+            write_json(folder / 'manifest.json', manifest)
+        for name, source in {
+            'legacy-effect-missing': 'return {run=function() host.prepare_gateway_seizure(); return nil end}',
+            'legacy-effect-wrong': 'return {run=function() host.prepare_gateway_seizure(); host.apply_gateway_escape(); return nil end}',
+            'legacy-effect-late': """
+return {run=function()
+    if host.prepare_gateway_seizure() == "none" then
+        host.finish_gateway_seizure()
+    else
+        host.capture_gateway_disavowal("hacker-elite:seizure.disavowed.reason")
+        error("private-seizure-error")
+    end
+    return nil
+end}
+""",
+        }.items():
+            folder = shutil.copytree(root / 'seizure-handler-legacy', root / name)
+            manifest = json.loads((folder / 'manifest.json').read_text())
+            target = 'world.gateway-seizure-legacy-effects'
+            declaration = dict(model['behaviors'][target], script='scripts/effects.lua')
+            declaration.pop('imports')
+            manifest['requires'].append('legacy-seizure-effects-v1')
+            manifest['behaviors']['effects'] = declaration
+            manifest['replacements'][f'hacker-elite:{target}'] = 'effects'
+            (folder / declaration['script']).write_text(source)
             write_json(folder / 'manifest.json', manifest)
         for name in ('seizure-selector-staged', 'seizure-selector-legacy', 'seizure-selector-error'):
             folder = root / name

@@ -242,9 +242,9 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move legacy gateway seizure effect sequencing into Lua.**
-Let pack policy compose the prepared resolution and its checked effects
-for older handlers. Preserve the captured disavowal reason and rollback.
+**Move legacy gateway ready notice sequencing into Lua.**
+Let older exchange callbacks use the same Lua delivery and notice sequence
+as the bundled handler. Preserve the captured order and notice provenance.
 
 ## Desktop and core simulation priorities
 

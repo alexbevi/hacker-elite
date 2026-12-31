@@ -235,6 +235,7 @@
     "gateway-seizure-v2",
     "gateway-seizure-effects-v1",
     "gateway-seizure-selector-v1",
+    "legacy-seizure-effects-v1",
     "financial-record-v1",
     "financial-record-bank-index-v1",
     "financial-record-bank-birth-v1",
@@ -736,6 +737,7 @@
   "behavior_modules": {
     "gateway_exchange_notices": {"script": "src/game/hardware/gateway_exchange_notices.lua"},
     "system_status": {"script": "src/game/security/system_status.lua"},
+    "gateway_seizure_effects": {"script": "src/game/security/gateway_seizure_effects.lua"},
     "credit-units": {"script": "src/game/bank/credit_units.lua"},
     "fine_expiry_effects": {"script": "src/game/missions/fine_expiry_effects.lua"},
     "security_reset_policy": {"script": "src/game/world/security_reset_policy.lua"}
@@ -3136,6 +3138,7 @@
     },
     "events.gateway-seizure-warning": {
       "script": "src/game/security/gateway_seizure_event.lua",
+      "imports": ["gateway_seizure_effects"],
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -3145,6 +3148,7 @@
     },
     "events.gateway-seizure": {
       "script": "src/game/security/gateway_seizure_event.lua",
+      "imports": ["gateway_seizure_effects"],
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -3887,6 +3891,14 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 65536
+      }
+    },
+    "world.gateway-seizure-legacy-effects": {
+      "script": "src/game/security/gateway_seizure_legacy_effects.lua",
+      "imports": ["gateway_seizure_effects"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
       }
     },
     "world.gateway-seizure-selector": {

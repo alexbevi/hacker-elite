@@ -426,6 +426,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "gateway-seizure-v2",
     "gateway-seizure-effects-v1",
     "gateway-seizure-selector-v1",
+    "legacy-seizure-effects-v1",
     "hardware-market-v1",
     "hardware-market-v2",
     "hardware-order-effects-v1",
@@ -617,6 +618,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "gateway-seizure-v2",
         "gateway-seizure-effects-v1",
         "gateway-seizure-selector-v1",
+        "legacy-seizure-effects-v1",
     });
     if (!gameplay) {
         for (const auto feature : missionGenerationFeatures) {
@@ -1098,7 +1100,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1264";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1265";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

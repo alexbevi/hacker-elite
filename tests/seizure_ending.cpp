@@ -136,15 +136,16 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         auto change=game.prepareWorldUpdate();
         require(encodeSessionRecord(state,rules)==before && files(home)==disk,"Seizure preparation published early");
         if (scenario == Scenario::Default) {
-            for (const std::string_view handler : {"seizure-handler-legacy", "seizure-handler-mismatch",
+            for (const std::string_view handler : {"seizure-handler-legacy", "seizure-handler-explicit", "seizure-handler-mismatch",
                                                    "seizure-handler-duplicate", "seizure-handler-incomplete", "clock-invalid",
-                                                   "seizure-selector-staged", "seizure-selector-legacy", "seizure-selector-error"}) {
+                                                   "seizure-selector-staged", "seizure-selector-legacy", "seizure-selector-error",
+                                                   "legacy-effect-missing", "legacy-effect-wrong", "legacy-effect-late"}) {
                 const auto replacement = selected(handler);
                 auto restored = prepareSession(storage, replacement, profile, {});
                 GameSession replay;
                 replay.publish(restored, replacement);
                 const auto snapshot = encodeSessionRecord(*replay.state(), replacement);
-                if (handler == "seizure-handler-legacy") {
+                if (handler == "seizure-handler-legacy" || handler == "seizure-handler-explicit") {
                     auto pending = replay.prepareWorldUpdate();
                     auto comparable = pending.state();
                     require(comparable.obituary && change.state().obituary &&
@@ -285,6 +286,8 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
             "Escape ratings or ordered notices were not saved");
     };
     escape(content,root/"escape-live",{});
+    const auto legacyEscape = selected("seizure-handler-explicit");
+    escape(legacyEscape, root / "escape-legacy", {});
     escape(content,root/"escape-terminal",{.terminal=true});
     const auto customMail=selected("escape-mail-custom");escape(customMail,root/"escape-custom-live",{.custom=true});
     const auto failedMail=selected("escape-mail-error");escape(failedMail,root/"escape-failed-live",{.terminal=true,.failure=true});
