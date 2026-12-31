@@ -80,6 +80,14 @@ works on the private event candidate.
 | notice_integer(name: string, value: integer) -> nil | Add a named integer body argument. |
 | notice_bank(name: string) -> nil | Bind the captured bank's name recipe as a named body argument. |
 
+A rule declaring `bank-loan-interest-result-v1` calls
+`host.set_loan_after_interest(index, amount, resulting_loan)` in place of
+`charge_account`. The resulting principal must fit signed int32. The amount
+retains the same bounds as the older charge operation. The rule can alter
+the resulting principal independently of the nominal charge and compose the
+notice from both values. The bundled rule adds the charge and wraps the
+result to signed 32 bits.
+
 The body takes up to 32 unique argument names. The provider must supply all
 arguments required by the selected keys. C++ validates each completed recipe
 before returning any charges. The saved recipe and queue formats are shared by

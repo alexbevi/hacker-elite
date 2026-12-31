@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move a native gameplay decision behind an existing pack event.** Use a
-scheduled effect with an established save/restart check. Expose the candidate
-facts and keep native validation at publication. Verify the default result
-and a changed Lua rule through the same event.
+**Consolidate a desktop view family onto a shared host.** Port a view that
+still owns control construction or update in C++. Check default and replacement
+layouts, input and retirement through the existing desktop scenarios. Remove
+the superseded native path as the pack takes over.
 
 ## Desktop and core simulation priorities
 

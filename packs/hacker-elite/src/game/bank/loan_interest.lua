@@ -21,8 +21,9 @@ local function initialize(now)
   return deadline
 end
 
-local function charge_with_notice(index, interest)
-  local balance = host.charge_account(index, interest)
+local function charge_with_notice(index, loan, interest)
+  local balance = ((loan + interest + 0x80000000) & 0xffffffff) - 0x80000000
+  host.set_loan_after_interest(index, interest, balance)
   local sender = host.has_computer_name(index) and "saved" or "initializer"
   host.notice(subject, body, sender)
   host.notice_text("address", host.address(index))
@@ -37,7 +38,7 @@ local function evaluate(deadline)
     local loan = host.loan(index)
     if loan > 0 then
       local interest = monthly_interest(loan, host.annual_rate(index))
-      charge_with_notice(index, interest)
+      charge_with_notice(index, loan, interest)
     end
   end
 

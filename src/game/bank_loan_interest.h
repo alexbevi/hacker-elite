@@ -70,8 +70,9 @@ public:
 private:
     LoanInterestEvaluation evaluate(const LoanInterestInput &input, std::string_view target);
     void selectRule(std::string_view target);
-    void addNoticeBindings(std::vector<ScriptHostFunction> &hosts, bool selectSender);
-    LoanInterestCharge &stageCharge(std::int64_t index, std::int64_t amount);
+    void addNoticeBindings(std::vector<ScriptHostFunction> &hosts, const ResolvedBehavior &selected);
+    LoanInterestCharge &stageCharge(std::int64_t index, std::int64_t amount,
+                                    std::optional<std::int64_t> resultingLoan = std::nullopt);
     void setNotice(LoanInterestCharge &charge, const std::string &subject, const std::string &body);
     void validateNotice(const LoanInterestCharge &charge) const;
     void active() const;

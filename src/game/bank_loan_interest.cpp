@@ -120,7 +120,7 @@ void BankLoanInterest::selectRule(std::string_view target) {
                          return {};
                      }});
     if (selected.requirements.contains("bank-loan-interest-notice-v1"))
-        addNoticeBindings(hosts, selected.requirements.contains("bank-loan-interest-sender-v1"));
+        addNoticeBindings(hosts, selected);
     else
         hosts.push_back({"charge",
                          {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
@@ -141,16 +141,18 @@ void BankLoanInterest::selectRule(std::string_view target) {
     _instance = _content->activate(target, std::move(hosts), _cancellation);
     _target = target;
 }
-LoanInterestCharge &BankLoanInterest::stageCharge(std::int64_t index, std::int64_t amount) {
+LoanInterestCharge &BankLoanInterest::stageCharge(std::int64_t index, std::int64_t amount,
+                                                   std::optional<std::int64_t> resultingLoan) {
     const auto &captured = account(index);
     require(amount >= 0 && amount <= INT32_MAX &&
             std::ranges::none_of(_pending->charges, [&](const auto &charge) {
                 return charge.account == static_cast<std::size_t>(index);
             }));
-    // Native stores the sum in a signed 32-bit loan field.
-    const auto loan = std::bit_cast<std::int32_t>(std::uint32_t(captured.loan) + std::uint32_t(amount));
+    const auto loan = resultingLoan ? *resultingLoan
+        : std::bit_cast<std::int32_t>(std::uint32_t(captured.loan) + std::uint32_t(amount));
+    require(loan >= INT32_MIN && loan <= INT32_MAX);
     return _pending->charges.emplace_back(static_cast<std::size_t>(index), static_cast<std::int32_t>(amount),
-                                          loan, SessionText{}, SessionText{});
+                                          static_cast<std::int32_t>(loan), SessionText{}, SessionText{});
 }
 void BankLoanInterest::setNotice(LoanInterestCharge &charge, const std::string &subject, const std::string &body) {
     require(charge.subject.key.empty());
@@ -163,7 +165,7 @@ void BankLoanInterest::validateNotice(const LoanInterestCharge &charge) const {
     require(!charge.subject.key.empty() && formatSessionText(*_content, "en", charge.subject).size() <= 127 &&
             formatSessionText(*_content, "en", charge.body).size() <= 32768);
 }
-void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts, bool selectSender) {
+void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts, const ResolvedBehavior &selected) {
     const auto current = [this]() -> LoanInterestCharge & {
         active();
         require(!_pending->charges.empty());
@@ -175,12 +177,22 @@ void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts,
                 !body.arguments.contains(name) && !body.references.contains(name));
         return body;
     };
-    hosts.push_back({"charge_account", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
-                     [this](std::span<const ScriptValue> values) -> ScriptValue {
-                         const auto index = std::get<std::int64_t>(values[0]);
-                         const auto amount = std::get<std::int64_t>(values[1]);
-                         return std::int64_t(stageCharge(index, amount).loan);
-                     }});
+    using enum ScriptKind;
+    if (selected.requirements.contains("bank-loan-interest-result-v1")) {
+        hosts.push_back({"set_loan_after_interest", {Integer, Integer, Integer}, Nil,
+            [this](std::span<const ScriptValue> values) -> ScriptValue {
+                stageCharge(std::get<std::int64_t>(values[0]), std::get<std::int64_t>(values[1]),
+                            std::get<std::int64_t>(values[2]));
+                return {};
+            }});
+    } else {
+        hosts.push_back({"charge_account", {Integer, Integer}, Integer,
+            [this](std::span<const ScriptValue> values) -> ScriptValue {
+                return std::int64_t(stageCharge(std::get<std::int64_t>(values[0]),
+                                                 std::get<std::int64_t>(values[1])).loan);
+            }});
+    }
+    const bool selectSender = selected.requirements.contains("bank-loan-interest-sender-v1");
     std::vector noticeArguments{ScriptKind::String, ScriptKind::String};
     if (selectSender) {
         noticeArguments.push_back(ScriptKind::String);

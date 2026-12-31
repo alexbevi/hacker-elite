@@ -97,6 +97,14 @@ def run(root, binary, data, source):
     assert composed["gameplay"] != baseline["gameplay"]
     assert composed["original"] and not composed["edited"] and composed["loan"] == baseline["loan"]
 
+    notice_source = notice.read_text(encoding="utf-8")
+    principal = "((loan + interest + 0x80000000) & 0xffffffff) - 0x80000000"
+    assert notice_source.count(principal) == 1
+    notice.write_text(notice_source.replace(principal, "math.min(loan + interest, 3025)"), encoding="utf-8")
+    capped = replay("Lua principal cap")
+    assert capped["gameplay"] != composed["gameplay"] and capped["loan"] == 3025
+    notice.write_text(notice_source, encoding="utf-8")
+
     (base / script).write_text("return {", encoding="utf-8")
     replay("Syntax error", malformed=True)
 

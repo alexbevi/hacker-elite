@@ -500,8 +500,9 @@ The [driver](../tests/editable_pack.py) copies the source pack into a temporary
 directory and saves just before the first charge. Each fresh process restores
 the same checkpoint, dispatches the update and opens the notice in Desktop.
 The subject edit preserves the gameplay digest and loan of 3,050. The 17%
-rule changes the digest and loan to 3,042. A syntax error must identify the
-provider and source line without writing the profile. Timings include process
+rule changes the digest and loan to 3,042. A principal cap changes the loan
+and its displayed notice to 3,025. A syntax error must identify the provider
+and source line without writing the profile. Timings include process
 startup, restore, dummy SDL presentation and exit. They exclude fixture setup
 and do not measure physical display latency.
 

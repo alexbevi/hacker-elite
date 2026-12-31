@@ -12,6 +12,7 @@ local function cases()
   host.test("rollover", target, "")
   host.test("saved_sender", target, "")
   host.test("initializer_sender", target, "")
+  host.test("signed_wrap", target, "")
   return nil
 end
 
@@ -34,21 +35,22 @@ local function rollover()
   return nil
 end
 
-local function check_sender(has_computer, source)
+local function check_notice(loan, rate, interest, balance, has_computer)
+  local source = has_computer and "saved" or "initializer"
   host.extended_arithmetic()
   host.stub_count("account_count", 1)
-  host.stub_index_integer("loan", 0, 3000)
-  host.stub_index_integer("annual_rate", 0, 20)
+  host.stub_index_integer("loan", 0, loan)
+  host.stub_index_integer("annual_rate", 0, rate)
   host.stub_index_flag("has_computer_name", 0, has_computer)
   host.stub_index_string("address", 0, "1.2.3.4")
   host.stub_index_integer("number", 0, 12345)
-  host.expect_binary_integer("charge_account", 0, 50, 3050)
+  host.expect_three_integers("set_loan_after_interest", 0, interest, balance)
   host.expect_three_strings("notice", "hacker-elite:loan-interest.subject", "hacker-elite:loan-interest.body", source)
   host.expect_strings("notice_text", "address", "1.2.3.4")
   host.expect_string("notice_bank", "bank")
   host.expect_string_integer("notice_integer", "account", 12345)
-  host.expect_string_integer("notice_integer", "interest", 50)
-  host.expect_string_integer("notice_integer", "loan", 3050)
+  host.expect_string_integer("notice_integer", "interest", interest)
+  host.expect_string_integer("notice_integer", "loan", balance)
   host.expect_integer("schedule", april_24_2010)
   host.evaluate(march_24_2010)
   return nil
@@ -58,6 +60,7 @@ return {
   cases = cases,
   deadline = deadline,
   rollover = rollover,
-  saved_sender = function() return check_sender(true, "saved") end,
-  initializer_sender = function() return check_sender(false, "initializer") end
+  saved_sender = function() return check_notice(3000, 20, 50, 3050, true) end,
+  initializer_sender = function() return check_notice(3000, 20, 50, 3050, false) end,
+  signed_wrap = function() return check_notice(2147483647, 100, 178956970, -1968526679, true) end,
 }

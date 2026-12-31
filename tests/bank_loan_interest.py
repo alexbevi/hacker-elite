@@ -34,6 +34,9 @@ def fixtures(root, base):
         "duplicate-notice-argument": staged + notice
         + 'host.notice_bank("bank");host.notice_text("bank","wrong");' + schedule,
     }
+    invalid_principal = {
+        "overflow-principal": "host.set_loan_after_interest(0,5,2147483648);" + notice + notice_arguments + schedule,
+    }
     sender = {
         f"sender-{source}": staged + notice.replace(");", f',"{source}");') + notice_arguments + schedule
         for source in ("saved", "initializer", "invalid")
@@ -71,7 +74,7 @@ def fixtures(root, base):
         + body
         + ("" if name == "return-type" else "return nil;")
         + " end}"
-        for name, body in (bodies | explicit | sender).items()
+        for name, body in (bodies | explicit | invalid_principal | sender).items()
     }
     sources.update(
         {
@@ -104,8 +107,10 @@ def fixtures(root, base):
         manifest["dependencies"] = {"hacker-elite": "0.1.0"}
         if name != "feature":
             manifest["requires"].append("bank-loan-interest-v3")
-        if name in explicit or name in sender:
+        if name in explicit or name in invalid_principal or name in sender:
             manifest["requires"].append("bank-loan-interest-notice-v1")
+        if name in invalid_principal:
+            manifest["requires"].append("bank-loan-interest-result-v1")
         if name in sender:
             manifest["requires"].append("bank-loan-interest-sender-v1")
         if name == "old-feature":

@@ -2,8 +2,8 @@
 
 The [default loan rule](loan-interest.md) and a [five-credit replacement
 cap](../../tests/fixtures/rule-packs/org.example.loan-interest/manifest.json) use the
-same public API. The checks compare repeated due dates, saved continuation and visible
-results.
+same scheduled event and save path. The checks compare repeated due dates,
+saved continuation and visible results.
 
 ## Controlled comparisons
 

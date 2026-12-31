@@ -315,7 +315,8 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
             invalid.evaluate(input());
         });
     for (const auto name : {"missing", "duplicate", "repeat-charge", "backward", "overflow-date", "negative",
-                            "overflow-charge", "negative-index", "missing-index", "query-index", "unowned", "wrong-arguments",
+                            "overflow-charge", "overflow-principal", "negative-index", "missing-index", "query-index",
+                            "unowned", "wrong-arguments",
                             "error", "budget", "return-type", "missing-notice", "notice-without-charge",
                             "missing-notice-fields", "duplicate-notice", "duplicate-notice-argument", "sender-invalid"}) {
         const auto selected = ContentSet::load({base, root / name}, &data);
