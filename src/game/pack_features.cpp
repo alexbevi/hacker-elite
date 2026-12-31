@@ -570,16 +570,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                 fail(context, std::string(feature) + " requires behaviors-v1");
     };
     requireGameplay({
-        "mission-contact-v2",
-        "mission-contact-facts-v1",
-        "mission-contact-facts-v2",
-    });
-    if (features.contains("mission-generation-effects-v1") && (!gameplay || !missionGenerationVersion(features)))
-        fail(context, "mission-generation-effects-v1 requires behaviors-v1 and a mission-generation feature");
-    requireGameplay({
-        "incoming-mail-v1",
-        "world-mail-v12",
-        "world-mail-v11",
         "bank-robbery-v1",
         "bank-robbery-admission-v1",
         "bank-robbery-outcome-v1",
@@ -587,27 +577,16 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "fine-payment-v1",
         "player-balance-change-v1",
         "fine-assignment-v1",
-        "fine-mission-v2",
         "gateway-seizure-v2",
         "gateway-seizure-effects-v1",
         "gateway-seizure-selector-v1",
         "legacy-seizure-effects-v1",
     });
-    if (!gameplay) {
-        for (const auto feature : missionGenerationFeatures) {
-            if (feature != "mission-generation-v25" && features.contains(std::string(feature)))
-                fail(context, std::string(feature) + " requires behaviors-v1");
-        }
-    }
     requireGameplay({
-        "all-theft-generation-v1",
-        "all-deletion-generation-v1",
-        "computer-destruction-news-v1",
         "security-offline-recovery-v1",
         "security-offline-recovery-v2",
         "security-offline-recovery-v3",
         "security-offline-recovery-v4",
-        "all-deletion-news-v1",
         "file-server-v1",
         "lan-factory-v1",
     });
@@ -629,16 +608,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         (!features.contains("bank-robbery-outcome-v1") || !features.contains("world-event-handlers-v1")))
         fail(context, "pack-robbery-outcome-rule-v1 requires bank-robbery-outcome-v1 and world-event-handlers-v1");
     requireGameplay({
-        "world-mail-v14",
-        "remove-computer-mission-v1",
-    });
-    if ((features.contains("world-mail-v16") || features.contains("world-mail-v17") || features.contains("world-mail-v18") ||
-         features.contains("world-mail-v19") || features.contains("world-mail-v20") || features.contains("world-mail-v21") ||
-         features.contains("remove-user-mission-v1") || features.contains("frame-user-mission-v1")) && !gameplay) fail(context, "Mission mail features require behaviors-v1");
-    requireGameplay({
-        "world-mail-v15",
-        "trace-user-mission-v1",
-        "account-change-mission-v1",
         "npc-connection-v1",
         "npc-connection-v2",
         "log-trace-v2",
@@ -657,7 +626,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "world-authentication-v10",
         "world-security-v10",
         "world-security-v11",
-        "record-change-mission-v1",
         "academic-access-v1",
         "social-security-access-v1",
         "world-population-v2",
@@ -729,16 +697,6 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
         "decypher-window-flow-v1",
         "decrypter-v1",
         "decrypter-flow-v1",
-        "file-delete-mission-v2",
-        "file-delete-mission-v3",
-        "financial-mission-v2",
-        "world-mail-v10",
-        "world-mail-v9",
-        "world-mail-v8",
-        "all-file-theft-v1",
-        "file-mission-v1",
-        "mission-board-v6",
-        "board-contribution-selection-v1",
     });
     if (features.contains("decypher-target-systems-v1") && !features.contains("decypher-v1"))
         fail(context, "decypher-target-systems-v1 requires decypher-v1");

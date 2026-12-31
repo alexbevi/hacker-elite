@@ -420,12 +420,21 @@ class GameplayPack(unittest.TestCase):
                     self.manifest["requires"] = ["catalogs-v1", feature]
                     self.selected()
 
+    def test_mission_generation_effects_prerequisites(self):
+        versions = tuple(f"mission-generation-v{version}" for version in range(15, 26))
+        self.check_alternatives((("mission-generation-effects-v1", versions),))
+
     def test_catalog_only_mission_generation_requirements(self):
         for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
             del self.manifest[field]
 
+        for version in range(15, 25):
+            feature = f"mission-generation-v{version}"
+            with self.subTest(feature=feature):
+                self.manifest["requires"] = ["catalogs-v1", feature]
+                self.rejected(f"{feature} requires behaviors-v1")
+
         for versions, error in (
-            ((24,), "mission-generation-v24 requires behaviors-v1"),
             ((25,), None),
             ((26,), "unsupported or duplicate required feature 'mission-generation-v26'"),
             ((25, 24), "mission-generation-v24 requires behaviors-v1"),
@@ -438,6 +447,25 @@ class GameplayPack(unittest.TestCase):
                     self.selected()
                 else:
                     self.rejected(error)
+
+        self.manifest["requires"] = ["catalogs-v1", "mission-generation-v25", "mission-generation-effects-v1"]
+        self.rejected("mission-generation-effects-v1 requires behaviors-v1")
+
+    def test_catalog_only_mission_mail_requirements(self):
+        for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
+            del self.manifest[field]
+
+        self.manifest["requires"] = ["catalogs-v1", "world-mail-v13"]
+        self.selected()
+        mail_versions = (*range(8, 13), *range(14, 22))
+        for feature in (
+            *(f"world-mail-v{version}" for version in mail_versions),
+            "incoming-mail-v1", "mission-contact-facts-v2", "mission-board-v6",
+            "remove-user-mission-v1", "frame-user-mission-v1",
+        ):
+            with self.subTest(feature=feature):
+                self.manifest["requires"] = ["catalogs-v1", feature]
+                self.rejected(f"{feature} requires behaviors-v1")
 
     def test_bad_declarations(self):
         original = copy.deepcopy(self.manifest)

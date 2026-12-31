@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move mission generation and mail prerequisites into pack data.**
-Preserve the catalog-only mission generation exception and verify that
-mission effects and the versioned mail providers require the appropriate
-gameplay features.
+**Remove the remaining C++ feature prerequisite checks.**
+Move the remaining game policies into the manifest and remove the loader's
+native prerequisite callback. Verify the bundled fallback and legacy and
+mixed-provider selections.
 
 ## Desktop and core simulation priorities
 

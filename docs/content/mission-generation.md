@@ -27,7 +27,9 @@ without financial hosts. Retired generation features reject without fallback.
 The base pack ships [v25 and the six command exports](../../packs/hacker-elite/manifest.json).
 The selected provider negotiates the highest declared supported feature, from
 v15 through v25. Host additions are cumulative. Versions below v15 are rejected
-as unknown pack features. The
+as unknown pack features. The [manifest rules](manifest.md) allow v25 in
+catalog-only packs. Earlier generations and mission generation effects require
+`behaviors-v1`, and effects also require a supported generation version. The
 [base and v15 generation cases](../../tests/mission_generation.py) cover the
 current and oldest contracts. Other fixtures still exercise older bindings,
 including [v16 incident handling](../../tests/npc_transfer_attempt.py),
