@@ -2081,6 +2081,37 @@ void missionDefinitionRecords(SessionState state, const ContentSet &content) {
     const auto old = encodeSessionRecord(original, content);
     require(decodeSessionRecord(old, state.profile, content).sameWorld(original),
             "The mission definition field changed a legacy assignment");
+    auto scheduled = state;
+    scheduled.worldSchedule.emplace();
+    const auto date = *scheduled.loanInterestNext;
+    scheduled.worldSchedule->insertPack(date, Test::basePackEvent("loan-interest"));
+    const auto assignment = scheduled.missions.front().id;
+    scheduled.worldSchedule->insertPack(date, Test::basePackEvent("mission-deadline", std::to_string(assignment)));
+    const auto namedBytes = encodeSessionRecord(scheduled, content);
+    const auto named = Json::parse(namedBytes.begin() + 8, namedBytes.end() - 4);
+    auto typed = named;
+    auto &typedDeadline = typed["state"]["world_schedule"]["events"][1];
+    typedDeadline.erase("pack");
+    typedDeadline["kind"] = "mission-deadline";
+    typedDeadline["mission"] = assignment;
+    require(missionDeadlineAssignment(decodeSessionRecord(wireFrame(typed), state.profile, content)
+                    .worldSchedule->events[1]) == assignment,
+            "A typed assignment deadline with a live reference was rejected");
+
+    auto invalid = named;
+    invalid["state"]["world_schedule"]["events"][1]["pack"]["payload"] = std::to_string(offered.id);
+    rejects([&] { decodeSessionRecord(wireFrame(invalid), state.profile, content); },
+            SessionRecordCode::InvalidFields);
+    typedDeadline["mission"] = offered.id;
+    rejects([&] { decodeSessionRecord(wireFrame(typed), state.profile, content); },
+            SessionRecordCode::InvalidFields);
+
+    auto &foreign = invalid["state"]["world_schedule"]["events"][1]["pack"];
+    foreign["owner"] = "org.example.session";
+    const auto custom = decodeSessionRecord(wireFrame(invalid), state.profile, content);
+    require(custom.worldSchedule->events[1].pack->owner == "org.example.session",
+            "A foreign event was validated as a bundled mission deadline");
+
     state.missions.front().definition = "org.example.survey:";
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
 }

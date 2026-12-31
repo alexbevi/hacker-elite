@@ -5,6 +5,7 @@
 #include "engine/state_key.h"
 #include "game/access_codes.h"
 #include "game/company_stock.h"
+#include "game/pack_compatibility.h"
 #include "content/content_set.h"
 #include "i18n/utf8.h"
 #include <algorithm>
@@ -501,33 +502,33 @@ void SessionState::validate(const ContentSet &content) const {
         bool hasMissionDueCheck = false;
         std::set<std::uint32_t> missionDeadlines;
         for (const auto &event : worldSchedule->events) {
-            if (isPlotSceneEvent(event)) {
+            std::string_view name;
+            if (!event.pack)
+                name = worldEventKindName(event.kind);
+            else if (event.pack->stateless && event.pack->owner == basePackId)
+                name = event.pack->name;
+
+            if (name == plotSceneEventName) {
                 require(campaignPrograms.has_value());
-            } else if (event.kind == WorldEventKind::MissionGeneration ||
-                       isStatelessPackEvent(event, "hacker-elite", "mission-generation")) {
+            } else if (name == "mission-generation") {
                 require(companyWorld.has_value() && missionBoard.has_value());
-            } else if (event.kind == WorldEventKind::MissionDueCheck ||
-                       isStatelessPackEvent(event, "hacker-elite", "mission-due-check")) {
+            } else if (name == "mission-due-check") {
                 hasMissionDueCheck = true;
-            } else if (event.kind == WorldEventKind::RecentHackCheck ||
-                       isStatelessPackEvent(event, "hacker-elite", "recent-hack-check")) {
+            } else if (name == "recent-hack-check") {
                 require(companyWorld.has_value());
-            } else if (event.kind == WorldEventKind::MembershipFee ||
-                       isStatelessPackEvent(event, "hacker-elite", "membership-fee")) {
+            } else if (name == "membership-fee") {
                 require(actorWorld && financial && mail);
-            } else if (event.kind == WorldEventKind::CompanyGrowth ||
-                       isStatelessPackEvent(event, "hacker-elite", "company-growth")) {
+            } else if (name == "company-growth") {
                 require(companyGrowthFactsKnown(*this));
-            } else if (event.kind == WorldEventKind::OfferExpiry ||
-                       isStatelessPackEvent(event, "hacker-elite", "offer-expiry")) {
+            } else if (name == "offer-expiry") {
                 require(missionBoard.has_value());
-            } else if (const auto id = missionDeadlineAssignment(event)) {
-                const auto mission = std::ranges::find(missions, *id, &SessionMission::id);
-                require(mission != missions.end() && mission->definition && missionDeadlines.insert(*id).second);
-            } else if (event.kind == WorldEventKind::NpcMissionDispatch ||
-                       isStatelessPackEvent(event, "hacker-elite", "npc-dispatch")) {
+            } else if (name == missionDeadlineEventName) {
+                const auto id = missionDeadlineAssignment(event).value();
+                const auto mission = std::ranges::find(missions, id, &SessionMission::id);
+                require(mission != missions.end() && mission->definition && missionDeadlines.insert(id).second);
+            } else if (name == "npc-dispatch") {
                 require(npcWorld.has_value());
-            } else if (isNpcAttemptEvent(event)) {
+            } else if (name == npcAttemptEventName) {
                 require(npcWorld.has_value() && population.has_value());
                 const auto person = std::ranges::find(population->people, npcAttemptInvestigator(event), &SessionPerson::name);
                 require(person != population->people.end() && std::ranges::any_of(npcWorld->people,

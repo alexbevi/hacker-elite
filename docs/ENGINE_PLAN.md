@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Separate saved event references from live session validation.**
-Validate [queued world references](content/mission-scheduling.md#scheduled-world-events)
-by pack and event name. Keep the lookup for typed row identities at the save
-boundary and preserve rejection of dangling references in old and current saves.
+**Consolidate the progress-tool window controls.**
+Move the [progress panel](content/security.md#progress-tool-view) onto the
+shared Lua view controls. Preserve caption reveal, task update publication,
+and pointer capture across close and reload.
 
 ## Desktop and core simulation priorities
 

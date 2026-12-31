@@ -7,6 +7,35 @@
 #include <utility>
 
 namespace HackerElite {
+std::string_view worldEventKindName(WorldEventKind kind) {
+    switch (kind) {
+    case WorldEventKind::Pack: return "pack";
+    case WorldEventKind::LoanInterest: return loanInterestEventName;
+    case WorldEventKind::MissionGeneration: return "mission-generation";
+    case WorldEventKind::MissionDeadline: return missionDeadlineEventName;
+    case WorldEventKind::MissionDueCheck: return "mission-due-check";
+    case WorldEventKind::RecentHackCheck: return "recent-hack-check";
+    case WorldEventKind::MembershipFee: return "membership-fee";
+    case WorldEventKind::CompanyGrowth: return "company-growth";
+    case WorldEventKind::PlotScene: return plotSceneEventName;
+    case WorldEventKind::GatewayExchange: return gatewayExchangeEventName;
+    case WorldEventKind::OfferExpiry: return "offer-expiry";
+    case WorldEventKind::SecurityReset: return "security-reset";
+    case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
+    case WorldEventKind::NpcMissionAttempt: return npcAttemptEventName;
+    case WorldEventKind::GatewaySeizure: return gatewaySeizureEventName;
+    case WorldEventKind::GatewaySeizureWarning: return gatewaySeizureWarningEventName;
+    case WorldEventKind::Arrest: return arrestEventName;
+    case WorldEventKind::ArrestWarning: return arrestWarningEventName;
+    case WorldEventKind::ShotByFeds: return shootingEventName;
+    case WorldEventKind::ShotByFedsWarning: return shootingWarningEventName;
+    case WorldEventKind::BankRobbery: return bankRobberyEventName;
+    case WorldEventKind::HardwareWarning: return hardwareWarningEventName;
+    case WorldEventKind::HardwareInstall: return hardwareInstallEventName;
+    }
+    return {};
+}
+
 void upgradeLegacyWorldSchedule(WorldSchedule &schedule) {
     if (std::ranges::all_of(schedule.events, [](const auto &event) { return event.kind == WorldEventKind::Pack; }))
         return;
