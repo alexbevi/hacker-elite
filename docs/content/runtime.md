@@ -908,8 +908,16 @@ once when preparing the view and uses the results for updates and redraw
 activity. The bundled view admits motion while the game runs. Caption reveal
 continues while paused.
 
+The [draw layer view](../../packs/hacker-elite/src/ui/widgets/map_layers.lua)
+exports `order()`. Call `host.layer(name)` once for each of `surface`,
+`labels`, `markers`, `route`, `details` and `controls` in back-to-front
+order, then return `nil`. The bundled pack uses the order listed here.
+`details` draws account outlines and hover panels. The adapter prepares
+the sequence on open and reload. Each layer gets the caller's clip, then
+applies its own map or control clipping.
+
 With the expanded map active, **F5** stages the new Lua layout, motion,
-zoom policy, route style and markers. It preserves the route, zoom, pan,
+zoom policy, route style, markers and draw order. It preserves the route, zoom, pan,
 route animation phase and pending feedback. The highlighted location follows
 its address if the replacement draws it. Failed preparation leaves the
 previous controls active.

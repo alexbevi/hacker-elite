@@ -484,6 +484,39 @@ local function reload_zoom()
   return nil
 end
 
+local function reload_layers()
+  click("worldmap_smallmap")
+  host.expect_cue("sounds/close.wav", 25)
+  local surface = "worldmap_largemap"
+  local marker = "worldmap " .. host.hop(false, 1)
+  local x, y = host.bounds(marker, "x"), host.bounds(marker, "y")
+  local background = host.rgb(800, 400)
+  local original = host.rgb(x, y)
+  assert(original == 0xff7f00 or original == 0x00ff00, "Default map drew over its location marker")
+
+  host.select_manifest("map-reload", "surface-over-markers")
+  host.key("F5", false)
+  local accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  assert(host.rgb(x, y) == background, "Replacement surface did not cover the marker")
+  local replacement = host.control(surface)
+
+  host.select_manifest("map-reload", "duplicate-layer")
+  host.key("F5", false)
+  local rejected = host.diagnostic()
+  assert(host.modal() and host.contains(rejected, "Unknown or repeated expanded map draw layer"), rejected)
+  assert(host.control(surface) == replacement)
+  host.dismiss()
+  assert(host.rgb(x, y) == background, "Rejected reload changed the draw order")
+
+  host.select_manifest("map-reload", "original")
+  host.key("F5", false)
+  accepted = host.diagnostic()
+  assert(not host.modal() and accepted == "", accepted)
+  assert(host.rgb(x, y) == original, "Default draw order did not return")
+  return nil
+end
+
 return {
   run = run,
   reload = reload,
@@ -494,6 +527,7 @@ return {
   reload_marker_order = reload_marker_order,
   reload_route_edit = reload_route_edit,
   reload_zoom = reload_zoom,
+  reload_layers = reload_layers,
   alternate = alternate,
   rollback = function() return rollback(nil, "Invalid map marker order") end,
   invalidStyle = function() return rollback("invalid", "outside supported range") end,

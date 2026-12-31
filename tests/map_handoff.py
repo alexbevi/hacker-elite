@@ -98,6 +98,18 @@ end}}
             }
             (pack / script).write_text(source + "\n", encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, layers in (("surface-over-markers", "labels markers surface route details controls"),
+                             ("duplicate-layer", "surface labels markers route details controls surface")):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["layers"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-layers",
+            }
+            names = ", ".join(json.dumps(layer) for layer in layers.split())
+            (pack / script).write_text(
+                f'return {{order = function() for _, layer in ipairs({{{names}}}) do host.layer(layer) end '
+                'return nil end}\n', encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         invalid = copy.deepcopy(replacement)
         script = Path(invalid["views"]["expanded"]["script"])
         invalid["views"]["expanded"]["script"] = script.with_name("rejected.lua").as_posix()

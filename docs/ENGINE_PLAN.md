@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map draw order into Lua.**
-Let the pack order the map background, labels, markers, route, hover details
-and controls. Keep clipped drawing and projection in C++. Verify native
-layer order with the renderer fixture and replay a replacement composition.
+**Move expanded-map toolbar drawing to shared view primitives.**
+Let the pack compose the labeled and image buttons through the shared
+canvas. Preserve button identities, caption clipping, pressed artwork and
+connected labels. Keep the specialized map surface and camera in C++.
 
 ## Desktop and core simulation priorities
 

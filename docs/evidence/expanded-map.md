@@ -114,8 +114,9 @@ remains the caller's responsibility.
 
 ButtonManager caches its already-converted logical pointer, clearing it outside
 the viewport/on window leave. The [slider rule](../content/runtime.md#expanded-map)
-and edge pan share that value. Drawing
-restores caller clip, blend and floating color. The compact integer route walker
+and edge pan share that value. The [draw layer view](../content/runtime.md#expanded-map)
+selects the bundled composition order. Drawing restores caller clip, blend
+and floating color. The compact integer route walker
 is shared with factor one for compact and factor two for expanded mode. Its CPU
 raster and viewport scaling are source adaptations, not native GL pixel oracles.
 

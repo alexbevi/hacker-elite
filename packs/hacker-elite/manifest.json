@@ -397,6 +397,7 @@
     "obituary": { "script": "src/ui/screens/obituary.lua", "imports": ["terminal", "agent_labels"] },
     "map-route-animation": { "script": "src/ui/widgets/map_route_animation.lua" },
     "compact-map": { "script": "src/ui/widgets/compact_map.lua", "imports": ["map_controls"], "desktop_form": true, "desktop_snapshot": "compact-map" },
+    "expanded-map-layers": {"script": "src/ui/widgets/map_layers.lua"},
     "expanded-map-zoom": {"script": "src/ui/widgets/map_zoom.lua"},
     "expanded-map-route-edit": {"script": "src/ui/widgets/map_route_edit.lua"},
     "expanded-map-marker-order": {"script": "src/ui/widgets/map_marker_order.lua"},

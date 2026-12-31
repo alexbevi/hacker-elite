@@ -323,6 +323,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::vector<std::string> observedLinks;
     std::vector<std::size_t> locationOrder;
     std::vector<Node> nodes;
+    using DrawLayer = void (State::*)(RenderState &);
+    std::vector<DrawLayer> drawLayers;
     MapMotionTable motion;
     MapRouteView routeView;
     MapRouteAnimation routeAnimation;
@@ -557,6 +559,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         if (result != "form" || !surface || !statusField || !connection ||
             hover.topKey.empty() || !accessInterval || stopped())
             throw std::runtime_error("Incomplete expanded map");
+        selectDrawLayers();
         if (slider) {
             zoomPolicy = form.content.activateView("hacker-elite:expanded-map-zoom");
             const std::array<std::string, 1> exports{"select"};
@@ -957,89 +960,129 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         if (outer.within(bounds))
             drawText(part, bounds.x, baseline, color);
     }
-    void draw() {
-        const auto *model = live();
-        if (stopped() || !buttons->contains(surface) || (started && !model))
-            return;
-        if (model && !failed) {
-            const auto cursor = model->route == routeAddresses ? session->displayedTraceCursor() : std::nullopt;
-            try {
-                routeView.prepare(form, model->gateway.upgrades, connected, route.size(), cursor.value_or(-1));
-            } catch (const std::exception &why) {
-                fail(why);
-            }
-        }
-        RenderState restore(*renderer);
-        check(SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE));
+    void selectDrawLayers() {
+        using enum ScriptKind;
+        using Args = std::span<const ScriptValue>;
+        using Layer = std::pair<std::string_view, DrawLayer>;
+        static constexpr Layer layers[]{
+            {"surface", &State::drawSurface},
+            {"labels", &State::drawLabels},
+            {"markers", &State::drawMarkers},
+            {"route", &State::drawRoute},
+            {"details", &State::drawLocationDetails},
+            {"controls", &State::drawControls},
+        };
+        const auto view = form.content.activateView("hacker-elite:expanded-map-layers", {
+            {"layer", {String}, Nil, [&](Args args) -> ScriptValue {
+                const auto &name = ViewArguments::string(args[0]);
+                const auto found = std::ranges::find(layers, name, &Layer::first);
+                if (found == std::end(layers) || std::ranges::find(drawLayers, found->second) != drawLayers.end())
+                    throw std::runtime_error("Unknown or repeated expanded map draw layer");
+                drawLayers.push_back(found->second);
+                return {};
+            }},
+        });
+        if (!std::holds_alternative<std::monostate>(view->invoke("order")) || drawLayers.size() != std::size(layers))
+            throw std::runtime_error("Incomplete expanded map draw order");
+    }
+
+    auto layoutProjection() const {
         const auto bounds = camera->bounds();
-        if (buttons->contains(surface))
-            viewport->draw(*camera);
-        if (restore.within(bounds)) {
-            RenderState mapClip(*renderer);
-            const auto scroll = camera->scroll();
-            const int dx = static_cast<int>(static_cast<long double>(bounds.w) * scroll.x),
-                      dy = static_cast<int>(static_cast<long double>(bounds.h) * scroll.y);
-            const auto point = [&](SDL_Point base) {
-                return SDL_Point{
-                    static_cast<int>(static_cast<long double>(base.x - bounds.x - dx) * camera->zoom() + bounds.x),
-                    static_cast<int>(static_cast<long double>(base.y - bounds.y - dy) * camera->zoom() + bounds.y)};
-            };
-            for (const auto &location : layout->locations()) {
-                const auto node =
-                    std::ranges::find_if(nodes, [&](const auto &n) { return n.input.address == location.address; });
-                if (node == nodes.end())
-                    throw std::logic_error("Map label lost its location");
-                if (location.label) {
-                    const auto p = point(location.base);
-                    const auto r = *location.label;
-                    const SDL_Rect textBounds{p.x + r.x - location.base.x, p.y + r.y - location.base.y, r.w, r.h};
-                    if (textBounds.x >= 0 && textBounds.y >= 0)
-                        drawText(node->name, textBounds, textBounds.y + node->name.baseline, {255, 255, 255}, mapClip);
-                }
-            }
-            for (const auto &location : layout->locations()) {
-                const auto node =
-                    std::ranges::find_if(nodes, [&](const auto &n) { return n.input.address == location.address; });
-                const auto p = point(location.base);
-                if (p.x >= 0 && p.y >= 0 && restore.within(bounds)) {
-                    check(SDL_SetRenderDrawColor(renderer, node->color.r, node->color.g, node->color.b, 255));
-                    const SDL_FRect rect{float(p.x), float(p.y), 7, 7};
-                    check(SDL_RenderFillRect(renderer, &rect));
-                }
-            }
-            if (routeView.style() && restore.within(bounds)) {
-                std::vector<SDL_Point> points;
-                for (const auto p : route)
-                    points.push_back(camera->project(p));
-                drawMapRoute(*renderer, points, routeAnimation.pattern(), *routeView.style());
-            }
-            for (const auto &node : nodes) {
-                const auto &control = node.button;
-                const auto b = control->bounds;
-                if (node.outline != Outline::None && buttons->contains(control) && restore.within(bounds))
-                    drawAccessOutline(bounds, b, node.outline);
-                const SDL_Rect extent{b.x - 2, b.y - 2, b.w + 4, b.h + 4};
-                SDL_Rect intersection;
-                if (!buttons->contains(control) || buttons->state(control) == ButtonState::Normal ||
-                    !SDL_GetRectIntersection(&bounds, &extent, &intersection) ||
-                    !SDL_RectsEqual(&extent, &intersection))
-                    continue;
-                const int x = std::min(std::max(0, b.x + hover.x), bounds.x + bounds.w - node.popupWidth - 2);
-                const int y = std::min(std::max(0, b.y + hover.y), bounds.y + bounds.h - node.popupHeight - 2);
-                if (!restore.within(bounds))
-                    continue;
-                node.panel->draw(x, y, ImageDrawMode::Opaque);
-                check(SDL_SetRenderDrawColor(renderer, hover.border.r, hover.border.g, hover.border.b, 255));
-                const SDL_FRect border{float(x), float(y), float(node.popupWidth + 1), float(node.popupHeight + 1)};
-                check(SDL_RenderRect(renderer, &border));
-                const int first = node.top.legacy && node.bottom.legacy ? y + 10 : y + 3 + node.top.baseline;
-                const int second =
-                    node.top.legacy && node.bottom.legacy ? y + 20 : y + 3 + node.top.height + node.bottom.baseline;
-                const SDL_Rect box{x + 5, y, node.popupWidth - 10, node.popupHeight};
-                drawText(node.top, box, first, hover.ink, mapClip);
-                drawText(node.bottom, box, second, hover.ink, mapClip);
-            }
+        const auto scroll = camera->scroll();
+        const int dx = static_cast<int>(static_cast<long double>(bounds.w) * scroll.x),
+                  dy = static_cast<int>(static_cast<long double>(bounds.h) * scroll.y);
+        return [bounds, dx, dy, zoom = camera->zoom()](SDL_Point base) {
+            return SDL_Point{
+                static_cast<int>(static_cast<long double>(base.x - bounds.x - dx) * zoom + bounds.x),
+                static_cast<int>(static_cast<long double>(base.y - bounds.y - dy) * zoom + bounds.y)};
+        };
+    }
+
+    const Node &layoutNode(std::string_view address) const {
+        const auto node = std::ranges::find_if(nodes, [&](const auto &n) { return n.input.address == address; });
+        if (node == nodes.end())
+            throw std::logic_error("Map layout lost its location");
+        return *node;
+    }
+
+    void drawSurface(RenderState &) { viewport->draw(*camera); }
+
+    void drawLabels(RenderState &restore) {
+        if (!restore.within(camera->bounds()))
+            return;
+        RenderState mapClip(*renderer);
+        const auto project = layoutProjection();
+        for (const auto &location : layout->locations()) {
+            if (!location.label)
+                continue;
+            const auto &name = layoutNode(location.address).name;
+            const auto p = project(location.base);
+            const auto r = *location.label;
+            const SDL_Rect textBounds{p.x + r.x - location.base.x, p.y + r.y - location.base.y, r.w, r.h};
+            if (textBounds.x >= 0 && textBounds.y >= 0)
+                drawText(name, textBounds, textBounds.y + name.baseline, {255, 255, 255}, mapClip);
         }
+    }
+
+    void drawMarkers(RenderState &restore) {
+        if (!restore.within(camera->bounds()))
+            return;
+        const auto project = layoutProjection();
+        for (const auto &location : layout->locations()) {
+            const auto p = project(location.base);
+            if (p.x < 0 || p.y < 0)
+                continue;
+            const auto color = layoutNode(location.address).color;
+            check(SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, 255));
+            const SDL_FRect rect{float(p.x), float(p.y), 7, 7};
+            check(SDL_RenderFillRect(renderer, &rect));
+        }
+    }
+
+    void drawRoute(RenderState &restore) {
+        if (!routeView.style() || !restore.within(camera->bounds()))
+            return;
+        std::vector<SDL_Point> points;
+        points.reserve(route.size());
+        for (const auto p : route)
+            points.push_back(camera->project(p));
+        drawMapRoute(*renderer, points, routeAnimation.pattern(), *routeView.style());
+    }
+
+    void drawLocationDetails(RenderState &restore) {
+        const auto bounds = camera->bounds();
+        if (!restore.within(bounds))
+            return;
+        RenderState mapClip(*renderer);
+        for (const auto &node : nodes) {
+            const auto &control = node.button;
+            const auto b = control->bounds;
+            if (node.outline != Outline::None && buttons->contains(control) && restore.within(bounds))
+                drawAccessOutline(bounds, b, node.outline);
+            const SDL_Rect extent{b.x - 2, b.y - 2, b.w + 4, b.h + 4};
+            SDL_Rect intersection;
+            if (!buttons->contains(control) || buttons->state(control) == ButtonState::Normal ||
+                !SDL_GetRectIntersection(&bounds, &extent, &intersection) ||
+                !SDL_RectsEqual(&extent, &intersection))
+                continue;
+            const int x = std::min(std::max(0, b.x + hover.x), bounds.x + bounds.w - node.popupWidth - 2);
+            const int y = std::min(std::max(0, b.y + hover.y), bounds.y + bounds.h - node.popupHeight - 2);
+            if (!restore.within(bounds))
+                continue;
+            node.panel->draw(x, y, ImageDrawMode::Opaque);
+            check(SDL_SetRenderDrawColor(renderer, hover.border.r, hover.border.g, hover.border.b, 255));
+            const SDL_FRect border{float(x), float(y), float(node.popupWidth + 1), float(node.popupHeight + 1)};
+            check(SDL_RenderRect(renderer, &border));
+            const int first = node.top.legacy && node.bottom.legacy ? y + 10 : y + 3 + node.top.baseline;
+            const int second =
+                node.top.legacy && node.bottom.legacy ? y + 20 : y + 3 + node.top.height + node.bottom.baseline;
+            const SDL_Rect box{x + 5, y, node.popupWidth - 10, node.popupHeight};
+            drawText(node.top, box, first, hover.ink, mapClip);
+            drawText(node.bottom, box, second, hover.ink, mapClip);
+        }
+    }
+
+    void drawControls(RenderState &restore) {
         for (const auto &item : controls) {
             const auto &control = item.button;
             if (!buttons->contains(control) || !restore.within(control->bounds))
@@ -1088,6 +1131,25 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 // Match the native button scissor. Glyph ink can extend beyond the centering width.
                 drawText(part, x, baseline, foreground);
             }
+        }
+    }
+
+    void draw() {
+        const auto *model = live();
+        if (stopped() || !buttons->contains(surface) || (started && !model))
+            return;
+        if (model && !failed) {
+            const auto cursor = model->route == routeAddresses ? session->displayedTraceCursor() : std::nullopt;
+            try {
+                routeView.prepare(form, model->gateway.upgrades, connected, route.size(), cursor.value_or(-1));
+            } catch (const std::exception &why) {
+                fail(why);
+            }
+        }
+        for (const auto layer : drawLayers) {
+            RenderState restore(*renderer);
+            check(SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE));
+            (this->*layer)(restore);
         }
     }
 };
