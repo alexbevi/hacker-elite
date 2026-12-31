@@ -64,6 +64,12 @@ def packs(root, base):
         input_pack = view_pack(root, model["version"], name, input_target)
         (input_pack / "layout.lua").write_text(
             input_source.replace("close title play status waveform", sequence), encoding="utf-8")
+    play_target = "voice-analyser-play"
+    play_source = (base / model["views"][play_target]["script"]).read_text(encoding="utf-8")
+    for name, result in (("voice-play-hidden", '"hide"'), ("voice-play-invalid", '"invalid"')):
+        play_pack = view_pack(root, model["version"], name, play_target)
+        (play_pack / "layout.lua").write_text(
+            play_source.replace('phase == "ready" and "show" or "hide"', result), encoding="utf-8")
     audio_target = "voice-analyser-audio"
     audio = (base / model["views"][audio_target]["script"]).read_text(encoding="utf-8")
     for name, script in (

@@ -38,7 +38,6 @@ local function compose(_, instance)
     "play", key("play.tooltip"))
   host.blend_image()
   host.fit_image()
-  host.visible_when_enabled()
   host.anchor("play", 170, 45)
 
   host.timing(50, 1000)

@@ -270,7 +270,7 @@ bool ButtonManager::tooltipAnimating() const { return _tooltipBar && _tooltipBar
 
 void ButtonManager::activate(std::string_view id) {
     const auto button = get(id);
-    if (!button) return;
+    if (!button || !button->visible) return;
     HE_DEBUG(3, Debug::Component::Input, "Control activated id=%s", button->id().c_str());
     const auto callback = button->_callbacks[static_cast<std::size_t>(PointerAction::Up)];
     if (callback) (*callback)(*button);
@@ -293,6 +293,7 @@ bool ButtonManager::pointer(PointerAction action, int x, int y) {
 }
 std::shared_ptr<Button> ButtonManager::findAt(SDL_Point position) const {
     for (auto i = _buttons.rbegin(); i != _buttons.rend(); ++i) {
+        if (!(*i)->visible) continue;
         const auto &b = (*i)->bounds;
         if (position.x >= b.x && std::int64_t{position.x} <= std::int64_t{b.x} + b.w
             && position.y >= b.y && std::int64_t{position.y} <= std::int64_t{b.y} + b.h) return *i;

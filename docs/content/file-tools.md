@@ -784,8 +784,8 @@ and returns `"window"`. Use the instance in each registration ID.
   `played`, `downloading`, and `downloaded`. The downloading key receives
   the integer `percentage`.
 - Use `sample_plot` on the waveform region to style the task's current sample
-  data. Use `visible_when_enabled()` on Play to show it only when the task
-  has a ready sample. The host also checks readiness before dispatch.
+  data. The selected Play policy controls drawing and hit testing for the
+  `play` anchor.
 - Call `timing(grapheme_ms, source_move_ms)` once. Both values are integers
   from 1 to 60,000 ms. A first caption appears immediately. Changed captions and
   moves to a file source use the declared durations.
@@ -802,6 +802,12 @@ once from `handle()`, in a space-separated order. The bundled order is
 `close title play status waveform`. That order applies only to queued releases.
 Before dispatch, the host checks the control and task again. An accepted Close
 ends dispatch for the retired task.
+
+The [Play visibility view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_play.lua)
+`hacker-elite:voice-analyser-play` returns `show` or `hide` from `handle(phase)`.
+The host prepares all phase decisions at attachment and reload. Drawing,
+pointer routing, and activation use the same published visibility. The bundled
+policy shows Play in ready. Playback commands still require a ready sample.
 
 The selected [pointer-follow view](../../packs/hacker-elite/src/ui/tasks/pointer_follow.lua)
 `hacker-elite:voice-analyser-pointer-follow` declares the offsets from the

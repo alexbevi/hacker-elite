@@ -572,6 +572,70 @@ void releaseOrder(Fixture &f, SDL_Renderer &renderer, const fs::path &base, cons
     }
 }
 
+void playVisibility(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::path &root) {
+    stage = "Play visibility";
+    const auto &shared = *f.shared;
+    const auto hidden = std::make_shared<const ContentSet>(
+        ContentSet::load({base, root / "voice-play-hidden"}, &shared.data));
+    const auto invalid = std::make_shared<const ContentSet>(
+        ContentSet::load({base, root / "voice-play-invalid"}, &shared.data));
+    const auto slot = f.addSample();
+    const auto task = f.launch();
+    ButtonManager buttons;
+    MessageBox messages(shared.data, buttons, shared.assets->fonts, *shared.content, "en", 1024, 768);
+    std::vector<SoundCommand> audio;
+    VoiceAnalyserWindow window(renderer, shared, buttons, messages, f.game, task, audio, 0, {}, {}, [] { return 1.0; });
+    const auto id = "analyser_play " + std::to_string(task.instance);
+    const auto original = buttons.get(id);
+    require(bool(original), "Missing Play control");
+    const SDL_Point point{original->bounds.x + 5, original->bounds.y + 5};
+    require(buttons.findAt(point) != original, "Awaiting Play intercepted pointer input");
+
+    auto target = f.gatewayTarget(task, slot);
+    f.game.commitFileTarget(target);
+    for (int tick = 0; tick < 100 && f.game.voiceAnalyser(task)->phase != VoiceAnalyserPhase::Ready; ++tick) f.step();
+    require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Ready &&
+                buttons.findAt(point) == original, "Ready Play did not receive pointer input");
+    const auto pixels = [&] {
+        const auto bounds = original->bounds;
+        check(SDL_SetRenderClipRect(&renderer, nullptr));
+        check(SDL_SetRenderDrawColor(&renderer, 0, 0, 0, 255));
+        check(SDL_RenderClear(&renderer));
+        window.draw();
+        auto image = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+            SDL_RenderReadPixels(&renderer, &bounds), SDL_DestroySurface);
+        check(bool(image));
+        std::vector<std::array<Uint8, 4>> colors;
+        for (int y = 0; y < image->h; ++y) {
+            for (int x = 0; x < image->w; ++x) {
+                auto &color = colors.emplace_back();
+                check(SDL_ReadSurfacePixel(image.get(), x, y, &color[0], &color[1], &color[2], &color[3]));
+            }
+        }
+        return colors;
+    };
+    const auto shown = pixels();
+    rejects([&] { window.reload(invalid, 0); });
+    require(buttons.get(id) == original && buttons.findAt(point) == original && pixels() == shown,
+            "Rejected Play policy changed visibility or controls");
+
+    window.reload(hidden, 0);
+    require(buttons.get(id) != original && buttons.findAt(point) != buttons.get(id) && pixels() != shown,
+            "Replacement did not hide Play from drawing and hit testing");
+    buttons.pointer(PointerAction::Up, point.x, point.y);
+    buttons.activate(id);
+    window.update(1, false);
+    require(audio.empty() && f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Ready,
+            "Hidden Play started playback");
+
+    window.reload(std::make_shared<const ContentSet>(ContentSet::load({base}, &shared.data)), 2);
+    require(buttons.findAt(point) == buttons.get(id), "Restored Play did not receive pointer input");
+    buttons.pointer(PointerAction::Up, point.x, point.y);
+    window.update(3, false);
+    require(audio.size() == 1 && f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Playing &&
+                buttons.findAt(point) != buttons.get(id), "Playback did not start and hide Play");
+}
+
 void timing(Fixture &f, SDL_Renderer &renderer, const fs::path &base, const fs::path &root) {
     const auto &shared = *f.shared;
     const auto replacement = std::make_shared<const ContentSet>(
@@ -1232,6 +1296,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {Fixture f(root,data,base,font,"desktop-incomplete",2,"voice-incomplete");desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"voice-timing");timing(f,*renderer,base,root);}
     {Fixture f(root,data,base,font,"voice-release-order");releaseOrder(f,*renderer,base,root);}
+    {Fixture f(root,data,base,font,"voice-play-visibility");playVisibility(f,*renderer,base,root);}
     {Fixture f(root,data,base,font,"desktop-reload");
         f.shared->developmentPacks = {base, root / "voice-reload"}; desktop(f,*renderer);}
     {Fixture f(root,data,base,font,"child-waveform",2,"voice-waveform");waveformProvider(f,*renderer,false);}

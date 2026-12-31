@@ -1209,6 +1209,7 @@
     "security-bypass-placement": { "script": "src/ui/tasks/security_bypass_placement.lua" },
     "security-bypass-window": { "script": "src/ui/tasks/security_bypass.lua" },
     "voice-analyser-input-order": { "script": "src/ui/tasks/voice_analyser_input_order.lua" },
+    "voice-analyser-play": { "script": "src/ui/tasks/voice_analyser_play.lua" },
     "voice-analyser-pointer-follow": { "script": "src/ui/tasks/voice_analyser_pointer_follow.lua", "imports": ["pointer_follow"] },
     "voice-analyser-window": { "script": "src/ui/tasks/voice_analyser.lua" },
     "voice-analyser-audio": { "script": "src/ui/tasks/voice_analyser_audio.lua" },

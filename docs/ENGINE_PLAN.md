@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser Play control availability into Lua.** Let the pack
-choose when to display and accept input on Play from observed task facts.
-Use the same decision for drawing and hit testing. Keep the checked playback
-command native and verify replacement visibility and pointer handling.
+**Use shared task-window actions for Voice Analyser selection and close.**
+Route both through the existing desktop task action service, preserving
+follow behavior and retirement. Keep the domain playback command scoped to
+the task. Verify input ordering, blocked releases and reload.
 
 ## Desktop and core simulation priorities
 

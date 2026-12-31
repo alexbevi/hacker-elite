@@ -44,6 +44,7 @@ public:
     void publishCallback(PreparedCallback callback) noexcept;
     void on(PointerAction action, Callback callback);
     SDL_Rect bounds;
+    bool visible = true;
     std::string caption, tooltip;
 
 private:

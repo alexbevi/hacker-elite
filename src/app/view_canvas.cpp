@@ -1164,7 +1164,8 @@ void ViewCanvas::render(bool complete, bool highlightIdle, std::span<const int> 
         }
     }
     for (const auto &item : _items) {
-        if (item.captionBaseline || ((item.hidden || (item.enabledOnly && !_enabled)) && !complete)) continue;
+        if (item.captionBaseline) continue;
+        if (!complete && (!item.control->visible || item.hidden || (item.enabledOnly && !_enabled))) continue;
         const auto &bounds = complete || item.hitBox ? item.destination : item.control->bounds;
         if (!item.sprite && item.duration && (bounds.x < 0 || bounds.y < 0)) continue;
         auto state = _controls.buttons().state(item.control);

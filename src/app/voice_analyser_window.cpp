@@ -38,6 +38,11 @@ struct Chrome {
     std::optional<Timing> timing;
     PointerFollow follow;
     std::array<std::size_t, roles.size()> inputOrder{};
+    std::array<bool, std::size_t(VoiceAnalyserPhase::Stored) + 1> playByPhase{};
+
+    void showPhase(VoiceAnalyserPhase phase) const noexcept {
+        controls.back()->visible = playByPhase[std::size_t(phase)];
+    }
 };
 
 std::size_t indexOf(std::span<const std::string_view> names, std::string_view name) {
@@ -138,12 +143,10 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         }
     }
     std::optional<std::size_t> interactiveRole(const Button &button) const {
-        if (!active()) return {};
+        if (!active() || !button.visible) return {};
         const auto found = std::ranges::find_if(chrome.controls, [&](const auto &control) { return control.get() == &button; });
         if (found == chrome.controls.end()) return {};
-        const auto role = static_cast<std::size_t>(found - chrome.controls.begin());
-        if (role == 4 && !ready()) return {};
-        return role;
+        return static_cast<std::size_t>(found - chrome.controls.begin());
     }
 
     Chrome prepareChrome(const ContentSet &source, std::optional<SDL_Point> anchor = {}) {
@@ -153,6 +156,13 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         next.follow = composePointerFollow(source, "hacker-elite:voice-analyser-pointer-follow");
         next.inputOrder = orderedIndices(source.invokeView("hacker-elite:voice-analyser-input-order", "handle", {}, {}),
                                          roles, "Voice Analyser input order");
+        for (std::size_t i = 0; i < next.playByPhase.size(); ++i) {
+            const std::array<ScriptValue, 1> args{std::string(voiceAnalyserPhaseName(static_cast<VoiceAnalyserPhase>(i)))};
+            const auto result = source.invokeView("hacker-elite:voice-analyser-play", "handle", args, {});
+            if (result != "show" && result != "hide")
+                throw std::runtime_error("Invalid Voice Analyser Play visibility");
+            next.playByPhase[i] = result == "show";
+        }
         const auto current = [weak = weak_from_this()](const Button &button) {
             auto owner = weak.lock();
             auto role = owner ? owner->interactiveRole(button) : std::nullopt;
@@ -217,6 +227,7 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
         for (std::size_t i = 0; i < captionRecipes.size(); ++i)
             (void)next.canvas->prepareLiveCaption(*next.caption,
                 selectCaption(source, next, i, INT32_MIN), RemoteTextStyle::ClippedBody);
+        next.showPhase(session.voiceAnalyser(handle)->phase);
         return next;
     }
     std::unique_ptr<VoiceAnalyserCommit> prepare(const VoiceAnalyserChange &change) override {
@@ -273,7 +284,8 @@ struct VoiceAnalyserWindow::State final : VoiceAnalyserPresentation,
             },
             [this, next = std::move(next),
             animation = std::move(animation), selection = std::move(selection), motion,
-            recipe, value = change.state.percentage, sound = std::move(sound), child]() mutable {
+            recipe, value = change.state.percentage, phase = change.state.phase, sound = std::move(sound), child]() mutable {
+                chrome.showPhase(phase);
                 if (next) chrome.canvas->publishCaption(std::move(*next));
                 if (recipe) {
                     captionRecipe = *recipe;
@@ -432,7 +444,7 @@ void VoiceAnalyserWindow::raise() {
 void VoiceAnalyserWindow::draw() {
     if (!active()) return;
     auto &s = *_state;
-    s.chrome.canvas->signals(0, s.ready());
+    s.chrome.canvas->signals(0, s.chrome.controls.back()->visible);
     s.chrome.canvas->draw(false, {}, false, s.session.voiceAnalyser(s.handle)->waveform);
 }
 } // namespace HackerElite
