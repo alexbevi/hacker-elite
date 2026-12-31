@@ -25,6 +25,27 @@ local function replacement()
   return nil
 end
 
+local function frame_failure()
+  local suffix = " " .. host.instance()
+  local title = "tutorial_title" .. suffix
+  assert(host.exists(title) and host.exists("svb_priority_mask 0"))
+  host.advance(3000)
+  host.activate("tutorial_next" .. suffix)
+  host.advance(100)
+
+  local diagnostic = host.diagnostic()
+  assert(host.contains(diagnostic, "Rejected tutorial frame"),
+         "The next lesson did not report its frame failure: " .. diagnostic)
+  assert(not host.exists(title) and not host.exists("tutorial_text" .. suffix))
+  assert(not host.exists("svb_priority_mask 0"), "The failed view left a CPU row")
+  host.advance(1)
+  assert(host.modal(), "The next frame did not show the task failure notice")
+  host.dismiss()
+  host.advance(100)
+  assert(not host.modal() and host.diagnostic() == "", "The retired view ran again")
+  return nil
+end
+
 local function open_status_in_hardware_lesson()
   local suffix = " " .. host.instance()
   local next_button = "tutorial_next" .. suffix
@@ -119,6 +140,7 @@ end
 
 return {
   replacement = replacement,
+  frame_failure = frame_failure,
   classified = classified,
   invalid_classification = invalid_classification,
   default_remote = function() return remote_classification(false) end,

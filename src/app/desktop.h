@@ -481,7 +481,7 @@ private:
     bool admitTaskViewAttachment(std::string_view phase, std::size_t taskCount = 0);
     void commitRemotePage(ButtonManager::Replacement &controls, std::string_view handoff = "navigation");
     void remotePagePublished(std::string_view handoff = "navigation");
-    void refreshTutorialWindows(std::uint32_t now);
+    void retireFailedTutorial(TaskHandle task, std::string_view error);
     void prepareCpuPanelService(const ContentSet &content);
     void serviceCpuPanel(std::uint32_t now);
     void serviceTaskStacking(TaskHandle selected);

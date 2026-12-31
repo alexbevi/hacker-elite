@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move tutorial windows to the shared task-window frame service.**
-Deliver current observations to each window through the common frame order.
-Preserve tutorial failure reporting and task retirement, then remove the
-separate Desktop frame traversal.
+**Move security bypass windows to the shared task-window frame service.**
+Keep pending controls, Analysis pane changes and task cleanup in frame order.
+Use checked commands for select, pause and close, and remove the separate
+Desktop frame traversal.
 
 ## Desktop and core simulation priorities
 

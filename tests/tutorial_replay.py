@@ -38,6 +38,12 @@ if __name__ == "__main__":
                      'host.reveal(lesson == namespace .. "desktop.welcome" and 600 or duration or 3000)'),
             encoding="utf-8",
         )
+        frame_failure = view_pack(root, version, "tutorial-frame-failure", "tutorial-window")
+        (frame_failure / "layout.lua").write_text(source.replace(
+            "local function handle(_, lesson)\n",
+            'local function handle(_, lesson)\n'
+            '  if lesson == namespace .. "desktop.move" then error("Rejected tutorial frame") end\n',
+        ), encoding="utf-8")
         router = "task-window-routing"
         routes = (base / model["views"][router]["script"]).read_text(encoding="utf-8")
         prefix = "local function handle(capability, phase, visible, following, running, device_kind)\n"

@@ -159,6 +159,13 @@ whole graphemes, gates Next on the accepted lesson, and manages dragging and
 control lifetimes. The bundled view uses the existing English geometry, with
 localized expansion up to 200 pixels.
 
+The shared task-window host runs the Tutorial in the
+[`tutorial` frame phase](runtime.md#desktop-task-view-services). The view
+receives the current Desktop observations when it handles an intent. If a
+live view fails during that phase, Desktop records the error and retires
+the task. The bundled order refreshes CPU rows in that pass and shows the
+failure notice on the next frame.
+
 With [development reload](runtime.md#development-reload) enabled, **F5** over
 the Tutorial replaces its layout, labels, actions and hint bindings. The
 current lesson, reveal in progress, and manually moved position carry over.

@@ -968,6 +968,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
 
     for (const auto &[pack, scenario] : {std::pair{"tutorial-layout", "replacement"},
+                                        std::pair{"tutorial-frame-failure", "frame_failure"},
                                         std::pair{"tutorial-pane", "classified"},
                                         std::pair{"tutorial-pane-invalid", "invalid_classification"},
                                         std::pair{"", "default_remote"},

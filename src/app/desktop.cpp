@@ -6744,6 +6744,10 @@ void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::stri
 }
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string target,
                               std::optional<TutorialObservation> recreate) {
+    TutorialDaemon::FrameServices services{
+        .observe = [this] { return tutorialObservation(); },
+        .reportFailure = [this, handle](std::string_view error) { retireFailedTutorial(handle, error); },
+    };
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now,
@@ -6755,7 +6759,7 @@ void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string 
                 _taskFailure = true;
                 return false;
             }
-        }, accepted == _viewSources.end() ? nullptr : accepted->second));
+        }, std::move(services), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry) {
     auto *tasks = _session->tasks();
@@ -7163,9 +7167,7 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
         windowPhase("decypher"),
         windowPhase("progress-tools"),
         windowPhase("password-breaker"),
-        {"tutorial", +[](Desktop &d, std::uint32_t now) {
-            d.refreshTutorialWindows(now);
-        }},
+        windowPhase("tutorial"),
         {"cpu", +[](Desktop &d, std::uint32_t now) {
             d.serviceCpuPanel(now);
         }},
@@ -7192,19 +7194,16 @@ void Desktop::serviceTasks(std::uint32_t now) {
     raiseEventOverlays(OverlayStackEvent::Tasks);
 }
 
-void Desktop::refreshTutorialWindows(std::uint32_t now) {
-    for (auto *view : _taskWindows.ofType<TutorialDaemon>()) {
-        view->update(now, tutorialObservation());
-        if (auto error = view->takeError()) {
-            record("tutorial", *error);
-            _taskFailure = true;
-            if (_session->tasks() && _session->tasks()->active()) {
-                try { _session->tasks()->remove(view->task(), TaskRetirement::Failed); }
-                catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
-            }
-        }
+void Desktop::retireFailedTutorial(TaskHandle task, std::string_view error) {
+    record("tutorial", std::string(error));
+    _taskFailure = true;
+    auto *tasks = _session->tasks();
+    if (!tasks || !tasks->active()) return;
+    try {
+        tasks->remove(task, TaskRetirement::Failed);
+    } catch (const std::exception &cleanup) {
+        record("tasks", cleanup.what());
     }
-    _taskWindows.removeInactive<TutorialDaemon>();
 }
 
 namespace {

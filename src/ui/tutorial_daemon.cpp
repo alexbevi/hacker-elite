@@ -72,7 +72,6 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
     bool cancelled = false, menu = false, canContinue = false;
     TaskWindowMovement movement;
     Intent pending = Intent::None;
-    std::optional<std::string> error;
     std::array<std::shared_ptr<Button>, RoleCount> controls;
     std::array<RemoteText, RoleCount> labels;
     std::array<ControlSpec, RoleCount> specs;
@@ -405,12 +404,14 @@ TutorialDaemon::TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, cons
                                std::string locale, const FontSet &fonts, const Theme &theme, const Resources &resources,
                                ButtonManager &buttons, GameSession &session, TaskHandle handle, std::uint32_t now,
                                bool localized, std::string target, std::optional<TutorialObservation> recreate,
-                               TaskWindowActionHandler routeAction, std::shared_ptr<const ContentSet> accepted)
+                               TaskWindowActionHandler routeAction, FrameServices services,
+                               std::shared_ptr<const ContentSet> accepted)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, resources, buttons,
-                                     session, handle, localized, std::move(target), std::move(routeAction), std::move(accepted))) {
+                                     session, handle, localized, std::move(target), std::move(routeAction), std::move(accepted))),
+      _services(std::move(services)) {
     auto &s = *_state;
-    if (!s.live() || !s.routeAction)
-        throw std::invalid_argument("Tutorial view requires a current task and action handler");
+    if (!s.live() || !s.routeAction || !_services.observe || !_services.reportFailure)
+        throw std::invalid_argument("Tutorial view requires a current task and window services");
     try {
         s.compose();
         if (recreate)
@@ -464,7 +465,6 @@ void TutorialDaemon::reload(std::shared_ptr<const ContentSet> content, std::uint
     replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
 }
 
-std::optional<std::string> TutorialDaemon::takeError() { return std::exchange(_state->error, {}); }
 void TutorialDaemon::cancel() {
     if (_state)
         _state->retire();
@@ -512,13 +512,14 @@ void TutorialDaemon::pointerEvent(const SDL_Event &event, bool inputBlocked) {
             s.movement.motion(*pointer, [&] { return s.routeAction(s.content(), TaskWindowAction::Select); });
     }
 }
-void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) {
+void TutorialDaemon::serviceUpdate(std::uint32_t now, bool) {
     auto &s = *_state;
     if (!s.live()) {
         s.retire();
         return;
     }
     try {
+        const auto observation = _services.observe();
         switch (std::exchange(s.pending, Intent::None)) {
         case Intent::Title:
             if (s.routeAction(s.content(), TaskWindowAction::Select)) s.movement.pickUp();
@@ -552,8 +553,8 @@ void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) 
             s.moveTo(*origin);
         s.synchronize(now);
     } catch (const std::exception &error) {
-        s.error = error.what();
         s.retire();
+        _services.reportFailure(error.what());
     }
 }
 void TutorialDaemon::appendHintBounds(std::vector<SDL_Rect> &bounds) const {
