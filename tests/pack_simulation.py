@@ -459,6 +459,8 @@ def follow_up(root):
         ("duplicate", "host.append_event(index); host.append_event(index)"),
         ("missing", "return nil"),
         ("foreign", "host.append_event(count + 1)"),
+        ("foreign-key", "host.event_key(count + 1)"),
+        ("foreign-deadline", "host.event_deadline(0)"),
     ):
         source = f"""
             return {{order = function(count)

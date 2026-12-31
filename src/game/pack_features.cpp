@@ -1103,7 +1103,7 @@ void validatePrerequisites(const std::set<std::string> &features, const std::str
                      "gateway-delivery-selector-v1", "plot-scene-rule-selector-v1"});
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1268";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1269";
 constexpr PackLoadContract gamePackContract{
     {supportsFeature, validatePrerequisites},
     scriptRuntimeContract,

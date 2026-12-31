@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Use checked Lua flow execution for due-event ordering.**
-Share the host-call lifetime and failure guard for direct dispatch and
-legacy permutation assembly. Preserve sequence validation and nested
-failure categories.
+**Move legacy assignment expiry sequencing into Lua.**
+Use a pack flow to select the expiry rule, check the assignment and request
+removal for older providers calling `apply()`. Keep the checked removal
+operation and verify missing assignments, retained assignments and rollback.
 
 ## Desktop and core simulation priorities
 

@@ -202,7 +202,7 @@ SessionState prepareFineExpiry(const ContentSet &content, const SessionState &st
     FineExpiryEffects effects(content, detached, schedule, cancellation);
     std::vector<ScriptHostFunction> hosts;
     effects.bind(hosts, "hacker-elite", policy);
-    invokeCheckedPackFlow(content, target, std::move(hosts), cancellation, {}, "Fine expiry effects evaluation failed");
+    invokeCheckedPackFlow(content, target, "run", std::move(hosts), cancellation, {}, "Fine expiry effects evaluation failed");
     require(effects.applied);
     effects.finish();
     stopped(cancellation);

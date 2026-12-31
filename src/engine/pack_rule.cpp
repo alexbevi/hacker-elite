@@ -55,7 +55,7 @@ void selectPackPolicyTargets(const ContentSet &content, std::string_view selecto
     std::ranges::move(selection, targets.begin());
 }
 
-void invokeCheckedPackFlow(const ContentSet &content, std::string_view target,
+void invokeCheckedPackFlow(const ContentSet &content, std::string_view target, std::string_view entry,
                            std::vector<ScriptHostFunction> hosts, const ScriptCancellation &cancellation,
                            std::span<const ScriptValue> arguments, std::string_view scriptError) {
     bool running = false;
@@ -75,7 +75,7 @@ void invokeCheckedPackFlow(const ContentSet &content, std::string_view target,
     try {
         auto flow = content.activate(target, std::move(hosts), cancellation);
         running = true;
-        flow->invoke("run", arguments, cancellation);
+        flow->invoke(entry, arguments, cancellation);
     } catch (const ScriptError &error) {
         if (failure) std::rethrow_exception(failure);
         if (!scriptError.empty()) throw ScriptError(error.reason, std::string(scriptError));

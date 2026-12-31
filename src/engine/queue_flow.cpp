@@ -61,7 +61,7 @@ void invokeQueueFlow(const ContentSet &content, std::string_view selector,
             return followUp(passTarget);
         }});
     }
-    invokeCheckedPackFlow(content, flowTarget, std::move(hosts), cancellation, {},
+    invokeCheckedPackFlow(content, flowTarget, "run", std::move(hosts), cancellation, {},
                           "World scheduler flow evaluation failed");
     if (batches == 0) throw std::runtime_error("World scheduler flow omitted the first batch");
 }

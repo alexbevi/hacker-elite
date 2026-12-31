@@ -426,9 +426,10 @@ batch. Each call executes the event against the private world candidate.
 The bundled behavior visits the detached queue order, including equal-date
 insertion order and a head shifted in place by the fast clock. The
 [engine](../../src/engine/queue_order.cpp) rejects out-of-range or repeated
-indexes at the call and checks completeness when the behavior returns. A
-failed handler or malformed sequence discards every staged effect and queue
-change from the update.
+indexes at the call and checks completeness when the behavior returns. The
+ordering flow preserves native host failure categories, including invalid
+indices in metadata queries. A failed handler or malformed sequence discards
+every staged effect and queue change from the update.
 
 Older ordering providers call `host.append_event(index)`. The engine checks
 their full permutation before executing the selected sequence.

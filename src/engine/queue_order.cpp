@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/queue_order.h"
 #include "content/content_set.h"
+#include "engine/pack_rule.h"
 #include <array>
-#include <exception>
 #include <stdexcept>
 
 namespace HackerElite {
@@ -31,8 +31,8 @@ void invokeQueueOrder(const ContentSet &content, std::string_view target, std::s
     std::vector<std::size_t> legacyOrder;
     std::vector<bool> visited(size, false);
     std::size_t count = 0;
-    std::exception_ptr failure;
-    auto rule = content.activate(target, {
+    const std::array<ScriptValue, 1> args{static_cast<std::int64_t>(size)};
+    invokeCheckedPackFlow(content, target, "order", {
         {"event_key", {Integer}, String, [&](auto args) -> ScriptValue {
             const auto entry = entryAt(indexOf(args));
             std::string key(entry.owner);
@@ -48,26 +48,11 @@ void invokeQueueOrder(const ContentSet &content, std::string_view target, std::s
             if (visited[index]) throw std::runtime_error("Due world-event order repeats an index");
             visited[index] = true;
             ++count;
-            if (!direct) {
-                legacyOrder.push_back(index);
-                return {};
-            }
-            try {
-                dispatch(index);
-            } catch (...) {
-                failure = std::current_exception();
-                throw;
-            }
+            if (direct) dispatch(index);
+            else legacyOrder.push_back(index);
             return {};
         }},
-    }, cancellation);
-    const std::array<ScriptValue, 1> args{static_cast<std::int64_t>(size)};
-    try {
-        rule->invoke("order", args, cancellation);
-    } catch (const ScriptError &) {
-        if (failure) std::rethrow_exception(failure);
-        throw;
-    }
+    }, cancellation, args);
     if (count != size) throw std::runtime_error("Due world-event order omits an event");
     for (const auto index : legacyOrder) dispatch(index);
 }

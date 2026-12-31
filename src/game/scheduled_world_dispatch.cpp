@@ -75,7 +75,7 @@ void runEventEffectFlow(const ContentSet &content, std::string_view target, std:
         exports.size() != 1 || run == exports.end() || run->second.arguments.size() != arguments.size() || run->second.result != ScriptKind::Nil)
         throw std::runtime_error("Invalid event effect flow contract");
 
-    invokeCheckedPackFlow(content, target, std::move(effects), cancellation, arguments);
+    invokeCheckedPackFlow(content, target, "run", std::move(effects), cancellation, arguments);
 }
 
 struct RecurringCompatibilityBinding {
@@ -892,7 +892,7 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run(std::strin
 
     bool evaluated = false;
     bool appliedSpeed = false;
-    invokeCheckedPackFlow(content, target, {
+    invokeCheckedPackFlow(content, target, "run", {
         packRuleOperation("dispatch_due", Boolean, "hacker-elite", selected,
                           "World dispatch selected an unavailable batch policy", [&](std::string_view rule) {
             if (std::exchange(evaluated, true)) throw std::runtime_error("World dispatch evaluated the queue twice");
