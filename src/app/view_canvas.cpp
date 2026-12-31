@@ -712,9 +712,10 @@ void ViewCanvas::clear(SDL_Rect bounds) {
     fill(bounds, _shared.assets.theme.color("Background").rgb());
 }
 
-void ViewCanvas::fill(SDL_Rect bounds, Rgb color) {
+void ViewCanvas::fill(SDL_Rect bounds, Rgb color, bool resetClip) {
     const SDL_FRect rect{float(bounds.x), float(bounds.y), float(bounds.w), float(bounds.h)};
-    check(SDL_SetRenderClipRect(&_renderer, nullptr));
+    if (resetClip)
+        check(SDL_SetRenderClipRect(&_renderer, nullptr));
     check(SDL_SetRenderDrawColor(&_renderer, color.r, color.g, color.b, 255));
     check(SDL_RenderFillRect(&_renderer, &rect));
 }
@@ -797,6 +798,13 @@ std::size_t ViewCanvas::bindBodyCaption() {
     return _items.size() - 1;
 }
 
+std::size_t ViewCanvas::bindFillCaption() {
+    if (_items.empty() || !_items.back().fill || _items.back().text)
+        throw std::runtime_error("Live caption requires a new filled control");
+    _items.back().text.emplace();
+    return _items.size() - 1;
+}
+
 ViewCanvas::Caption ViewCanvas::prepareCaption(std::size_t index, const CatalogSelection &value,
                                                 RemoteTextStyle style) const {
     const auto &item = _items.at(index);
@@ -864,6 +872,12 @@ void ViewCanvas::publishCaption(Caption value) noexcept {
     auto &item = _items[value.index];
     item.text = std::move(value.label);
     item.control->caption = std::move(value.text);
+}
+
+void ViewCanvas::clearCaption(std::size_t index) noexcept {
+    auto &item = _items[index];
+    item.text.reset();
+    item.control->caption.clear();
 }
 
 void ViewCanvas::startCaptionReveal(std::string_view name, std::uint32_t started, std::uint32_t now) {
@@ -941,7 +955,9 @@ void ViewCanvas::drawClippedControl(const std::shared_ptr<Button> &control, SDL_
     const auto &item = _items[controlIndex(control)];
     const auto bounds = control->bounds;
     const auto state = _controls.buttons().state(control);
-    if (item.images.front())
+    if (item.fill)
+        fill(bounds, *item.fill, false);
+    else if (item.images.front())
         drawImage(item, bounds, state);
     if (item.button)
         _backgrounds.button(bounds, state);

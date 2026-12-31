@@ -8,7 +8,7 @@ local function toolbar(y)
     host.text("worldmap_" .. id, prefix .. ".label", "centered-clipped-button", x, y, w, 15, action, prefix .. ".tooltip")
   end
 
-  host.status("worldmap_texthelp", 235, y - 2, 340, 25, 50)
+  host.status_field("worldmap_texthelp", "Background", 235, y - 2, 340, 25, 50)
   button("saveconnection", 20, 50, "save")
   button("loadconnection", 75, 50, "load")
   button("zoomout", 150, 15, "zoom-out")

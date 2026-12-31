@@ -34,21 +34,24 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
     const bool column = style == Style::Column || style == Style::DimmedColumn;
     const bool centered = style == Style::CenteredCaption;
     const bool centeredButton = style == Style::CenteredClippedButton;
+    const bool status = style == Style::ClippedStatus;
     const bool label = column || style == Style::ClippedButton || centered || centeredButton;
     const bool panel = style == Style::PanelText;
     RemoteText value{selected.message.text, style, role, bounds, legacy, {}, {}};
     if ((centered || (legacy && label)) && value.text.find_first_of("\r\n\v\f") != std::string::npos)
         throw std::runtime_error("Expected a single line");
+    if (status && splitTextLines(value.text).size() != 1)
+        throw std::runtime_error("Status text requires a single line");
     if (legacy) {
-        value.lines = panel || style == Style::GridCell || style == Style::InsetWrapped || style == Style::Body || style == Style::LocalText || style == Style::ClippedBody
+        value.lines = status || panel || style == Style::GridCell || style == Style::InsetWrapped || style == Style::Body || style == Style::LocalText || style == Style::ClippedBody
                           ? wrapLegacyText(value.text, bounds.w, fonts.get(role))
                           : std::vector<std::string>{value.text};
         for (const auto &line : value.lines) {
-            if (style == Style::InsetWrapped || label || panel) fonts.get(role).layoutLegacy(line);
+            if (status || style == Style::InsetWrapped || label || panel) fonts.get(role).layoutLegacy(line);
             else fonts.get(role).shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
         }
     } else {
-        const auto region = style == Style::Body ? SDL_Rect{bounds.x + 10, bounds.y + 2, bounds.w - 20, bounds.h - 4}
+        const auto region = style == Style::Body || status ? SDL_Rect{bounds.x + 10, bounds.y + 2, bounds.w - 20, bounds.h - 4}
                             : panel              ? SDL_Rect{bounds.x + 10, bounds.y, bounds.w - 20, bounds.h}
                             : local              ? SDL_Rect{bounds.x + 10, bounds.y, bounds.w - 10, bounds.h}
                                                  : bounds;
@@ -60,13 +63,13 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
         const bool clipped = label || panel || style == Style::InsetWrapped || style == Style::ClippedText ||
                              style == Style::ClippedTitle || style == Style::ClippedBody;
         const bool tooTall = value.shaped->above + value.shaped->below > region.h;
-        if (!insetCaption && !centered && !centeredButton && (clipped ? tooTall : !textFits(*value.shaped))) {
+        if (!insetCaption && !centered && !centeredButton && !status && (clipped ? tooTall : !textFits(*value.shaped))) {
             HE_DEBUG(1, Debug::Component::Graphics, "Remote text exceeds region style=%u locale=%s bounds=%d,%d,%d,%d lines=%zu",
                      static_cast<unsigned>(style), selected.message.locale.c_str(), region.x, region.y, region.w, region.h,
                      value.shaped->lines.size());
             throw std::runtime_error("Public-server text does not fit its region");
         }
-        if (style == Style::Body)
+        if (style == Style::Body || status)
             value.shaped->baseline = region.y + value.shaped->above;
         if (local || label || panel || style == Style::GridCell)
             value.shaped->baseline = bounds.y + std::max(10, value.shaped->above);
@@ -131,7 +134,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
     const bool button = part.style == Style::Button || clippedButton || centered;
     const bool column = part.style == Style::Column || part.style == Style::DimmedColumn;
     const bool insetCaption = part.style == Style::InsetLarge || part.style == Style::InsetMedium;
-    const bool inset = insetCaption || part.style == Style::PanelText || part.style == Style::InsetWrapped || part.style == Style::Body ||
+    const bool inset = insetCaption || part.style == Style::ClippedStatus || part.style == Style::PanelText || part.style == Style::InsetWrapped || part.style == Style::Body ||
                        part.style == Style::LocalText || part.style == Style::ClippedText || part.style == Style::ClippedBody ||
                        part.style == Style::MiniTitle;
     if (part.legacy) {
@@ -161,7 +164,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
             box.bounds.y +
             (box.bounds.h - box.above - box.below - static_cast<int>(box.lines.size() - 1) * box.lineHeight) / 2 +
             box.above);
-        if (!applyClip(&box.bounds)) return;
+        if (!applyClip(part.style == Style::ClippedStatus ? &part.bounds : &box.bounds)) return;
         for (const auto &line : box.lines) {
             int x = box.bounds.x - line.left;
             if (centered)

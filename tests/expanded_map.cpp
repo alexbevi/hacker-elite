@@ -685,6 +685,19 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         map->update(2061);
         require(!map->takeRequest() && buttons.get("worldmap_texthelp")->caption == "Y",
                 "Connected Load did not reveal selected status");
+        const auto statusBounds = buttons.get("worldmap_texthelp")->bounds;
+        const auto statusBackground = shared->assets->theme.color("Background").rgb();
+        const auto statusForeground = shared->assets->theme.color("DefaultText").rgb();
+        const auto statusFrame = frame(*map);
+        bool drawn = false;
+        for (int y = statusBounds.y; y < statusBounds.y + statusBounds.h; ++y)
+            for (int x = statusBounds.x; x < statusBounds.x + 30; ++x)
+                drawn |= same(pixel(statusFrame, x, y), statusForeground);
+        require(drawn, "Status caption text did not reach the canvas");
+        const auto statusClip = frame(*map, SDL_Rect{statusBounds.x, statusBounds.y, 1, 1});
+        require(same(pixel(statusClip, statusBounds.x, statusBounds.y), statusBackground) &&
+                    same(pixel(statusClip, statusBounds.x + 1, statusBounds.y), {3, 5, 7}),
+                "Status field background escaped its clip");
         map->update(6000);
         require(!map->animating(), "Finished paused status retained animation");
         session.state()->speed = speed;

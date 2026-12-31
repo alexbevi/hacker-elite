@@ -20,7 +20,7 @@ local function layout()
     end
 
     host.expect_surface("surface", "worldmap_largemap", image, 23, 50, w, h, "location", 200)
-    host.expect_timed_rect("status", "worldmap_texthelp", 235, y - 2, 340, 25, 50)
+    host.expect_status_field("status_field", "worldmap_texthelp", "Background", 235, y - 2, 340, 25, 50)
     button("worldmap_saveconnection", 20, 50, "save")
     button("worldmap_loadconnection", 75, 50, "load")
     button("worldmap_zoomout", 150, 15, "zoom-out")

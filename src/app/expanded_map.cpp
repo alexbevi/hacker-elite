@@ -337,11 +337,10 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     std::optional<PlaySound> transition, editSound;
     std::shared_ptr<Button> localhost;
     std::vector<std::shared_ptr<Button>> registrationOrder;
-    MapText statusText;
+    std::size_t statusIndex = 0;
     TextRenderer legacy, shaped;
-    Rgb foreground, background;
+    Rgb background;
     CaptionReveal reveal;
-    std::optional<TextBox> statusBox;
     std::optional<CatalogSelection> statusSelection;
     std::weak_ptr<Button> ownedDialog;
     std::optional<std::string> error;
@@ -358,7 +357,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
           motion(selectMotion(packs)), routeAnimation(packs),
           legacy(output, faces.get(FontRole::Small)), shaped(output, faces.cascade(FontRole::Small)),
-          foreground(theme.color("DefaultText").rgb()), background(theme.color("Background").rgb()), reveal(runtime) {}
+          background(theme.color("Background").rgb()), reveal(runtime) {}
     ~State() { retire(); }
     int activeMotion(const SessionState &model, bool hasPointer) const {
         return motion[model.speed != 0][hasPointer];
@@ -494,15 +493,23 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (!surface || controls.size() >= 32) throw std::runtime_error("Unexpected expanded map control");
             return controls.emplace_back(add(string(a[0]), region(a.subspan(1))));
         };
-        const auto field = [&](Args a) -> ScriptValue {
-            const auto control = nativeControl(a);
-            if (statusField || control->bounds.w <= 20 || control->bounds.h <= 4)
+        const auto statusFieldBinding = [&](Args a) -> ScriptValue {
+            const auto box = region(a.subspan(2));
+            const auto &id = string(a[0]);
+            if (!surface || controls.size() >= 32 || statusField || box.w <= 20 || box.h <= 4 ||
+                box.x + box.w > width || id.starts_with("worldmap ") || id.starts_with("worldmaptempcon "))
                 throw std::runtime_error("Invalid expanded map status field");
-            statusField = control;
-            revealRate = number(a[5], 1, 60000);
-            for (auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
-                statusField->on(event, {});
+            revealRate = number(a[6], 1, 60000);
+            const std::array<ScriptValue, 8> fillArgs{a[0], a[1], a[2], a[3], a[4], a[5], std::string{}, std::string{}};
+            invoke("fill", fillArgs);
+            statusField = toolbar->registrations().back();
+            controls.push_back(statusField);
+            statusIndex = toolbar->bindFillCaption();
             return {};
+        };
+        const auto field = [&](Args a) -> ScriptValue {
+            const std::array<ScriptValue, 7> args{a[0], std::string("Background"), a[1], a[2], a[3], a[4], a[5]};
+            return statusFieldBinding(args);
         };
         const auto label = [&](Args a) -> ScriptValue {
             checkControl(a, 3, 7);
@@ -572,6 +579,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         const auto result = form.content.invokeView(form.target, "compose", args, {
             {"surface", {String, String, Integer, Integer, Integer, Integer, String, Integer}, Nil, addSurface},
             {"status", {String, Integer, Integer, Integer, Integer, Integer}, Nil, field},
+            {"status_field", {String, String, Integer, Integer, Integer, Integer, Integer}, Nil, statusFieldBinding},
             {"button", {String, Integer, Integer, Integer, Integer, String, String, String}, Nil, button},
             {"text", {String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil, label},
             {"slider", {String, Integer, Integer, Integer, Integer, String, String, String, Integer}, Nil, addSlider},
@@ -605,7 +613,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     }
     Status status(std::string_view key) const {
         auto selected = form.content.viewText(form.target, locale, key);
-        (void)text(selected);
+        (void)toolbar->prepareCaption(statusIndex, selected, RemoteTextStyle::ClippedStatus);
         const auto count = TextBuffer(data, selected.message.text).graphemes();
         if (!count || count * std::uint64_t(revealRate) >= 0x80000000ULL)
             throw std::runtime_error("Map status reveal timing is invalid");
@@ -614,17 +622,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     void showStatus(const std::string &caption) {
         auto selected = *statusSelection;
         selected.message.text = caption;
-        auto part = text(std::move(selected));
-        if (!part.legacy) {
-            const auto b = statusField->bounds;
-            statusBox = prepareTextBox(data, part.text, statusSelection->message.locale, "worldmap.status",
-                                       *fonts, {b.x + 10, b.y + 2, b.w - 20, b.h - 4}, FontRole::Small,
-                                       TextAlignment::Start);
-        } else {
-            statusBox.reset();
-        }
-        statusField->caption = part.text;
-        statusText = std::move(part);
+        toolbar->publishCaption(toolbar->prepareCaption(statusIndex, selected, RemoteTextStyle::ClippedStatus));
     }
     SDL_Rect markerBounds(WorldPoint location) const {
         const auto point = camera->project(location);
@@ -1117,25 +1115,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             if (!buttons->contains(control) || !restore.within(control->bounds))
                 continue;
             const auto b = control->bounds;
-            if (control == statusField) {
-                check(SDL_SetRenderDrawColor(renderer, background.r, background.g, background.b, 255));
-                const SDL_FRect clear{float(b.x), float(b.y), float(b.w), float(b.h)};
-                check(SDL_RenderFillRect(renderer, &clear));
-                if (statusText.legacy) {
-                    int baseline = b.y + 10;
-                    for (const auto &line : wrapLegacyText(statusText.text, b.w, fonts->get(FontRole::Small))) {
-                        legacy.drawLegacy(line, b.x + 10, baseline, foreground);
-                        baseline += 15;
-                    }
-                } else if (statusBox) {
-                    int baseline = b.y + 2 + statusBox->above;
-                    for (const auto &line : statusBox->lines) {
-                        const int x = line.rightToLeft ? b.x + b.w - 10 - line.right : b.x + 10 - line.left;
-                        shaped.drawShaped(line.shaped.runs, x, baseline, foreground);
-                        baseline += statusBox->lineHeight;
-                    }
-                }
-            } else if (control == slider) {
+            if (control == slider) {
                 check(SDL_SetRenderDrawColor(renderer, background.r, background.g, background.b, 255));
                 const SDL_FRect clear{float(b.x), float(b.y), float(b.w), float(b.h)};
                 check(SDL_RenderFillRect(renderer, &clear));
@@ -1248,8 +1228,8 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
     next->routeAnimation.state = old.routeAnimation.state;
     if (old.statusSelection) {
         next->statusSelection = old.statusSelection;
-        if (!old.statusText.text.empty())
-            next->showStatus(old.statusText.text);
+        if (!old.statusField->caption.empty())
+            next->showStatus(old.statusField->caption);
     }
     next->draw();
 
@@ -1271,9 +1251,7 @@ void ExpandedMap::clearStatus() noexcept {
     _state->sounds.clear();
     _state->reveal.cancel();
     _state->statusSelection.reset();
-    _state->statusText.text.clear();
-    _state->statusBox.reset();
-    _state->statusField->caption.clear();
+    _state->toolbar->clearCaption(_state->statusIndex);
 }
 ExpandedMap::~ExpandedMap() { cancel(); }
 void ExpandedMap::start() noexcept {
@@ -1301,7 +1279,7 @@ void ExpandedMap::update(std::uint32_t now) {
         s.refresh(*model);
         if (s.statusSelection) {
             s.reveal.update(now);
-            if (s.statusText.text != s.reveal.text())
+            if (s.statusField->caption != s.reveal.text())
                 s.showStatus(s.reveal.text());
         }
         const auto pointer = s.buttons->pointerPosition();

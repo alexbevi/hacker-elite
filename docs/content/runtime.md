@@ -854,7 +854,7 @@ controls. Use qualified catalog keys for text.
 | Operation | Contract |
 | --- | --- |
 | `host.surface(id, image, x, y, w, h, action, intervalMs)` | Opaque TIFF under `graphics/`, at least 32×32 logical pixels. The action applies to remote location clicks. The route animation advances when elapsed time exceeds the threshold (0–60000 ms). |
-| `host.status(id, x, y, w, h, rate)` | Reveal feedback at 1–60000 ms per grapheme, including while paused. |
+| `host.status_field(id, themeColor, x, y, w, h, rate)` | Fill the field with the named theme color and wrap and clip its caption in the shared canvas. Reveal feedback at 1–60000 ms per grapheme, including while paused. The older `host.status(id, x, y, w, h, rate)` uses the `Background` theme color. |
 | `host.text(id, labelKey, "centered-clipped-button", x, y, w, h, action, tipKey)` | Register a centered toolbar caption and button through the shared canvas. The older `host.button(id, x, y, w, h, action, labelKey, tipKey)` uses the same drawing path. |
 | `host.connected(labelKey, tipKey)` | Replace the preceding button's label and tooltip while connected. |
 | `host.slider(id, x, y, w, h, action, labelKey, tipKey, step)` | Optional zoom slider. Set the increment in hundredths (1–300). |

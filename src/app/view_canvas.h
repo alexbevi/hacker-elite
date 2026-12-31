@@ -40,6 +40,7 @@ public:
     std::size_t bindCaption();
     std::size_t bindCenteredCaption(int normalOpacity);
     std::size_t bindBodyCaption();
+    std::size_t bindFillCaption();
     Caption prepareCaption(std::size_t index, const CatalogSelection &value,
                            RemoteTextStyle style = RemoteTextStyle::ClippedButton) const;
     Caption prepareLiveCaption(std::size_t index, const CatalogSelection &value, RemoteTextStyle style);
@@ -49,6 +50,7 @@ public:
                                             const CatalogSelection &alternate) const;
     void preflightCaption(const Caption &caption);
     void publishCaption(Caption value) noexcept;
+    void clearCaption(std::size_t index) noexcept;
     void startCaptionReveal(std::string_view name, std::uint32_t started, std::uint32_t now);
     void pressWhen(int value, bool invertPress = false);
     void restartSlides(std::uint32_t now) noexcept;
@@ -125,7 +127,7 @@ private:
     RemoteText preparePrefix(const Item &item) const;
     void showPrefix(Item &item);
     void clear(SDL_Rect bounds);
-    void fill(SDL_Rect bounds, Rgb color);
+    void fill(SDL_Rect bounds, Rgb color, bool resetClip = true);
     void border(SDL_Rect bounds, Rgb color, std::uint8_t opacity = 255);
     void gradient(SDL_Rect bounds, const std::array<Rgb, 3> &colors, const SamplePlot *plot, std::span<const int> samples);
     void plotSamples(SDL_Rect bounds, const SamplePlot &plot, std::span<const int> samples);

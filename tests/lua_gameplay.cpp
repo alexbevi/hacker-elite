@@ -376,7 +376,7 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
          String, callView},
         {"step_range", {String, String, Integer, Boolean, Integer, Integer}, String, callView},
         {"expect_surface", {String, String, String, Integer, Integer, Integer, Integer, String, Integer}, Nil, cues.expect()},
-        {"expect_timed_rect", {String, String, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
+        {"expect_status_field", {String, String, String, Integer, Integer, Integer, Integer, Integer}, Nil, cues.expect()},
         {"expect_toolbar_text", {String, String, String, String, Integer, Integer, Integer, Integer, String, String}, Nil, cues.expect()},
         {"expect_slider", {String, String, Integer, Integer, Integer, Integer, String, String, String, Integer}, Nil, cues.expect()},
         {"expect_rect", {String, String, Integer, Integer, Integer, Integer}, Nil, cues.expect()},

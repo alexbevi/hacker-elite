@@ -189,10 +189,10 @@ schema or handler without writing. Never serialize a VM, closure or UI handle.
 
 ## Next checkpoint
 
-**Move expanded-map status drawing to shared caption primitives.**
-Use the shared canvas for the status field and its clipped caption. Preserve
-grapheme reveal while paused, the exact reveal boundary, and partial text
-during F5 reload. Keep the specialized map surface and camera in C++.
+**Move expanded-map slider drawing to shared view primitives.**
+Let the pack compose the ramp and position indicator from the zoom value.
+Keep pointer routing and the viewport transform in C++. Check the ramp,
+indicator alignment, hit region and camera retention on F5.
 
 ## Desktop and core simulation priorities
 

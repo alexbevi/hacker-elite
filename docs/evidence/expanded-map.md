@@ -78,11 +78,12 @@ Remote-host Cancel behavior beyond the supported gateway model is not implemente
 
 The [pack view](../../packs/hacker-elite/src/ui/widgets/expanded_map.lua)
 chooses the surface, toolbar, connection labels, feedback, sounds and actions.
-The shared canvas draws labeled and image toolbar controls within the
+The shared canvas draws toolbar buttons and the status field within the
 caller's clip. [ExpandedMap](../../src/app/expanded_map.h) owns the specialized
-map surface, status field, zoom slider and control callbacks. Callbacks hold weak references and require the visible
-map and the same session revision. Pending Desktop requests capture the
-current route and connection. A same-agent reload retires the old map.
+map surface, zoom slider and control callbacks. Callbacks hold weak
+references and require the visible map and the same session revision.
+Pending Desktop requests capture the current route and connection.
+A same-agent reload retires the old map.
 
 The adapter validates [route edits](route-edits.md) and [snapshots](route-snapshot.md)
 before publication. Invalid commands retain the prepared presentation,
@@ -106,12 +107,12 @@ measure both rows, clamp width to the map and clip long content.
 
 Controls and hover templates are catalog-owned with named address/owner arguments.
 Stable control IDs and protocol addresses do not depend on translated captions.
-Status accepts a plain single-line catalog caption and wraps inside its fixed
-field. CaptionReveal uses graphemes*rate as duration and retains its float-rate
-conversion. At 50ms/unit, the first character is still empty at 50ms and appears
-at 51ms; no timing mechanism was changed for this slice. Reveal continues while
-paused; pan, annealing and stipple updates pause. Shared tooltip/modal animation
-remains the caller's responsibility.
+Status accepts a plain single-line catalog caption. The shared canvas wraps
+it within the field using the original English or shaped text insets.
+CaptionReveal multiplies the grapheme count by the configured rate and
+retains the float-rate conversion. At 50 ms per grapheme, the first appears
+at 51 ms. Reveal continues while paused. The caller owns tooltip and modal
+animation.
 
 ButtonManager caches its already-converted logical pointer, clearing it outside
 the viewport/on window leave. The [slider rule](../content/runtime.md#expanded-map)
