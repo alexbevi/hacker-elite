@@ -124,14 +124,61 @@ struct Fixture {
         throw std::runtime_error("Sample source is missing");
     }
 };
-void ready(Fixture &f, TaskHandle h, const std::shared_ptr<View> &view) {
+void ready(Fixture &f, TaskHandle h, const std::shared_ptr<View> &view, double analysisDeadline = 6000) {
     f.connect(); view->input = VoicePhoneObservation{phoneAddress, VoicePhoneObservation::Stage::Speaking};
     f.step(); require(f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Recording, "Speaking did not start recording");
     view->now = 1000.75; view->input->stage = VoicePhoneObservation::Stage::HungUp;
-    f.step(); require(f.game.voiceAnalyser(h)->deadline == 6000, "Analysis deadline not truncated");
-    view->now = 6000; f.step(); require(f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Analysing, "Analysis comparison not strict");
-    view->now = 6000.25; f.step(); require(f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Ready, "Overdue analysis did not complete");
+    f.step(); require(f.game.voiceAnalyser(h)->deadline == analysisDeadline, "Analysis deadline differs");
+    view->now = analysisDeadline; f.step(); require(f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Analysing, "Analysis comparison not strict");
+    view->now = analysisDeadline + .25; f.step(); require(f.game.voiceAnalyser(h)->phase == VoiceAnalyserPhase::Ready, "Overdue analysis did not complete");
 }
+void phaseTiming(Fixture &f, std::string_view provider) {
+    const auto task = f.launch();
+    auto view = std::make_shared<View>();
+    f.game.attachVoiceAnalyser(task, view);
+    if (provider == "voice-invalid-analysis") {
+        f.connect();
+        view->input = VoicePhoneObservation{phoneAddress, VoicePhoneObservation::Stage::Speaking};
+        f.step();
+        const auto before = f.record();
+        view->input->stage = VoicePhoneObservation::Stage::HungUp;
+        view->now = 1000.75;
+        bool prepared = false;
+        view->preflight = [&] { prepared = true; };
+        rejects([&] { f.step(); });
+        require(!prepared && !f.game.voiceAnalyser(task) && view->last->state.phase == VoiceAnalyserPhase::Recording &&
+                    f.record() == before, "Invalid analysis timing published its candidate");
+        return;
+    }
+
+    const bool custom = provider == "voice-phase-timing";
+    ready(f, task, view, custom ? 2200 : 6000);
+    const auto before = f.record();
+    const auto readyState = *f.game.voiceAnalyser(task);
+    view->now = readyState.observedTime + .5;
+    if (!custom) {
+        bool prepared = false;
+        view->preflight = [&] { prepared = true; };
+        rejects([&] { f.game.playVoiceAnalyser(task); });
+        require(!prepared && *f.game.voiceAnalyser(task) == readyState && f.record() == before,
+                "Invalid playback timing published its candidate");
+        return;
+    }
+
+    f.game.playVoiceAnalyser(task);
+    const auto deadline = f.game.voiceAnalyser(task)->deadline;
+    require(deadline == 5600 && view->last->playback == VoicePlaybackAction::Start,
+            "Selected playback deadline was not used");
+    view->now = deadline;
+    f.step();
+    require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Playing, "Selected playback ended at equality");
+    view->now = deadline + .25;
+    f.step();
+    require(f.game.voiceAnalyser(task)->phase == VoiceAnalyserPhase::Ready &&
+                view->last->playback == VoicePlaybackAction::Finish && f.record() == before,
+            "Selected playback did not finish at its deadline");
+}
+
 void observers(Fixture &f) {
     stage = "observer";
     const auto h = f.launch(); auto view = std::make_shared<View>(); f.game.attachVoiceAnalyser(h, view);
@@ -879,6 +926,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     auto renderer=std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)>(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     {Fixture f(root,data,base,font,"observers");observers(f);}
+    for (const std::string provider : {"voice-phase-timing", "voice-invalid-analysis", "voice-invalid-playback"}) {
+        Fixture f(root, data, base, font, provider, 2, provider);
+        phaseTiming(f, provider);
+    }
     {Fixture f(root,data,base,font,"persist");files(f,false,true);}
     {Fixture f(root,data,base,font,"custom",2,"custom");files(f,true,false);}
     {Fixture f(root,data,base,font,"guards");failures(f);}

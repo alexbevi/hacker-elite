@@ -472,6 +472,7 @@
     "trace-tracker-v1": ["behaviors-v1"],
     "trace-user-mission-v1": ["behaviors-v1"],
     "tutorial-progression-v6": ["behaviors-v1"],
+    "voice-analyser-timing-v1": ["behaviors-v1"],
     "voice-identification-v1": ["behaviors-v1"],
     "voice-phone-v1": ["behaviors-v1"],
     "voice-transfer-v1": ["behaviors-v1"],
@@ -802,6 +803,7 @@
     "incoming-mail-v1",
     "rating-change-v1",
     "caught-immediate-v2",
+    "voice-analyser-timing-v1",
     "voice-transfer-v1",
     "voice-waveform-v1",
     "actor-connections-v1",
@@ -5037,6 +5039,13 @@
           "arguments": ["string", "number", "number", "integer"],
           "result": "boolean"
         }
+      },
+      "state_schema": null
+    },
+    "voice.analyser-timing": {
+      "script": "src/game/software/voice_analyser_timing.lua",
+      "exports": {
+        "deadline": {"function": "deadline", "arguments": ["string", "number"], "result": "integer"}
       },
       "state_schema": null
     },

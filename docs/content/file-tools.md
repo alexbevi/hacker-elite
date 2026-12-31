@@ -587,12 +587,22 @@ A new window stays at its native initial position. Title selection enables the
 retained follow-mouse flag and selects the task. Closing removes the task;
 hiding controls pauses observations. Recreating controls returns to awaiting input
 without clearing the stored sample, waveform or deadlines. All task state is
-transient and disappears on session restore. CPU allocation still gates Tick;
-accurate presentation time supplies the 5000 ms analysis and 8000 ms playback
-deadlines. Both comparisons are strict, with truncated deadlines. Phone speech
-starts recording; the final speech state starts analysis before the later terminal
-phone update. Leaving the phone during recording safely returns to awaiting voice
-input. The standalone guards the native cross-type read described in the evidence.
+transient and disappears on session restore. CPU allocation still gates Tick.
+Phone speech starts recording. The final speech state starts analysis before
+the later terminal phone update. Leaving the phone during recording returns
+the task to awaiting input.
+
+At the start of analysis or playback the selected
+[timing rule](../../packs/hacker-elite/src/game/software/voice_analyser_timing.lua)
+`hacker-elite:voice.analyser-timing` receives the phase (`analysing` or
+`playing`) and the sampled monotonic presentation clock in milliseconds.
+The stateless `voice-analyser-timing-v1` rule exports
+`deadline(phase: string, now: number) -> integer` and has no domain hosts.
+It must return a positive, exactly representable integer from the truncated
+sample time through 2⁵³−1. The bundled rule adds 5000 ms for analysis and
+8000 ms for playback, then truncates. The native owner completes the phase
+on the first admitted observation strictly after the deadline. An invalid
+deadline rejects the candidate before media preparation.
 
 Ready playback resolves the sample's raw name against current ordinary population
 voice facts. Missing people reject before state/audio publication. Playback can

@@ -242,10 +242,10 @@ Control and caption consolidation in the file-tool family cut a further
 
 ## Next checkpoint
 
-**Move Voice Analyser phase timing into Lua.** Let the pack choose
-capture and analysis deadlines while the engine validates the sampled
-clock and publishes media and task changes. Verify the default boundaries
-and a replacement timing rule.
+**Move Voice Analyser recording decisions into Lua.** Let the pack
+choose how phone observations start, cancel or complete recording. Keep
+connection authority, sampled voice identity and media publication native.
+Check the bundled transitions and a replacement recording rule.
 
 ## Desktop and core simulation priorities
 

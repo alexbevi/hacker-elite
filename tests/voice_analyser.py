@@ -126,6 +126,25 @@ end}
         'return {select=function(title) return title=="Voice_Studio" and "voice-analyser" or "legacy" end}',
         encoding="utf-8",
     )
+    timing_target = "voice.analyser-timing"
+    for name, deadline in (
+        ("voice-phase-timing", 'math.floor(now + (phase == "analysing" and 1200 or 3400))'),
+        ("voice-invalid-analysis", 'phase == "analysing" and -1 or math.floor(now + 8000)'),
+        ("voice-invalid-playback", 'phase == "playing" and -1 or math.floor(now + 5000)'),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["id"] = name
+        manifest["requires"].append("voice-analyser-timing-v1")
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        rule = copy.deepcopy(model["behaviors"][timing_target])
+        rule["script"] = "scripts/timing.lua"
+        manifest["behaviors"] = {"timing": rule}
+        manifest["replacements"] = {f"hacker-elite:{timing_target}": "timing"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / rule["script"]).write_text(
+            f'return {{deadline = function(phase, now) return {deadline} end}}', encoding="utf-8")
+
     waveform_target = "voice.waveform"
     waveform = """return {observe = function(phase, now, previous, count)
   if phase == "initial" then

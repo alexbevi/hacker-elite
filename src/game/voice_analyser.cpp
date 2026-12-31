@@ -110,6 +110,28 @@ class GameSession::VoiceAnalyserTask final : public Task {
                 "Voice Analyser presentation clock is invalid");
         return now;
     }
+    double phaseDeadline(VoiceAnalyserPhase phase, double now) const {
+        using enum ScriptKind;
+        constexpr auto target = "hacker-elite:voice.analyser-timing";
+        const auto selected = _content.behavior(target);
+        const auto &exports = selected.declaration.exports;
+        const auto entry = exports.find("deadline");
+        require(selected.requirements.contains("voice-analyser-timing-v1") && !selected.declaration.stateSchema &&
+                    exports.size() == 1 && entry != exports.end() &&
+                    entry->second.arguments == std::vector{String, Number} && entry->second.result == Integer,
+                "Invalid Voice Analyser timing contract");
+        try {
+            const std::array<ScriptValue, 2> args{std::string(voiceAnalyserPhaseName(phase)), now};
+            auto rule = _content.activate(target, {}, _token);
+            const auto result = std::get<std::int64_t>(rule->invoke("deadline", args, _token));
+            constexpr auto maxExactDeadline = (std::int64_t{1} << 53) - 1;
+            require(result > 0 && result <= maxExactDeadline && double(result) >= std::trunc(now),
+                    "Invalid Voice Analyser phase deadline");
+            return static_cast<double>(result);
+        } catch (...) {
+            throw std::runtime_error("Voice Analyser timing evaluation failed: " + selected.provider);
+        }
+    }
     void tick(std::int32_t units) override {
         const auto view = _view.lock();
         if (!current() || !view || !view->active()) return;
@@ -143,7 +165,7 @@ class GameSession::VoiceAnalyserTask final : public Task {
                 next.phase = VoiceAnalyserPhase::Awaiting;
             } else if (phone->stage == VoicePhoneObservation::Stage::HungUp) {
                 next.phase = VoiceAnalyserPhase::Analysing;
-                next.deadline = std::trunc(now + 5000);
+                next.deadline = phaseDeadline(next.phase, now);
             }
             break;
         case VoiceAnalyserPhase::Analysing:
@@ -226,8 +248,8 @@ class GameSession::VoiceAnalyserTask final : public Task {
         require(selectedVoice.has_value(), "Voice Analyser sample person is unavailable");
         auto next = _state;
         next.observedTime = time(*view);
-        next.deadline = std::trunc(next.observedTime + 8000);
         next.phase = VoiceAnalyserPhase::Playing;
+        next.deadline = phaseDeadline(next.phase, next.observedTime);
         auto publication = view->prepare({next, {}, selectedVoice, VoicePlaybackAction::Start});
         require(publication && publication->current() && current() && _serial == serial && _view.lock() == view && view->active() &&
                     voice(*_session._state, _state.sample.name) == selectedVoice,
