@@ -160,6 +160,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto sweep = initializeGateway ? session.prepareWorldUpdate() : session.prepareSecurity(SecurityEvent::Update);
         session.commitSecurity(sweep);
     };
+    const auto taskVersionBinding = [](GameSession &session) -> ScriptHostFunction {
+        using enum ScriptKind;
+        return {"version", {String}, Number, [&session](Test::Scenario::Args a) {
+            const auto &tasks = *session.tasks();
+            const auto task = tasks.first(Test::Scenario::text(a[0]));
+            return task ? double(tasks.record(task)->version) : -1.0;
+        }};
+    };
     const auto click = [&](Desktop &desktop, std::string_view id, std::uint32_t now,
                            Uint32 type = SDL_EVENT_MOUSE_BUTTON_UP) {
         auto b = desktop.buttons().get(id);
@@ -330,11 +338,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.buttons().setPressFeedback([&] { ++presses; });
         scenario("grouping", desktop, *shared, 1001, {
             {"presses", {}, Integer, [&](Args) { return std::int64_t(presses); }},
-            {"version", {String}, Number, [&](Args a) {
-                auto &tasks = *session.tasks();
-                const auto task = tasks.first(Test::Scenario::text(a[0]));
-                return task ? double(tasks.record(task)->version) : -1.0;
-            }},
+            taskVersionBinding(session),
             {"unchanged", {}, Boolean, [&](Args) {
                 return encodeSessionRecord(model, *shared->content) == record && snapshot(root / "active") == files;
             }},
@@ -403,14 +407,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             }},
         });
     }
-    for (const std::string_view mode : {"exact", "rounded", "duplicate", "quick", "invalid-candidate"}) {
+    for (const std::string_view mode : {"exact", "rounded", "duplicate", "quick", "quick-rounded",
+                                       "quick-rounded-stale", "invalid-candidate"}) {
         const bool invalid = mode == "invalid-candidate";
         const bool duplicate = mode == "duplicate";
+        const bool quickRounded = mode.starts_with("quick-rounded");
         std::string_view pack;
         std::string_view test = "stale_identity";
-        if (mode == "quick") {
+        if (mode == "quick" || quickRounded) {
             pack = "quick";
-            test = "replacement_stale_identity";
+            test = mode == "quick-rounded" ? "legacy_rounded_launch" : "replacement_stale_identity";
         } else if (invalid) {
             pack = "invalid-candidate";
             test = "invalid_candidate";
@@ -423,19 +429,21 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto &state = *session.state();
         auto &bank = state.gateway.files;
         const FileData program{"File_Copier", 2, 1, 0, 0, 2.f, 1};
-        bank = Test::placedFiles(state.gateway.memory, {{program, 40}});
+        auto rounded = program;
+        rounded.version = 2.04f;
+        bank = Test::placedFiles(state.gateway.memory, {{quickRounded ? rounded : program, 40}});
         if (mode == "rounded" || invalid)
-            require(bank.insert({"File_Copier", 2, 1, 0, 0, 2.04f, 1}, 50).has_value(),
-                    "Cannot install rounded launcher fixture");
-        if (duplicate)
-            require(bank.insert(program, 50).has_value(), "Cannot install duplicate launcher fixture");
-        const auto start = duplicate ? 50 : 40;
+            require(bank.insert(rounded, 50).has_value(), "Cannot install rounded launcher fixture");
+        if (duplicate || quickRounded)
+            require(bank.insert(program, 50).has_value(), "Cannot install exact launcher fixture");
+        const auto start = duplicate || quickRounded ? 50 : 40;
         const auto selected = bank.atMemory(start)->id;
         Desktop desktop(*renderer, *shared, session, state, 0, Desktop::Entry::Restored);
         open(desktop);
         using enum ScriptKind;
         using Test::Scenario::Args;
         scenario(std::string(test), desktop, *shared, 1001, {
+            taskVersionBinding(session),
             {"replace_program", {}, Nil, [&](Args) -> ScriptValue {
                 require(bank.erase(selected), "Selected software file was missing");
                 const auto replacement = bank.insert(program, start);

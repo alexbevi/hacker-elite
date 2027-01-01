@@ -1327,6 +1327,7 @@
       "imports": ["hud_notification_tooltip"]
     },
     "software-label-source": {"script": "src/ui/widgets/software_label_source.lua"},
+    "legacy-software-launch": {"script": "src/ui/widgets/legacy_software_launch.lua", "imports": ["installed_software"]},
     "software-launcher": { "script": "src/ui/widgets/software_launcher.lua", "imports": ["installed_software"], "desktop_form": true, "desktop_snapshot": "installed-software" },
     "hud-toolbar": { "script": "src/ui/widgets/hud_toolbar.lua", "imports": ["hud_icon", "toolbar_panes"] },
     "hud-toolbar-upgrades": { "script": "src/ui/widgets/hud_toolbar_upgrades.lua" },

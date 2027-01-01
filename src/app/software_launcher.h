@@ -45,8 +45,11 @@ private:
     bool live() const;
     void fail(const std::exception &why);
     void dispatch(const std::string &action, Button &button, ViewMenu::Event event);
+    struct InventoryViews {
+        std::unique_ptr<ScriptProgram> labels, legacyLaunch;
+    };
     void bindInventory(std::vector<ScriptHostFunction> &host, ViewMenu::Batch &batch, const FileBank &bank,
-                       std::unique_ptr<ScriptProgram> &labelPolicy) const;
+                       InventoryViews &views) const;
     void invoke(const std::string &action, const ViewMenu::Row *row, ViewMenu::Event event,
                 Composition composition = Composition::Open, const FileBank *initialBank = nullptr,
                 std::optional<bool> *restorePath = nullptr);

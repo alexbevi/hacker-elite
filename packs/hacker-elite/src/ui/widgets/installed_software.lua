@@ -51,17 +51,21 @@ local function first_copies(count)
   return copies
 end
 
+function inventory.launch_lookup(count)
+  local copies
+  return function(index, rounded)
+    local version = rounded or host.rounded_version(index)
+    if host.version(index) == version then return index end
+    copies = copies or first_copies(count)
+    return copies[host.title(index)][version] or 0
+  end
+end
+
 function inventory.launch_candidates(count, rows)
   local candidates = {}
-  local copies
+  local select = inventory.launch_lookup(count)
   for position, index in ipairs(rows) do
-    local version = host.rounded_version(index)
-    if host.version(index) == version then
-      candidates[position] = index
-    else
-      copies = copies or first_copies(count)
-      candidates[position] = copies[host.title(index)][version] or 0
-    end
+    candidates[position] = select(index)
   end
   return candidates
 end

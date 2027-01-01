@@ -145,6 +145,16 @@ local function replacement_stale_identity()
   return nil
 end
 
+local function legacy_rounded_launch()
+  host.tick(100)
+  assert(host.caption("quick_copy") == "File_Copier v2.0")
+  click("quick_copy")
+  assert(not host.modal() and host.diagnostic() == "")
+  assert(host.version("File_Copier") == 2.0, "The legacy row failed to launch the exact-version copy")
+  host.expect_sound("sounds/runsoftware.wav", 35)
+  return nil
+end
+
 local function duplicate_identity()
   settle()
   browse()
@@ -390,5 +400,6 @@ end
 
 return { grouping = grouping, deadline = deadline, stale = stale, stale_identity = stale_identity, rescan = rescan, siblings = siblings,
          full = full, replacement = replacement, replacement_stale_identity = replacement_stale_identity,
+         legacy_rounded_launch = legacy_rounded_launch,
          duplicate_identity = duplicate_identity, invalid_candidate = invalid_candidate,
          rollback = rollback, missing = missing, reload = reload, reload_routing = reload_routing }

@@ -141,7 +141,7 @@ CatalogSelection SoftwareLauncher::caption(ScriptProgram &policy, const std::str
 }
 
 void SoftwareLauncher::bindInventory(std::vector<ScriptHostFunction> &host, ViewMenu::Batch &batch,
-                                     const FileBank &bank, std::unique_ptr<ScriptProgram> &labelPolicy) const {
+                                     const FileBank &bank, InventoryViews &views) const {
     using enum ScriptKind;
     const auto entry = [&bank](Args a) {
         return bank.at(number(a[0], 1, int(bank.entries().size())) - 1);
@@ -151,60 +151,57 @@ void SoftwareLauncher::bindInventory(std::vector<ScriptHostFunction> &host, View
         if (!stored) throw std::runtime_error("Missing file");
         return stored->data;
     };
-    host.push_back({"file_type", {Integer}, Integer, [entry](Args a) {
-        const auto *stored = entry(a);
-        return std::int64_t(stored ? stored->data.type : -1);
-    }});
+    std::vector<ScriptHostFunction> observations{
+        {"file_type", {Integer}, Integer, [entry](Args a) {
+            const auto *stored = entry(a);
+            return std::int64_t(stored ? stored->data.type : -1);
+        }},
+        {"title", {Integer}, String, [file](Args a) { return file(a).title; }},
+        {"version", {Integer}, Number, [file](Args a) { return double(file(a).version); }},
+        {"rounded_version", {Integer}, Number, [this, file](Args a) {
+            return double(displayedVersion(_canonicalVersion, file(a).version));
+        }},
+    };
+    host.insert(host.end(), observations.begin(), observations.end());
     host.push_back({"category", {Integer}, Integer, [file](Args a) { return std::int64_t(file(a).softwareType); }});
-    host.push_back({"title", {Integer}, String, [file](Args a) { return file(a).title; }});
-    host.push_back({"version", {Integer}, Number, [file](Args a) { return double(file(a).version); }});
-    host.push_back({"rounded_version", {Integer}, Number, [this, file](Args a) {
-        return double(displayedVersion(_canonicalVersion, file(a).version));
-    }});
 
     const auto program = [entry](Args a) -> const FileInstance & {
         const auto *stored = entry(a);
         if (!stored || stored->data.type != 2) throw std::runtime_error("Expected an installed program");
         return *stored;
     };
-    const auto bind = [this, &batch, &labelPolicy](const FileData &data, float version, FileId identity, Args labels) {
-        if (!labelPolicy) labelPolicy = _form->content.activateView("hacker-elite:software-label-source");
-        batch.item({caption(*labelPolicy, data.title, string(labels[0])),
+    const auto bind = [this, &batch, &views](const FileData &data, float version, FileId identity, Args labels) {
+        if (!views.labels) views.labels = _form->content.activateView("hacker-elite:software-label-source");
+        batch.item({caption(*views.labels, data.title, string(labels[0])),
                     _menu.text(string(labels[1]), {{"version", double(data.version)}}),
                     number(labels[2], 0, 1023), number(labels[3], 1, 1024), data.title, version, identity});
     };
+    const auto launchIdentity = [&bank](const FileInstance &displayed, float version, const ScriptValue &candidate) -> FileId {
+        const auto index = number(candidate, 0, int(bank.entries().size()));
+        if (!index) return 0;
+        const auto *launch = bank.at(index - 1);
+        if (!launch || launch->data.type != 2 || launch->data.title != displayed.data.title || launch->data.version != version)
+            throw std::runtime_error("Invalid software launch candidate");
+        return launch->id;
+    };
     host.push_back({"item_with_launch", {Integer, Integer, String, String, Integer, Integer}, Nil,
-                    [this, program, &bank, bind](Args a) -> ScriptValue {
+                    [this, program, launchIdentity, bind](Args a) -> ScriptValue {
         const auto &displayed = program(a);
         const auto version = displayedVersion(_canonicalVersion, displayed.data.version);
-        const auto index = number(a[1], 0, int(bank.entries().size()));
-        FileId identity = 0;
-        if (index) {
-            const auto *launch = bank.at(index - 1);
-            if (!launch || launch->data.type != 2 || launch->data.title != displayed.data.title ||
-                launch->data.version != version)
-                throw std::runtime_error("Invalid software launch candidate");
-            identity = launch->id;
-        }
-        bind(displayed.data, version, identity, a.subspan(2));
+        bind(displayed.data, version, launchIdentity(displayed, version, a[1]), a.subspan(2));
         return {};
     }});
     host.push_back({"item", {Integer, String, String, Integer, Integer}, Nil,
-                    [this, program, &bank, bind](Args a) -> ScriptValue {
+                    [this, program, &bank, &views, launchIdentity, bind, observations = std::move(observations)](Args a) -> ScriptValue {
         const auto &stored = program(a);
-        const auto &data = stored.data;
-        const auto version = displayedVersion(_canonicalVersion, data.version);
-        auto identity = stored.id;
-        // Older views leave rounded-version resolution to the host.
-        if (version != data.version) {
-            const auto &files = bank.entries();
-            const auto match = std::ranges::find_if(files, [&](const auto &item) {
-                return item && item->data.type == 2 && item->data.title == data.title && item->data.version == version;
-            });
-            if (match != files.end())
-                identity = (*match)->id;
-        }
-        bind(data, version, identity, a.subspan(1));
+        const auto version = displayedVersion(_canonicalVersion, stored.data.version);
+        if (!views.legacyLaunch)
+            views.legacyLaunch = _form->content.activateView("hacker-elite:legacy-software-launch", observations,
+                                                           ScriptLimits{.hostCalls = 4096});
+        const std::array<ScriptValue, 3> args{std::int64_t(bank.entries().size()), a[0], double(version)};
+        const auto candidate = views.legacyLaunch->invoke("select", args);
+        const auto identity = launchIdentity(stored, version, candidate);
+        bind(stored.data, version, identity ? identity : stored.id, a.subspan(1));
         return {};
     }});
 }
@@ -245,9 +242,9 @@ void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *ro
     const auto &bank = initialBank ? *initialBank : _session.state()->gateway.files;
     const bool restoring = composition == Composition::Restore;
     ViewMenu::Batch batch(_menu, _now, restoring);
-    std::unique_ptr<ScriptProgram> labelPolicy;
+    InventoryViews views;
     auto host = batch.bindings();
-    bindInventory(host, batch, bank, labelPolicy);
+    bindInventory(host, batch, bank, views);
     if (restorePath)
         host.push_back({"restore_path", {Boolean}, Nil, [restorePath](Args args) -> ScriptValue {
             if (restorePath->has_value()) throw std::runtime_error("Duplicate software menu restore choice");

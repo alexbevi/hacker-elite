@@ -3091,7 +3091,7 @@ the first menu and return `"menu"`. Each invocation sees the current
 | `host.row(id, label, tip, x, y, w, h, targetY, ms, hover, release, pressable, opacity)` | Use a unique control ID and qualified catalog keys. Empty tip disables the tooltip. Height is 1–64. The row slides vertically from y to targetY over 0–2147483647 ms. Empty hover keeps normal pointer feedback. Empty release does nothing. The last argument is the idle text alpha byte. |
 | `host.rounded_version(i)` | Read the native one-decimal selection version for file slot `i`. |
 | `host.item_with_launch(i, candidate, fallback, suffix, inset, suffixWidth)` | Bind file slot `i` to the next row's display and bind its launch to `candidate`. The candidate must be a live program with the same title and the rounded version. Pass zero for a row with no launch candidate. Leave the row label empty. The fallback key offers a label to the Lua source policy. The suffix key receives numeric `version`. |
-| `host.item(i, fallback, suffix, inset, suffixWidth)` | Existing views can use this form to let the host resolve the launch copy under the same rounding rules. |
+| `host.item(i, fallback, suffix, inset, suffixWidth)` | Existing views can use this form to resolve the launch copy through the shared Lua inventory. |
 | `host.size(level)`, `host.selected(level)` | Read the published row count and retained ID, or zero and an empty string for an absent column. |
 | `host.retain(level, id, highlight, delay, action)` | Retain an existing row in an unchanged column. Brighten its text and optionally highlight its background. Empty ID clears focus. A nonempty action schedules one callback after the delay in UI milliseconds. Pause defers delivery. Replacing the focus or column cancels it. |
 | `host.play(sample, percent)` | Stage a WAV below `sounds/` at 0–100 percent gain. Menu sounds publish with the controls. Launch sounds publish with a successful task. |
@@ -3121,6 +3121,12 @@ order, or leaves the row without a launch candidate. The bundled view checks
 the bound file before staging launch cues and closes
 silently if the file is gone. The session validates the file again before
 consulting the [software launch rule](software.md#installed-software-launch-rule).
+
+The [legacy launch view](../../packs/hacker-elite/src/ui/widgets/legacy_software_launch.lua)
+receives `select(count, displayed_index, rounded_version)` and returns a
+checked candidate index or zero. It shares the bundled inventory's lookup and
+keeps its index for one menu composition. With no match, the legacy row retains
+the displayed file identity and the rounded version for the launch check.
 
 If a requested launch returns unavailable, the selected view receives
 `launch_feedback("unavailable", title, version) -> nil`. It can call
