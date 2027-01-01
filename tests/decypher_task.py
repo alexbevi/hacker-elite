@@ -175,6 +175,15 @@ end }
     assert controls.count(binding) == 1
     (pack / "keep-open.lua").write_text(controls.replace(binding, ""), encoding="utf-8")
     write_json(pack / "keep-open.json", keep_open)
+    unsupported = copy.deepcopy(keep_open)
+    unsupported["views"]["input"]["script"] = "unsupported-input.lua"
+    primary = '  local command = definitions.get(program).primary'
+    assert controls.count(primary) == 1
+    forbidden = ('  assert(host.supports_command("select") and host.supports_command("close"))\n'
+                 '  assert(not host.supports_command("start"))\n'
+                 '  local command = "start"')
+    (pack / "unsupported-input.lua").write_text(controls.replace(primary, forbidden), encoding="utf-8")
+    write_json(pack / "unsupported-input.json", unsupported)
     for name, reaction in (("keep-landing", "none"), ("invalid-selection", "unknown")):
         selection = json.loads((pack / "moved.json").read_text(encoding="utf-8"))
         selection["views"]["selection"] = {

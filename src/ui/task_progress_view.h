@@ -9,6 +9,7 @@
 #include "ui/progress_fills.h"
 #include "ui/remote_text.h"
 #include <array>
+#include <functional>
 #include <map>
 #include <memory>
 #include <span>
@@ -52,9 +53,8 @@ class TaskProgressView {
 public:
     enum Role : std::size_t { Title, Border, Progress, Close, ControlCount };
     using Controls = std::array<std::shared_ptr<Button>, ControlCount>;
-    enum class Action { Start, Select, Close };
     struct Input {
-        bool canStart = false;
+        std::function<bool(std::string_view)> supportsCommand;
         std::function<std::optional<std::uint32_t>()> activeTime;
     };
     struct Caption {
@@ -78,7 +78,7 @@ public:
     SDL_Point motionAdjustment(Role role) const { return _motionAdjustments[role]; }
     void draw();
     bool hasPendingInput() const;
-    std::span<const Action> takeInput(bool blocked);
+    std::span<const std::string> takeInput(bool blocked);
 
     std::unique_ptr<Caption> prepareCaption(std::string_view phase, std::uint32_t now, bool animate = true);
     void acceptCaption(std::unique_ptr<Caption> caption) noexcept { _caption = std::move(caption); }
@@ -102,7 +102,7 @@ private:
         int millisPerGrapheme;
     };
 
-    void composeInputOrder(const std::string &program, std::optional<Action> workAction);
+    void composeInputOrder(const std::string &program, std::string_view workCommand);
     void remove() noexcept;
     void shape(Caption &value);
     void drawIcon();
@@ -118,7 +118,7 @@ private:
     ButtonManager &_buttons;
     Controls _controls;
     std::array<DrawLayer, 5> _drawOrder{};
-    std::array<std::vector<Action>, 8> _inputOrders;
+    std::array<std::vector<std::string>, 8> _inputOrders;
     std::shared_ptr<PendingInput> _pendingInput = std::make_shared<PendingInput>();
     std::array<SDL_Point, ControlCount> _motionAdjustments{};
     std::unique_ptr<ImageTexture> _icon;

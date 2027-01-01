@@ -35,7 +35,6 @@ class DecypherSurface final : public TaskPanel::Surface, public DecypherPresenta
     std::uint64_t serial = 0;
     bool positioned = false;
     std::function<std::shared_ptr<DecypherGrid>()> resolveGrid;
-    TaskWindowActionHandler routeAction;
     std::array<SDL_Point, ControlCount> offsets{};
     std::optional<Movement> movement;
     PointerFollow follow;
@@ -46,9 +45,9 @@ public:
                     TaskHandle task, std::uint32_t tick, std::string view,
                     std::function<std::shared_ptr<DecypherGrid>()> resolve, TaskWindowActionHandler route,
                     TaskPanel::FrameServiceCheck supportsFrameService, std::shared_ptr<const ContentSet> selection)
-        : Surface(r, b, s, task, data, std::move(selection), tick, std::move(view), std::move(supportsFrameService)),
-          resolveGrid(std::move(resolve)), routeAction(std::move(route)) {
-        if (!session.decypher(handle) || !resolveGrid || !routeAction)
+        : Surface(r, b, s, task, data, std::move(selection), tick, std::move(view), std::move(route),
+                  std::move(supportsFrameService)), resolveGrid(std::move(resolve)) {
+        if (!session.decypher(handle) || !resolveGrid)
             throw std::runtime_error("Decypher task or context is unavailable");
     }
 
@@ -147,15 +146,9 @@ private:
                                         });
     }
     void update(bool blocked) override {
-        bool selected = false;
-        for (const auto action : presentation.view->takeInput(blocked || serial == UINT64_MAX)) {
-            if (action == TaskProgressView::Action::Select) {
-                selected = routeAction(content(), TaskWindowAction::Select);
-            } else if (routeAction(content(), TaskWindowAction::Close)) {
-                retire();
-                return;
-            }
-        }
+        const auto input = dispatchInput(blocked || serial == UINT64_MAX);
+        if (input == CommandResult::Retired) return;
+        const auto selected = input == CommandResult::Selected;
         try {
             if (serial == UINT64_MAX)
                 throw std::runtime_error("Decypher window revision exhausted");

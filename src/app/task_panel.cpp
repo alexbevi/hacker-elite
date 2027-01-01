@@ -75,11 +75,36 @@ PointerFollow composePointerFollow(const ContentSet &content, std::string_view t
 
 TaskPanel::Surface::Surface(SDL_Renderer &r, ButtonManager &b, GameSession &s, TaskHandle task,
                             const CatalogLoginData &shared, std::shared_ptr<const ContentSet> accepted,
-                            std::uint32_t tick, std::string name, FrameServiceCheck supportsFrameService)
+                            std::uint32_t tick, std::string name, TaskWindowActionHandler routeAction,
+                            FrameServiceCheck supportsFrameService)
     : renderer(r), buttons(b), session(s), handle(task), now(tick), target(std::move(name)),
       _shared(shared), _accepted(std::move(accepted)), _revision(s.revision()),
-      _supportsFrameService(std::move(supportsFrameService)) {
-    if (!_supportsFrameService) throw std::invalid_argument("Task panel needs a frame service check");
+      _routeAction(std::move(routeAction)), _supportsFrameService(std::move(supportsFrameService)) {
+    if (!_routeAction || !_supportsFrameService)
+        throw std::invalid_argument("Task panel needs window actions and a frame service check");
+    bindCommand("close", [this] {
+        if (!_routeAction(content(), TaskWindowAction::Close)) return CommandResult::Continue;
+        retire();
+        return CommandResult::Retired;
+    });
+    bindCommand("select", [this] {
+        return _routeAction(content(), TaskWindowAction::Select) ? CommandResult::Selected : CommandResult::Continue;
+    });
+}
+
+void TaskPanel::Surface::bindCommand(std::string name, Command command) {
+    if (name.empty() || !command || !_commands.emplace(std::move(name), std::move(command)).second)
+        throw std::logic_error("Invalid task panel command binding");
+}
+
+TaskPanel::Surface::CommandResult TaskPanel::Surface::dispatchInput(bool blocked) {
+    auto input = CommandResult::Continue;
+    for (const auto &command : presentation.view->takeInput(blocked)) {
+        const auto result = _commands.at(command)();
+        if (result == CommandResult::Retired) return result;
+        if (result == CommandResult::Selected) input = result;
+    }
+    return input;
 }
 
 TaskPanel::Surface::Services TaskPanel::Surface::prepareServices(const ContentSet &source, std::string_view kind) const {
@@ -110,7 +135,7 @@ TaskPanel::Surface::Presentation TaskPanel::Surface::preparePanel(const ContentS
     auto services = prepareServices(source, kind);
     auto view = std::make_unique<TaskProgressView>(renderer, ViewSource(_shared, source), buttons, target);
     view->compose(std::to_string(handle.instance), selectedProgram, {
-        .canStart = layout.canStart,
+        .supportsCommand = [this](std::string_view command) { return _commands.contains(command); },
         .activeTime = [weak = weak_from_this()]() -> std::optional<std::uint32_t> {
             if (const auto self = weak.lock(); self && self->current()) return self->now;
             return {};

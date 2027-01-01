@@ -13,7 +13,6 @@ template<class Base> struct Commit final : Base {
     void publish() noexcept override { operation(); }
 };
 using enum TaskProgressView::Role;
-using PanelAction = TaskProgressView::Action;
 
 std::string phaseId(SecurityDisablePhase phase) {
     switch (phase) {
@@ -35,7 +34,6 @@ class ProgressSurface final : public TaskPanel::Surface, public SecurityDisableP
     std::optional<PanelMotion> movement;
     bool positioned = false;
     ProgressWorldPublisher world;
-    TaskWindowActionHandler routeAction;
 
 public:
     ProgressSurface(SDL_Renderer &r, const CatalogLoginData &data, ButtonManager &b, GameSession &s,
@@ -43,19 +41,33 @@ public:
                     TaskWindowActionHandler route, TaskPanel::FrameServiceCheck supportsFrameService,
                     std::vector<SoundCommand> *audio,
                     std::shared_ptr<const ContentSet> selection)
-        : Surface(r, b, s, h, data, std::move(selection), time, std::move(view), std::move(supportsFrameService)),
-          lan(s.lanDiscoveryKind(h)), sounds(audio), world(std::move(publish)), routeAction(std::move(route)) {
-        if (!routeAction) throw std::runtime_error("Progress tool is not current");
+        : Surface(r, b, s, h, data, std::move(selection), time, std::move(view), std::move(route),
+                  std::move(supportsFrameService)), lan(s.lanDiscoveryKind(h)), sounds(audio), world(std::move(publish)) {
         if (lan) {
             kind = "lan-" + lanDiscoveryKindId(*lan);
+            if (*lan == LanDiscoveryKind::Scan)
+                bindStart(&GameSession::goLanScan);
         } else {
             const auto disabler = session.securityDisableKind(handle);
             if (!disabler || !world) throw std::runtime_error("Progress tool cannot publish work");
             kind = *disabler == SecurityDisableKind::Firewall ? "firewall-disable" : "proxy-disable";
+            bindStart(&GameSession::goSecurityDisable);
         }
     }
 
 private:
+    void bindStart(void (GameSession::*start)(TaskHandle)) {
+        bindCommand("start", [this, start] {
+            try {
+                (session.*start)(handle);
+            } catch (...) {
+                retireFailedTask();
+                throw;
+            }
+            return CommandResult::Continue;
+        });
+    }
+
     bool isLanTool() const { return lan.has_value(); }
     bool active() const noexcept override { return current(); }
     bool moving() const override { return movement.has_value(); }
@@ -68,7 +80,6 @@ private:
                 .motion = useLanPolicy,
                 .sound = useLanPolicy,
             },
-            .canStart = !lan || lan == LanDiscoveryKind::Scan,
             .keepPosition = positioned,
             .diagnostic = "security-disable",
         });
@@ -139,29 +150,7 @@ private:
 
     void update(bool blocked) override {
         advanceMovement();
-        for (const auto action : presentation.view->takeInput(blocked)) {
-            switch (action) {
-            case PanelAction::Close:
-                if (routeAction(content(), TaskWindowAction::Close)) {
-                    retire();
-                    return;
-                }
-                break;
-            case PanelAction::Select:
-                routeAction(content(), TaskWindowAction::Select);
-                break;
-            case PanelAction::Start:
-                try {
-                    if (isLanTool()) session.goLanScan(handle);
-                    else session.goSecurityDisable(handle);
-                } catch (...) {
-                    retireFailedTask();
-                    throw;
-                }
-                break;
-            }
-        }
-        if (blocked) return;
+        if (dispatchInput(blocked) == CommandResult::Retired || blocked) return;
         try {
             presentation.view->advanceCaption(now);
         } catch (...) {

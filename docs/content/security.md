@@ -1641,14 +1641,16 @@ the task instance as a string and the selected program key. It returns
 | `motion_adjustment(role, dx, dy)` | Optional Decypher adjustment to a control's offset relative to the title when following or landing. The initial layout stays as declared. |
 
 The selected [input policy](../../packs/hacker-elite/src/ui/tasks/progress_panel_input.lua)
-receives `compose(program)` at attachment and reload. It uses
-`on_release(input, command)` at most once per input and returns `"input"`.
+receives `compose(program)` at attachment and reload.
+`host.supports_command(command)` reports whether the task registers that
+command. Use `host.on_release(input, command)` at most once per input and
+return `"input"`.
 An unbound input still supports hover and press. The bundled policy binds
 `primary` to `start` for disablers and Scan, and to `select` for Decypher
 and LAN-node tools. It binds `close` to `close` for every panel.
 A replacement can select or close any live panel and can start work on
-disablers and Scan. The task adapter checks that capability before publishing
-the view. Both inputs can share one work command. The candidate is rejected
+disablers and Scan. The host validates each binding against the task's
+registered commands before publishing the view. Both inputs can share one work command. The candidate is rejected
 if they request different work commands, because dispatch receives a single
 pending work command.
 
@@ -1660,9 +1662,9 @@ are boolean. The work argument is `start`, `select` or empty. The view calls
 and reload. A command must be pending, may appear at most once and is
 unavailable while blocked.
 
-The bundled view queues Close before work. The
-[desktop task router](runtime.md#desktop-task-window-routing) handles selection
-and dismissal. An accepted close ends delivery for the retired task. If the
+The bundled view queues Close before work. The shared panel delivers the
+accepted commands. The [desktop task router](runtime.md#desktop-task-window-routing)
+handles selection and dismissal. An accepted close ends delivery for the retired task. If the
 router rejects close, delivery continues with any remaining work.
 Each composed panel owns its queued releases. Reload requires an empty queue.
 A removed control cannot add a release to its replacement.

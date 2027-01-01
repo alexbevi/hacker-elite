@@ -7,6 +7,7 @@
 #include "ui/task_window.h"
 #include "ui/task_progress_view.h"
 #include <bitset>
+#include <map>
 
 namespace HackerElite {
 
@@ -66,10 +67,9 @@ public:
     protected:
         Surface(SDL_Renderer &renderer, ButtonManager &buttons, GameSession &session, TaskHandle handle,
                 const CatalogLoginData &shared, std::shared_ptr<const ContentSet> accepted, std::uint32_t now,
-                std::string target, FrameServiceCheck supportsFrameService);
+                std::string target, TaskWindowActionHandler routeAction, FrameServiceCheck supportsFrameService);
         struct Layout {
             TaskProgressPolicy::Capabilities capabilities;
-            bool canStart = false;
             bool keepPosition = false;
             std::string_view diagnostic{};
         };
@@ -90,6 +90,10 @@ public:
         Presentation preparePanel(const ContentSet &source, std::uint32_t tick, std::string_view kind, Layout layout);
         PreparedProgress prepareProgress(std::span<const ScriptValue> arguments);
         void publishProgress(PreparedProgress &update) noexcept;
+        enum class CommandResult { Continue, Selected, Retired };
+        using Command = std::function<CommandResult()>;
+        void bindCommand(std::string name, Command command);
+        CommandResult dispatchInput(bool blocked);
         const ContentSet &content() const;
         bool current() const noexcept;
         void retire() noexcept;
@@ -115,7 +119,9 @@ public:
         const CatalogLoginData &_shared;
         std::shared_ptr<const ContentSet> _accepted;
         const std::uint64_t _revision;
+        const TaskWindowActionHandler _routeAction;
         const FrameServiceCheck _supportsFrameService;
+        std::map<std::string, Command, std::less<>> _commands;
         bool _retired = false;
 
     protected:

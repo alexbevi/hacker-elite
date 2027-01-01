@@ -254,6 +254,16 @@ local function dismissal()
   host.mouse(dismiss, false)
   host.tick(1)
   assert(host.exists(dismiss) and host.same_work(), "The replacement accepted a disabled dismissal")
+
+  local previous = host.control(dismiss)
+  host.select_manifest("decypher-panel-reload", "unsupported-input")
+  host.point_at(title)
+  host.key("F5", false)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "Unavailable progress panel command"), diagnostic)
+  assert(host.control(dismiss) == previous and host.same_work())
+  host.dismiss()
+
   reload("moved")
   return nil
 end
