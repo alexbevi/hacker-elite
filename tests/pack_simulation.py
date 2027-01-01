@@ -86,7 +86,21 @@ def restart(root):
     home = root / "legacy"
     home.mkdir()
     run(home, "new")
-    original = latest(home)
+    path = latest_path(home)
+    saved = path.read_bytes()
+    original = json.loads(saved[8:-4])
+    if original["version"] == 148:
+        queue = original["state"]["world_schedule"]
+        assert "records" not in queue
+        for event in queue["events"]:
+            if event["kind"] != "pack-stateless":
+                continue
+            pack = event.pop("pack")
+            assert pack["owner"] == "hacker-elite" and pack["payload"] == ""
+            assert pack["name"] in ("membership-fee", "company-growth")
+            event["kind"] = pack["name"]
+        original["version"] = 146
+        write_record(path, saved, original)
     assert original["version"] < 147
     run(home, "open", delivery)
     run(home, "save", delivery)

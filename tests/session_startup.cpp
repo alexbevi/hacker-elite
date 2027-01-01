@@ -1760,7 +1760,7 @@ void verifyShinyHammerOrdinaryNotifications(const ContentSet &content, const Res
             branch.campaignState.set(baseCampaignOwner, campaignFactionKey, arc ? -1 : 1);
             auto &schedule = *branch.worldSchedule;
             if (hammerFirst) schedule.insertPlotScene(deadline, issue);
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) schedule.insertPack(deadline, Test::basePackEvent(kind));
             if (!hammerFirst) schedule.insertPlotScene(deadline, issue);
             const auto storage = saveCampaignBranch(content, branch,
                 std::string(arc ? "arc-shiny-hammer" : "arunmor-shiny-hammer") + (hammerFirst ? "-first" : "-last"));
@@ -1827,13 +1827,13 @@ void verifyShinyHammerOrdinaryNotifications(const ContentSet &content, const Res
                         "The Arunmor ShinyHammer handoff lost the Faith floor or report");
                 firstPlotSequence = outcome.sequence;
             }
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
-                const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
-                if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) != 1 ||
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) {
+                const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
+                if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) != 1 ||
                     event->date <= world.date || event->sequence < schedule.nextSequence ||
                     (hammerFirst ? event->sequence <= launch.sequence : event->sequence >= firstPlotSequence))
                     throw std::runtime_error("The ShinyHammer batch lost or reordered the successor for " +
-                                             std::string(worldEventKindName(kind)));
+                                             std::string(kind));
             }
             game.save(storage, content);
             auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
@@ -2628,7 +2628,7 @@ void verifyJuryOrdinaryNotifications(const ContentSet &content, const Resources:
         auto branch = checkpoint;
         auto &schedule = *branch.worldSchedule;
         if (juryFirst) schedule.insertPlotScene(deadline, jury);
-        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) schedule.insertPack(deadline, Test::basePackEvent(kind));
         if (!juryFirst) schedule.insertPlotScene(deadline, jury);
         const auto storage = saveCampaignBranch(content, branch,
             juryFirst ? "jury-before-dispatch" : "dispatch-before-jury");
@@ -2669,13 +2669,13 @@ void verifyJuryOrdinaryNotifications(const ContentSet &content, const Resources:
                     std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == jury; }) &&
                     Test::firstScheduledDeadline(*world.worldSchedule, dispatch) == deadline + 8 * hour,
                 "The tied Jury assignment lost its research successor or the next NPC dispatch");
-        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
-            const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
-            if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) != 1 ||
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) {
+            const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
+            if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) != 1 ||
                 event->date <= world.date || event->sequence < schedule.nextSequence ||
                 (juryFirst ? event->sequence <= next.sequence : event->sequence >= next.sequence))
                 throw std::runtime_error("The Jury assignment lost or reordered the successor for " +
-                                         std::string(worldEventKindName(kind)));
+                                         std::string(kind));
         }
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
@@ -3085,7 +3085,7 @@ void verifyArunmorDeliveryOrdinaryNotifications(const ContentSet &content, const
             branch.campaignState.set(baseCampaignOwner, campaignFactionKey, allied ? 1 : -1);
             auto &schedule = *branch.worldSchedule;
             if (plotFirst) schedule.insertPlotScene(deadline, issue);
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) schedule.insertPack(deadline, Test::basePackEvent(kind));
             if (!plotFirst) schedule.insertPlotScene(deadline, issue);
             const auto storage = saveCampaignBranch(content, branch,
                 std::string(infiltration ? "infiltration" : "controlled-test") +
@@ -3178,13 +3178,13 @@ void verifyArunmorDeliveryOrdinaryNotifications(const ContentSet &content, const
                         "The tied Arunmor offer lost its expiry before the follow-up");
                 firstPlotSequence = expiryEvent.sequence;
             }
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
-                const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
-                if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) != 1 ||
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) {
+                const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
+                if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) != 1 ||
                     event->date <= world.date || event->sequence < schedule.nextSequence ||
                     (plotFirst ? event->sequence <= next.sequence : event->sequence >= firstPlotSequence))
                     throw std::runtime_error("The Arunmor delivery batch lost or reordered the successor for " +
-                                             std::string(worldEventKindName(kind)));
+                                             std::string(kind));
             }
             game.save(storage, content);
             auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
@@ -3530,7 +3530,7 @@ void verifyDarwinOrdinaryNotifications(const ContentSet &content, const Resource
             branch.campaignState.set(baseCampaignOwner, campaignFactionKey, arc ? -1 : 1);
             auto &schedule = *branch.worldSchedule;
             if (darwinFirst) schedule.insertPlotScene(deadline, issue);
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) schedule.insertPack(deadline, Test::basePackEvent(kind));
             if (!darwinFirst) schedule.insertPlotScene(deadline, issue);
             const auto storage = saveCampaignBranch(content, branch,
                 std::string(arc ? "arc-darwin" : "arunmor-darwin") + (darwinFirst ? "-first" : "-last"));
@@ -3585,13 +3585,13 @@ void verifyDarwinOrdinaryNotifications(const ContentSet &content, const Resource
                         "The Arunmor Darwin batch lost its program update or research deadline");
                 firstPlotSequence = report.sequence;
             }
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
-                const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
-                if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) != 1 ||
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) {
+                const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
+                if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) != 1 ||
                     event->date <= world.date || event->sequence < schedule.nextSequence ||
                     (darwinFirst ? event->sequence <= controlled.sequence : event->sequence >= firstPlotSequence))
                     throw std::runtime_error("The Darwin batch lost or reordered the successor for " +
-                                             std::string(worldEventKindName(kind)));
+                                             std::string(kind));
             }
             game.save(storage, content);
             auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
@@ -4103,7 +4103,7 @@ void verifyArunmorExpiryOrdinaryNotifications(const ContentSet &content, const R
         auto branch = checkpoint;
         auto &schedule = *branch.worldSchedule;
         if (plotFirst) schedule.insertPlotScene(deadline, expiry);
-        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) schedule.insertPack(deadline, Test::basePackEvent(kind));
         if (!plotFirst) schedule.insertPlotScene(deadline, expiry);
         const auto name = std::string(expected.branchName) + (plotFirst ? "-expiry-first" : "-housekeeping-first");
         const auto storage = saveCampaignBranch(content, branch, name);
@@ -4160,13 +4160,13 @@ void verifyArunmorExpiryOrdinaryNotifications(const ContentSet &content, const R
             ordinaryResult.plotPhase = expiry;
             require(world.sameWorld(ordinaryResult), "An empty campaign expiry consumed RNG or changed ordinary effects");
         }
-        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
-            const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
-            if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) != 1 ||
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) {
+            const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
+            if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) != 1 ||
                 event->date <= world.date || event->sequence < schedule.nextSequence ||
                 (plotFirst && event->sequence <= followup->sequence))
                 throw std::runtime_error("The campaign expiry batch lost or reordered the successor for " +
-                                         std::string(worldEventKindName(kind)));
+                                         std::string(kind));
         }
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
@@ -4199,7 +4199,7 @@ void verifyTracerOrdinaryNotifications(const ContentSet &content, const Resource
             branch.campaignState.set(baseCampaignOwner, campaignFactionKey, allied ? 1 : 0);
             auto &schedule = *branch.worldSchedule;
             if (tracerFirst) schedule.insertPlotScene(deadline, issue);
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) schedule.insertPack(deadline, Test::basePackEvent(kind));
             if (!tracerFirst) schedule.insertPlotScene(deadline, issue);
             const auto storage = saveCampaignBranch(content, branch,
                 std::string(allied ? "allied-tracer" : "tracer-offer") + (tracerFirst ? "-first" : "-last"));
@@ -4262,13 +4262,13 @@ void verifyTracerOrdinaryNotifications(const ContentSet &content, const Resource
                         "The tied Tracer offer lost its expiry before Darwin");
                 firstPlotSequence = expiryEvent.sequence;
             }
-            for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
-                const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
-                if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) != 1 ||
+            for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) {
+                const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
+                if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) != 1 ||
                     event->date <= world.date || event->sequence < schedule.nextSequence ||
                     (tracerFirst ? event->sequence <= darwinEvent.sequence : event->sequence >= firstPlotSequence))
                     throw std::runtime_error("The Tracer batch lost or reordered the successor for " +
-                                             std::string(worldEventKindName(kind)));
+                                             std::string(kind));
             }
             game.save(storage, content);
             auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
@@ -4648,7 +4648,7 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
         auto branch = checkpoint;
         auto &schedule = *branch.worldSchedule;
         if (bulletinFirst) schedule.insertPlotScene(deadline, expected.scene);
-        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) schedule.insertPack(deadline, Test::basePackEvent(kind));
         if (!bulletinFirst) schedule.insertPlotScene(deadline, expected.scene);
         const bool immediate = bulletinFirst && expected.immediateSuccessorWhenFirst;
         if (immediate) {
@@ -4783,13 +4783,13 @@ void verifyBulletinOrdinaryNotifications(const ContentSet &content, const Resour
             });
             require(std::ranges::equal(pending, retained), "The final bulletin changed the retained plot deadlines");
         }
-        for (auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
-            const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
-            if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) != 1 ||
+        for (auto kind : Test::StartupCampaign::ordinaryNotificationNames) {
+            const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
+            if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) != 1 ||
                 event->date <= state.date || event->sequence < schedule.nextSequence ||
                 (next && (bulletinFirst ? event->sequence <= next->sequence : event->sequence >= next->sequence)))
                 throw std::runtime_error("The campaign bulletin lost or reordered the successor for " +
-                                         std::string(worldEventKindName(kind)));
+                                         std::string(kind));
         }
         game.save(storage, content);
         const auto reopened = prepareSession(storage, content, branch.profile, {}, {}, nullptr, reader);
@@ -8296,8 +8296,8 @@ enum class InquiryInvestigators { LeadAndReserve, LeadOnly };
 
 void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &reader,
                             const SessionState &checkpoint, InquiryInvestigators investigators,
-                            std::span<const WorldEventKind> notifications = {}) {
-    constexpr std::array dispatchOnly{WorldEventKind::NpcMissionDispatch};
+                            std::span<const std::string_view> notifications = {}) {
+    constexpr std::array<std::string_view, 1> dispatchOnly{"npc-dispatch"};
     if (notifications.empty()) notifications = dispatchOnly;
     const bool ordinaryBatch = notifications.size() > 1;
     auto fixture = checkpoint;
@@ -8355,7 +8355,7 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
     auto &queue = *fixture.worldSchedule;
     std::erase_if(queue.events, [&](const auto &event) {
         return isPlotSceneEvent(event) ||
-               std::ranges::find(notifications, Test::StartupCampaign::fixtureNotificationKind(event)) != notifications.end();
+               std::ranges::find(notifications, Test::StartupCampaign::fixtureNotificationName(event)) != notifications.end();
     });
     queue.pendingPlots.clear();
     if (ordinaryBatch) {
@@ -8366,7 +8366,7 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
         auto branch = fixture;
         auto &schedule = *branch.worldSchedule;
         if (sceneFirst) schedule.insertPlotScene(deadline, loss);
-        for (const auto kind : notifications) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+        for (const auto kind : notifications) schedule.insertPack(deadline, Test::basePackEvent(kind));
         if (!sceneFirst) schedule.insertPlotScene(deadline, loss);
 
         const auto branchName = ordinaryBatch ? "inquiry-loss-ordinary-batch" :
@@ -8433,9 +8433,9 @@ void verifyInquiryStatusTie(const ContentSet &content, const Resources::Reader &
                         delay <= 5 * 86400 + 11 * 3600 && delay % 3600 == 0,
                     "The inquiry tie queued a successor at the wrong deadline");
             for (const auto kind : notifications) {
-                const auto next = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
+                const auto next = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
                 require(next != events.end() && next->date > result.date && next->sequence >= schedule.nextSequence &&
-                            std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) == 1 &&
+                            std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) == 1 &&
                             (sceneFirst ? next->sequence > followup.sequence : next->sequence < followup.sequence),
                         "Inquiry notification successor missing or out of insertion order");
             }
@@ -8679,7 +8679,7 @@ enum class StartupScope { Full, AuthoredLan, InitialMissionRules, OpeningCampaig
 
 void verifyInquiryNotificationTies(const ContentSet &content, const Resources::Reader &reader,
                                    const SessionState &checkpoint, const std::string &mainframe,
-                                   std::span<const WorldEventKind> kinds) {
+                                   std::span<const std::string_view> kinds) {
     const PlotScene response{1, 4};
     constexpr auto day = 86400;
     const auto deadline = campaignEvent(checkpoint, response).date;
@@ -8695,11 +8695,11 @@ void verifyInquiryNotificationTies(const ContentSet &content, const Resources::R
     target->logs = AccessLogBank::restore({{agedLog, agedLog}, {retainedLog, retainedLog}});
     auto &queue = *fixture.worldSchedule;
     std::erase_if(queue.events, [&](const auto &event) {
-        return isPlotSceneEvent(event) || std::ranges::find(kinds, Test::StartupCampaign::fixtureNotificationKind(event)) != kinds.end();
+        return isPlotSceneEvent(event) || std::ranges::find(kinds, Test::StartupCampaign::fixtureNotificationName(event)) != kinds.end();
     });
     queue.pendingPlots.clear();
-    if (std::ranges::find(kinds, WorldEventKind::LoanInterest) != kinds.end()) fixture.loanInterestNext = deadline;
-    if (std::ranges::find(kinds, WorldEventKind::MissionDueCheck) != kinds.end()) queue.missionDueEnabled = true;
+    if (std::ranges::find(kinds, "loan-interest") != kinds.end()) fixture.loanInterestNext = deadline;
+    if (std::ranges::find(kinds, "mission-due-check") != kinds.end()) queue.missionDueEnabled = true;
 
     const bool housekeepingOnly = kinds.size() == 1;
     std::optional<AccessLogBank> firstLogs;
@@ -8707,7 +8707,7 @@ void verifyInquiryNotificationTies(const ContentSet &content, const Resources::R
         auto branch = fixture;
         auto &schedule = *branch.worldSchedule;
         if (sceneFirst) schedule.insertPlotScene(deadline, response);
-        for (auto kind : kinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+        for (auto kind : kinds) schedule.insertPack(deadline, Test::basePackEvent(kind));
         if (!sceneFirst) schedule.insertPlotScene(deadline, response);
         const auto storage = saveCampaignBranch(content, branch,
             housekeepingOnly ? (sceneFirst ? "inquiry-before-housekeeping" : "housekeeping-before-inquiry") :
@@ -8753,12 +8753,12 @@ void verifyInquiryNotificationTies(const ContentSet &content, const Resources::R
         const auto successor = campaignEvent(state, {1, 5});
         const auto &events = state.worldSchedule->events;
         for (auto kind : kinds) {
-            const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
-            if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) != 1 ||
+            const auto event = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
+            if (event == events.end() || std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) != 1 ||
                 event->date <= state.date || event->sequence < schedule.nextSequence ||
                 (sceneFirst ? event->sequence <= successor.sequence : event->sequence >= successor.sequence))
                 throw std::runtime_error("The inquiry lost or reordered its successor against " +
-                                         std::string(worldEventKindName(kind)));
+                                         std::string(kind));
         }
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, state.profile, {}, {}, nullptr, reader);
@@ -8775,9 +8775,9 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     const auto target = std::ranges::find(computers, "ARC Central Mainframe", &SessionComputer::name);
     require(target != computers.end() && target->logs, "The generated ARC mainframe lacks a log bank");
     const auto address = target->address;
-    constexpr std::array housekeeping{WorldEventKind::OfferExpiry};
+    constexpr std::array<std::string_view, 1> housekeeping{"offer-expiry"};
     verifyInquiryNotificationTies(content, reader, world, address, housekeeping);
-    verifyInquiryNotificationTies(content, reader, world, address, Test::StartupCampaign::ordinaryNotificationKinds);
+    verifyInquiryNotificationTies(content, reader, world, address, Test::StartupCampaign::ordinaryNotificationNames);
     const auto roles = world.plotAgents;
     const auto lead = world.findPerson(roles.at("opening-lead"))->agent->handle;
     const auto runner = world.findPerson(roles.at("opening-runner-up"))->agent->handle;
@@ -8891,7 +8891,7 @@ void verifyInquiryLogs(GameSession &game, const ContentSet &content,
     verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadAndReserve);
     verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadOnly);
     verifyInquiryStatusTie(content, reader, *game.state(), InquiryInvestigators::LeadOnly,
-                           Test::StartupCampaign::ordinaryNotificationKinds);
+                           Test::StartupCampaign::ordinaryNotificationNames);
     if (scope != StartupScope::InquiryTie) {
         const auto replay = scope == StartupScope::Act2CounterofferNotifications ? InquiryReplay::CounterofferTies :
             scope == StartupScope::Act2ArunmorLaunchNotifications ? InquiryReplay::LaunchTies :
@@ -8915,8 +8915,8 @@ void verifyQueuedOpeningOrdinaryNotifications(const ContentSet &content, const R
         auto branch = checkpoint;
         auto &queue = *branch.worldSchedule;
         if (sceneFirst) queue.insertPlotScene(deadline, opening);
-        for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds)
-            queue.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+        for (const auto kind : Test::StartupCampaign::ordinaryNotificationNames)
+            queue.insertPack(deadline, Test::basePackEvent(kind));
         if (!sceneFirst) queue.insertPlotScene(deadline, opening);
         const auto admitted = queue;
         queue.selectPlotScenes([&](PlotScene scene) { return scene != opening; });
@@ -8972,9 +8972,9 @@ void verifyQueuedOpeningOrdinaryNotifications(const ContentSet &content, const R
         });
         require(successor != events.end() && successor->date == newDeadline,
                 "The queued opening did not use its calendar date and single hour draw");
-        for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
-            const auto recurring = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
-            require(recurring != events.end() && std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) == 1 &&
+        for (const auto kind : Test::StartupCampaign::ordinaryNotificationNames) {
+            const auto recurring = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
+            require(recurring != events.end() && std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) == 1 &&
                         recurring->sequence >= admitted.nextSequence && recurring->date > world.date &&
                         (successor->sequence < recurring->sequence) == sceneFirst,
                     "The queued opening lost or reordered an ordinary successor");
@@ -9075,8 +9075,8 @@ void verifyDirectoryAssignmentOrdinaryNotifications(const ContentSet &content, c
     for (const bool directoryFirst : {true, false}) {
         auto branch = checkpoint;
         const auto scheduleOrdinary = [&](SessionState &state, std::uint32_t date) {
-            for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds)
-                state.worldSchedule->insertPack(date, Test::basePackEvent(worldEventKindName(kind)));
+            for (const auto kind : Test::StartupCampaign::ordinaryNotificationNames)
+                state.worldSchedule->insertPack(date, Test::basePackEvent(kind));
             state.loanInterestNext = date;
         };
         scheduleOrdinary(branch, directoryFirst ? due + 86400 : due);
@@ -9158,9 +9158,9 @@ void verifyDirectoryAssignmentOrdinaryNotifications(const ContentSet &content, c
                 "The Directory briefing does not match the issued grant");
 
         const auto &events = world.worldSchedule->events;
-        for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
-            const auto next = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
-            require(next != events.end() && std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) == 1 &&
+        for (const auto kind : Test::StartupCampaign::ordinaryNotificationNames) {
+            const auto next = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
+            require(next != events.end() && std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) == 1 &&
                         next->date > world.date && next->sequence >= expectedQueue.nextSequence,
                     "The tied Directory assignment lost an ordinary successor");
         }
@@ -9232,9 +9232,9 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
     const auto addOrdinary = [&] {
         // Let the dispatcher select an investigator before generation adds offers.
         queue.insertPack(deadline, Test::basePackEvent("npc-dispatch"));
-        for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds)
-            if (kind != WorldEventKind::NpcMissionDispatch)
-                queue.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+        for (const auto kind : Test::StartupCampaign::ordinaryNotificationNames)
+            if (kind != "npc-dispatch")
+                queue.insertPack(deadline, Test::basePackEvent(kind));
     };
     if (withOrdinary && !retirementFirst) addOrdinary();
     if (retirementFirst) queue.insertPlotScene(deadline, followUp);
@@ -9316,9 +9316,9 @@ void verifyDirectoryFollowUpWithAgentBirths(const ContentSet &content, const Ses
                     std::ranges::none_of(events, [&](const WorldEvent &event) {
                         return event.plotScene() == followUp || isNpcAttemptEvent(event);
                     }), "The full Directory batch lost a recovery, ordinary charge or due callback");
-        for (const auto kind : Test::StartupCampaign::ordinaryNotificationKinds) {
-            const auto next = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationKind);
-            require(next != events.end() && std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationKind) == 1 &&
+        for (const auto kind : Test::StartupCampaign::ordinaryNotificationNames) {
+            const auto next = std::ranges::find(events, kind, Test::StartupCampaign::fixtureNotificationName);
+            require(next != events.end() && std::ranges::count(events, kind, Test::StartupCampaign::fixtureNotificationName) == 1 &&
                         next->date > state.date && next->sequence >= queue.nextSequence,
                     "The full Directory batch lost an ordinary successor");
         }

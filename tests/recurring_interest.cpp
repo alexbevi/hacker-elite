@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include "app/desktop.h"
 #include "actor_world_fixture.h"
 #include "financial_world_fixture.h"
@@ -100,6 +101,29 @@ struct Fixture {
     }
     auto encoded() const { return encodeSessionRecord(*session->state(), *content); }
     void save() { session->save(storage, *content); }
+    void saveLegacyRecurring(std::initializer_list<std::string_view> names) {
+        save();
+        const auto selected = storage.load(session->state()->profile, *content);
+        require(selected.has_value(), "Cannot read saved recurring fixture");
+        auto body = nlohmann::json::parse(selected->record.begin() + 8, selected->record.end() - 4);
+        for (const auto name : names) {
+            bool found = false;
+            for (auto &row : body["state"]["world_schedule"]["events"]) {
+                if (row["kind"] != "pack-stateless" || row["pack"]["owner"] != "hacker-elite" ||
+                    row["pack"]["name"] != name) continue;
+                require(row["pack"]["payload"] == "", "Legacy recurring fixture carries a payload");
+                row["kind"] = name;
+                row.erase("pack");
+                found = true;
+            }
+            require(found, "Missing recurring event in saved fixture");
+        }
+        const auto record = Test::wireTextFrame(body.dump());
+        std::ofstream output(home / ("Agent.state" + std::to_string(selected->slot)), std::ios::binary);
+        output.write(reinterpret_cast<const char *>(record.data()), record.size());
+        output.close();
+        require(!output.fail(), "Cannot write historical recurring fixture");
+    }
     void restart(std::vector<fs::path> selection = {}, const SessionState *expected = nullptr) {
         const auto files = disk(home);
         const auto before = expected ? encodeSessionRecord(*expected, *content) : encoded();
@@ -743,11 +767,6 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             });
             player.worldSchedule->insertPack(due, Test::basePackEvent("membership-fee"));
             const auto pending = *player.worldSchedule;
-            for (auto &event : player.worldSchedule->events) {
-                if (!isMembershipFee(event)) continue;
-                event.kind = MembershipFee;
-                event.pack.reset();
-            }
             player.loanInterestNext = due + 3 * period;
             player.account.balance = 100;
             player.findPerson(7)->ratings.uplink = 0;
@@ -756,10 +775,8 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             const auto missions = player.missions.size();
             const auto messages = player.messages.size();
             const auto receipts = player.account.logs.size();
-            insolvent.save();
-            auto migrated = player;
-            migrated.worldSchedule = pending;
-            insolvent.restart({}, &migrated);
+            insolvent.saveLegacyRecurring({"membership-fee"});
+            insolvent.restart();
             auto &restored = *insolvent.session->state();
             insolvent.world();
             require(restored.account.balance == 100 && *restored.worldSchedule == pending,
@@ -913,18 +930,11 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
     state.date = deadline;
     state.worldNextUpdate = deadline - 1;
     const auto pending = *state.worldSchedule;
-    for (auto &event : state.worldSchedule->events) {
-        if (!isCompanyGrowth(event) && !isMembershipFee(event)) continue;
-        event.kind = isCompanyGrowth(event) ? CompanyGrowth : MembershipFee;
-        event.pack.reset();
-    }
     const auto before = state.companyWorld->companies;
     const auto balance = state.account.balance;
     const auto messages = state.messages.size();
-    fixture.save();
-    auto migrated = state;
-    migrated.worldSchedule = pending;
-    fixture.restart({}, &migrated);
+    fixture.saveLegacyRecurring({"company-growth", "membership-fee"});
+    fixture.restart();
     auto &restored = *fixture.session->state();
     fixture.world();
     require(restored.randomSeed == 12345 && restored.companyWorld->companies == before &&

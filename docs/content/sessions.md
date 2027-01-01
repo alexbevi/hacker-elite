@@ -3467,12 +3467,13 @@ credentials require body 90. The captured `stock-market` computer role
 requires body 89. An untunable radio receiver requires
 body 88. Authored notes on routers, hubs, locks,
 modems or receivers require body 87. Terminal and fax notes use at least body
-86. Authored link anchors use at least body 85. A queue with
-[monthly company growth](world.md#monthly-company-growth) or a negative
-company size uses body 84. A company with
+86. Authored link anchors use at least body 85. Negative company sizes
+use at least body 84. A company with
 [captured stock history](world.md#company-stock-initialization) uses at least body 83.
-Legacy queues with a [monthly membership fee](financial-world.md#monthly-membership-fee)
-use at least body 82.
+The decoder accepts historical [company growth](world.md#monthly-company-growth)
+rows from body 84 and [membership fee](financial-world.md#monthly-membership-fee)
+rows from body 82. It reads both as stateless pack events with the original
+due dates and insertion sequences. New saves use the pack event format.
 Legacy queues with a [recent-hack event](security.md#scheduled-recent-hack-updates)
 use at least body 81.
 A LAN with a fax printer or session key server uses at least body 80.

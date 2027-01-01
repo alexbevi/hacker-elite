@@ -1840,10 +1840,8 @@ unsigned worldRecordVersion(const SessionState &value) {
     unsigned version = baseRecordVersion;
     if (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
             [](const auto &company) { return company.stock.has_value(); })) version = 83;
-    if ((value.worldSchedule && std::ranges::find(value.worldSchedule->events, WorldEventKind::CompanyGrowth,
-            &WorldEvent::kind) != value.worldSchedule->events.end()) ||
-        (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
-            [](const auto &company) { return company.size < 0; }))) version = 84;
+    if (value.companyWorld && std::ranges::any_of(value.companyWorld->companies,
+            [](const auto &company) { return company.size < 0; })) version = 84;
     if (value.initializedWorld) {
         const auto market = value.initializedWorld->roles.find(InitializedComputerRole::StockMarket);
         if (market != value.initializedWorld->roles.end()) {

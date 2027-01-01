@@ -20,13 +20,14 @@ struct SessionState;
 
 namespace Test::StartupCampaign {
 
-inline constexpr std::array ordinaryNotificationKinds{WorldEventKind::CompanyGrowth, WorldEventKind::MissionGeneration,
-    WorldEventKind::SecurityReset, WorldEventKind::MissionDueCheck, WorldEventKind::RecentHackCheck,
-    WorldEventKind::NpcMissionDispatch, WorldEventKind::MembershipFee, WorldEventKind::OfferExpiry,
-    WorldEventKind::LoanInterest};
+inline constexpr std::array<std::string_view, 9> ordinaryNotificationNames{
+    "company-growth", "mission-generation", "security-reset", "mission-due-check", "recent-hack-check",
+    "npc-dispatch", "membership-fee", "offer-expiry", "loan-interest",
+};
 
-inline WorldEventKind fixtureNotificationKind(const WorldEvent &event) {
-    return legacyFixtureEventKind(event);
+inline std::string_view fixtureNotificationName(const WorldEvent &event) {
+    if (event.pack && event.pack->stateless && event.pack->owner == "hacker-elite") return event.pack->name;
+    return worldEventKindName(event.kind);
 }
 
 inline void require(bool value, const char *why) {

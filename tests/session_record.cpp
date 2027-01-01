@@ -1641,6 +1641,33 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
 void scheduleRecords(SessionState state, const ContentSet &content) {
     {
         using namespace SessionRecordCodec;
+        const std::array retired{std::pair{"membership-fee", 82u}, std::pair{"company-growth", 84u}};
+        const auto row = [](std::string_view name, unsigned sequence) {
+            return Json{{"kind", name}, {"date", 100u}, {"sequence", sequence}};
+        };
+        for (const auto &[name, version] : retired) {
+            const Json legacy{{"next_sequence", 2u}, {"events", Json::array({row(name, 1)})}};
+            WorldSchedule expected;
+            expected.insertPack(100, Test::basePackEvent(name));
+            require(scheduleValue(legacy, version) == expected, "Decoding a legacy recurring event changed its deadline");
+            rejects([&] { scheduleValue(legacy, version - 1); }, SessionRecordCode::InvalidFields);
+            auto bad = legacy;
+            bad["events"][0]["pack"] = Json::object();
+            rejects([&] { scheduleValue(bad, version); }, SessionRecordCode::InvalidFields);
+        }
+        WorldSchedule expected;
+        expected.insertPack(100, Test::basePackEvent("company-growth"));
+        expected.insertPack(100, Test::basePackEvent("membership-fee"));
+        expected.insertPack(101, Test::basePackEvent("loan-interest"));
+        auto mixed = scheduleJson(expected);
+        mixed["events"][0] = row("company-growth", 1);
+        mixed["events"][1] = row("membership-fee", 2);
+        const auto decoded = scheduleValue(mixed, 148);
+        require(decoded == expected && scheduleRecordVersion(decoded) == 148 && scheduleJson(decoded) == scheduleJson(expected),
+                "Decoding mixed recurring events changed their order or the existing pack row");
+    }
+    {
+        using namespace SessionRecordCodec;
         const auto legacy = Json::parse(R"({
             "next_sequence":3,
             "events":[

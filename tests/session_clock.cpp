@@ -208,9 +208,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             full.insertPack(400, Test::basePackEvent("security-reset"));
         auto bundled = full;
         bundled.selectInsertion(content);
-        for (const auto kind : {WorldEventKind::RecentHackCheck, WorldEventKind::MembershipFee,
-                               WorldEventKind::CompanyGrowth})
-            bundled.insertPack(400, Test::basePackEvent(worldEventKindName(kind)));
+        for (const auto *name : {"recent-hack-check", "membership-fee", "company-growth"})
+            bundled.insertPack(400, Test::basePackEvent(name));
         bundled.retainPlotScene(400, 1, 2);
         bundled.validate();
         require(bundled.events.size() + bundled.pendingPlots.size() == 260,

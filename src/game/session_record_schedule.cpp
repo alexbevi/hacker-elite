@@ -14,8 +14,6 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::MissionGeneration: return "mission-generation";
     case WorldEventKind::MissionDueCheck: return "mission-due-check";
     case WorldEventKind::RecentHackCheck: return "recent-hack-check";
-    case WorldEventKind::MembershipFee: return "membership-fee";
-    case WorldEventKind::CompanyGrowth: return "company-growth";
     case WorldEventKind::PlotScene: return plotSceneEventName;
     case WorldEventKind::GatewayExchange: return gatewayExchangeEventName;
     case WorldEventKind::OfferExpiry: return "offer-expiry";
@@ -85,6 +83,13 @@ void validateLegacyWorldEvent(const WorldEvent &event) {
 }
 
 namespace {
+WorldEvent retiredPackEvent(const Json &row, std::string_view name, std::string payload = {}) {
+    require(row.at("sequence").is_number_unsigned());
+    return {.kind = WorldEventKind::Pack, .date = unsigned32(row.at("date")),
+        .sequence = row.at("sequence").get<std::uint64_t>(),
+        .pack = PackEvent{std::string(basePackId), std::string(name), std::move(payload), true}};
+}
+
 Json seizureJson(const GatewaySeizureEventData &value) {
     Json result{{"name", value.name}, {"gateway_id", value.gatewayId}, {"reason", textJson(value.reason)}};
     if (value.wrappedDate) result["wrapped_date"] = *value.wrappedDate;
@@ -220,13 +225,14 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             if (kind == missionDeadlineEventName) {
                 require(version >= 143);
                 fields(item, {"kind", "date", "sequence", "mission"});
-                require(item.at("sequence").is_number_unsigned());
                 const auto assignment = unsigned32(item.at("mission"));
                 require(assignment != 0);
-                return WorldEvent{.kind = WorldEventKind::Pack, .date = unsigned32(item.at("date")),
-                    .sequence = item.at("sequence").get<std::uint64_t>(),
-                    .pack = PackEvent{std::string(basePackId), std::string(missionDeadlineEventName),
-                                      std::to_string(assignment), true}};
+                return retiredPackEvent(item, kind, std::to_string(assignment));
+            }
+            if (kind == "membership-fee" || kind == "company-growth") {
+                require(version >= (kind == "membership-fee" ? 82 : 84));
+                fields(item, {"kind", "date", "sequence"});
+                return retiredPackEvent(item, kind);
             }
             const bool seizure = kind == gatewaySeizureEventName || kind == gatewaySeizureWarningEventName;
             const bool arrest = kind == arrestEventName || kind == arrestWarningEventName;
@@ -248,15 +254,12 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
                     WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning, WorldEventKind::BankRobbery,
                     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::RecentHackCheck,
-                    WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::PlotScene,
-                    WorldEventKind::GatewayExchange})
+                    WorldEventKind::PlotScene, WorldEventKind::GatewayExchange})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
                     (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
                     (*parsed != WorldEventKind::MissionDueCheck || version >= 48) &&
                     (*parsed != WorldEventKind::RecentHackCheck || version >= 81) &&
-                    (*parsed != WorldEventKind::MembershipFee || version >= 82) &&
-                    (*parsed != WorldEventKind::CompanyGrowth || version >= 84) &&
                     ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
                      version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
                     (!hardware || version >= 64) && (!plot || version >= 98) && (!exchange || version >= 119) &&
@@ -326,8 +329,6 @@ unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value) {
     unsigned version = baseRecordVersion;
     if (std::ranges::find(schedule.events, WorldEventKind::RecentHackCheck, &WorldEvent::kind) != schedule.events.end())
         version = 81;
-    if (std::ranges::find(schedule.events, WorldEventKind::MembershipFee, &WorldEvent::kind) != schedule.events.end())
-        version = 82;
     const auto runnableScenes = std::ranges::count(schedule.events, WorldEventKind::PlotScene, &WorldEvent::kind);
     if (runnableScenes || std::ranges::any_of(schedule.pendingPlots,
             [](const auto &scene) { return scene.act != 1 || scene.scene != 2; }))

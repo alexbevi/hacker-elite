@@ -9,8 +9,7 @@ inline PackEvent basePackEvent(std::string_view name, std::string payload = {}) 
 }
 
 inline WorldEventKind legacyFixtureEventKind(const WorldEvent &event) {
-    for (const auto kind : {WorldEventKind::RecentHackCheck, WorldEventKind::MembershipFee,
-                           WorldEventKind::CompanyGrowth, WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry,
+    for (const auto kind : {WorldEventKind::RecentHackCheck, WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry,
                            WorldEventKind::MissionGeneration, WorldEventKind::NpcMissionDispatch,
                            WorldEventKind::MissionDueCheck, WorldEventKind::LoanInterest,
                            WorldEventKind::NpcMissionAttempt,

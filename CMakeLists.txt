@@ -1108,7 +1108,7 @@ if(BUILD_TESTING)
     set_tests_properties(desktop-npc-trace-contract PROPERTIES TIMEOUT 210
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(recurring-interest-contract tests/recurring_interest.cpp)
-    target_link_libraries(recurring-interest-contract PRIVATE hacker-elite-frontend nlohmann_json::nlohmann_json)
+    target_link_libraries(recurring-interest-contract PRIVATE hacker-elite-frontend miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets recurring-interest-contract)
     add_test(NAME recurring-interest-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/recurring_interest.py"
         "$<TARGET_FILE:recurring-interest-contract>" "${icu_data_file}" "${base_pack_source}")

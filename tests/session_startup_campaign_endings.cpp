@@ -156,12 +156,12 @@ void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resou
         const auto due = fixture.date;
         auto &schedule = *fixture.worldSchedule;
         std::erase_if(schedule.events, [&](const auto &event) {
-            return std::ranges::find(ordinaryNotificationKinds, fixtureNotificationKind(event)) != ordinaryNotificationKinds.end();
+            return std::ranges::find(ordinaryNotificationNames, fixtureNotificationName(event)) != ordinaryNotificationNames.end();
         });
         schedule.missionDueEnabled = true;
         fixture.loanInterestNext = due;
         if (plotFirst) schedule.insertPlotScene(due, {5, 2});
-        for (auto kind : ordinaryNotificationKinds) schedule.insertPack(due, Test::basePackEvent(worldEventKindName(kind)));
+        for (auto kind : ordinaryNotificationNames) schedule.insertPack(due, Test::basePackEvent(kind));
         if (!plotFirst) schedule.insertPlotScene(due, {5, 2});
         const auto pending = schedule;
         const auto firstSuccessor = schedule.nextSequence;
@@ -189,13 +189,13 @@ void verifyArcLaunchOrdinaryNotifications(const ContentSet &content, const Resou
                     repeat.sequence >= firstSuccessor && ending.sequence > repeat.sequence &&
                     std::ranges::count(world.missions, std::optional{9u}, &SessionMission::specialMission) == 1,
                 "The ARC launch lost its GrandTour handoff or successors");
-        for (auto kind : ordinaryNotificationKinds) {
+        for (auto kind : ordinaryNotificationNames) {
             const auto &events = world.worldSchedule->events;
-            const auto successor = std::ranges::find(events, kind, fixtureNotificationKind);
+            const auto successor = std::ranges::find(events, kind, fixtureNotificationName);
             if (successor == events.end() || successor->date <= world.date ||
-                successor->sequence < firstSuccessor || std::ranges::count(events, kind, fixtureNotificationKind) != 1 ||
+                successor->sequence < firstSuccessor || std::ranges::count(events, kind, fixtureNotificationName) != 1 ||
                 (plotFirst ? successor->sequence <= ending.sequence : successor->sequence >= repeat.sequence))
-                throw std::runtime_error("Missing or misordered notification successor: " + std::string(worldEventKindName(kind)));
+                throw std::runtime_error("Missing or misordered notification successor: " + std::string(kind));
         }
         game.save(storage, content);
         auto reopened = prepareSession(storage, content, firstSave.profile, {}, {}, nullptr, reader);
@@ -212,12 +212,12 @@ void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, con
         auto &schedule = *fixture.worldSchedule;
         std::erase_if(schedule.events, [&](const auto &event) {
             return event.sequence == containment.sequence ||
-                   std::ranges::find(ordinaryNotificationKinds, fixtureNotificationKind(event)) != ordinaryNotificationKinds.end();
+                   std::ranges::find(ordinaryNotificationNames, fixtureNotificationName(event)) != ordinaryNotificationNames.end();
         });
         schedule.missionDueEnabled = true;
         fixture.loanInterestNext = due;
         if (plotFirst) schedule.insertPlotScene(due, {5, 3});
-        for (auto kind : ordinaryNotificationKinds) schedule.insertPack(due, Test::basePackEvent(worldEventKindName(kind)));
+        for (auto kind : ordinaryNotificationNames) schedule.insertPack(due, Test::basePackEvent(kind));
         if (!plotFirst) schedule.insertPlotScene(due, {5, 3});
         const auto pending = schedule;
         const auto firstSuccessor = schedule.nextSequence;
@@ -250,10 +250,10 @@ void verifyContainmentReportOrdinaryNotifications(const ContentSet &content, con
             return story.type == 0 && story.date == world.date && title &&
                    title->key == "hacker-elite:plot.revelation-launch.contained-headline";
         }) == 1, "Containment did not publish one report");
-        for (auto kind : ordinaryNotificationKinds) {
-            const auto ordinary = std::ranges::find(events, kind, fixtureNotificationKind);
+        for (auto kind : ordinaryNotificationNames) {
+            const auto ordinary = std::ranges::find(events, kind, fixtureNotificationName);
             require(ordinary != events.end() && ordinary->date > world.date && ordinary->sequence >= firstSuccessor &&
-                        std::ranges::count(events, kind, fixtureNotificationKind) == 1 &&
+                        std::ranges::count(events, kind, fixtureNotificationName) == 1 &&
                         (plotFirst ? ordinary->sequence > successor.sequence : ordinary->sequence < successor.sequence),
                     "Containment notification successor missing or misordered");
         }
@@ -275,12 +275,12 @@ void verifyOutbreakStopOrdinaryNotifications(const ContentSet &content, const Re
         auto &schedule = *fixture.worldSchedule;
         std::erase_if(schedule.events, [&](const auto &event) {
             return event.sequence == outbreak.sequence ||
-                   std::ranges::find(ordinaryNotificationKinds, fixtureNotificationKind(event)) != ordinaryNotificationKinds.end();
+                   std::ranges::find(ordinaryNotificationNames, fixtureNotificationName(event)) != ordinaryNotificationNames.end();
         });
         schedule.missionDueEnabled = true;
         fixture.loanInterestNext = due;
         if (plotFirst) schedule.insertPlotScene(due, outbreakScene);
-        for (auto kind : ordinaryNotificationKinds) schedule.insertPack(due, Test::basePackEvent(worldEventKindName(kind)));
+        for (auto kind : ordinaryNotificationNames) schedule.insertPack(due, Test::basePackEvent(kind));
         if (!plotFirst) schedule.insertPlotScene(due, outbreakScene);
         auto control = fixture;
         std::erase_if(control.worldSchedule->events, [outbreakScene](const auto &event) { return event.plotScene() == outbreakScene; });
@@ -305,11 +305,11 @@ void verifyOutbreakStopOrdinaryNotifications(const ContentSet &content, const Re
             tick(due + 1);
             const auto &result = *game.state();
             const auto &events = result.worldSchedule->events;
-            for (auto kind : ordinaryNotificationKinds) {
-                const auto successor = std::ranges::find(events, kind, fixtureNotificationKind);
+            for (auto kind : ordinaryNotificationNames) {
+                const auto successor = std::ranges::find(events, kind, fixtureNotificationName);
                 require(successor != events.end() && successor->date > result.date &&
                             successor->sequence >= expected.nextSequence &&
-                            std::ranges::count(events, kind, fixtureNotificationKind) == 1,
+                            std::ranges::count(events, kind, fixtureNotificationName) == 1,
                         "Outbreak batch lost an ordinary successor");
             }
             game.save(storage, content);
@@ -350,7 +350,7 @@ void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Res
         auto branch = checkpoint;
         auto &schedule = *branch.worldSchedule;
         if (closeFirst) schedule.insertPlotScene(deadline, close);
-        for (auto kind : ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+        for (auto kind : ordinaryNotificationNames) schedule.insertPack(deadline, Test::basePackEvent(kind));
         if (!closeFirst) schedule.insertPlotScene(deadline, close);
         const auto name = std::string(arc ? "arc-close-window" : "arunmor-close-window") +
             (closeFirst ? "-first" : "-last");
@@ -389,12 +389,12 @@ void verifyCloseWindowOrdinaryNotifications(const ContentSet &content, const Res
                     campaignEvent(candidate, recurrence) == outbreak,
                 "The outbreak closure prepublished state, dropped ordinary effects or lost the next outbreak");
         const auto &events = candidate.worldSchedule->events;
-        for (auto kind : ordinaryNotificationKinds) {
-            const auto event = std::ranges::find(events, kind, fixtureNotificationKind);
-            if (event == events.end() || std::ranges::count(events, kind, fixtureNotificationKind) != 1 ||
+        for (auto kind : ordinaryNotificationNames) {
+            const auto event = std::ranges::find(events, kind, fixtureNotificationName);
+            if (event == events.end() || std::ranges::count(events, kind, fixtureNotificationName) != 1 ||
                 event->date <= candidate.date || event->sequence < schedule.nextSequence)
                 throw std::runtime_error("The outbreak closure lost the ordinary successor for " +
-                                         std::string(worldEventKindName(kind)));
+                                         std::string(kind));
         }
         const auto notice = [&](std::string_view subject) {
             return std::ranges::find_if(candidate.messages, [&](const auto &message) {
@@ -466,7 +466,7 @@ void verifyGrandTourVictoryOrdinaryNotifications(const ContentSet &content, cons
         auto branch = checkpoint;
         auto &schedule = *branch.worldSchedule;
         if (victoryFirst) schedule.insertPlotScene(deadline, victory);
-        for (auto kind : ordinaryNotificationKinds) schedule.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+        for (auto kind : ordinaryNotificationNames) schedule.insertPack(deadline, Test::basePackEvent(kind));
         if (!victoryFirst) schedule.insertPlotScene(deadline, victory);
         const auto name = std::string(victoryFirst ? "grandtour-victory-first" : "grandtour-victory-last");
         const auto storage = saveCampaignBranch(content, branch, name);
@@ -527,12 +527,12 @@ void verifyGrandTourVictoryOrdinaryNotifications(const ContentSet &content, cons
         require(campaignEvent(candidate, recurrence) == laterOutbreak && campaignEvent(candidate, defeat) == laterDefeat &&
                     std::ranges::none_of(events, [&](const auto &event) { return event.plotScene() == victory; }),
                 "The GrandTour terminal candidate changed the later campaign deadlines");
-        for (auto kind : ordinaryNotificationKinds) {
-            const auto event = std::ranges::find(events, kind, fixtureNotificationKind);
-            if (event == events.end() || std::ranges::count(events, kind, fixtureNotificationKind) != 1 ||
+        for (auto kind : ordinaryNotificationNames) {
+            const auto event = std::ranges::find(events, kind, fixtureNotificationName);
+            if (event == events.end() || std::ranges::count(events, kind, fixtureNotificationName) != 1 ||
                 event->date <= candidate.date || event->sequence < schedule.nextSequence)
                 throw std::runtime_error("The GrandTour victory lost the ordinary successor for " +
-                                         std::string(worldEventKindName(kind)));
+                                         std::string(kind));
         }
         (void)game.completeTerminal(terminalChange, storage, content);
         const auto saved = storage.load(world.profile, content);
