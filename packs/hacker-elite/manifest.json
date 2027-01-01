@@ -514,6 +514,7 @@
     "world-dispatch-cutoff-v1": ["world-dispatch-update-v1"],
     "world-housekeeping-v1": ["mission-expiry-v1"],
     "world-news-selection-v1": ["world-housekeeping-v1"],
+    "world-news-retention-v1": ["behaviors-v1"],
     "world-log-selection-v1": ["world-housekeeping-v1"],
     "world-link-policy-v1": ["behaviors-v1"],
     "world-mail-v10": ["behaviors-v1"],
@@ -720,7 +721,7 @@
     "legacy-assignment-expiry-v1",
     "pack-mission-deadline-rule-v1",
     "world-housekeeping-v1",
-    "world-news-selection-v1",
+    "world-news-retention-v1",
     "world-log-selection-v1",
     "pack-board-housekeeping-v2",
     "pack-board-housekeeping-v3",
@@ -3461,6 +3462,14 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 65536
+      }
+    },
+    "missions.news-retention": {
+      "script": "src/game/missions/news_retention.lua",
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 160000, "host_calls": 16384},
+      "exports": {
+        "expire": {"function": "expire", "arguments": ["integer", "boolean"], "result": "nil"}
       }
     },
     "missions.expire": {

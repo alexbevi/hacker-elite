@@ -56,10 +56,34 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
         plan._newsCount = state.news ? state.news->size() : 0;
         std::vector<std::string_view> logBanks;
         bool legacyLogsRequested = false;
-        bool legacyNewsRequested = false;
+        bool bulkNewsRequested = false;
         bool invoking = false;
         const auto active = [&] {
             require(checkActive() && invoking, "Mission expiry hosts require an active command");
+        };
+        const auto newsSlot = [&plan](const ScriptValue &value) {
+            const auto ordinal = std::get<std::int64_t>(value);
+            require(ordinal > 0 && std::uint64_t(ordinal) <= plan._newsCount, "Invalid captured news index");
+            return static_cast<std::size_t>(ordinal - 1);
+        };
+        const auto newsBindings = [&](std::set<std::size_t> &removals, bool direct) {
+            using enum ScriptKind;
+            return std::vector<ScriptHostFunction>{
+                {"news_count", {}, Integer, [&](auto) -> ScriptValue {
+                    active();
+                    return std::int64_t(plan._newsCount);
+                }},
+                {"news_date", {Integer}, Integer, [&](auto args) -> ScriptValue {
+                    active();
+                    return std::int64_t((*state.news)[newsSlot(args[0])].date);
+                }},
+                {"remove_news", {Integer}, Nil, [&, direct](auto args) -> ScriptValue {
+                    active();
+                    require((!direct || !bulkNewsRequested) && removals.insert(newsSlot(args[0])).second,
+                            "Conflicting or duplicate news removal");
+                    return {};
+                }},
+            };
         };
         const auto offer = [&](const ScriptValue &value) -> const SessionMissionOffer & {
             active();
@@ -103,12 +127,22 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
             hosts.push_back({"expire_news", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
                 [&](auto args) -> ScriptValue {
                     active();
-                    require(!legacyNewsRequested && plan._newsRemovals.empty(), "Conflicting news housekeeping request");
-                    legacyNewsRequested = true;
-                    const auto cutoff = std::get<std::int64_t>(args[0]);
-                    const std::size_t first = std::get<bool>(args[1]) ? 1 : 0;
-                    for (std::size_t slot = first; slot < plan._newsCount; ++slot)
-                        if ((*state.news)[slot].date < cutoff) plan._newsRemovals.insert(slot);
+                    require(!bulkNewsRequested && plan._newsRemovals.empty(), "Conflicting news housekeeping request");
+                    bulkNewsRequested = true;
+                    using enum ScriptKind;
+                    constexpr auto retentionTarget = "hacker-elite:missions.news-retention";
+                    const auto selected = _content->behavior(retentionTarget);
+                    const auto &exports = selected.declaration.exports;
+                    const auto expire = exports.find("expire");
+                    require(selected.requirements.contains("world-news-retention-v1") &&
+                                !selected.declaration.stateSchema && exports.size() == 1 && expire != exports.end() &&
+                                !expire->second.optional && expire->second.arguments == std::vector{Integer, Boolean} &&
+                                expire->second.result == Nil,
+                            "Invalid news retention rule");
+                    std::set<std::size_t> removals;
+                    invokeCheckedPackFlow(*_content, retentionTarget, "expire", newsBindings(removals, false),
+                                          _cancellation, args);
+                    plan._newsRemovals = std::move(removals);
                     return {};
                 }});
         }
@@ -137,27 +171,8 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
                 }});
         }
         if (provider.requirements.contains("world-news-selection-v1")) {
-            const auto newsSlot = [&plan](const ScriptValue &value) {
-                const auto ordinal = std::get<std::int64_t>(value);
-                require(ordinal > 0 && std::uint64_t(ordinal) <= plan._newsCount, "Invalid captured news index");
-                return static_cast<std::size_t>(ordinal - 1);
-            };
-            hosts.push_back({"news_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
-                active();
-                return std::int64_t(plan._newsCount);
-            }});
-            hosts.push_back({"news_date", {ScriptKind::Integer}, ScriptKind::Integer,
-                [&, newsSlot](auto args) -> ScriptValue {
-                    active();
-                    return std::int64_t((*state.news)[newsSlot(args[0])].date);
-                }});
-            hosts.push_back({"remove_news", {ScriptKind::Integer}, ScriptKind::Nil,
-                [&, newsSlot](auto args) -> ScriptValue {
-                    active();
-                    require(!legacyNewsRequested && plan._newsRemovals.insert(newsSlot(args[0])).second,
-                            "Conflicting or duplicate news removal");
-                    return {};
-                }});
+            for (auto &binding : newsBindings(plan._newsRemovals, true))
+                hosts.push_back(std::move(binding));
         }
         auto instance = _content->activate(target, std::move(hosts), _cancellation);
         invoking = true;

@@ -530,7 +530,9 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     storage.save(tied, content);
     const auto savedCheckpoint = storage.load(profile, content);
     require(savedCheckpoint.has_value(), "Tied housekeeping checkpoint is missing");
-    const auto replay = [&](const ContentSet &selected, bool invalid = false, std::string_view eventName = {}) {
+    const auto pending = prepareSession(storage, content, profile, {});
+    const auto replay = [&](const ContentSet &selected, bool invalid = false, std::string_view eventName = {},
+                            std::string_view continuation = {}) {
         auto opened = prepareSession(storage, selected, profile, {});
         GameSession session;
         session.publish(opened, selected);
@@ -553,6 +555,14 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
         }
         const auto saved = storage.load(profile, content);
         require(saved && saved->record == savedCheckpoint->record, "Housekeeping replay wrote the checkpoint");
+        if (!continuation.empty()) {
+            const auto continuationHome = root / continuation;
+            fs::copy(home, continuationHome, fs::copy_options::recursive);
+            const SessionStorage nextStorage(continuationHome);
+            session.save(nextStorage, selected);
+            auto restored = prepareSession(nextStorage, selected, profile, {});
+            session.publish(restored, selected);
+        }
         return *session.state();
     };
     const auto reference = replay(content);
@@ -576,12 +586,35 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     const auto expectedBank = std::ranges::find(expectedSelection.companyWorld->computers, Test::companyPublic,
                                                 &SessionComputer::address);
     expectedBank->logs = publicLogs(tied);
+    std::optional<SessionState> retainedNews;
     ScriptProgram registration(std::string(script.begin(), script.end()), "board_housekeeping.lua", {
         {"public_log_count", {Boolean}, Integer, [&](auto args) -> ScriptValue {
             const auto &world = std::get<bool>(args[0]) ? selectedWorld : reference;
             return std::int64_t(publicLogs(world).entries().size());
         }},
         {"matches_selected_world", {}, Boolean, [&](auto) { return selectedWorld.sameWorld(expectedSelection); }},
+        {"retain_news", {Boolean, Boolean}, Nil, [&](auto args) -> ScriptValue {
+            const bool older = std::get<bool>(args[0]);
+            const bool rejected = std::get<bool>(args[1]);
+            std::vector packs{base, root / (rejected ? "rejected-news-retention" : "selected-news-retention")};
+            if (older) packs.push_back(root / "offer-handler-registered");
+            const auto selected = ContentSet::load(packs, &data);
+            const auto continuation = rejected ? "" : older ? "legacy-retained-news" : "retained-news";
+            retainedNews = replay(selected, rejected, {}, continuation);
+            return {};
+        }},
+        {"retained_headlines", {}, String, [&](auto) {
+            std::string headlines;
+            for (const auto &item : retainedNews->news.value())
+                headlines += std::get<std::string>(item.headline) + "\n";
+            return headlines;
+        }},
+        {"matches_housekeeping", {Boolean}, Boolean, [&](auto args) {
+            if (std::get<bool>(args[0])) return retainedNews->sameWorld(*pending.state());
+            auto expectedWorld = reference;
+            expectedWorld.news = retainedNews->news;
+            return retainedNews->sameWorld(expectedWorld);
+        }},
         {"inherited_effect", {}, Boolean, [&](auto) { return replay(registered).sameWorld(reference); }},
         {"registered_effect", {}, Boolean, [&](auto) {
             const auto actual = replay(registered, false, "registered");
@@ -601,6 +634,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     });
     registration.invoke("verify_registration");
     registration.invoke("verify_log_selection");
+    registration.invoke("verify_news_retention");
     const auto defer = ContentSet::load({base, root / "offer-handler-defer"}, &data);
     const auto deferred = replay(defer);
     auto deferredQueue = *reference.worldSchedule;

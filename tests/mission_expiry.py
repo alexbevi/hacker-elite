@@ -338,6 +338,25 @@ for index = 1, host.log_bank_count() do
     end
 end
 """
+    retention = "missions.news-retention"
+    for name, body in (
+        ("selected-news-retention", """assert(keep_first)
+    for index = host.news_count(), 2, -1 do
+        if host.news_date(index) <= cutoff then host.remove_news(index) end
+    end"""),
+        ("rejected-news-retention", "host.remove_news(2); host.remove_news(2)"),
+    ):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = f"org.example.{name}"
+        pack["dependencies"] = {"hacker-elite": model["version"]}
+        pack["requires"].append("world-news-retention-v1")
+        pack["behaviors"] = {"retention": dict(model["behaviors"][retention], script="scripts/retention.lua")}
+        pack["replacements"] = {f"hacker-elite:{retention}": "retention"}
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/retention.lua").write_text(
+            f"return {{expire = function(cutoff, keep_first)\n    {body}\n    return nil\nend}}\n", encoding="utf-8")
+
     log_variants = {
         'selected-logs': expiry_script(selected_logs + native_offers_and_news + "return nil"),
         'invalid-log-index': expiry_script('host.expire_log_bank(host.log_bank_count() + 1, now); return nil'),

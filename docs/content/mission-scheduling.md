@@ -811,9 +811,14 @@ remove_news(index: integer) -> nil
 Indices are one-based and remain stable until the selections are applied.
 The host rejects duplicate and out-of-range selections and preserves survivor
 order. An unknown archive has count zero and stays unknown.
-Legacy providers can call `expire_news(cutoff: integer, keep_first: boolean)`
-once instead of selecting individual entries. The cutoff removes older
-entries and can protect the first entry regardless of its date.
+The bundled housekeeping rule and earlier providers call
+`expire_news(cutoff: integer, keep_first: boolean)` once instead of selecting
+individual entries. That operation invokes
+[`hacker-elite:missions.news-retention`](../../packs/hacker-elite/src/game/missions/news_retention.lua).
+The selected stateless rule requires `world-news-retention-v1`, exports
+`expire(cutoff, keep_first) -> nil` and uses the same checked archive
+operations above. The bundled retention rule removes entries strictly older
+than the cutoff and protects the first entry when requested.
 
 The default Lua rule selects every captured log bank with a 40-day cutoff,
 then scans news and offers backward with a strict 30-day boundary and skips
