@@ -39,11 +39,22 @@ end
 
 local function verify_news_retention()
     for _, older in ipairs({false, true}) do
-        host.retain_news(older, false)
+        host.retain("news", older, false)
         assert(host.retained_headlines() == "First report\nCurrent report\n")
-        assert(host.matches_housekeeping(false), "News retention changed other effects or the saved queue")
-        host.retain_news(older, true)
-        assert(host.matches_housekeeping(true), "Rejected news removals changed the saved update")
+        assert(host.matches_housekeeping("news", false), "News retention changed other effects or the saved queue")
+        host.retain("news", older, true)
+        assert(host.matches_housekeeping("news", true), "Rejected news removals changed the saved update")
+    end
+    return nil
+end
+
+local function verify_log_retention()
+    for _, older in ipairs({false, true}) do
+        host.retain("log", older, false)
+        assert(host.retained_public_logs() == 5, "The saved update aged an unselected bank")
+        assert(host.matches_housekeeping("log", false), "Log retention changed other effects or the saved queue")
+        host.retain("log", older, true)
+        assert(host.matches_housekeeping("log", true), "Rejected log selection changed the saved update")
     end
     return nil
 end
@@ -53,4 +64,5 @@ return {
     verify_registration = verify_registration,
     verify_log_selection = verify_log_selection,
     verify_news_retention = verify_news_retention,
+    verify_log_retention = verify_log_retention,
 }

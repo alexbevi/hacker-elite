@@ -12,9 +12,7 @@ local function cases()
 end
 
 local function log_housekeeping(date)
-  host.stub_count("log_bank_count", 2)
-  host.expect_integers("expire_log_bank", 1, date - 3456000)
-  host.expect_integers("expire_log_bank", 2, date - 3456000)
+  host.expect_integer("expire_logs", date - 3456000)
 end
 
 local function offers()
@@ -58,7 +56,7 @@ local function singleton()
 end
 
 local function empty()
-  host.stub_count("log_bank_count", 0)
+  log_housekeeping(now)
   host.expect_integer_flag("expire_news", cutoff, true)
   host.stub_count("offer_count", 0)
   host.expire(now)

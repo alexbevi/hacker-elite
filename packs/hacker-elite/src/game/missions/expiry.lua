@@ -7,10 +7,7 @@ local news_age = 30 * day
 local log_age = 40 * day
 
 local function expire(now)
-  local log_cutoff = now - log_age
-  for index = 1, host.log_bank_count() do
-    host.expire_log_bank(index, log_cutoff)
-  end
+  host.expire_logs(now - log_age)
   host.expire_news(now - news_age, true)
   local offer_cutoff = now - offer_age
   for index = host.offer_count(), 2, -1 do

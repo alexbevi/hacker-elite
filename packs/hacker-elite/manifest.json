@@ -517,6 +517,7 @@
     "world-news-selection-v1": ["world-housekeeping-v1"],
     "world-news-retention-v1": ["behaviors-v1"],
     "world-log-selection-v1": ["world-housekeeping-v1"],
+    "world-log-bank-retention-v1": ["behaviors-v1"],
     "world-link-policy-v1": ["behaviors-v1"],
     "world-mail-v10": ["behaviors-v1"],
     "world-mail-v11": ["behaviors-v1"],
@@ -723,7 +724,7 @@
     "pack-mission-deadline-rule-v1",
     "world-housekeeping-v1",
     "world-news-retention-v1",
-    "world-log-selection-v1",
+    "world-log-bank-retention-v1",
     "pack-board-housekeeping-v2",
     "pack-board-housekeeping-v3",
     "legacy-board-housekeeping-v1",
@@ -3464,6 +3465,14 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 65536
+      }
+    },
+    "missions.log-bank-retention": {
+      "script": "src/game/missions/log_bank_retention.lua",
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 160000, "host_calls": 16384},
+      "exports": {
+        "run": {"function": "expire", "arguments": ["integer"], "result": "nil"}
       }
     },
     "missions.news-retention": {

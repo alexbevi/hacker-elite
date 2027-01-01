@@ -795,9 +795,13 @@ expire_log_bank(index: integer, cutoff: integer) -> nil
 Indices are one-based and follow the captured computer order. An uncaptured
 bank has no index. The host rejects duplicate and out-of-range selections and
 compacts selected banks in place, removing visible and original pairs whose
-visible date is strictly below the requested cutoff. The legacy
-`expire_logs(cutoff: integer) -> nil` operation applies one cutoff to every
-captured bank. A rule can call it once or select banks individually.
+visible date is strictly below the requested cutoff. The bundled housekeeping
+rule and earlier providers call `expire_logs(cutoff: integer) -> nil` once
+instead of selecting individual banks. It invokes
+[`hacker-elite:missions.log-bank-retention`](../../packs/hacker-elite/src/game/missions/log_bank_retention.lua).
+The selected stateless rule requires `world-log-bank-retention-v1`, exports
+`run(cutoff) -> nil`, and uses the same bank operations above. The bundled
+rule passes the cutoff to every captured bank.
 
 Providers also declaring `world-news-selection-v1` can inspect and select
 entries from the captured archive during `expire`:

@@ -55,11 +55,36 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
         MissionExpiryPlan plan;
         plan._newsCount = state.news ? state.news->size() : 0;
         std::vector<std::string_view> logBanks;
-        bool legacyLogsRequested = false;
+        bool bulkLogsRequested = false;
         bool bulkNewsRequested = false;
         bool invoking = false;
         const auto active = [&] {
             require(checkActive() && invoking, "Mission expiry hosts require an active command");
+        };
+        const auto logAddress = [&logBanks](const ScriptValue &value) {
+            const auto ordinal = std::get<std::int64_t>(value);
+            require(ordinal > 0 && std::uint64_t(ordinal) <= logBanks.size(), "Invalid captured log bank index");
+            return logBanks[ordinal - 1];
+        };
+        const auto logBindings = [&](auto &cutoffs, bool direct) {
+            using enum ScriptKind;
+            return std::vector<ScriptHostFunction>{
+                {"log_bank_count", {}, Integer, [&](auto) -> ScriptValue {
+                    active();
+                    return std::int64_t(logBanks.size());
+                }},
+                {"log_bank_address", {Integer}, String, [&](auto args) -> ScriptValue {
+                    active();
+                    return std::string(logAddress(args[0]));
+                }},
+                {"expire_log_bank", {Integer, Integer}, Nil, [&, direct](auto args) -> ScriptValue {
+                    active();
+                    require((!direct || !bulkLogsRequested) &&
+                                cutoffs.emplace(logAddress(args[0]), std::get<std::int64_t>(args[1])).second,
+                            "Conflicting or duplicate log bank request");
+                    return {};
+                }},
+            };
         };
         const auto newsSlot = [&plan](const ScriptValue &value) {
             const auto ordinal = std::get<std::int64_t>(value);
@@ -118,10 +143,13 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
             hosts.push_back({"expire_logs", {ScriptKind::Integer}, ScriptKind::Nil,
                 [&](auto args) -> ScriptValue {
                     active();
-                    require(!legacyLogsRequested && plan._logCutoffs.empty(), "Conflicting log housekeeping request");
-                    legacyLogsRequested = true;
-                    const auto cutoff = std::get<std::int64_t>(args[0]);
-                    for (const auto bank : logBanks) plan._logCutoffs.emplace(bank, cutoff);
+                    require(!bulkLogsRequested && plan._logCutoffs.empty(), "Conflicting log housekeeping request");
+                    bulkLogsRequested = true;
+                    decltype(plan._logCutoffs) cutoffs;
+                    invokeCheckedPackEffect(*_content, "hacker-elite:missions.log-bank-retention",
+                                            "world-log-bank-retention-v1", logBindings(cutoffs, false),
+                                            _cancellation, args);
+                    plan._logCutoffs = std::move(cutoffs);
                     return {};
                 }});
             hosts.push_back({"expire_news", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
@@ -147,28 +175,8 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
                 }});
         }
         if (provider.requirements.contains("world-log-selection-v1")) {
-            const auto logAddress = [&logBanks](const ScriptValue &value) {
-                const auto ordinal = std::get<std::int64_t>(value);
-                require(ordinal > 0 && std::uint64_t(ordinal) <= logBanks.size(), "Invalid captured log bank index");
-                return logBanks[ordinal - 1];
-            };
-            hosts.push_back({"log_bank_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
-                active();
-                return std::int64_t(logBanks.size());
-            }});
-            hosts.push_back({"log_bank_address", {ScriptKind::Integer}, ScriptKind::String,
-                [&, logAddress](auto args) -> ScriptValue {
-                    active();
-                    return std::string(logAddress(args[0]));
-                }});
-            hosts.push_back({"expire_log_bank", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
-                [&, logAddress](auto args) -> ScriptValue {
-                    active();
-                    require(!legacyLogsRequested &&
-                                plan._logCutoffs.emplace(logAddress(args[0]), std::get<std::int64_t>(args[1])).second,
-                            "Conflicting or duplicate log bank request");
-                    return {};
-                }});
+            for (auto &binding : logBindings(plan._logCutoffs, true))
+                hosts.push_back(std::move(binding));
         }
         if (provider.requirements.contains("world-news-selection-v1")) {
             for (auto &binding : newsBindings(plan._newsRemovals, true))

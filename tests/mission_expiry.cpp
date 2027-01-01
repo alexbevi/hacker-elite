@@ -586,34 +586,39 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     const auto expectedBank = std::ranges::find(expectedSelection.companyWorld->computers, Test::companyPublic,
                                                 &SessionComputer::address);
     expectedBank->logs = publicLogs(tied);
-    std::optional<SessionState> retainedNews;
+    std::optional<SessionState> retained;
     ScriptProgram registration(std::string(script.begin(), script.end()), "board_housekeeping.lua", {
         {"public_log_count", {Boolean}, Integer, [&](auto args) -> ScriptValue {
             const auto &world = std::get<bool>(args[0]) ? selectedWorld : reference;
             return std::int64_t(publicLogs(world).entries().size());
         }},
         {"matches_selected_world", {}, Boolean, [&](auto) { return selectedWorld.sameWorld(expectedSelection); }},
-        {"retain_news", {Boolean, Boolean}, Nil, [&](auto args) -> ScriptValue {
-            const bool older = std::get<bool>(args[0]);
-            const bool rejected = std::get<bool>(args[1]);
-            std::vector packs{base, root / (rejected ? "rejected-news-retention" : "selected-news-retention")};
+        {"retain", {String, Boolean, Boolean}, Nil, [&](auto args) -> ScriptValue {
+            const auto &kind = std::get<std::string>(args[0]);
+            require(kind == "log" || kind == "news", "Unknown housekeeping fixture");
+            const bool older = std::get<bool>(args[1]);
+            const bool rejected = std::get<bool>(args[2]);
+            const auto name = (rejected ? "rejected-" : "selected-") + kind + "-retention";
+            std::vector packs{base, root / name};
             if (older) packs.push_back(root / "offer-handler-registered");
             const auto selected = ContentSet::load(packs, &data);
-            const auto continuation = rejected ? "" : older ? "legacy-retained-news" : "retained-news";
-            retainedNews = replay(selected, rejected, {}, continuation);
+            const auto continuation = rejected ? "" : (older ? "legacy-retained-" : "retained-") + kind;
+            retained = replay(selected, rejected, {}, continuation);
             return {};
         }},
         {"retained_headlines", {}, String, [&](auto) {
             std::string headlines;
-            for (const auto &item : retainedNews->news.value())
+            for (const auto &item : retained->news.value())
                 headlines += std::get<std::string>(item.headline) + "\n";
             return headlines;
         }},
-        {"matches_housekeeping", {Boolean}, Boolean, [&](auto args) {
-            if (std::get<bool>(args[0])) return retainedNews->sameWorld(*pending.state());
+        {"retained_public_logs", {}, Integer, [&](auto) { return std::int64_t(publicLogs(*retained).entries().size()); }},
+        {"matches_housekeeping", {String, Boolean}, Boolean, [&](auto args) {
+            if (std::get<bool>(args[1])) return retained->sameWorld(*pending.state());
+            if (std::get<std::string>(args[0]) == "log") return retained->sameWorld(expectedSelection);
             auto expectedWorld = reference;
-            expectedWorld.news = retainedNews->news;
-            return retainedNews->sameWorld(expectedWorld);
+            expectedWorld.news = retained->news;
+            return retained->sameWorld(expectedWorld);
         }},
         {"inherited_effect", {}, Boolean, [&](auto) { return replay(registered).sameWorld(reference); }},
         {"registered_effect", {}, Boolean, [&](auto) {
@@ -635,6 +640,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     registration.invoke("verify_registration");
     registration.invoke("verify_log_selection");
     registration.invoke("verify_news_retention");
+    registration.invoke("verify_log_retention");
     const auto defer = ContentSet::load({base, root / "offer-handler-defer"}, &data);
     const auto deferred = replay(defer);
     auto deferredQueue = *reference.worldSchedule;
