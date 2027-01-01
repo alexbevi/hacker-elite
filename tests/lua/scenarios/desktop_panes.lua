@@ -20,6 +20,7 @@ local function cases()
     host.scenario("request_order_replaced", "en", "requests-local-first", "", "", 12345, false)
     host.scenario("request_order_invalid", "en", "requests-invalid-order", "", "", 12345, false)
     host.scenario("pane_route_reload", "en", "", "", "pane-route-development", 12345, false)
+    host.scenario("reader_route_reload", "en", "", "", "reader-route-development", 12345, false)
     host.scenario("request_orders_reload", "en", "", "", "requests-development", 12345, false)
     host.scenario("map_request_reload", "en", "", "", "map-requests-development", 12345, false)
     host.scenario("stale_map_request", "en", "requests-local-first", "", "", 12345, false)
@@ -273,6 +274,68 @@ return {
     click("hud_status")
     click("hud_status")
     assert(host.exists("hw_title") and not host.exists("report_title"))
+end
+
+function check.reader_route_reload()
+    click(message)
+    host.tick(1000)
+    local subject, reader = host.caption("email_subject"), host.control("email_title")
+    local count = host.fact("messages")
+
+    host.write_lua_source("select_reader", [[
+local function empty() return "" end
+local function handle(kind)
+    return kind == "message" and "pane.review" or "pane.missing"
+end
+return {open = empty, compose = empty, handle = handle}
+]])
+    host.write_lua_source("entry", [[
+local routes = {
+    ["desktop.panes"] = "hacker-elite:desktop-panes",
+    ["pane.review"] = "reader-route-development:reader",
+}
+return {
+    open = function(operation) return routes[operation] or "" end,
+    compose = function() return "none" end,
+    handle = function(_, kind, key) return kind == "action" and key or "" end,
+}
+]])
+    host.write_lua_source("reader", [[
+return {
+    open = function() host.named_fields(); return "reading" end,
+    compose = function()
+        host.string_arg("value", host.field_text("subject"))
+        host.text("review_subject", host.format("hacker-elite:desktop.mail.subject"),
+                  "button", 728, 190, 289, 24, "close", "")
+        return "form"
+    end,
+    handle = function(state, action, current)
+        assert(current)
+        if action == "close" then host.command("close", "") end
+        return state
+    end,
+}
+]])
+    host.select_manifest("reader-route-development", "registered")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal() and host.control("email_title") == reader, host.diagnostic())
+    click("email_close")
+    click(message)
+    assert(host.exists("review_subject") and host.caption("review_subject") == subject, host.diagnostic())
+    local review = host.control("review_subject")
+
+    click(mission)
+    assert(host.modal() and host.contains(host.diagnostic(), "requested view is no longer registered"), host.diagnostic())
+    assert(host.control("review_subject") == review and host.fact("messages") == count)
+    host.dismiss()
+
+    host.select_manifest("reader-route-development", "original")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal() and host.control("review_subject") == review, host.diagnostic())
+    click("review_subject")
+    assert(not host.exists("review_subject") and not host.modal(), host.diagnostic())
+    click(message)
+    assert(host.exists("email_title") and host.fact("messages") == count)
 end
 
 function check.request_orders_reload()

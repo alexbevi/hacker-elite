@@ -3987,11 +3987,14 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
 std::pair<std::unique_ptr<LocalFormPane>, LocalPane::Phase> Desktop::prepareNotification(
         NotificationIdentity entry, std::string_view currentPane, const SessionState *candidate) {
     const auto kind = entry.kind == NotificationKind::Mission ? "mission" : "message";
-    const auto operation = selectDesktopForm(*_shared->content, "hacker-elite:notification-reader-form", kind, currentPane);
+    const auto &routingContent = _paneRoute->form.content;
+    const auto operation = selectDesktopForm(routingContent, "hacker-elite:notification-reader-form", kind, currentPane);
     const auto *selected = selectedView(operation);
-    const auto &content = selected ? *selected : *_shared->content;
+    const auto &content = selected ? *selected : routingContent;
     const auto phase = selectPanePhase(content, operation, "");
-    return {prepareLocalForm(content, LocalFormPane::Notification{*_session, entry, candidate}, operation), phase};
+    auto reader = prepareLocalForm(content, LocalFormPane::Notification{*_session, entry, candidate},
+                                   operation, selected ? nullptr : _paneRoute->retained);
+    return {std::move(reader), phase};
 }
 void Desktop::installNotification(NotificationIdentity entry, std::string_view currentPane) {
     ButtonManager::Replacement replacement(_buttons, _localPane.registrations());

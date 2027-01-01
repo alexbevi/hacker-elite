@@ -619,6 +619,16 @@ return {open = empty, compose = empty, handle = handle}
     manifest["views"]["report"] = {"script": "report.lua", "desktop_form": True}
     write_json(pane_route / "registered.json", manifest)
 
+    reader_target = "notification-reader-form"
+    reader = view_pack(root, model["version"], "reader-route-development", reader_target)
+    (reader / "layout.lua").write_bytes((base / model["views"][reader_target]["script"]).read_bytes())
+    manifest = json.loads((reader / "manifest.json").read_text())
+    write_json(reader / "original.json", manifest)
+    manifest["views"]["window"]["script"] = "select_reader.lua"
+    manifest["views"]["entry"] = {"script": "entry.lua", "replaces": "hacker-elite:entry"}
+    manifest["views"]["reader"] = {"script": "reader.lua"}
+    write_json(reader / "registered.json", manifest)
+
     map_requests = view_pack(root, "0.1.0", "map-requests-development", "desktop-map-requests")
     (map_requests / "layout.lua").write_bytes((scripts / "map_requests.lua").read_bytes())
 

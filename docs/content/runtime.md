@@ -1538,9 +1538,11 @@ receives `handle(kind, currentPane)` before opening a captured `message` or
 `mission`. The current pane uses the [desktop routing](#desktop-pane-routing)
 names. Return a registered game-entry operation of at most 128 bytes with
 no collection, snapshot or parent. The defaults are `pane.mail` and
-`pane.mission`. The host retains the captured identity and the chosen
-operation. A rejected form keeps the current reader and its available
-actions.
+`pane.mission`. After **Shift+Alt+F5**, subsequent opens use the accepted
+desktop pack's selector and game-entry routes. A reader-specific reload
+still supplies the form for its operation when one is available. The host
+retains the captured identity and the chosen operation. A rejected form
+keeps the current reader and its available actions.
 
 The third argument of a reader view's `handle` reports whether the captured
 index and ID still match. Default views close on a stale entry. Commands take an empty
