@@ -23,6 +23,10 @@ void MeterStrip::settle(double fraction) {
     parts[*meter].button->bounds.w = target;
 }
 
+double MeterStrip::displayedFraction() const {
+    return meter ? double(parts[*meter].button->bounds.w) / width : 0.0;
+}
+
 void MeterStrip::update(double fraction, std::uint32_t now) {
     if (!meter) return;
     auto &current = parts[*meter].button->bounds.w;

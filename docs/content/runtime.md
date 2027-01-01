@@ -1904,9 +1904,15 @@ handle to the [registry](tasks.md#session-owned-transient-tasks). The
 uses a wider meter that increases priority and an arrow that shows the task.
 
 **Ctrl+Shift+F5** reloads the CPU HUD independently. The candidate builds the
-heading and every row from the live task snapshot. The bars start at their
-current allocation under the new widths. Task handles, selection, priority
-and open windows stay live. A rejected row leaves the prior HUD usable.
+heading and every row from the live task snapshot. During reload, row
+composition also receives `shown` and `priority` as the fourth and fifth
+arguments. `shown` is the previous meter's displayed fraction for that
+task, or its allocation if there was no previous meter. The view can call
+`host.restore_meter(fraction)` once with a number from 0.0 to 1.0. The bar
+starts at that fraction under the new width and animates toward the actual
+allocation. The bundled view and older views that omit the call start at
+the actual allocation. Task handles, selection, priority and open windows
+stay live. A rejected row leaves the prior HUD usable.
 
 ### HUD header
 

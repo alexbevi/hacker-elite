@@ -54,6 +54,9 @@ struct HudCpu::State : std::enable_shared_from_this<State> {
         std::string action;
         std::weak_ptr<Button> control;
     };
+    struct ReloadMeter {
+        double shown, priority;
+    };
     SDL_Renderer &renderer;
     ViewSource source;
     ButtonManager &buttons;
@@ -116,7 +119,7 @@ struct HudCpu::State : std::enable_shared_from_this<State> {
         return strip.parts.emplace_back(MeterStrip::Part{kind, buttons.add(id, bounds), {}});
     }
 
-    MeterStrip compose(int index, TaskHandle task, const std::string &title) {
+    MeterStrip compose(int index, TaskHandle task, const std::string &title, std::optional<ReloadMeter> reload = {}) {
         using enum ScriptKind;
         using enum MeterStrip::Kind;
         using namespace ViewArguments;
@@ -147,16 +150,30 @@ struct HudCpu::State : std::enable_shared_from_this<State> {
             bind(part.button, task, string(a[6]));
             return {};
         };
-        const std::array<ScriptValue, 3> args{form.page, std::int64_t(index), title};
-        const auto result = form.content.invokeView(form.target, "compose", args, {
+        std::vector<ScriptValue> args{form.page, std::int64_t(index), title};
+        std::vector<ScriptHostFunction> host{
             {"mask", {String, Integer, Integer, Integer, Integer}, Nil, [&](Args a) { return passive(Mask, a); }},
             {"label", {String, String, Integer, Integer, Integer, Integer}, Nil, [&](Args a) { return passive(Label, a); }},
             {"scale", {String, String, Integer, Integer, Integer, Integer}, Nil, [&](Args a) { return passive(Scale, a); }},
             {"meter", {String, String, Integer, Integer, Integer, Integer, Integer, String}, Nil, meter},
             {"arrow", {String, String, Integer, Integer, Integer, Integer, String}, Nil, arrow},
-        });
+        };
+        std::optional<double> fill;
+        if (reload) {
+            args.push_back(reload->shown);
+            args.push_back(reload->priority);
+            host.push_back({"restore_meter", {Number}, Nil, [&](Args a) -> ScriptValue {
+                const auto fraction = std::get<double>(a[0]);
+                if (fill || !(fraction >= 0.0 && fraction <= 1.0))
+                    throw std::runtime_error("CPU meter restore requires one fraction from zero to one");
+                fill = fraction;
+                return {};
+            }});
+        }
+        const auto result = form.content.invokeView(form.target, "compose", args, std::move(host));
         if (result != "form" || strip.parts.empty() || (task && !strip.meter))
             throw std::runtime_error("Incomplete meter strip");
+        if (reload) strip.settle(fill.value_or(reload->priority));
         return strip;
     }
 };
@@ -187,9 +204,7 @@ void HudCpu::reload(ViewSource source, std::span<const TaskRecord> tasks, std::u
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(_state->buttons, registrations());
     HudCpu next(_state->renderer, std::move(source), _state->buttons);
-    next.synchronize(tasks, now);
-    for (std::size_t i = 0; i < tasks.size(); ++i)
-        next._state->rows[i].strip.settle(tasks[i].cpu.priority);
+    next.synchronize(tasks, now, _state.get());
     next.draw();
 
     _state.swap(next._state);
@@ -197,6 +212,10 @@ void HudCpu::reload(ViewSource source, std::span<const TaskRecord> tasks, std::u
 }
 
 void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
+    synchronize(tasks, now, nullptr);
+}
+
+void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now, const State *previous) {
     if (!_state) return;
     auto &rows = _state->rows;
     std::size_t retained = 0;
@@ -212,7 +231,13 @@ void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
         ButtonManager::Replacement replacement(_state->buttons, removed);
         for (std::size_t i = retained; i < tasks.size(); ++i) {
             const auto &task = tasks[i];
-            added.push_back({task.handle, _state->compose(static_cast<int>(i), task.handle, task.title)});
+            std::optional<State::ReloadMeter> reload;
+            if (previous) {
+                const auto old = std::ranges::find(previous->rows, task.handle, &State::Row::task);
+                const auto shown = old == previous->rows.end() ? task.cpu.priority : old->strip.displayedFraction();
+                reload = State::ReloadMeter{shown, task.cpu.priority};
+            }
+            added.push_back({task.handle, _state->compose(static_cast<int>(i), task.handle, task.title, reload)});
         }
         rows.resize(retained);
         for (auto &row : added) rows.push_back(std::move(row));

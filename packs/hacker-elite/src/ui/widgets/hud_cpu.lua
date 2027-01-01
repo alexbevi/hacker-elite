@@ -26,8 +26,13 @@ local function row(index, title)
   host.arrow("svb_increase " .. index, ">", x + width + 1, top, 10, 10, "increase")
 end
 
-local function compose(state, index, title)
-  if index < 0 then scale() else row(index, title) end
+local function compose(state, index, title, _, priority)
+  if index < 0 then
+    scale()
+  else
+    row(index, title)
+    if host.restore_meter then host.restore_meter(priority) end
+  end
   return "form"
 end
 

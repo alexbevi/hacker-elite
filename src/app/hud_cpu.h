@@ -30,6 +30,7 @@ private:
     std::vector<std::shared_ptr<Button>> registrations() const;
     void reload(ViewSource source, std::span<const TaskRecord> tasks, std::uint32_t now);
     struct State;
+    void synchronize(std::span<const TaskRecord> tasks, std::uint32_t now, const State *previous);
     std::shared_ptr<State> _state;
 };
 } // namespace HackerElite

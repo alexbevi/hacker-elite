@@ -87,6 +87,30 @@ local function reload()
   assert(host.priority(0) == priorities[1] and host.priority(1) == priorities[2])
   host.mouse("task 1", false)
   assert(host.priority(1) > priorities[2] and host.task_id(1) == second)
+
+  local controls = {host.control("task 0"), host.control("task 1")}
+  local previous = {host.bounds("task 0", "w"), host.bounds("task 1", "w")}
+  local allocation = {host.priority(0), host.priority(1)}
+  host.select_manifest("compact-cpu", "invalid-fill")
+  host.key("Ctrl+Shift+F5", false)
+  diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "CPU meter restore requires one fraction"), diagnostic)
+  assert(host.control("task 0") == controls[1] and host.control("task 1") == controls[2])
+  assert(host.bounds("task 0", "w") == previous[1] and host.bounds("task 1", "w") == previous[2])
+  assert(host.priority(0) == allocation[1] and host.priority(1) == allocation[2])
+  host.dismiss()
+
+  host.select_manifest("compact-cpu", "carry-fill")
+  host.key("Ctrl+Shift+F5", false)
+  diagnostic = host.diagnostic()
+  assert(diagnostic == "" and not host.modal(), diagnostic)
+  assert(host.bounds("task 0", "w") == previous[1] // 2 and host.bounds("task 1", "w") == previous[2] // 2)
+  assert(host.control(title_0) == window_0 and host.control(title_1) == window_1 and host.selected() == second)
+  host.tick(200)
+  assert(host.bounds("task 0", "w") == math.floor(allocation[1] * 80))
+  assert(host.bounds("task 1", "w") == math.floor(allocation[2] * 80))
+  scale = host.control("scale")
+
   host.select_manifest("compact-cpu", "invalid-gradient")
   host.key("Ctrl+Shift+F5", false)
   assert(host.modal() and host.contains(host.diagnostic(), "Meter gradient channel"))

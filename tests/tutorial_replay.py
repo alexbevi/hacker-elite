@@ -146,6 +146,21 @@ return { compose = function()
     return nil
 end }
 """, encoding="utf-8")
+            cpu_view = replacement["views"]["compact-cpu"]
+            meter_source = (cpu / cpu_view["script"]).read_text(encoding="utf-8")
+            declaration = "  return \"form\""
+            assert meter_source.count(declaration) == 1
+            for name, fraction in (("carry-fill", "shown"), ("invalid-fill", "index == 1 and 1.5 or shown")):
+                script = f"src/ui/widgets/{name}.lua"
+                candidate = dict(replacement, views=dict(replacement["views"]))
+                candidate["views"]["compact-cpu"] = dict(cpu_view, script=script)
+                write_json(cpu / f"{name}.json", candidate)
+                (cpu / script).write_text(
+                    meter_source.replace("compose(state, index, title)", "compose(state, index, title, shown)")
+                    .replace('450, y, 160, 10, 200', '450, y, 80, 10, 200')
+                    .replace(declaration, f"  if host.restore_meter then host.restore_meter({fraction}) end\n{declaration}"),
+                    encoding="utf-8",
+                )
             for name, command in (("redirect-service", 'request == "increase" and "decrease" or request'),
                                   ("invalid-service", '"increase decrease"')):
                 script = f"src/ui/widgets/{name}.lua"
