@@ -448,7 +448,8 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     }
     _inputRouting = selectInputRouting(content, true);
     _requests = selectRequestOrders(content, true);
-    prepareTaskViewServices(content);
+    prepareTutorialViews(content);
+    _taskViewServices = selectTaskViewServices(content, true);
     prepareCpuPanelService(content);
     _taskAttachment = selectTaskViewAttachment(content, true);
     _attachTaskViews = admitTaskViewAttachment("entry");
@@ -3407,6 +3408,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             auto frame = selectFramePolicies(*candidate, true);
             auto attachment = selectTaskViewAttachment(*candidate, false);
             validateTaskPresenterPolicies(*candidate);
+            auto taskServices = selectTaskViewServices(*candidate, false);
             auto paneRoute = std::make_unique<PaneNavigation>(*candidate, candidate);
             auto errors = selectErrorNoticePolicy(*candidate);
             errors.source = candidate;
@@ -3414,6 +3416,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             _requests = std::move(requests);
             _framePolicies = std::move(frame);
             _taskAttachment = std::move(attachment);
+            _taskViewServices = std::move(taskServices);
             _paneRoute = std::move(paneRoute);
             _errorNoticePolicy = std::move(errors);
             _remotePriorityResult.reset();
@@ -7377,7 +7380,7 @@ void Desktop::remotePagePublished(std::string_view handoff) {
     }
 }
 
-void Desktop::prepareTaskViewServices(const ContentSet &content) {
+void Desktop::prepareTutorialViews(const ContentSet &content) {
     try {
         _tutorialPaneView = content.activateView(tutorialPaneTarget);
         static const std::array<std::string, 1> exports{"classify"};
@@ -7393,7 +7396,9 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
     } catch (const std::exception &) {
         reportTutorialRemotePageFailure();
     }
+}
 
+std::vector<Desktop::TaskViewService> Desktop::selectTaskViewServices(const ContentSet &content, bool recover) {
     constexpr auto windowPhase = [](std::string_view name) -> DesktopOperation<TaskViewService> {
         return {name, name};
     };
@@ -7422,7 +7427,7 @@ void Desktop::prepareTaskViewServices(const ContentSet &content) {
         }},
     };
     constexpr auto target = "hacker-elite:desktop-task-view-services";
-    _taskViewServices = desktopOrderWithRecovery(content, target, operations, true, [&] {
+    return desktopOrderWithRecovery(content, target, operations, recover, [&] {
         record(target, "Invalid Desktop task view service order; using recovery order");
     });
 }

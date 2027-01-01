@@ -844,6 +844,19 @@ def task_service_fixtures(root):
         pack = view_pack(root, "0.1.0", name, "desktop-task-view-services")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
+    development = view_pack(root, "0.1.0", "task-services-development", "desktop-task-view-services")
+    for name, order in (
+        ("layout", f"{windows} cpu stacking"),
+        ("cpu-first", f"cpu {windows} stacking"),
+        ("invalid", f"{windows} cpu stacking cpu"),
+    ):
+        (development / f"{name}.lua").write_text(
+            f'return {{order = function() return "{order}" end}}', encoding="utf-8")
+        if name != "layout":
+            manifest = json.loads((development / "manifest.json").read_text(encoding="utf-8"))
+            manifest["views"]["window"]["script"] = f"{name}.lua"
+            write_json(development / f"{name}.json", manifest)
+
     for name, order in (
         ("cpu-service-legacy", 'return request == "show" and "sync request sync-after-presentation" or "sync"'),
         ("cpu-service-no-reopen", 'return "sync"'),

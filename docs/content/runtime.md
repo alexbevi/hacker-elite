@@ -2804,10 +2804,12 @@ A runtime failure retires the affected instance and reports one generic view err
 ### Desktop task view services
 
 The [task view services policy](../../packs/hacker-elite/src/app/desktop/task_view_services.lua)
-supplies `order()` when Desktop opens. Return each phase in the module once.
+supplies `order()` when Desktop opens and during **Shift+Alt+F5** layer reload.
+Return each phase in the module once.
 The selected sequence is used after input and by both task view passes around
-the frame's task tick. An invalid order is reported once and uses the recovery
-sequence.
+the frame's task tick. An invalid startup order is reported once and uses the
+recovery sequence. A reload with an invalid order retains the accepted order
+and live task windows.
 
 Routine task windows report their own service phase. Desktop supplies the
 current frame time and modal state and removes inactive windows after that

@@ -486,7 +486,7 @@ private:
                            std::string_view attachedRole = {});
     void serviceTaskWindows(std::string_view phase, std::uint32_t now);
     void serviceTasks(std::uint32_t now);
-    void prepareTaskViewServices(const ContentSet &content);
+    void prepareTutorialViews(const ContentSet &content);
     struct TaskAttachmentPolicies {
         std::unique_ptr<ScriptProgram> handoff, lifecycle;
     };
@@ -820,6 +820,7 @@ private:
     RequestOrders _requests;
     OverlayPolicy _overlayPolicy;
     using TaskViewService = std::variant<RequestDelivery, std::string_view>;
+    std::vector<TaskViewService> selectTaskViewServices(const ContentSet &content, bool recover);
     std::vector<TaskViewService> _taskViewServices;
     enum class CpuPanelStep { Reopen, Increase, Decrease, Synchronize, Attach, SynchronizeAfterPresentation };
     struct CpuRequestKind {
