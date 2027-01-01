@@ -262,6 +262,7 @@
     "actor-account-traversal-v1",
     "pack-actor-account-effects-v1",
     "pack-actor-account-effects-v2",
+    "pack-actor-account-effects-v3",
     "company-stock-v1",
     "company-stock-initializer-v1",
     "company-stock-active-month-v1",
@@ -3530,7 +3531,6 @@
     "events.membership-fee": {
       "event_effect": "actor-account-settlement",
       "script": "src/game/world/membership_fee_event.lua",
-      "imports": ["actor_account_effects"],
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 2048},
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},

@@ -11,6 +11,7 @@ local function run()
     "membership-traversal-duplicate",
     "membership-traversal-short",
     "membership-index-duplicate",
+    "membership-direct-duplicate",
     "membership-partial-event",
     "membership-partial-account-effects",
     "membership-mixed-account-effects",

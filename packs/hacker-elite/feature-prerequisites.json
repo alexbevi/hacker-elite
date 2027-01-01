@@ -331,6 +331,7 @@
   "opening-sweep-selection-v1": ["behaviors-v1"],
   "ordered-fixed-locations-v1": ["fixed-site-opening-v1", "opening-registration-v1"],
   "pack-actor-account-effects-v2": ["pack-actor-account-effects-v1"],
+  "pack-actor-account-effects-v3": ["pack-actor-account-effects-v2"],
   "pack-board-housekeeping-v2": ["mission-expiry-v1", "world-event-handlers-v1"],
   "pack-board-housekeeping-v3": ["pack-board-housekeeping-v2"],
   "pack-caught-legal-rule-v1": ["behaviors-v1", "caught-legal-v1"],

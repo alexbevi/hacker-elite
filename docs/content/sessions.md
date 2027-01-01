@@ -3100,10 +3100,11 @@ the candidate.
 #### Event actor account effects
 
 A stateless event can register `"event_effect": "actor-account-settlement"`.
-For handlers declaring `pack-actor-account-effects-v2`, this registration
-exposes the named actor-account operations. Handlers declaring
-`pack-actor-account-effects-v1` alone retain feature-based access. Call
-`host.prepare_actor_account_effects(behavior) -> integer` once.
+A replacement uses the registration of the event it replaces.
+A handler declaring `pack-actor-account-effects-v3` calls
+`host.settle_actor_accounts(behavior) -> nil` once. The host applies the
+selected rule's effects in request order to the private world candidate
+before the handler requests its successor.
 Names use the same pack scope as recurring cadence. The
 selected stateless behavior exports `collect(actor_count) -> nil`. It sees
 the signed rank and current account availability and can request one debit
@@ -3156,8 +3157,12 @@ original balance and stages a signed 32-bit replacement with a receipt.
 Application checks the selection and original balance again, then writes
 the balance and appends the paired receipt at the dispatch date.
 
-Preparation validates recipients, charges and text authority, then returns
-the number of staged effects. `host.apply_actor_account_effect()` applies
+Earlier handlers declaring `pack-actor-account-effects-v2` use the same
+registration to access the staged operations. Handlers declaring
+`pack-actor-account-effects-v1` alone retain feature-based access.
+`host.prepare_actor_account_effects(behavior) -> integer` validates recipients,
+charges and text authority, then returns the number of staged effects.
+`host.apply_actor_account_effect()` applies
 the next effect in request order to the private world candidate. The handler
 can request a successor after applying all effects. Earlier handlers can
 still call `host.collect_actor_account_effects(behavior)` once to prepare and

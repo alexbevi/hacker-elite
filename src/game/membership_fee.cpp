@@ -359,6 +359,21 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
                            const ContentSet &content, SessionState &candidate, const WorldEvent &event,
                            const ResolvedBehavior &handler, bool effectRegistered, ScriptCancellation cancellation) {
     using enum ScriptKind;
+    constexpr auto failure = "Invalid actor account effect or recipient";
+    if (handler.requirements.contains("pack-actor-account-effects-v3")) {
+        if (effectRegistered) {
+            actions.push_back(packRuleOperation("settle_actor_accounts", Nil, event.pack.owner, handler, failure,
+                [&content, &candidate, cancellation, started = false](std::string_view target) mutable -> ScriptValue {
+                    require(!started);
+                    started = true;
+                    ActorAccountEffects settlement(content, candidate, target, cancellation);
+                    while (!settlement.finished())
+                        settlement.applyNext(content, candidate, cancellation);
+                    return {};
+                }));
+        }
+        return;
+    }
     const auto prepare = [&plan, &content, &candidate, cancellation](std::string_view target) -> ScriptValue {
         require(!plan);
         plan.emplace(content, candidate, target, cancellation);
@@ -382,7 +397,6 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
     const bool selectsRule = handler.requirements.contains("pack-actor-account-effects-v2") ? effectRegistered
         : handler.requirements.contains("pack-actor-account-effects-v1");
     if (selectsRule) {
-        constexpr auto failure = "Invalid actor account effect or recipient";
         actions.push_back(packRuleOperation("prepare_actor_account_effects", Integer, event.pack.owner, handler,
                                            failure, prepare));
         actions.push_back({"apply_actor_account_effect", {}, Nil, applyNext});

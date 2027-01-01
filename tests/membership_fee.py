@@ -69,6 +69,12 @@ return {{
 """
 
 
+DIRECT_SETTLEMENT = [
+    "pack-actor-account-effects-v1", "pack-actor-account-effects-v2", "pack-actor-account-effects-v3",
+    "pack-event-cadence-v1",
+]
+
+
 if __name__ == "__main__":
     binary, icu, base = (Path(arg).resolve() for arg in sys.argv[1:])
     font = Path(__file__).resolve().parent / "fixtures/calendar-fallback.ttf"
@@ -94,19 +100,17 @@ if __name__ == "__main__":
         )
         replacement(custom, model, custom_rule, notice=True, chooses_order=True, writes_balance=True)
         custom_manifest = json.loads((custom / "manifest.json").read_text())
-        custom_manifest["requires"].extend(["pack-actor-account-effects-v1", "pack-event-cadence-v1"])
+        custom_manifest["requires"].extend(DIRECT_SETTLEMENT)
         custom_manifest["behaviors"]["event"] = dict(model["behaviors"]["events.membership-fee"],
                                                      script="scripts/event.lua")
         custom_manifest["behaviors"]["event"].pop("imports", None)
-        custom_manifest["behaviors"]["event"].pop("event_effect", None)
         custom_manifest["replacements"]["hacker-elite:events.membership-fee"] = "event"
         write_json(custom / "manifest.json", custom_manifest)
         (custom / "scripts/event.lua").write_text("""
 return {
   accepts = function(payload) return payload == "" end,
   dispatch = function()
-    local count = host.prepare_actor_account_effects("org.example.flow:fee")
-    for _ = 1, count do host.apply_actor_account_effect() end
+    host.settle_actor_accounts("org.example.flow:fee")
     host.reschedule(host.event_deadline("world.membership-fee"))
     return nil
   end,
@@ -184,9 +188,7 @@ return {
         registered = root / "membership-registered"
         shutil.copytree(root / "membership-compat", registered)
         registered_manifest = json.loads((registered / "manifest.json").read_text())
-        registered_manifest["requires"].extend([
-            "pack-actor-account-effects-v1", "pack-actor-account-effects-v2", "pack-event-cadence-v1",
-        ])
+        registered_manifest["requires"].extend(DIRECT_SETTLEMENT)
         handler = dict(model["behaviors"]["events.membership-fee"], script="scripts/event.lua")
         handler.pop("imports", None)
         handler.pop("event_effect", None)
@@ -202,7 +204,7 @@ local rule = "org.example.flow:fee"
 return {
   accepts = function(payload) return payload == "" end,
   dispatch = function()
-    for _ = 1, host.prepare_actor_account_effects(rule) do host.apply_actor_account_effect() end
+    host.settle_actor_accounts(rule)
     host.reschedule(host.event_deadline(rule))
     return nil
   end,
@@ -234,6 +236,7 @@ return {
         replacement(root / "membership-error", model,
                     fee_rule(legacy_charge(125), 'error("private membership fixture failure")'))
         combined = 'host.collect_actor_account_effects("world.membership-fee"); '
+        settle = 'host.settle_actor_accounts("world.membership-fee"); '
         successor = 'host.reschedule(host.event_deadline("world.membership-fee"))'
         staged = 'assert(host.prepare_actor_account_effects("world.membership-fee") > 1); '
         legacy_checks = {
@@ -243,6 +246,7 @@ return {
                                       "host.apply_actor_account_effect() end; while true do end",
         }
         for name, features, dispatch in (
+            ("membership-direct-duplicate", DIRECT_SETTLEMENT, settle + settle + successor),
             ("membership-legacy-debit-event", [], "host.apply(); host.reschedule(host.next_deadline())"),
             ("membership-combined-event", ["pack-actor-account-effects-v1", "pack-event-cadence-v1"],
              combined + successor),
@@ -265,7 +269,8 @@ return {
             manifest["dependencies"] = {"hacker-elite": model["version"]}
             handler = dict(model["behaviors"]["events.membership-fee"], script="scripts/event.lua")
             handler.pop("imports", None)
-            handler.pop("event_effect", None)
+            if name != "membership-direct-duplicate":
+                handler.pop("event_effect", None)
             manifest["behaviors"] = {"event": handler}
             manifest["replacements"] = {"hacker-elite:events.membership-fee": "event"}
             if name in legacy_checks:
