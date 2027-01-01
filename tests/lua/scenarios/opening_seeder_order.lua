@@ -7,6 +7,12 @@ local function check(reversed)
   return nil
 end
 
+local function check_queue_only_successor(now)
+  assert(host.event_payload("queue-only", "pulse") == "repeat", "The successor changed the saved payload")
+  assert(host.event_date("queue-only", "pulse") == (now - 1) + 240, "The successor ignored the selected Lua cadence")
+  return nil
+end
+
 local function run(count)
   local order = {}
   for index = 1, count do order[index] = index end
@@ -15,4 +21,4 @@ local function run(count)
   return nil
 end
 
-return {check = check, run = run}
+return {check = check, check_queue_only_successor = check_queue_only_successor, run = run}

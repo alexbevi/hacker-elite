@@ -791,6 +791,49 @@ def opening_events(root):
         run(home, "new", flow_pack, first, reject=True, error_contains=error)
 
 
+def queue_only_events(root):
+    home = root / "queue-only-profile"
+    home.mkdir()
+    pack = opening_pack(root / "queue-only", "queue-only", 'host.schedule("pulse", "repeat", now + 60)')
+    manifest_path = pack / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    source = json.loads((base / "manifest.json").read_text())
+    target = "world.company-growth-compatibility"
+    manifest["behaviors"]["reject-compatibility"] = dict(source["behaviors"][target], script="compatibility.lua")
+    manifest["replacements"][f"hacker-elite:{target}"] = "reject-compatibility"
+    (pack / "compatibility.lua").write_text('''
+        return {bind = function(owner)
+          assert(owner ~= "queue-only", "Unexpected legacy binding for queue-only event")
+          return nil
+        end}
+    ''')
+    manifest_path.write_text(json.dumps(manifest))
+    run(home, "new", pack)
+
+    (pack / "seed.lua").write_text('error("Queue-only event must come from the save")')
+    (pack / "pulse.lua").write_text('''
+        return {
+          accepts = function(payload) return payload == "repeat" end,
+          dispatch = function(payload, deadline, now)
+            assert(payload == "repeat" and now == deadline + 1)
+            assert(host.event_deadline == nil)
+            host.reschedule(deadline + 240)
+            return nil
+          end
+        }
+    ''')
+    manifest["requires"].append("pack-event-cadence-v1")
+    manifest_path.write_text(json.dumps(manifest))
+    run(home, "advance", pack, reject=True, error_contains="Scheduled world event evaluation failed")
+
+    manifest["requires"].append("pack-event-queue-only-v1")
+    manifest_path.write_text(json.dumps(manifest))
+    scenario = Path(__file__).parent / "lua/scenarios/opening_seeder_order.lua"
+    shutil.copyfile(scenario, home / scenario.name)
+    run(home, "advance", pack)
+    run(home, "check-queue-only-successor", pack)
+
+
 def qualified_schedule_events(root):
     owner = "qualified-schedule"
     foreign = opening_pack(root / "other-opening-owner", "other-opening-owner", "")
@@ -1301,6 +1344,7 @@ def captured_event_admission(root):
     # Exercise a registered event while every legacy selector would reject dispatch.
     handler = "events.registered-interest"
     manifest["behaviors"][handler] = dict(manifest["behaviors"]["events.loan-interest"])
+    manifest["requires"].append("pack-event-queue-only-v1")
     manifest_file.write_text(json.dumps(manifest))
     script.write_text('return {seed=function(now) host.schedule("registered-interest", "", now + 60); return nil end}')
     for suffix in ("offer-expiry", "offer-generation", "recurring"):
@@ -1335,6 +1379,7 @@ with tempfile.TemporaryDirectory(prefix="pack simulation ") as directory:
     batch_order(Path(directory))
     follow_up(Path(directory))
     opening_events(Path(directory))
+    queue_only_events(Path(directory))
     qualified_schedule_events(Path(directory))
     replacement_cadence(Path(directory))
     opening_reservations(Path(directory))

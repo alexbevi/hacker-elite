@@ -2209,6 +2209,22 @@ private:
 }
 
 void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
+    const auto &content = *_security._content;
+    const auto &cancellation = _security._cancellation;
+    if (!event.pack->stateless) {
+        dispatchPackEvent(content, _schedule, event, _after.date, cancellation);
+        return;
+    }
+
+    const auto target = statelessEventTarget(event.pack->owner, event.pack->name);
+    const auto handler = content.behavior(target);
+    const auto effect = content.eventEffect(target);
+    if (effect.empty() && !content.eventRequiresCapture(target) &&
+        handler.requirements.contains("pack-event-queue-only-v1")) {
+        dispatchPackEvent(content, _schedule, event, _after.date, cancellation);
+        return;
+    }
+
     std::vector<ScriptHostFunction> actions;
     std::optional<CompanyGrowthPlan> companyGrowth;
     std::optional<ActorAccountEffects> actorAccounts;
@@ -2228,169 +2244,162 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<bool> expiryAllowed;
     EventNotice notice;
     OneShotEvent oneShot;
-    if (event.pack->stateless) {
-        const auto &content = *_security._content;
-        const auto cancellation = _security._cancellation;
-        const auto target = event.pack->owner + ":events." + event.pack->name;
-        const auto handler = content.behavior(target);
-        const bool sharedCadence = handler.requirements.contains("pack-event-cadence-v1");
-        if (sharedCadence) {
-            using enum ScriptKind;
-            actions.push_back(packRuleOperation("event_deadline", Integer, event.pack->owner, handler, "Unavailable recurring cadence",
-                [&content, date = event.date, cancellation](std::string_view target) -> ScriptValue {
-                    try {
-                        return std::int64_t(packEventCadence(content, target, {date, false}, &eventCalendar, cancellation));
-                    } catch (const ScriptError &error) {
-                        throw ScriptError(error.reason, "Scheduled event cadence failed: " + content.behavior(target).provider);
-                    }
-                }));
-        }
-        const auto effect = content.eventEffect(target);
-        bool matchedEffect = effect.empty();
-        const auto matchesEffect = [&](std::string_view id) {
-            if (effect != id) return false;
-            matchedEffect = true;
-            return true;
-        };
-        interest.bindSelected(actions, handler, matchesEffect("loan-interest"));
-        if (matchesEffect("assignment-expiry"))
-            bindAssignmentDeadline(actions, event, handler, expiryAllowed);
-        else if (matchesEffect("npc-attempt"))
-            npcAttempt.bind(actions, handler);
-        else if (oneShot.bind(effect, *this, event, actions, handler, target))
-            matchedEffect = true;
-        const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
-        if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
-            notice.bind(actions, _after, target, namedNotice);
-        const bool stockRegistered = matchesEffect("company-stock");
-        const bool namedStock = handler.requirements.contains("pack-company-stock-effects-v2") ? stockRegistered
-            : handler.requirements.contains("pack-company-stock-effects-v1");
-        const auto bindStock = [&](bool named, std::optional<std::uint32_t> originalDate) {
-            bindCompanyStockEvent(actions, companyGrowth, content, _after, event, handler, named, originalDate, cancellation);
-        };
-        if (namedStock) {
-            bindStock(true, std::nullopt);
-        } else if (!handler.requirements.contains("pack-company-stock-effects-v3")) {
-            std::array<RecurringCompatibilityBinding, 1> legacy{{
-                {"company-growth", [&](auto date) { bindStock(false, date); }},
-            }};
-            bindRecurringCompatibility(content, event, handler, legacy, cancellation,
-                                       "hacker-elite:world.company-growth-compatibility");
-        }
-        bindActorAccountEvent(actions, actorAccounts, content, _after, event, handler,
-                              matchesEffect("actor-account-settlement"), cancellation);
-        const auto legacyRule = [&content, cancellation](std::optional<std::string> &provider,
-                                                         std::string_view selector, std::string_view feature) {
-            return [&content, cancellation, &provider, selector, feature]() -> std::string_view {
-                if (!provider)
-                    provider = selectEventRule(content, selector, feature, cancellation);
-                return *provider;
-            };
-        };
-        recentHacks.bind(actions, event.pack->owner, handler, matchesEffect("recent-hack-update"));
-        const bool bindsExpiry = _security._expiry.bindEvent(actions, offerExpiry, _after, event, handler,
-            matchesEffect("board-housekeeping"), _effects.agedComputerLogs);
-        const MissionOfferEvent offers{_after, _source, _security.connectedEventSystems(_after),
-                                      _effects.generated, _effects.npcBorn, generationApplied, generationPeopleBefore, legacyOfferRules};
-        const bool bindsGeneration = _security._generation.bindOfferEvent(actions, event, handler,
-            matchesEffect("mission-offer-generation"), offers);
-        const auto legacyFineExpiryRule = legacyRule(legacyFineExpiryProvider, "hacker-elite:missions.fine-expiry-compatibility",
-                                                       "fine-expiry-rule-selector-v1");
-        const auto legacyFineFollowupRule = [&content, cancellation, &legacyFineFollowupProvider]() -> std::string_view {
-            if (!legacyFineFollowupProvider)
-                legacyFineFollowupProvider = selectLegacyFineFollowup(content, cancellation);
-            return *legacyFineFollowupProvider;
-        };
-        const bool fineExpiryEffect = matchesEffect("fine-expiry");
-        const bool namedFineExpiry = handler.requirements.contains("pack-fine-expiry-effects-v1");
-        const bool selectsFineRule = handler.requirements.contains("pack-fine-expiry-effects-v2")
-            ? fineExpiryEffect : namedFineExpiry;
-        if (fineExpiryEffect && handler.requirements.contains("pack-fine-expiry-flow-v1")) {
-            actions.push_back(packRuleOperation("apply_fine_expiry", ScriptKind::Nil, event.pack->owner, handler,
-                "Unavailable fine expiry flow", [&fineExpiry](std::string_view rule) -> ScriptValue {
-                    fineExpiry.run(rule, "fine-expiry-flow-v1");
-                    return {};
-                }));
-        }
-        if (selectsFineRule || handler.requirements.contains("fine-expiry-effects-v1")) {
-            const bool selectsFollowup = handler.requirements.contains("pack-fine-followup-rule-v1");
-            using RuleSelector = std::function<std::string_view()>;
-            fineExpiry.bind(actions, event.pack->owner, handler,
-                            selectsFineRule ? RuleSelector{} : legacyFineExpiryRule,
-                            selectsFollowup ? RuleSelector{} : legacyFineFollowupRule);
-        }
-        reset.bind(actions, event.pack->owner, handler, matchesEffect("security-reset"));
-        const bool selectsDispatchRule = handler.requirements.contains("pack-npc-dispatch-effects-v1");
-        const bool npcDispatchEffect = matchesEffect("npc-dispatch");
-        if (!matchedEffect)
-            throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
-
-        if (!bindsExpiry && !handler.requirements.contains("pack-board-housekeeping-v3")) {
-            std::array<RecurringCompatibilityBinding, 2> legacy{{
-                {"offer-expiry", [&](auto date) {
-                    _security._expiry.bindLegacyEvent(actions, offerExpiry, _after, _effects.agedComputerLogs,
-                                                     legacyExpiryProvider, date);
-                }},
-                {"offer-expiry-staged", [&](auto) {
-                    _security._expiry.bindLegacyEffects(actions, offerExpiry, _after, _effects.agedComputerLogs,
-                                                       legacyExpiryProvider);
-                }},
-            }};
-            bindRecurringCompatibility(content, event, handler, legacy, cancellation,
-                                       "hacker-elite:world.offer-expiry-compatibility");
-        }
-        if (!bindsGeneration && !handler.requirements.contains("pack-mission-offer-effects-v3")) {
-            std::array<RecurringCompatibilityBinding, 2> legacy{{
-                {"mission-generation", [&](auto date) {
-                    _security._generation.bindLegacyOfferEvent(actions, offers, date);
-                }},
-                {"mission-generation-staged", [&](auto) {
-                    _security._generation.bindLegacyOfferEffects(actions, offers);
-                }},
-            }};
-            bindRecurringCompatibility(content, event, handler, legacy, cancellation,
-                                       "hacker-elite:world.offer-generation-compatibility",
-                                       missionGenerationVersion(handler.requirements) != 0);
-        }
-        if (!sharedCadence || !namedFineExpiry || !handler.requirements.contains("pack-security-reset-effects-v1") ||
-            !selectsDispatchRule ||
-            !handler.requirements.contains("pack-loan-interest-rule-v1")) {
-            using InterestMode = LoanInterestEvent::LegacyMode;
-            const auto selectLegacyInterest = [&content, cancellation] {
-                return selectEventRule(content, "hacker-elite:bank.loan-interest-compatibility",
-                                       "loan-interest-rule-selector-v1", cancellation);
-            };
-            std::array<RecurringCompatibilityBinding, 6> legacy{{
-                {"recent-hack-check", [&](auto date) { recentHacks.bindLegacy(actions, date); }},
-                {"mission-due-check", [&](auto date) {
-                    bindLegacyRecurringEvent(actions, {"expire_due_fines", "fine_expiry_deadline",
-                        [&fineExpiry, legacyFineExpiryRule, legacyFineFollowupRule] {
-                            fineExpiry.run("hacker-elite:missions.fine-expiry-legacy-flow", "legacy-fine-expiry-flow-v1",
-                                           legacyFineExpiryRule, legacyFineFollowupRule);
-                        },
-                        [&fineExpiry] { return fineExpiry.applied; },
-                        [&content, cancellation, legacyFineExpiryRule](auto previous) {
-                            return fineExpiryDeadline(content, legacyFineExpiryRule(), previous, false, cancellation);
-                        }}, date);
-                }},
-                {"security-reset", [&](auto date) { reset.bindLegacy(actions, date); }},
-                {"npc-dispatch", [&](auto date) { npcUptake.bindLegacy(actions, date); }},
-                {loanInterestEventName, [&](auto date) {
-                    interest.bindLegacy(actions, date ? InterestMode::Original : InterestMode::Immediate, selectLegacyInterest);
-                }},
-                {"loan-interest-staged", [&](auto date) {
-                    if (date) throw std::runtime_error("Staged interest cannot bind original aliases");
-                    interest.bindLegacy(actions, InterestMode::Staged, selectLegacyInterest);
-                }},
-            }};
-            bindRecurringCompatibility(content, event, handler, legacy, cancellation,
-                                       "hacker-elite:world.recurring-compatibility");
-        }
-        if (npcDispatchEffect && (selectsDispatchRule || handler.requirements.contains("npc-dispatch-effects-v1")))
-            npcUptake.bind(actions, handler, selectsDispatchRule);
+    const bool sharedCadence = handler.requirements.contains("pack-event-cadence-v1");
+    if (sharedCadence) {
+        using enum ScriptKind;
+        actions.push_back(packRuleOperation("event_deadline", Integer, event.pack->owner, handler, "Unavailable recurring cadence",
+            [&content, date = event.date, cancellation](std::string_view target) -> ScriptValue {
+                try {
+                    return std::int64_t(packEventCadence(content, target, {date, false}, &eventCalendar, cancellation));
+                } catch (const ScriptError &error) {
+                    throw ScriptError(error.reason, "Scheduled event cadence failed: " + content.behavior(target).provider);
+                }
+            }));
     }
-    const auto successor = dispatchPackEvent(*_security._content, _schedule, event, _after.date,
-                                             _security._cancellation, std::move(actions));
+    bool matchedEffect = effect.empty();
+    const auto matchesEffect = [&](std::string_view id) {
+        if (effect != id) return false;
+        matchedEffect = true;
+        return true;
+    };
+    interest.bindSelected(actions, handler, matchesEffect("loan-interest"));
+    if (matchesEffect("assignment-expiry"))
+        bindAssignmentDeadline(actions, event, handler, expiryAllowed);
+    else if (matchesEffect("npc-attempt"))
+        npcAttempt.bind(actions, handler);
+    else if (oneShot.bind(effect, *this, event, actions, handler, target))
+        matchedEffect = true;
+    const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
+    if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
+        notice.bind(actions, _after, target, namedNotice);
+    const bool stockRegistered = matchesEffect("company-stock");
+    const bool namedStock = handler.requirements.contains("pack-company-stock-effects-v2") ? stockRegistered
+        : handler.requirements.contains("pack-company-stock-effects-v1");
+    const auto bindStock = [&](bool named, std::optional<std::uint32_t> originalDate) {
+        bindCompanyStockEvent(actions, companyGrowth, content, _after, event, handler, named, originalDate, cancellation);
+    };
+    if (namedStock) {
+        bindStock(true, std::nullopt);
+    } else if (!handler.requirements.contains("pack-company-stock-effects-v3")) {
+        std::array<RecurringCompatibilityBinding, 1> legacy{{
+            {"company-growth", [&](auto date) { bindStock(false, date); }},
+        }};
+        bindRecurringCompatibility(content, event, handler, legacy, cancellation,
+                                   "hacker-elite:world.company-growth-compatibility");
+    }
+    bindActorAccountEvent(actions, actorAccounts, content, _after, event, handler,
+                          matchesEffect("actor-account-settlement"), cancellation);
+    const auto legacyRule = [&content, cancellation](std::optional<std::string> &provider,
+                                                     std::string_view selector, std::string_view feature) {
+        return [&content, cancellation, &provider, selector, feature]() -> std::string_view {
+            if (!provider)
+                provider = selectEventRule(content, selector, feature, cancellation);
+            return *provider;
+        };
+    };
+    recentHacks.bind(actions, event.pack->owner, handler, matchesEffect("recent-hack-update"));
+    const bool bindsExpiry = _security._expiry.bindEvent(actions, offerExpiry, _after, event, handler,
+        matchesEffect("board-housekeeping"), _effects.agedComputerLogs);
+    const MissionOfferEvent offers{_after, _source, _security.connectedEventSystems(_after),
+                                  _effects.generated, _effects.npcBorn, generationApplied, generationPeopleBefore, legacyOfferRules};
+    const bool bindsGeneration = _security._generation.bindOfferEvent(actions, event, handler,
+        matchesEffect("mission-offer-generation"), offers);
+    const auto legacyFineExpiryRule = legacyRule(legacyFineExpiryProvider, "hacker-elite:missions.fine-expiry-compatibility",
+                                                   "fine-expiry-rule-selector-v1");
+    const auto legacyFineFollowupRule = [&content, cancellation, &legacyFineFollowupProvider]() -> std::string_view {
+        if (!legacyFineFollowupProvider)
+            legacyFineFollowupProvider = selectLegacyFineFollowup(content, cancellation);
+        return *legacyFineFollowupProvider;
+    };
+    const bool fineExpiryEffect = matchesEffect("fine-expiry");
+    const bool namedFineExpiry = handler.requirements.contains("pack-fine-expiry-effects-v1");
+    const bool selectsFineRule = handler.requirements.contains("pack-fine-expiry-effects-v2")
+        ? fineExpiryEffect : namedFineExpiry;
+    if (fineExpiryEffect && handler.requirements.contains("pack-fine-expiry-flow-v1")) {
+        actions.push_back(packRuleOperation("apply_fine_expiry", ScriptKind::Nil, event.pack->owner, handler,
+            "Unavailable fine expiry flow", [&fineExpiry](std::string_view rule) -> ScriptValue {
+                fineExpiry.run(rule, "fine-expiry-flow-v1");
+                return {};
+            }));
+    }
+    if (selectsFineRule || handler.requirements.contains("fine-expiry-effects-v1")) {
+        const bool selectsFollowup = handler.requirements.contains("pack-fine-followup-rule-v1");
+        using RuleSelector = std::function<std::string_view()>;
+        fineExpiry.bind(actions, event.pack->owner, handler,
+                        selectsFineRule ? RuleSelector{} : legacyFineExpiryRule,
+                        selectsFollowup ? RuleSelector{} : legacyFineFollowupRule);
+    }
+    reset.bind(actions, event.pack->owner, handler, matchesEffect("security-reset"));
+    const bool selectsDispatchRule = handler.requirements.contains("pack-npc-dispatch-effects-v1");
+    const bool npcDispatchEffect = matchesEffect("npc-dispatch");
+    if (!matchedEffect)
+        throw std::runtime_error("Unavailable pack event effect: " + std::string(effect));
+
+    if (!bindsExpiry && !handler.requirements.contains("pack-board-housekeeping-v3")) {
+        std::array<RecurringCompatibilityBinding, 2> legacy{{
+            {"offer-expiry", [&](auto date) {
+                _security._expiry.bindLegacyEvent(actions, offerExpiry, _after, _effects.agedComputerLogs,
+                                                 legacyExpiryProvider, date);
+            }},
+            {"offer-expiry-staged", [&](auto) {
+                _security._expiry.bindLegacyEffects(actions, offerExpiry, _after, _effects.agedComputerLogs,
+                                                   legacyExpiryProvider);
+            }},
+        }};
+        bindRecurringCompatibility(content, event, handler, legacy, cancellation,
+                                   "hacker-elite:world.offer-expiry-compatibility");
+    }
+    if (!bindsGeneration && !handler.requirements.contains("pack-mission-offer-effects-v3")) {
+        std::array<RecurringCompatibilityBinding, 2> legacy{{
+            {"mission-generation", [&](auto date) {
+                _security._generation.bindLegacyOfferEvent(actions, offers, date);
+            }},
+            {"mission-generation-staged", [&](auto) {
+                _security._generation.bindLegacyOfferEffects(actions, offers);
+            }},
+        }};
+        bindRecurringCompatibility(content, event, handler, legacy, cancellation,
+                                   "hacker-elite:world.offer-generation-compatibility",
+                                   missionGenerationVersion(handler.requirements) != 0);
+    }
+    if (!sharedCadence || !namedFineExpiry || !handler.requirements.contains("pack-security-reset-effects-v1") ||
+        !selectsDispatchRule ||
+        !handler.requirements.contains("pack-loan-interest-rule-v1")) {
+        using InterestMode = LoanInterestEvent::LegacyMode;
+        const auto selectLegacyInterest = [&content, cancellation] {
+            return selectEventRule(content, "hacker-elite:bank.loan-interest-compatibility",
+                                   "loan-interest-rule-selector-v1", cancellation);
+        };
+        std::array<RecurringCompatibilityBinding, 6> legacy{{
+            {"recent-hack-check", [&](auto date) { recentHacks.bindLegacy(actions, date); }},
+            {"mission-due-check", [&](auto date) {
+                bindLegacyRecurringEvent(actions, {"expire_due_fines", "fine_expiry_deadline",
+                    [&fineExpiry, legacyFineExpiryRule, legacyFineFollowupRule] {
+                        fineExpiry.run("hacker-elite:missions.fine-expiry-legacy-flow", "legacy-fine-expiry-flow-v1",
+                                       legacyFineExpiryRule, legacyFineFollowupRule);
+                    },
+                    [&fineExpiry] { return fineExpiry.applied; },
+                    [&content, cancellation, legacyFineExpiryRule](auto previous) {
+                        return fineExpiryDeadline(content, legacyFineExpiryRule(), previous, false, cancellation);
+                    }}, date);
+            }},
+            {"security-reset", [&](auto date) { reset.bindLegacy(actions, date); }},
+            {"npc-dispatch", [&](auto date) { npcUptake.bindLegacy(actions, date); }},
+            {loanInterestEventName, [&](auto date) {
+                interest.bindLegacy(actions, date ? InterestMode::Original : InterestMode::Immediate, selectLegacyInterest);
+            }},
+            {"loan-interest-staged", [&](auto date) {
+                if (date) throw std::runtime_error("Staged interest cannot bind original aliases");
+                interest.bindLegacy(actions, InterestMode::Staged, selectLegacyInterest);
+            }},
+        }};
+        bindRecurringCompatibility(content, event, handler, legacy, cancellation,
+                                   "hacker-elite:world.recurring-compatibility");
+    }
+    if (npcDispatchEffect && (selectsDispatchRule || handler.requirements.contains("npc-dispatch-effects-v1")))
+        npcUptake.bind(actions, handler, selectsDispatchRule);
+    const auto successor = dispatchPackEvent(content, _schedule, event, _after.date, cancellation,
+                                             std::move(actions));
     oneShot.checkPrepared();
     recentHacks.finish();
     npcAttempt.finish();
