@@ -165,6 +165,7 @@
     "gateway-seizure-selector-v1": ["behaviors-v1"],
     "gateway-seizure-v2": ["behaviors-v1"],
     "hardware-default-driver-v1": ["behaviors-v1"],
+    "hardware-default-refund-v1": ["behaviors-v1"],
     "hardware-default-notice-v1": ["behaviors-v1"],
     "hardware-delivery-driver-v1": [["hardware-market-v2", "hardware-delivery-v1"]],
     "hardware-driver-placement-v1": ["hardware-delivery-driver-v1"],
@@ -674,6 +675,7 @@
     "hardware-driver-placement-v1",
     "hardware-default-driver-v1",
     "hardware-default-notice-v1",
+    "hardware-default-refund-v1",
     "pack-hardware-delivery-rule-v1",
     "hardware-delivery-selector-v1",
     "legacy-hardware-delivery-v1",
@@ -2970,6 +2972,13 @@
     },
     "hardware.security-driver": {
       "script": "src/game/hardware/security_driver.lua",
+      "state_schema": null,
+      "exports": {
+        "describe": {"function": "describe", "arguments": ["integer"], "result": "nil"}
+      }
+    },
+    "hardware.delivery-refund": {
+      "script": "src/game/hardware/delivery_refund.lua",
       "state_schema": null,
       "exports": {
         "describe": {"function": "describe", "arguments": ["integer"], "result": "nil"}

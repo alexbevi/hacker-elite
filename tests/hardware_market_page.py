@@ -280,8 +280,7 @@ end}}
     shutil.copyfile(Path(__file__).parent / "fixtures/rule-packs/campaign_program_launch.lua",
                     behavior_script(custom, "campaign"))
     stock_market = behavior_script(base, "hardware.market").read_text()
-    stock_market = stock_market.replace(
-        '        host.refund_hardware_order(host.order_price(), "hacker-elite:hardware.market.refund")\n', "")
+    stock_market = stock_market.replace("        host.default_hardware_refund()\n", "")
     stock_market = stock_market.replace("        host.default_security_driver()\n", "")
     stock_market = stock_market.replace("        host.require_driver_placement(false)\n", "")
     required_driver = root / "hardware-required-driver"
@@ -289,6 +288,7 @@ end}}
     required["requires"].extend([
         "hardware-market-v2", "hardware-order-effects-v1", "hardware-delivery-refund-v1",
         "hardware-delivery-driver-v1", "hardware-default-driver-v1", "hardware-driver-placement-v1",
+        "hardware-default-refund-v1",
     ])
     required["dependencies"] = {"hacker-elite": base_manifest["version"]}
     required["behaviors"] = {"market": dict(base_manifest["behaviors"]["hardware.market"], script="scripts/market.lua")}
@@ -557,6 +557,32 @@ return {{deliver = function(kind, amount, _, _, _, _, warning, proximity)
     {fault}
     host.complete(action, 0, math.max(0, proximity - 2))
     {refund}
+    return nil
+end}}
+""", encoding="utf-8")
+    for name, legacy, amount in (
+        ("hardware-refund-policy", False, "paid - 1"),
+        ("hardware-refund-policy-legacy", True, "paid - 1"),
+        ("hardware-refund-policy-invalid", True, "paid + 1"),
+    ):
+        pack = root / name
+        delivery = "hardware-legacy-refund" if legacy else "hardware-selected-delivery"
+        shutil.copytree(root / delivery, pack)
+        manifest = json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
+        if not legacy:
+            script = pack / manifest["behaviors"]["delivery"]["script"]
+            source = script.read_text(encoding="utf-8")
+            direct_refund = f"host.refund_hardware_order(host.order_price(), {refund_key})"
+            assert source.count(direct_refund) == 1
+            script.write_text(source.replace(direct_refund, "host.default_hardware_refund()"), encoding="utf-8")
+        target = "hardware.delivery-refund"
+        manifest["requires"].append("hardware-default-refund-v1")
+        manifest["behaviors"]["refund"] = dict(base_manifest["behaviors"][target], script="scripts/refund.lua")
+        manifest["replacements"][f"hacker-elite:{target}"] = "refund"
+        write_json(pack / "manifest.json", manifest)
+        (pack / "scripts/refund.lua").write_text(f"""
+return {{describe = function(paid)
+    host.refund_hardware_order({amount}, "hacker-elite:hardware.market.refund")
     return nil
 end}}
 """, encoding="utf-8")

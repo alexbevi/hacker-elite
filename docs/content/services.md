@@ -366,11 +366,19 @@ With `hardware-delivery-refund-v1`, an installation rule reads the captured
 paid price from `host.order_price()`. After completing with `refund`, it
 calls `host.refund_hardware_order(amount, description_key)` once. The
 amount must equal the paid price. With `hardware-delivery-refund-v2`, the
-rule may also credit a positive amount below the paid price. The bundled rule
-still requests the full price. The description is a qualified catalog key
-readable by the delivery rule. The host stages the selected credit with the
-notice and queue consumption. Providers without a refund operation get the
-captured price and standard description when they complete with `refund`.
+rule may also credit a positive amount below the paid price. The description
+is a qualified catalog key readable by the delivery rule. The host stages the
+selected credit with the notice and queue consumption.
+
+With `hardware-default-refund-v1`, a delivery rule can call
+`host.default_hardware_refund()` after completing with `refund`. The
+bundled delivery and older providers without a refund operation share the
+[refund rule](../../packs/hacker-elite/src/game/hardware/delivery_refund.lua),
+`hacker-elite:hardware.delivery-refund`. It declares no state schema and
+exports `describe(paid) -> nil`. It calls
+`host.refund_hardware_order(amount, description_key)` once. The bundled
+recipe credits the full paid price. A replacement may credit a positive amount
+below that price and choose a catalog key visible to the refund provider.
 
 After preparation, the bundled handler calls `host.default_hardware_notice()`.
 The host invokes the selected [notice rule](../../packs/hacker-elite/src/game/hardware/delivery_notice.lua),

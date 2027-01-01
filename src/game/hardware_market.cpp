@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/hardware_market.h"
+#include "engine/pack_rule.h"
 #include "game/game_session.h"
 #include "game/gateway_device.h"
 #include "game/incoming_mail.h"
@@ -90,6 +91,8 @@ FileData securityDriver(std::string title, std::int64_t size, double version) {
 }
 
 constexpr char defaultSecurityDriverFeature[] = "hardware-default-driver-v1";
+constexpr char defaultRefundFeature[] = "hardware-default-refund-v1";
+constexpr std::string_view defaultRefundTarget = "hacker-elite:hardware.delivery-refund";
 
 FileData defaultSecurityDriver(const ContentSet &content, GatewaySecurityDevice device,
                                const ScriptCancellation &cancellation) {
@@ -250,6 +253,32 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
     };
     std::optional<Delivery> delivery;
     std::optional<bool> requireDriverPlacement;
+    const auto refund = [&](std::span<const ScriptValue> args, std::string_view producer, bool partial) {
+        const auto amount = std::get<std::int64_t>(args[0]);
+        require(amount == order.price || (partial && amount > 0 && amount < order.price));
+        return Refund{static_cast<std::int32_t>(amount),
+                      {std::string(producer), std::get<std::string>(args[1]), {}}};
+    };
+    const auto describeRefund = [&] {
+        const auto policy = content.behavior(defaultRefundTarget);
+        const auto &exports = policy.declaration.exports;
+        const auto describe = exports.find("describe");
+        require(policy.requirements.contains(defaultRefundFeature) && !policy.declaration.stateSchema &&
+                exports.size() == 1 && describe != exports.end() &&
+                describe->second.arguments == std::vector{Kind::Integer} && describe->second.result == Kind::Nil &&
+                !describe->second.optional);
+        std::optional<Refund> described;
+        const std::array<ScriptValue, 1> args{std::int64_t(order.price)};
+        invokeCheckedPackFlow(content, defaultRefundTarget, "describe", {
+            {"refund_hardware_order", {Kind::Integer, Kind::String}, Kind::Nil, [&](auto args) -> ScriptValue {
+                require(!described);
+                described = refund(args, defaultRefundTarget, true);
+                return {};
+            }},
+        }, cancellation, args);
+        require(described.has_value());
+        return std::move(*described);
+    };
     std::vector<ScriptHostFunction> hosts{
         {"cpu_speed", {Kind::Integer}, Kind::Integer, [&](auto args) -> ScriptValue {
             require(running && !warning && order.kind == HardwareKind::Cpu);
@@ -271,11 +300,15 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
             return std::int64_t(order.price);
         }});
         hosts.push_back({"refund_hardware_order", {Kind::Integer, Kind::String}, Kind::Nil, [&](auto args) -> ScriptValue {
-            const auto amount = std::get<std::int64_t>(args[0]);
             require(running && delivery && delivery->action == "refund" && !_refund);
-            require(amount == order.price || (partialRefunds && amount > 0 && amount < order.price));
-            _refund = Refund{static_cast<std::int32_t>(amount),
-                             {std::string(target), std::get<std::string>(args[1]), {}}};
+            _refund = refund(args, target, partialRefunds);
+            return {};
+        }});
+    }
+    if (!warning && selected.requirements.contains(defaultRefundFeature)) {
+        hosts.push_back({"default_hardware_refund", {}, Kind::Nil, [&](auto) -> ScriptValue {
+            require(running && delivery && delivery->action == "refund" && !_refund);
+            _refund = describeRefund();
             return {};
         }});
     }
@@ -335,8 +368,8 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
     _proximity = proximity;
     _outcome = action == "refund" ? HardwareDeliveryOutcome::Refunded
         : warning ? HardwareDeliveryOutcome::Warning : HardwareDeliveryOutcome::Installed;
-    if (_outcome == HardwareDeliveryOutcome::Refunded && !scriptedRefund)
-        _refund = Refund{order.price, marketText("refund")};
+    if (_outcome == HardwareDeliveryOutcome::Refunded && !scriptedRefund && !_refund)
+        _refund = describeRefund();
     require(_refund.has_value() == (_outcome == HardwareDeliveryOutcome::Refunded));
 }
 

@@ -232,6 +232,22 @@ local function partial_refunds()
   assert(host.pending() == 0 and host.balance() == balance + paid - orders and host.body() == notice)
   host.at(install + 2)
   assert(host.dispatch() and host.balance() == balance + paid - orders and host.messages() == messages + orders * 2)
+
+  host.restore("hardware-refund-policy-invalid")
+  host.at(install + 1)
+  before = host.record()
+  assert(not host.dispatch() and host.record() == before and host.saved() == saved)
+
+  for _, provider in ipairs({"hardware-refund-policy", "hardware-refund-policy-legacy"}) do
+    host.restore(provider)
+    host.at(install + 1)
+    assert(host.dispatch() and host.pending() == 0)
+    assert(host.hardware() == hardware and host.balance() == balance + paid - orders)
+    assert(host.messages() == messages + orders * 2 and host.saved() == saved)
+    assert(host.subject() == "hacker-elite:hardware.market.partially-refunded.subject")
+    host.reopen_delivery()
+    assert(host.pending() == 0 and host.balance() == balance + paid - orders and host.body() == notice)
+  end
   return nil
 end
 
