@@ -898,7 +898,7 @@ public:
     SessionLinkDiscovery prepareCompanyPhoneLink(const CompanyContacts &source, CompanyContactRole role,
                                                  const ContentSet &content);
     SessionLinkDiscovery prepareDirectoryLink(std::string_view address, const ContentSet &content);
-    std::vector<std::string> remoteCompanyLinks();
+    std::vector<std::string> remoteCompanyLinks(const ContentSet &content);
     SessionLinkDiscovery prepareCompanyLink(std::string_view address, const ContentSet &content);
     void commitLinkDiscovery(SessionLinkDiscovery &change, const ContentSet &content);
     // Recheck restored state or save the prepared new state before replacing

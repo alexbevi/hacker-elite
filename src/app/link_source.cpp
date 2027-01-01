@@ -26,7 +26,7 @@ public:
         else if (_directory) {
             for (const auto &host : initial.hosts)
                 if (host.listed) _captured.push_back(host.address);
-        } else _captured = session.remoteCompanyLinks();
+        } else _captured = session.remoteCompanyLinks(content);
     }
 
     void start() noexcept override {

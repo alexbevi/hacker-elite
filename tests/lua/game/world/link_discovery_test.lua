@@ -3,6 +3,7 @@ local function cases()
   local target = "hacker-elite:world.link-discovery"
   host.test("remote_lists", target, "")
   host.test("company_phone", target, "")
+  host.test("company_eligibility", "hacker-elite:world.company-link-eligibility", "")
   return nil
 end
 
@@ -25,4 +26,16 @@ local function company_phone()
   return nil
 end
 
-return {cases = cases, remote_lists = remote_lists, company_phone = company_phone}
+local function company_eligibility()
+  assert(host.matches("Example [Labs]", "eXAMPLE [lABS] Public"))
+  assert(not host.matches("Example [Labs]", "Other Example [Labs]"))
+  assert(not host.matches("Example [Labs]", "Example"))
+  assert(host.matches("Élan", "ÉLAN Public"))
+  assert(not host.matches("Élan", "élan Public"))
+  return nil
+end
+
+return {
+  cases = cases, remote_lists = remote_lists, company_phone = company_phone,
+  company_eligibility = company_eligibility,
+}

@@ -1889,6 +1889,13 @@
         }
       }
     },
+    "world.company-link-eligibility": {
+      "script": "src/game/world/company_link_eligibility.lua",
+      "state_schema": null,
+      "exports": {
+        "matches": {"function": "matches", "arguments": ["string", "string"], "result": "boolean"}
+      }
+    },
     "world.link-discovery": {
       "script": "src/game/world/link_discovery.lua",
       "state_schema": null,

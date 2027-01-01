@@ -2600,14 +2600,19 @@ or failed text/renderer preparation retain the preceding page and world state.
 
 View records opens the [company record browser](records.md#company-host-records).
 View links uses the shared [Links browser](#links-browser) under the
-selected `links.list` permission. It captures canonical computers whose raw
-location names start with the connected company name, using case-insensitive
-matching independently of listed or saved status. Any Filter input narrows
-that captured list by raw name prefix; the renderer uses the existing catalog
-names. Close returns to the authenticated company menu. Store prepends a missing
-link and reveals its location in normal color. A row click dials directly
-through the existing disconnect/dial flow. Opening, filtering and closing do
-not publish access logs or grant access to another computer.
+selected `links.list` permission. It captures eligible canonical computers in
+saved cohort order, independently of listed or saved status. The selected
+`hacker-elite:world.company-link-eligibility` rule has no state schema or game
+host operations. Its `matches(company: string, name: string) -> boolean` export
+receives the connected company's raw name and the candidate computer's raw
+name. The default compares the prefix, folding ASCII letters only. Store
+checks the same rule against the current canonical target before preparing
+[link discovery](#link-discovery). A provider failure aborts the operation.
+
+Filter narrows the captured list by raw name prefix. The renderer uses the
+existing catalog names. Close returns to the authenticated company menu. A row
+click dials through the existing disconnect/dial flow. Opening, filtering and
+closing leave access logs and grants unchanged.
 [Native evidence](../evidence/links.md#company-internal-services-links) covers
 the location index and the standalone ordering.
 

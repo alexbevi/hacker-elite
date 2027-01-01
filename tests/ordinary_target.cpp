@@ -328,7 +328,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             session.state()->speed = 0;
             Test::recordScenario(input, *shared, session, root, scenario);
             session.state()->speed = speed;
-            Test::linksScenario(input, *shared, session, root, scenario, relay);
+            Test::linksScenario(input, *shared, session, root, scenario,
+                                scenario == "host-pages-custom" ? "192.1.1.2" : relay);
             continue;
         }
         click(filesRow);

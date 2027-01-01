@@ -267,8 +267,12 @@ local function run(mode, source, target)
     if company then
         assert(title == "Example {Labs}" and subtitle == "Links")
         assert(host.caption("linksscreen_comptitle") == "Location name")
-        assert(row(source) and not row("192.1.1.2") and not row("192.2.1.2"))
-        if mode == "host-pages" then preview() end
+        if mode == "host-pages" then
+            assert(row(source) and not row("192.1.1.2") and not row("192.2.1.2"))
+            preview()
+        else
+            assert(row(target) and not row(source) and not row("192.1.1.1") and not row("192.2.1.2"))
+        end
     else
         assert(title == "InterNIC" and subtitle == (mode == "directory-custom" and "Selected directory é" or "Search list"))
         assert(host.exists(input) == (mode ~= "directory-small"))
@@ -280,7 +284,7 @@ local function run(mode, source, target)
         assert(host.caption("messagescreen_maintitle") == "Fixture Company")
         return nil
     end
-    if mode ~= "host-pages-custom" then store(i, mode == "directory-persist") end
+    store(i, mode == "directory-persist")
     close_links(menu, mode)
     assert(host.exists(menu) and host.same_session())
     if company then

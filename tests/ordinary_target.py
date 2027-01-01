@@ -118,8 +118,15 @@ end}
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"company-records": declaration}
     manifest["replacements"] = {"hacker-elite:records.company-access": "company-records"}
+    links = copy.deepcopy(model["behaviors"]["world.company-link-eligibility"])
+    links["script"] = "scripts/links.lua"
+    manifest["behaviors"]["company-links"] = links
+    manifest["replacements"]["hacker-elite:world.company-link-eligibility"] = "company-links"
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text('return {permits=function() return "access-denied" end}')
+    (folder / "scripts/links.lua").write_text(
+        'return {matches = function(company, name) return company == "Example {Labs}" and name == "Lua Systems Public" end}'
+    )
     for name, operation in (("admin-denied", "host.admin"), ("admin-logs-denied", "logs.read")):
         folder = root / name
         selected = copy.deepcopy(auth_manifest)
