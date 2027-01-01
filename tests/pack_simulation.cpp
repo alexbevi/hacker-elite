@@ -33,7 +33,7 @@ void checkDispatchPolicy(const WorldSchedule &schedule, const fs::path &file) {
     require(std::holds_alternative<std::monostate>(scenario.invoke("check")));
 }
 
-void checkInterestRule(const SessionState &state, const fs::path &file) {
+void checkInterestRule(const SessionState &state, const fs::path &file, bool deferred) {
     const auto bytes = Detail::readFile(file, maxScriptSourceBytes);
     ScriptProgram scenario(std::string(bytes.begin(), bytes.end()), "selected_loan_interest.lua", {
         {"event_date", {ScriptKind::String, ScriptKind::String}, ScriptKind::Integer, [&](auto args) -> ScriptValue {
@@ -49,9 +49,9 @@ void checkInterestRule(const SessionState &state, const fs::path &file) {
     });
     require(!state.messages.empty());
     const auto &notice = state.messages.back();
-    const std::array<ScriptValue, 4> args{std::int64_t(state.account.loan), notice.subject.behavior,
-                                          notice.subject.key, std::int64_t(notice.date)};
-    require(std::holds_alternative<std::monostate>(scenario.invoke("check", args)));
+    const std::array<ScriptValue, 5> args{std::int64_t(state.account.loan), notice.subject.behavior,
+                                          notice.subject.key, std::int64_t(notice.date), std::int64_t(state.date)};
+    require(std::holds_alternative<std::monostate>(scenario.invoke(deferred ? "check_deferred" : "check", args)));
 }
 
 void checkOpeningEvents(const SessionState &state, const fs::path &file, const fs::path &mode) {
@@ -173,8 +173,8 @@ int main(int argc, char *argv[]) {
             checkDispatchPolicy(*session.state()->worldSchedule, home / "world_dispatch_policy.lua");
             return 0;
         }
-        if (mode == "check-interest-rule") {
-            checkInterestRule(*session.state(), home / "selected_loan_interest.lua");
+        if (mode == "check-interest-rule" || mode == "check-interest-deferred") {
+            checkInterestRule(*session.state(), home / "selected_loan_interest.lua", mode == "check-interest-deferred");
             return 0;
         }
         if (mode == "check-opening-seeder-order" || mode == "check-reversed-opening-seeder-order" ||

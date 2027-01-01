@@ -167,15 +167,14 @@ final warm-up date before `register_player()`. The flow then uses
 the later menu actions handle registration, placement and the route. A missing,
 duplicate or out-of-order finalization step rejects the private candidate.
 The [retail timing](../evidence/session-start-date.md#world-changes-on-both-sides-of-registration)
-records the sweeps on both sides of registration. Each due interest event
-during opening consults the stateless
+records the sweeps on both sides of registration. During opening the bundled
+[interest account admission rule](banking.md#loan-interest-candidates) consults the stateless
 [`bank.opening-interest-accounts`](../../packs/hacker-elite/src/game/bank/opening_interest_accounts.lua)
 policy. It requires `opening-interest-accounts-v1` and exports
 `admit(warm_up: boolean, registered: boolean) -> boolean`. The bundled policy
 admits accounts only on menu sweeps after registration. Returning false gives
 the interest rule an empty account list and retains its recurring deadline
-calculation. The host rejects admission while registration is pending.
-Ordinary session updates skip this opening policy.
+calculation.
 The retail HUD uses the world RNG to [place labels before warm-up](../evidence/session-start-date.md#hud-label-draws-before-warm-up)
 when enabled and [optimize labels between live sweeps](../evidence/session-start-date.md#map-layout-draws-between-opening-sweeps).
 The standalone map uses its own UI seed.

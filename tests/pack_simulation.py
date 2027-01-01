@@ -1270,6 +1270,31 @@ def interest_events(root):
     script.write_text(script.read_text().replace("host.reschedule(next_date)", 'error("after settlement")'))
     run(registered_home, "reject", registered_pack, late_failure)
 
+    deferred_home = root / "deferred-interest-save"
+    shutil.copytree(registered_home, deferred_home)
+    admission = root / "deferred-interest-admission"
+    admission.mkdir()
+    admission_target = "bank.loan-interest-account-admission"
+    default = json.loads((base / "manifest.json").read_text())
+    admission_manifest = json.loads((delivery / "manifest.json").read_text())
+    admission_manifest.update(id="deferred-interest-admission", title="Interest account admission fixture")
+    admission_manifest["requires"].append("loan-interest-admission-v1")
+    admission_manifest["behaviors"] = {
+        "admission": dict(default["behaviors"][admission_target], script="admission.lua"),
+    }
+    admission_manifest["replacements"] = {f"hacker-elite:{admission_target}": "admission"}
+    (admission / "manifest.json").write_text(json.dumps(admission_manifest))
+    script = admission / "admission.lua"
+    script.write_text('return {admit=function() error("Interest account admission failed") end}')
+    run(deferred_home, "reject", registered_pack, registered_handler, admission)
+    script.write_text('''return {admit = function(live, warm_up, registered)
+  assert(live and not warm_up and registered)
+  return false
+end}
+''')
+    run(deferred_home, "advance", registered_pack, registered_handler, admission)
+    run(deferred_home, "check-interest-deferred", registered_pack, registered_handler, admission)
+
     run(registered_home, "advance", registered_pack, registered_handler)
     run(registered_home, "check-interest-rule", registered_pack, registered_handler)
     legacy_state = latest(home)["state"]

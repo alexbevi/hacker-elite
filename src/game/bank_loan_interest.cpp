@@ -52,6 +52,35 @@ bool includeOpeningAccounts(const ContentSet &content, const SessionState &state
     return included;
 }
 
+bool includeInterestAccounts(const ContentSet &content, const SessionState &state, LoanInterestPhase phase,
+                             const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:bank.loan-interest-account-admission";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto admit = exports.find("admit");
+    require(selected.requirements.contains("loan-interest-admission-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && admit != exports.end() && !admit->second.optional &&
+            admit->second.arguments == std::vector{Boolean, Boolean, Boolean} && admit->second.result == Boolean);
+
+    const bool live = phase == LoanInterestPhase::Live;
+    const bool registered = !state.pendingPlayerBank;
+    bool invoking = false;
+    std::optional<bool> openingAccounts;
+    auto rule = content.activate(target, {
+        {"opening_accounts", {}, Boolean, [&](auto) -> ScriptValue {
+            require(invoking && !live);
+            if (!openingAccounts) openingAccounts = includeOpeningAccounts(content, state, phase, cancellation);
+            return *openingAccounts;
+        }},
+    }, cancellation);
+    const std::array<ScriptValue, 3> facts{live, phase == LoanInterestPhase::WarmUp, registered};
+    invoking = true;
+    const auto admitted = std::get<bool>(rule->invoke("admit", facts, cancellation));
+    require(!admitted || registered);
+    return admitted;
+}
+
 LoanInterestInput captureAccounts(const SessionState &state, std::uint32_t deadline, bool includeAccounts) {
     LoanInterestInput input{deadline, {}};
     if (!includeAccounts) return input;
@@ -305,8 +334,7 @@ BankLoanInterest::Settlement BankLoanInterest::stageEvent(const SessionState &st
     state.validate(*_content);
     require(!state.worldSchedule && deadline && state.mail && checkActive());
     try {
-        const bool includeAccounts = phase == LoanInterestPhase::Live ||
-            includeOpeningAccounts(*_content, state, phase, _cancellation);
+        const bool includeAccounts = includeInterestAccounts(*_content, state, phase, _cancellation);
         auto input = captureAccounts(state, deadline, includeAccounts);
         auto result = evaluate(input, target);
         return Settlement(std::move(input), std::move(result), includeAccounts);

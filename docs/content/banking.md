@@ -50,7 +50,19 @@ Call `host.bind(rule)` once with a bare name in Hacker Elite or a qualified
 name in Hacker Elite or the selector provider's pack. The bundled selector
 binds `bank.loan-interest`.
 
-C++ captures up to 256 distinct Player account references in saved list order.
+The [account admission rule](../../packs/hacker-elite/src/game/bank/loan_interest_account_admission.lua)
+`hacker-elite:bank.loan-interest-account-admission` requires
+`loan-interest-admission-v1` and exports stateless
+`admit(live, warm_up, registered) -> boolean`. The bundled rule admits
+registered Player accounts during live dispatch. During opening it calls
+`host.opening_accounts()` to read the selected
+[opening policy](sessions.md#session-starting-date-and-world-warm-up).
+The host exposes that query during the admission invocation and accepts it
+only for opening events. A replacement can return false to evaluate the
+interest rule with an empty account list and retain its successor calculation.
+C++ rejects admission while registration is pending.
+
+C++ captures up to 256 distinct admitted Player account references in saved list order.
 Each has a signed-int32 loan and account number, a nonempty UTF-8 address of at
 most 23 bytes, an authorized leaf bank-name recipe and any saved computer name.
 Capture validation precedes execution and does not retire a healthy provider. Host indices are zero-based;
