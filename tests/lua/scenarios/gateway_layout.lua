@@ -135,4 +135,30 @@ local function large()
   return nil
 end
 
-return { entry = entry, expanded = expanded, replacement = replacement, reload = reload, large = large }
+local function artwork()
+  local remote = host.control("linksscreen_link 0")
+  click("hw_showgateway")
+  host.expect_close(25)
+  assert(host.rgb(490, 240) == 0x3c5a78, "The retained artwork stem did not supply the diagram")
+
+  host.select_manifest("layout-artwork", "replacement")
+  host.key("F5", false)
+  local picture = host.control("gateway_picture")
+  assert(host.diagnostic() == "" and host.rgb(490, 240) == 0x5a2850, "Lua artwork selection did not publish")
+
+  for _, variant in ipairs({"invalid", "missing"}) do
+    host.select_manifest("layout-artwork", variant)
+    host.key("F5", false)
+    assert(host.modal() and host.diagnostic() ~= "", variant)
+    assert(host.control("gateway_picture") == picture and host.rgb(490, 240) == 0x5a2850, variant)
+    assert(host.control("linksscreen_link 0") == remote and not host.exists("worldmap_smallmap"), variant)
+    assert(host.silent(), variant)
+    host.dismiss()
+  end
+  click("gateway_close")
+  assert(host.exists("worldmap_smallmap") and host.control("linksscreen_link 0") == remote)
+  host.expect_close(25)
+  return nil
+end
+
+return { entry = entry, expanded = expanded, replacement = replacement, reload = reload, large = large, artwork = artwork }

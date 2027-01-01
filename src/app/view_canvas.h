@@ -191,7 +191,7 @@ private:
     CatalogSelection lookup(const std::string &key) const;
     bool localize(const CatalogSelection &value);
     Item &control(const std::string &id, SDL_Rect bounds, bool interactive);
-    void sprite(Args args, std::string_view diagram);
+    void sprite(Args args, const std::function<std::string(const ContentSet &)> &diagram);
     Item &add(Args args, std::size_t geometry, std::size_t action);
     std::size_t controlIndex(const std::shared_ptr<Button> &control) const;
     void bindRegionCaption(std::size_t index, const CatalogSelection &source, RemoteTextStyle style);

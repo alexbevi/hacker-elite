@@ -81,7 +81,15 @@ struct LocalFormPane::HardwareSnapshot {
         if (display != Display::Layout) return;
         if (definition.width < 1 || definition.height < 1)
             throw std::runtime_error("Gateway diagram requires positive dimensions");
-        model.diagram = definition.layoutPath();
+        model.diagram = [this](const ContentSet &content) {
+            const std::array<ScriptValue, 2> args{std::int64_t(definition.imageIndex), definition.artworkStem};
+            const auto rule = content.activateView("hacker-elite:gateway-layout-artwork");
+            const auto result = rule->invoke("select", args);
+            const auto *stem = std::get_if<std::string>(&result);
+            if (!stem || !GatewayDefinition::validArtworkStem(*stem))
+                throw std::runtime_error("Invalid gateway layout artwork stem");
+            return "graphics/gateway/" + *stem + ".tif";
+        };
         model.numbers.insert({{"width", definition.width}, {"height", definition.height},
                               {"cpu_slots", definition.cpus.size()}, {"memory_slots", definition.memory.size()},
                               {"security_slots", definition.security.size()}});

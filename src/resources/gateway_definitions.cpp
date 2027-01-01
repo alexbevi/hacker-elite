@@ -164,15 +164,13 @@ bool GatewayDefinition::validSnapshot() const {
            !cpus.empty() && cpus.size() <= 32 && !memory.empty() && memory.size() <= 1024 && security.size() <= 64 &&
            std::ranges::all_of(cpus, validPoint) && std::ranges::all_of(memory, validPoint) &&
            std::ranges::all_of(security, validPoint) && validPoint(modem) && validPoint(power) &&
-           imageIndex < 128 && artworkStem.size() <= 255 &&
-           (artworkStem.empty() || imageIndex == 0) &&
-           std::ranges::none_of(artworkStem, [](unsigned char c) {
-               return c < 32 || c == 127 || c == '/' || c == '\\' || c == '.' || c == ':';
-           });
+           imageIndex < 128 && (artworkStem.empty() || (imageIndex == 0 && validArtworkStem(artworkStem)));
 }
 
-std::string GatewayDefinition::layoutPath() const {
-    return "graphics/gateway/" + (artworkStem.empty() ? "gateway" + std::to_string(imageIndex) : artworkStem) + ".tif";
+bool GatewayDefinition::validArtworkStem(std::string_view stem) {
+    return !stem.empty() && stem.size() <= 255 && std::ranges::none_of(stem, [](unsigned char c) {
+        return c < 32 || c == 127 || c == '/' || c == '\\' || c == '.' || c == ':';
+    });
 }
 
 std::string GatewayDefinition::thumbnailPath() const {

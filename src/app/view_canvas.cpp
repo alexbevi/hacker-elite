@@ -198,7 +198,7 @@ ViewCanvas::Item &ViewCanvas::control(const std::string &id, SDL_Rect bounds, bo
     return item;
 }
 
-void ViewCanvas::sprite(Args a, std::string_view diagram) {
+void ViewCanvas::sprite(Args a, const std::function<std::string(const ContentSet &)> &diagram) {
     if (_sprites >= 1200) throw std::runtime_error("Too many diagram sprites");
     const SDL_Rect bounds{number(a[2], -4096, 36863), number(a[3], -4096, 36863),
                           number(a[4], 1, 4096), number(a[5], 1, 4096)};
@@ -211,7 +211,8 @@ void ViewCanvas::sprite(Args a, std::string_view diagram) {
     if (interactive) item.control->caption = " ";
     if (name == "@diagram") {
         if (_diagram) throw std::runtime_error("Duplicate diagram");
-        auto decoded = decodeTiff(_shared.resources.read(diagram), std::string(diagram));
+        const auto path = diagram(_shared.content);
+        auto decoded = decodeTiff(_shared.resources.read(path), path);
         decoded.setAlpha(opacity / 100.f);
         _diagram = std::make_unique<ImageTexture>(_renderer, decoded);
         item.images.fill(_diagram.get());

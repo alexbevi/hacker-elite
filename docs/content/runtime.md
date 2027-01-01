@@ -1852,7 +1852,17 @@ The layout snapshot also supplies diagram geometry during composition.
 | `host.number(0, field)` | Also accepts diagram `width`, `height`, `cpu_slots`, `memory_slots` and `security_slots`. |
 | `host.slot(kind, index, axis)` | Read a diagram-relative `x` or `y` at a one-based index for `cpu`, `memory` or `security`. Use index 1 for `modem` or `power`. Invalid requests fail preparation. |
 | `host.scaled(size, reference, extent)` | Multiply size by the single-precision ratio of extent to reference and truncate. Inputs must be in 1–32767. |
-| `host.sprite(id, image, x, y, w, h, opacity, interactive)` | Clip an intrinsic image to the given rectangle. Use a graphics path, an empty string for a transparent area or `@diagram` once for the selected definition’s artwork. Enable pointer feedback with `true` and add a tooltip with `host.tooltip`. Release has no action. |
+| `host.sprite(id, image, x, y, w, h, opacity, interactive)` | Clip an intrinsic image to the given rectangle. Use a graphics path, an empty string for a transparent area or `@diagram` once to request artwork from the selected Lua policy. Enable pointer feedback with `true` and add a tooltip with `host.tooltip`. Release has no action. |
+
+The [artwork view](../../packs/hacker-elite/src/ui/panes/gateway_layout_artwork.lua)
+`hacker-elite:gateway-layout-artwork` exports `select(image_index, saved_stem)`.
+It receives the captured definition's zero-based image index and its saved
+artwork stem, which is empty for numbered artwork. The bundled view uses
+the saved stem when present and `gateway<image_index>` otherwise. Return a
+single stem without an extension. The host validates it and loads
+`graphics/gateway/<stem>.tif` from mounted resources. Selection and decoding
+run only when the layout requests `@diagram`. A failed selection or load
+rejects the candidate overlay.
 
 Sprites can extend beyond the canvas. Position each axis from −4096 to 36863,
 with dimensions from 1 to 4096 and opacity from 0 to 100. To cover dense

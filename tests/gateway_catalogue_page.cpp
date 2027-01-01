@@ -909,7 +909,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             const auto *definition = fresh.state()->gateway.resolveDefinition(definitions);
             require(!definitions.find(destination.definition) && definition &&
                         fresh.state()->gateway.snapshot == destination.snapshot &&
-                        definition->layoutPath() == "graphics/gateway/custom.tif" && definition->bandwidth == 12,
+                        definition->artworkStem == "custom" && definition->bandwidth == 12,
                     "Installed gateway did not resolve retained capacities and artwork after removing its definition");
             GatewayCatalogue missing(*shared->content, definitions);
             require(!missing.find(destination.definition) &&

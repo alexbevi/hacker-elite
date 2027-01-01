@@ -196,6 +196,26 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     }
     {
         auto shared = sharedData();
+        shared->developmentPacks = {base, root / "layout-artwork"};
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        GatewayDefinitions definitions;
+        definitions.load(*shared->resources);
+        model.gateway.snapshot = *definitions.find(model.gateway.definition);
+        model.gateway.snapshot->imageIndex = 0;
+        model.gateway.snapshot->artworkStem = "custom";
+        model.validate(*shared->content);
+        const auto encoded = encodeSessionRecord(model, *shared->content);
+        const auto files = snapshot(root / "active");
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        scenario("artwork", desktop, *shared, 1001);
+        require(encodeSessionRecord(model, *shared->content) == encoded && snapshot(root / "active") == files,
+                "Artwork selection changed the gateway or wrote storage");
+    }
+    {
+        auto shared = sharedData();
         GameSession session;
         prepare(*shared, session);
         GatewayDefinitions definitions;

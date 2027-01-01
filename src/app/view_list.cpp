@@ -1078,7 +1078,7 @@ void ViewList::compose(const std::string &state, const std::string &address, con
         _canvas._started = now;
         host = _canvas.bindings([&batch](const auto &ref) { return batch.lookup(ref); });
         layoutBindings(host);
-        if (!model.diagram.empty()) {
+        if (model.diagram) {
             using enum ScriptKind;
             host.push_back({"scaled", {Integer, Integer, Integer}, Integer, [](Args a) {
                 return std::int64_t(scaled(number(a[0], 1, 32767), number(a[1], 1, 32767), number(a[2], 1, 32767)));
@@ -1139,7 +1139,7 @@ void ViewList::compose(const std::string &state, const std::string &address, con
     args.insert(args.end(), model.extra.begin(), model.extra.end());
     const auto role = model.layout == Layout::Form ? "form" : "list";
     ScriptLimits limits;
-    if (!model.diagram.empty() || model.grid || model.scrollable || model.layout == Layout::Strips) {
+    if (model.diagram || model.grid || model.scrollable || model.layout == Layout::Strips) {
         limits.hostCalls = 7168;
         limits.instructions = model.scrollable ? 2000000 : 250000;
     }

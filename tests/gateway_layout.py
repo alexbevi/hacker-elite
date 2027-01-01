@@ -17,6 +17,7 @@ from desktop_connection import fixtures as connection_fixtures
 from gameplay_pack_fixture import gameplay_pack
 from gateway_layout_fixture import layout_images
 from tiff_probe import tiff
+from view_fixture import view_pack
 
 
 def fixtures(root, base):
@@ -88,6 +89,25 @@ def reload_fixture(root, tests):
         write_json(pack / (name + ".json"), manifest)
 
 
+def artwork_fixture(root, base):
+    version = json.loads((base / "manifest.json").read_text())["version"]
+    pack = view_pack(root, version, "layout-artwork", "gateway-layout-artwork")
+    manifest = json.loads((pack / "manifest.json").read_text())
+    for variant, stem in [("replacement", "alternate"), ("invalid", "../alternate"), ("missing", "absent")]:
+        script = variant + ".lua"
+        (pack / script).write_text(f'''return {{select = function(index, stem)
+  assert(index == 0 and stem == "custom")
+  return "{stem}"
+end}}
+''', encoding="utf-8")
+        manifest["views"]["window"]["script"] = script
+        write_json(pack / (variant + ".json"), manifest)
+    shutil.copyfile(pack / "replacement.json", pack / "manifest.json")
+    assets = root / "graphics/gateway"
+    for stem, rgb in [("custom", (60, 90, 120)), ("alternate", (90, 40, 80))]:
+        (assets / (stem + ".tif")).write_bytes(tiff(201, 201, 3, bytes(rgb) * 201 * 201))
+
+
 def app_checks(app, root, data, base):
     profiles = root / "active"
     before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
@@ -116,6 +136,7 @@ if __name__ == "__main__":
         shutil.copyfile(tests / "lua/scenarios/gateway_layout.lua", root / "gateway_layout.lua")
         shutil.copytree(tests / "fixtures/view-packs/alternate-layout", root / "layout-alternate")
         reload_fixture(root, tests)
+        artwork_fixture(root, Path(base))
         result = subprocess.run([contract, directory, data, base, str(Path(__file__).parent / "fixtures/calendar-fallback.ttf")],
                                 cwd=directory, capture_output=True, text=True, timeout=280, check=False)
         assert "layout-private-key" not in result.stdout + result.stderr

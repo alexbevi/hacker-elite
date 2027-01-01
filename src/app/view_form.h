@@ -29,7 +29,7 @@ public:
         std::string reservedPrefix{};
         std::map<std::string, std::int64_t> numbers{};
         std::function<CatalogSelection(const ContentSet &, std::string_view)> text{};
-        std::string diagram{};
+        std::function<std::string(const ContentSet &)> diagram{};
         bool desktopForm = false;
         std::string snapshot{};
         Surface surface = Surface::Form;

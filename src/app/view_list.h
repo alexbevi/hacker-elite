@@ -34,7 +34,7 @@ public:
         bool timed = false;
         bool allowEmpty = false;
         std::string_view reservedPrefix{};
-        std::string_view diagram{};
+        std::function<std::string(const ContentSet &)> diagram{};
         bool grid = false, preview = false, scrollable = false;
         int selectedRow = 0;
         bool replaceRows = false;
