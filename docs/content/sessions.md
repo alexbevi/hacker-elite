@@ -3046,8 +3046,11 @@ These handlers receive the saved payload, deadline and dispatch date plus
 `host.reschedule(date)` for recurring events. Dispatch skips the game's
 effect bindings, cadence hosts and legacy selectors. Events with a declared
 effect or capture continue to use their game bindings under the same provider.
-The queue-only contract uses the existing save fields and can be selected
-when reopening an older checkpoint.
+`pack-event-queue-only-v2` also permits [inbox notices](#event-inbox-notices)
+when the provider declares a notice feature. The handler chooses whether to
+deliver a notice and schedule another occurrence without invoking the game's
+effect or legacy selection code. Both versions use the existing save fields
+and can be selected when reopening an older checkpoint.
 
 Native bindings that require a world change record completion after staging
 the effect and its required notices. Missing or duplicate effects discard the

@@ -2295,13 +2295,21 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const auto target = statelessEventTarget(event.pack.owner, event.pack.name);
     const auto handler = content.behavior(target);
     const auto effect = content.eventEffect(target);
-    if (effect.empty() && !content.eventRequiresCapture(target) &&
-        handler.requirements.contains("pack-event-queue-only-v1")) {
-        dispatchPackEvent(content, _schedule, event, _after.date, cancellation);
+    const bool queueWithNotices = handler.requirements.contains("pack-event-queue-only-v2");
+    const bool queueOnly = effect.empty() && !content.eventRequiresCapture(target) &&
+        (queueWithNotices || handler.requirements.contains("pack-event-queue-only-v1"));
+    std::vector<ScriptHostFunction> actions;
+    EventNotice notice;
+    const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
+    if ((!queueOnly || queueWithNotices) &&
+        (namedNotice || handler.requirements.contains("pack-event-notice-v1")))
+        notice.bind(actions, _after, target, namedNotice);
+    if (queueOnly) {
+        dispatchPackEvent(content, _schedule, event, _after.date, cancellation, std::move(actions));
+        notice.finish();
         return;
     }
 
-    std::vector<ScriptHostFunction> actions;
     std::optional<CompanyGrowthPlan> companyGrowth;
     std::optional<ActorAccountEffects> actorAccounts;
     RecentHackEvent recentHacks(*_security._content, _after, _security._cancellation);
@@ -2318,7 +2326,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     NpcUptakeEvent npcUptake(*this, event);
     NpcAttemptEvent npcAttempt(*this, event);
     std::optional<bool> expiryAllowed;
-    EventNotice notice;
     OneShotEvent oneShot;
     const bool sharedCadence = handler.requirements.contains("pack-event-cadence-v1");
     if (sharedCadence) {
@@ -2345,9 +2352,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         npcAttempt.bind(actions, handler);
     else if (oneShot.bind(effect, *this, event, actions, handler, target))
         matchedEffect = true;
-    const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
-    if (namedNotice || handler.requirements.contains("pack-event-notice-v1"))
-        notice.bind(actions, _after, target, namedNotice);
     const bool stockRegistered = matchesEffect("company-stock");
     const bool namedStock = handler.requirements.contains("pack-company-stock-effects-v2") ? stockRegistered
         : handler.requirements.contains("pack-company-stock-effects-v1");

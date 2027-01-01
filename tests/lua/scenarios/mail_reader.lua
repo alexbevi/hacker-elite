@@ -473,6 +473,10 @@ end
 
 local revised_notice_body = "The revised survey is ready. It has 2 sections."
 
+local function dispatch_migrated_notice()
+  return dispatch_notice_after(60, "Survey revision", revised_notice_body)
+end
+
 local function dispatch_edited_notice()
   return dispatch_notice_after(120, "Survey revision", revised_notice_body)
 end
@@ -492,5 +496,6 @@ return {
   dispatch_pack_notice = dispatch_pack_notice, restore_pack_notice = restore_pack_notice,
   request_pack_notice = request_pack_notice, dispatch_requested_notice = dispatch_requested_notice,
   request_edited_notice = request_edited_notice, dispatch_edited_notice = dispatch_edited_notice,
+  dispatch_migrated_notice = dispatch_migrated_notice,
   read_edited_notice = read_edited_notice
 }

@@ -47,8 +47,26 @@ def write_survey_form(path, left):
     """, encoding="utf-8")
 
 
+def use_queued_notice_dispatch(folder, pack):
+    pack["requires"] += ["pack-event-queue-only-v2", "pack-event-cadence-v1"]
+    name = "guard-legacy-notice"
+    target = "hacker-elite:world.offer-expiry-compatibility"
+    pack["behaviors"][name] = {
+        "script": f"scripts/{name}.lua",
+        "state_schema": None,
+        "exports": {"bind": {"function": "bind", "arguments": ["string", "string"], "result": "nil"}},
+    }
+    pack["replacements"][target] = name
+    (folder / pack["behaviors"][name]["script"]).write_text("""
+        return {bind = function(owner)
+          assert(owner ~= "notice-fixture", "Queue notice entered the native effect dispatcher")
+          return nil
+        end}
+    """, encoding="utf-8")
+
+
 def event_notice_pack(root, base, variant, body_key, after_notice="", *,
-                      view_action=False, named_notice=False, before_notice=""):
+                      view_action=False, named_notice=False, before_notice="", queued=False):
     folder = root / f"mail-{variant}"
     pack = gameplay_pack(folder)
     pack["id"] = "notice-fixture"
@@ -79,6 +97,8 @@ def event_notice_pack(root, base, variant, body_key, after_notice="", *,
             },
         },
     }
+    if queued:
+        use_queued_notice_dispatch(folder, pack)
     write_json(folder / "manifest.json", pack)
     write_json(folder / "locales/en.json", {
         "format_version": 1, "locale": "en",
@@ -155,7 +175,7 @@ return {open = empty, compose = empty, handle = handle}
                       'host.reschedule(deadline + 180); error("discard notice and successor")')
     event_notice_pack(root, base, "event-notice-dangling", "notice-fixture:notice.body",
                       'host.reschedule(deadline + 180); host.notice_text("body", "unconsumed", "draft")',
-                      named_notice=True)
+                      named_notice=True, queued=True)
     event_notice_pack(root, base, "event-notice-duplicate", "notice-fixture:notice.body",
                       named_notice=True,
                       before_notice='host.notice_text("body", "label", "survey"); '
@@ -386,6 +406,7 @@ def editable_notice_replay(command, root, pack):
     manifest = json.loads(manifest_path.read_text())
     manifest["requires"].remove("pack-event-notice-v1")
     manifest["requires"] += ["pack-event-notice-v2", "messageformat-v1"]
+    use_queued_notice_dispatch(pack, manifest)
     write_json(manifest_path, manifest)
     catalog["messages"]["notice.body"] = {
         "format": "icu-mf1",
@@ -396,9 +417,13 @@ def editable_notice_replay(command, root, pack):
     script = pack / "scripts/notice.lua"
     source = script.read_text(encoding="utf-8")
     script.write_text(source.replace("host.deliver_notice(", """
+            assert(host.event_deadline == nil, "Queue notice received a game cadence host")
             host.notice_text("body", "label", "revised survey")
             host.notice_integer("body", "sections", 2)
             host.deliver_notice(""", 1), encoding="utf-8")
+    assert replay(original, "dispatch_migrated_notice", save=True) != original_gameplay
+    replay(original, "read_edited_notice")
+
     revised = fork("action-edit")
     edited_gameplay = replay(revised, "request_edited_notice", save=True)
     assert edited_gameplay != original_gameplay
