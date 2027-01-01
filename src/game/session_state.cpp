@@ -887,7 +887,7 @@ void SessionState::validate(const ContentSet &content) const {
         require(!mission.ruleState || mission.definition.has_value());
         if (mission.definition)
             require(playerMission && !mission.specialMission && !mission.npcPriority &&
-                    validMissionDefinitionId(*mission.definition));
+                    validBehaviorRegistrationId(*mission.definition));
         if (mission.allFileTheft) {
             require(mission.type == 1 && mission.data == "ALL");
             mission.allFileTheft->validate();

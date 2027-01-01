@@ -19,7 +19,7 @@ namespace ContentDetail { struct PackManifest; }
 
 bool validContentPackId(std::string_view id);
 bool validCatalogLocale(std::string_view locale);
-bool validMissionDefinitionId(std::string_view id);
+bool validBehaviorRegistrationId(std::string_view id);
 
 struct PackLoadContract {
     bool (&supportsFeature)(std::string_view feature);
@@ -35,6 +35,10 @@ struct PackLoadContract {
         std::string_view owner, defaults;
     };
     std::optional<FeaturePrerequisites> prerequisitePolicy = std::nullopt;
+    struct BehaviorRegistrationSchema {
+        std::string_view field, feature, entry;
+    };
+    std::optional<BehaviorRegistrationSchema> behaviorRegistrations = std::nullopt;
 };
 
 struct PackIdentity {

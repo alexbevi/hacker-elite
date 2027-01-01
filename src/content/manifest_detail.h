@@ -58,7 +58,7 @@ inline bool identifier(std::string_view text, bool pack) {
 }
 
 inline void fields(const Json &value, std::initializer_list<std::string_view> required, const std::string &context,
-            std::initializer_list<std::string_view> optional = {}) {
+            std::initializer_list<std::string_view> optional = {}, std::string_view extension = {}) {
     if (!value.is_object())
         fail(context, "expected object");
     for (const auto name : required)
@@ -66,6 +66,7 @@ inline void fields(const Json &value, std::initializer_list<std::string_view> re
             fail(context, "missing field '" + std::string(name) + "'");
     for (const auto &[name, unused] : value.items()) {
         (void)unused;
+        if (!extension.empty() && name == extension) continue;
         if (std::find(required.begin(), required.end(), name) == required.end()
             && std::find(optional.begin(), optional.end(), name) == optional.end())
             fail(context, "unsupported field '" + name + "'");

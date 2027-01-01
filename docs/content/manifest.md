@@ -45,8 +45,10 @@ the local `survey-job` behavior.
 The selection qualifies both IDs with the pack ID. Two packs can declare
 `survey` independently. Duplicate local IDs and missing behaviors fail at
 load. Registration only resolves declarations. It leaves Lua activation and
-gameplay dispatch to the caller and adds no playable offers. Mission
-declarations enter the pack gameplay record and affect the resolved gameplay
+gameplay dispatch to the caller and adds no playable offers. The game's pack
+contract supplies the field and feature to the shared reader, which resolves
+the registered behavior IDs. Mission declarations enter the pack gameplay
+record and affect the resolved gameplay
 fingerprint through the pack digest. The pack probe lists resolved missions
 alongside the gameplay record when contributions are selected.
 

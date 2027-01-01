@@ -64,8 +64,8 @@ public:
                                                 ScriptLimits limits = {}) const;
     CatalogSelection viewText(std::string_view target, std::string_view locale, std::string_view key,
                               const MessageArguments &arguments = {}) const;
-    // Qualified mission ID -> qualified behavior target.
-    const std::map<std::string, std::string, std::less<>> &missions() const { return _missions; }
+    // Qualified registration ID -> qualified behavior target.
+    const std::map<std::string, std::string, std::less<>> &registeredBehaviors() const { return _registeredBehaviors; }
     const std::string &canonical() const { return _canonical; }
     const std::string &sha256() const { return _sha256; }
     ResolvedBehavior behavior(std::string_view target) const;
@@ -101,7 +101,7 @@ private:
     explicit ContentSet(CatalogSet catalogs) : _catalogs(std::move(catalogs)) {}
     std::shared_ptr<const void> _selectionIdentity = std::make_shared<const char>(0);
     CatalogSet _catalogs;
-    std::map<std::string, std::string, std::less<>> _providers, _missions, _views;
+    std::map<std::string, std::string, std::less<>> _providers, _registeredBehaviors, _views;
     std::map<std::string, std::string, std::less<>> _desktopForms;
     std::map<std::string, BehaviorChunks, std::less<>> _chunks;
     std::map<std::string, Chunk, std::less<>> _viewChunks;

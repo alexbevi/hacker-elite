@@ -72,8 +72,8 @@ std::vector<Contribution> selectContributions(const ContentSet &content, const S
                 std::ranges::equal(select->second.arguments, std::array{Integer, Integer, Integer}),
             "Invalid mission contribution selector");
     std::vector<Contribution> definitions;
-    definitions.reserve(content.missions().size());
-    for (const auto &[id, behavior] : content.missions()) definitions.push_back({id, behavior});
+    definitions.reserve(content.registeredBehaviors().size());
+    for (const auto &[id, behavior] : content.registeredBehaviors()) definitions.push_back({id, behavior});
 
     bool selecting = false;
     std::vector<Contribution> requested;
@@ -308,7 +308,7 @@ SessionState prepareMissionBoard(const ContentSet &content, const SessionState &
 }
 SessionState prepareMissionContributions(const ContentSet &content, const SessionState &state,
                                          ScriptCancellation cancellation) {
-    if (content.missions().empty()) return state;
+    if (content.registeredBehaviors().empty()) return state;
     require(state.missionBoard.has_value(), "Mission contributions require a prepared board");
     const auto requested = selectContributions(content, state, cancellation);
     if (requested.empty()) return state;
@@ -430,8 +430,8 @@ void assignMissionOffer(const ContentSet &content, SessionState &state, std::uin
     offers.erase(found);
     state.missions.push_back(mission);
     if (mission.definition) {
-        const auto definition = content.missions().find(*mission.definition);
-        require(definition != content.missions().end(), "Missing mission definition during assignment");
+        const auto definition = content.registeredBehaviors().find(*mission.definition);
+        require(definition != content.registeredBehaviors().end(), "Missing mission definition during assignment");
         const auto selected = content.behavior(definition->second);
         if (hasAuthoredDeadline(selected.declaration)) {
             auto instance = content.activate(definition->second, {}, cancellation);

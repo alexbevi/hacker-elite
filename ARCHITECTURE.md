@@ -38,7 +38,7 @@ or game-specific debug registry. Both applications share [SDL display ownership]
 [record operations](src/engine/record_bindings.cpp). The game pack reader
 and selection runtime take a
 [caller-supplied pack contract](docs/content/manifest.md#manifest-and-plain-catalogs)
-for feature validation and record identity.
+for feature validation, named behavior registrations and record identity.
 Hacker Elite still starts in Frontend and owns its existing session format. The Lua
 [game entry](docs/content/runtime.md#game-entry) chooses the first screen
 for an admitted map or quick-link dial. Desktop checks the choice against

@@ -101,6 +101,7 @@ constexpr PackLoadContract gamePackContract{
     "hacker-elite.gameplay-selection.v1",
     PackLoadContract::Rename{legacyBasePackId, basePackId},
     PackLoadContract::FeaturePrerequisites{basePackId, defaultFeaturePrerequisites},
+    PackLoadContract::BehaviorRegistrationSchema{"missions", "mission-contributions-v1", "mission"},
 };
 
 } // namespace

@@ -586,7 +586,7 @@ std::chrono::steady_clock::duration prepareNewSessionWorld(const ContentSet &con
         lateWorld = 1u << 4, contacts = 1u << 5, schedule = 1u << 6, finalization = 1u << 7, contributions = 1u << 8;
     const bool hasLateWorld = context.newMailboxes && context.resources.mounted();
     const bool hasWarmup = context.registeredRank.has_value();
-    const bool hasContributions = !content.missions().empty();
+    const bool hasContributions = !content.registeredBehaviors().empty();
     const unsigned required = actors | services | missions | officials | contacts | schedule |
         (hasLateWorld ? lateWorld : 0) | (hasWarmup ? finalization : 0) | (hasContributions ? contributions : 0);
 

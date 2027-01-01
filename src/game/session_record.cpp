@@ -2130,8 +2130,8 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         }
         const auto requireDefinition = [&](const SessionMission &mission) {
             if (!mission.definition) return;
-            require(validMissionDefinitionId(*mission.definition));
-            if (!content.missions().contains(*mission.definition))
+            require(validBehaviorRegistrationId(*mission.definition));
+            if (!content.registeredBehaviors().contains(*mission.definition))
                 throw MissingMissionDefinition(*mission.definition);
         };
         for (const auto &mission : result.missions) requireDefinition(mission);

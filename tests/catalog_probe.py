@@ -306,11 +306,14 @@ class CatalogProbe(unittest.TestCase):
         owner = self.root / "owner"
         former = gameplay_pack(owner)
         former["id"] = "org.hackerelite.base"
+        former["requires"].append("fixture-workflows-v1")
+        former["workflows"] = {"example": "sample.flow"}
         write_json(owner / "manifest.json", former)
         addon = self.root / "addon"
         custom = gameplay_pack(addon)
         custom["dependencies"] = {former["id"]: former["version"]}
         custom["replacements"] = {former["id"] + ":sample.flow": "sample.flow"}
+        custom["workflows"] = {"example": "sample.flow"}
         write_json(addon / "manifest.json", custom)
         (addon / "scripts/flow.lua").write_text(SOURCE.replace("x+1", "x+5"), encoding="utf-8")
 
@@ -332,6 +335,12 @@ class CatalogProbe(unittest.TestCase):
 
         self.manifest["requires"].append("fixture-base-v1")
         write_json(self.pack / "manifest.json", self.manifest)
+        undeclared = run_lifecycle()
+        self.assertEqual(undeclared.returncode, 1, undeclared.stdout)
+        self.assertIn("workflows and fixture-workflows-v1 require each other", undeclared.stderr)
+
+        custom["requires"].append("fixture-workflows-v1")
+        write_json(addon / "manifest.json", custom)
         result = run_lifecycle()
         self.assertEqual(result.returncode, 0, result.stderr)
 

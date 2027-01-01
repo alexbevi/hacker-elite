@@ -72,8 +72,8 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
             if (result._catalogs._packs.at(dependency).gameplay()) dependencies.push_back(dependency);
         }
         packs[id] = {{"sha256", gameplay.sha256}, {"dependencies", std::move(dependencies)}};
-        for (const auto &[name, behavior] : gameplay.missions)
-            result._missions.emplace(id + ":" + name, id + ":" + behavior);
+        for (const auto &[name, behavior] : gameplay.registeredBehaviors)
+            result._registeredBehaviors.emplace(id + ":" + name, id + ":" + behavior);
         for (const auto &[name, declaration] : gameplay.behaviors) {
             const auto qualified = id + ":" + name;
             declarations.emplace(qualified, &declaration);

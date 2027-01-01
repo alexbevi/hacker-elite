@@ -19,7 +19,7 @@ nlohmann::json validateMissions(const HackerElite::ContentSet &content, std::str
     const auto parsed = std::from_chars(dateText.data(), end, date);
     if (parsed.ec != std::errc{} || parsed.ptr != end) throw std::invalid_argument("Invalid mission probe date");
     auto missions = nlohmann::json::array();
-    for (const auto &[id, behavior] : content.missions()) {
+    for (const auto &[id, behavior] : content.registeredBehaviors()) {
         const auto selected = content.behavior(behavior);
         try {
             (void)authoredClaimExport(selected.declaration);
@@ -77,7 +77,7 @@ int main(int argc, char *argv[]) {
                 output = {{"sha256", content.sha256()}, {"record", nlohmann::json::parse(content.canonical())},
                           {"providers", content.providers()}, {"packs", content.catalogs().order()}};
                 if (!content.views().empty()) output["views"] = content.views();
-                if (!content.missions().empty()) output["missions"] = content.missions();
+                if (!content.registeredBehaviors().empty()) output["missions"] = content.registeredBehaviors();
             }
             std::cout << output.dump() << '\n';
             return 0;

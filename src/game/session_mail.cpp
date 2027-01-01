@@ -509,8 +509,8 @@ ContributionEvaluation evaluateMissionContribution(const ContentSet &content, co
         std::ranges::find(submission.draft.claims, mission.id, &MissionClaim::mission) == submission.draft.claims.end())
         return {};
 
-    const auto entry = content.missions().find(*mission.definition);
-    if (entry == content.missions().end()) throw MissingMissionDefinition(*mission.definition);
+    const auto entry = content.registeredBehaviors().find(*mission.definition);
+    if (entry == content.registeredBehaviors().end()) throw MissingMissionDefinition(*mission.definition);
     const auto &behavior = entry->second;
     const auto selected = content.behavior(behavior);
     const auto name = authoredClaimExport(selected.declaration);

@@ -326,16 +326,19 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         if (!result.behaviors.contains(local)) fail(context, "unknown local replacement provider '" + local + "'");
         result.replacements.emplace(target, local);
     }
-    if (manifest.contains("missions")) {
-        const auto &missions = manifest.at("missions");
-        if (!missions.is_object() || missions.empty() || missions.size() > 256)
-            fail(context, "expected 1..256 mission declarations");
-        for (const auto &[id, entry] : missions.items()) {
-            const auto label = context + " mission '" + id + "'";
-            if (!identifier(id, false)) fail(label, "invalid local mission id");
+    const auto &schema = contract.behaviorRegistrations;
+    if (schema && manifest.contains(schema->field)) {
+        const auto &registrations = manifest.at(schema->field);
+        const std::string entryName{schema->entry};
+        if (!registrations.is_object() || registrations.empty() || registrations.size() > 256)
+            fail(context, "expected 1..256 " + entryName + " declarations");
+        for (const auto &[id, entry] : registrations.items()) {
+            const auto label = context + " " + entryName + " '" + id + "'";
+            if (!identifier(id, false)) fail(label, "invalid local " + entryName + " id");
             const auto local = text(entry, label + " behavior", 128);
-            if (!result.behaviors.contains(local)) fail(label, "unknown local mission behavior '" + local + "'");
-            result.missions.emplace(id, local);
+            if (!result.behaviors.contains(local))
+                fail(label, "unknown local " + entryName + " behavior '" + local + "'");
+            result.registeredBehaviors.emplace(id, local);
         }
     }
     auto gameplayFeatures = Json::array();
@@ -346,7 +349,7 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         {"script_api", 1}, {"lua", "5.5"}, {"requires", std::move(gameplayFeatures)}, {"behaviors", std::move(normalized)},
         {"scripts", std::move(scripts)}, {"replacements", replacements}};
     if (!usedModules.empty()) record["behavior_modules"] = std::move(usedModules);
-    if (!result.missions.empty()) record["missions"] = result.missions;
+    if (!result.registeredBehaviors.empty()) record[schema->field] = result.registeredBehaviors;
     if (prerequisites) {
         auto table = Json::object();
         for (const auto &[feature, clauses] : *prerequisites) {
@@ -367,7 +370,7 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
 bool validContentPackId(std::string_view id) { return identifier(id, true); }
 bool validCatalogLocale(std::string_view locale) { return localeId(locale); }
 
-bool validMissionDefinitionId(std::string_view id) {
+bool validBehaviorRegistrationId(std::string_view id) {
     const auto colon = id.find(':');
     return colon != id.npos && validContentPackId(id.substr(0, colon)) && identifier(id.substr(colon + 1), false);
 }
@@ -375,10 +378,12 @@ bool validMissionDefinitionId(std::string_view id) {
 namespace {
 bool supportedFeature(std::string_view feature, const PackLoadContract &contract) {
     constexpr auto formatFeatures = std::to_array<std::string_view>({
-        "behaviors-v1", "catalogs-v1", "messageformat-v1", "mission-contributions-v1",
+        "behaviors-v1", "catalogs-v1", "messageformat-v1",
         "optional-exports-v1", "translations-v1", "views-v1", "desktop-forms-v1",
     });
-    return std::ranges::find(formatFeatures, feature) != formatFeatures.end() || contract.supportsFeature(feature);
+    return std::ranges::find(formatFeatures, feature) != formatFeatures.end() ||
+           (contract.behaviorRegistrations && feature == contract.behaviorRegistrations->feature) ||
+           contract.supportsFeature(feature);
 }
 
 auto readFeaturePrerequisites(const Json &declaration, const PackLoadContract &contract,
@@ -428,9 +433,12 @@ std::set<std::string> readManifestFeatures(const Json &manifest, const PackLoadC
         fail(context, "requires must include catalogs-v1");
     const bool translations = features.contains("translations-v1");
     const bool gameplay = features.contains("behaviors-v1");
-    const bool missionContributions = features.contains("mission-contributions-v1");
-    if (manifest.contains("missions") != missionContributions || (missionContributions && !gameplay))
-        fail(context, "missions and mission-contributions-v1 require each other and behaviors-v1");
+    if (const auto &schema = contract.behaviorRegistrations) {
+        const std::string feature{schema->feature};
+        const bool supported = features.contains(feature);
+        if (manifest.contains(schema->field) != supported || (supported && !gameplay))
+            fail(context, std::string(schema->field) + " and " + feature + " require each other and behaviors-v1");
+    }
     if (features.contains("optional-exports-v1") && !gameplay)
         fail(context, "optional-exports-v1 requires behaviors-v1");
     const bool views = features.contains("views-v1");
@@ -499,8 +507,9 @@ ContentDetail::PackManifest ContentPack::readManifest(const std::filesystem::pat
     const auto &manifest = candidate.source;
     const auto &context = candidate.context;
     fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context,
-           {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "missions", "views",
-            "view_modules", "behavior_modules", "entry", "feature_prerequisites"});
+           {"dependencies", "translations", "script_api", "lua", "behaviors", "replacements", "views",
+            "view_modules", "behavior_modules", "entry", "feature_prerequisites"},
+           contract.behaviorRegistrations ? contract.behaviorRegistrations->field : std::string_view{});
     version(manifest.at("format_version"), context);
     candidate.features = readManifestFeatures(manifest, contract, context);
     candidate.id = text(manifest.at("id"), context + " id", 128);
