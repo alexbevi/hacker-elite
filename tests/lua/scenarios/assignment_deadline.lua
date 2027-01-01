@@ -1,6 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function run()
+    assert(host.postponed_deadline() == 12, "The replacement scheduler must control the saved deadline")
+    assert(host.failed_scheduling_unchanged(), "A scheduling error published an assignment or deadline")
+
     assert(host.paid_count() == 1 and host.unpaid_deadlines_preserved(),
         "Completion must cancel only its own assignment deadline")
     assert(host.deadline_order_preserved(), "A tick at the exact deadline changed the assignments or their order")

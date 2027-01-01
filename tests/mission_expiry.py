@@ -56,6 +56,20 @@ def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     event_target = "events.mission-deadline"
     event_declaration = model["behaviors"][event_target]
+    scheduling_target = "missions.assignment-scheduling"
+    for name, finish in (("deadline-postponed", "return nil"), ("deadline-schedule-error", 'error("scheduling interrupted")')):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].append("mission-assignment-scheduling-v1")
+        declaration = dict(model["behaviors"][scheduling_target], script="scripts/scheduling.lua")
+        manifest["behaviors"] = {"scheduling": declaration}
+        manifest["replacements"] = {"hacker-elite:" + scheduling_target: "scheduling"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / declaration["script"]).write_text(
+            'return {run = function()\n'
+            '  host.queue_assignment_deadline("mission-deadline", host.authored_deadline() + 7)\n'
+            f'  {finish}\nend}}\n', encoding="utf-8")
 
     def write_deadline_event(folder, manifest, dispatch):
         declaration = dict(event_declaration)

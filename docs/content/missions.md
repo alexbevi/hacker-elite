@@ -152,10 +152,10 @@ and capacity limits discard the candidate board. Restore reuses the saved
 offer records and their IDs. The selector and offer callbacks run during
 new-game preparation.
 
-An optional `deadline(accepted_at: integer) -> integer` export chooses an
-absolute game date when the Player accepts the assignment. Zero declines
-expiry. A nonzero date must follow acceptance. C++ saves it with the
-assignment ID in the world schedule. Equal dates follow insertion order.
+On acceptance, the [assignment scheduler](mission-scheduling.md#authored-assignment-deadlines)
+can use the definition's optional `deadline(accepted_at: integer) -> integer`
+export to choose an absolute game date. Zero declines expiry. A nonzero date
+must follow acceptance. Equal dates follow insertion order.
 The [selected deadline rule](mission-scheduling.md#authored-assignment-deadlines)
 decides whether to expire the assignment at dispatch. Recipient mail settles
 before due events in the same sweep.

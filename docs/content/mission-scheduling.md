@@ -677,8 +677,18 @@ shared queue dispatches by pack and event name only after the due date.
 The owning event declaration registers `"event_effect": "assignment-expiry"`
 to receive the checked expiry operations. A pack can register the same
 effect on its own stateless event with the same canonical payload format.
-The built-in assignment scheduler and completion cleanup still use
-`hacker-elite:events.mission-deadline`.
+The Player assignment path activates the stateless
+`hacker-elite:missions.assignment-scheduling` behavior with
+`mission-assignment-scheduling-v1` and `run() -> nil`. Board and Contact
+acceptance share this behavior. The bundled rule reads
+`host.authored_deadline()`, which evaluates the definition's optional
+`deadline` export at acceptance time and returns zero when it is absent.
+It requests a nonzero date through
+`host.queue_assignment_deadline("mission-deadline", date)`.
+The native queue checks the date, binds the request to the accepted assignment
+ID and enforces a single deadline. A replacement can omit the request or supply
+a different future date. A script failure discards any request before queue
+insertion. Completion cleanup uses the same built-in event ID.
 
 `host.assignment_present()` reports whether the captured assignment exists at
 the start of dispatch. The bundled handler

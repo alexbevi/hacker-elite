@@ -179,6 +179,7 @@
     "public-bank-v1",
     "mission-expiry-v1",
     "mission-deadline-v1",
+    "mission-assignment-scheduling-v1",
     "deadline-compatibility-v1",
     "legacy-assignment-expiry-v1",
     "pack-mission-deadline-rule-v1",
@@ -1852,6 +1853,13 @@
         "host_calls": 32768
       },
       "state_schema": null
+    },
+    "missions.assignment-scheduling": {
+      "script": "src/game/missions/assignment_scheduling.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
+      }
     },
     "missions.deadline": {
       "script": "src/game/missions/deadline.lua",

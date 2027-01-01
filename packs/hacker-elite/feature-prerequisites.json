@@ -267,6 +267,7 @@
   "mission-contact-facts-v1": ["behaviors-v1"],
   "mission-contact-facts-v2": ["behaviors-v1"],
   "mission-contact-v2": ["behaviors-v1"],
+  "mission-assignment-scheduling-v1": ["behaviors-v1"],
   "mission-deadline-v1": ["behaviors-v1"],
   "mission-expiry-v1": ["behaviors-v1"],
   "mission-generation-effects-v1": ["behaviors-v1", [

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_board.h"
 #include "content/mission_offer.h"
+#include "engine/pack_rule.h"
 #include "game/mission_contact_facts.h"
 #include "game/player_balance_change.h"
 #include "game/game_session.h"
@@ -416,6 +417,46 @@ void grantPlayerMissionAccess(SessionState &state, const SessionMission &mission
     for (const auto &address : mission.links) state.rememberLink(address);
     for (const auto &code : mission.codes) (void)state.rememberCode(code);
 }
+
+namespace {
+struct AssignmentDeadline {
+    std::uint32_t date;
+    PackEvent event;
+};
+
+std::optional<AssignmentDeadline> prepareAssignmentDeadline(const ContentSet &content, const SessionState &state,
+        const SessionMission &mission, const ScriptCancellation &cancellation) {
+    if (!mission.definition) return std::nullopt;
+    const auto definition = content.registeredBehaviors().find(*mission.definition);
+    require(definition != content.registeredBehaviors().end(), "Missing mission definition during assignment");
+    const auto selected = content.behavior(definition->second);
+
+    using enum ScriptKind;
+    std::optional<AssignmentDeadline> deadline;
+    invokeCheckedPackEffect(content, "hacker-elite:missions.assignment-scheduling", "mission-assignment-scheduling-v1", {
+        {"authored_deadline", {}, Integer, [&](auto) -> ScriptValue {
+            if (!hasAuthoredDeadline(selected.declaration)) return std::int64_t(0);
+            auto instance = content.activate(definition->second, {}, cancellation);
+            const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
+            return instance->invoke("deadline", args, cancellation);
+        }},
+        {"queue_assignment_deadline", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto &event = std::get<std::string>(args[0]);
+            const auto date = std::get<std::int64_t>(args[1]);
+            require(event == missionDeadlineEventName && state.worldSchedule && date > state.date && date <= UINT32_MAX,
+                    "Assignment deadline requires a known event, prepared schedule and future date");
+            require(!deadline && mission.id && std::ranges::none_of(state.worldSchedule->events, [id = mission.id](const auto &queued) {
+                return missionDeadlineAssignment(queued) == id;
+            }), "Authored assignment requires a unique deadline");
+            deadline = AssignmentDeadline{static_cast<std::uint32_t>(date),
+                {"hacker-elite", event, std::to_string(mission.id), true}};
+            return {};
+        }},
+    }, cancellation);
+    return deadline;
+}
+} // namespace
+
 void assignMissionOffer(const ContentSet &content, SessionState &state, std::uint32_t id,
                         std::optional<std::int32_t> upfront, SessionText paymentDescription,
                         ScriptCancellation cancellation) {
@@ -425,30 +466,13 @@ void assignMissionOffer(const ContentSet &content, SessionState &state, std::uin
     require(found != offers.end(), "Mission assignment requires an available offer");
     require(state.missions.size() < 256, "Assigned mission limit reached");
     auto mission = found->mission;
+    auto deadline = prepareAssignmentDeadline(content, state, mission, cancellation);
+    if (deadline)
+        state.worldSchedule->insertPack(deadline->date, std::move(deadline->event));
     // Child rules validate the world, so the moved identity needs one owner
     // before invoking the balance rule.
     offers.erase(found);
     state.missions.push_back(mission);
-    if (mission.definition) {
-        const auto definition = content.registeredBehaviors().find(*mission.definition);
-        require(definition != content.registeredBehaviors().end(), "Missing mission definition during assignment");
-        const auto selected = content.behavior(definition->second);
-        if (hasAuthoredDeadline(selected.declaration)) {
-            auto instance = content.activate(definition->second, {}, cancellation);
-            const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
-            const auto time = std::get<std::int64_t>(instance->invoke("deadline", args, cancellation));
-            if (time != 0) {
-                require(state.worldSchedule && time > state.date && time <= UINT32_MAX,
-                        "Mission deadline requires a prepared schedule and a future date");
-                auto &schedule = *state.worldSchedule;
-                require(mission.id && std::ranges::none_of(schedule.events, [id = mission.id](const auto &event) {
-                    return missionDeadlineAssignment(event) == id;
-                }), "Authored assignment requires a unique deadline");
-                schedule.insertPack(static_cast<std::uint32_t>(time),
-                                    {"hacker-elite", std::string(missionDeadlineEventName), std::to_string(mission.id), true});
-            }
-        }
-    }
     if (upfront)
         state = preparePlayerBalanceChange(content, state, *upfront, paymentDescription, std::move(cancellation));
     grantPlayerMissionAccess(state, mission);

@@ -139,6 +139,7 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     board.offers.push_back(offer);
     ids.push_back(offer.mission.id);
     const auto due = world.date + 5;
+    const auto admissionSeed = world;
     for (const auto id : ids) assignMissionOffer(content, world, id, std::nullopt, {});
     const auto deadlines = [](const SessionState &state) {
         std::vector<std::uint32_t> result;
@@ -237,6 +238,29 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
         }
     };
     ScriptProgram suite(std::string(source.begin(), source.end()), "assignment_deadline.lua", {
+        {"postponed_deadline", {}, Integer, [&](Args) -> ScriptValue {
+            const auto custom = ContentSet::load({base, root / "timed", root / "deadline-postponed"}, &data);
+            auto candidate = admissionSeed;
+            assignMissionOffer(custom, candidate, ids.front(), std::nullopt, {});
+            candidate.generation = 1;
+            const auto restored = decodeSessionRecord(encodeSessionRecord(candidate, custom), profile, custom);
+            const auto &events = restored.worldSchedule->events;
+            const auto deadline = std::ranges::find_if(events, [&](const auto &event) {
+                return missionDeadlineAssignment(event) == ids.front();
+            });
+            require(deadline != events.end(), "The selected scheduler lost its deadline after reload");
+            return std::int64_t(deadline->date - restored.date);
+        }},
+        {"failed_scheduling_unchanged", {}, Boolean, [&](Args) -> ScriptValue {
+            const auto custom = ContentSet::load({base, root / "timed", root / "deadline-schedule-error"}, &data);
+            auto candidate = admissionSeed;
+            try {
+                assignMissionOffer(custom, candidate, ids.front(), std::nullopt, {});
+            } catch (const ScriptError &) {
+                return candidate.sameWorld(admissionSeed);
+            }
+            return false;
+        }},
         {"paid_count", {}, Integer, [&](Args) { return std::int64_t(paid.completed); }},
         {"unpaid_deadlines_preserved", {}, Boolean, [&](Args) { return afterPayment == ids; }},
         {"deadline_order_preserved", {}, Boolean, [&](Args) { return atDeadline == ids; }},
