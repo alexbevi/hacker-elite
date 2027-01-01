@@ -753,6 +753,7 @@
     "campaign-task-feedback": { "script": "src/ui/tasks/campaign_feedback.lua" },
     "task-failure-notice": { "script": "src/ui/tasks/failure_notice.lua" },
     "task-window-presenter": { "script": "src/ui/tasks/window_presenter.lua", "imports": ["task_presenter_adapters"] },
+    "task-window-role": { "script": "src/ui/tasks/window_role.lua" },
     "task-window-presenter-binding": { "script": "src/ui/tasks/window_presenter_binding.lua", "imports": ["task_presenter_adapters"] },
     "task-window-input": { "script": "src/ui/tasks/window_input.lua" },
     "task-window-registration": { "script": "src/ui/tasks/window_registration.lua", "imports": ["file_tool_registration"] },

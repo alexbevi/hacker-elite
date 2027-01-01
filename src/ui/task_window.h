@@ -41,7 +41,11 @@ public:
     virtual bool capturingPointer() const { return false; }
     virtual void pointerEvent(const SDL_Event &, bool) {}
     std::string_view capability() const { return _capability; }
-    void setCapability(std::string capability) noexcept { _capability = std::move(capability); }
+    std::string_view role() const { return _role; }
+    void setRouting(std::string capability, std::string role) noexcept {
+        _capability = std::move(capability);
+        _role = std::move(role);
+    }
     const ContentSet &actionSelection(const ContentSet &fallback) const {
         return _actionSelection ? *_actionSelection : fallback;
     }
@@ -52,7 +56,7 @@ public:
     virtual void raise() = 0;
 
 private:
-    std::string _capability;
+    std::string _capability, _role;
     std::shared_ptr<const ContentSet> _actionSelection;
 };
 class ReloadableTaskWindow : public TaskWindow {

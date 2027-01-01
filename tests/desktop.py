@@ -886,6 +886,8 @@ return {open = empty, compose = empty, handle = handle}
         ("presenter-capability", 'return "gateway-device"'),
         ("presenter-invalid-reopen", 'return phase == "reopen" and "file-tool" or offered'),
         ("presenter-invalid", 'return "file-tool"'),
+        ("presenter-invalid-role", 'return offered'),
+        ("presenter-no-role", 'return offered'),
     ):
         pack = view_pack(root, "0.1.0", name, "task-window-presenter")
         (pack / "layout.lua").write_text(f"""
@@ -896,11 +898,40 @@ end}}
 """, encoding="utf-8")
         manifest_path = pack / "manifest.json"
         manifest = json.loads(manifest_path.read_text())
+        role = {
+            "presenter-attach": "fixture.indicator",
+            "presenter-capability": "fixture.indicator",
+            "presenter-invalid-role": "invalid role",
+            "presenter-no-role": "",
+        }.get(name, "motion-sensor")
+        if role != "motion-sensor":
+            manifest["views"]["role"] = {
+                "script": "role.lua", "replaces": "hacker-elite:task-window-role",
+            }
+            (pack / "role.lua").write_text(f"""
+return {{resolve = function(native)
+    if native == "motion-sensor" then return "{role}" end
+    return native
+end}}
+""", encoding="utf-8")
+        if name == "presenter-attach":
+            manifest["views"]["attachment-selection"] = {
+                "script": "attachment_selection.lua", "replaces": "hacker-elite:desktop-task-attachment-selection",
+            }
+            (pack / "attachment_selection.lua").write_text("""
+return {select = function(count)
+    for index = 1, count do
+        assert(host.task_kind(index) == "fixture.indicator")
+        host.attach_task(index)
+    end
+    return nil
+end}
+""", encoding="utf-8")
         manifest["views"]["attachment"] = {
             "script": "attachment.lua",
             "replaces": "hacker-elite:desktop-task-view-attachment",
         }
-        if name != "presenter-invalid":
+        if name not in ("presenter-invalid", "presenter-invalid-role", "presenter-no-role"):
             manifest["views"]["sensor"] = {"script": "sensor.lua"}
             manifest["views"]["registration"] = {
                 "script": "registration.lua",
@@ -908,7 +939,7 @@ end}}
             }
             (pack / "registration.lua").write_text(f"""
 return {{resolve = function(presenter)
-    assert(presenter == "motion-sensor")
+    assert(presenter == "{role}")
     return "{name}:sensor"
 end}}
 """, encoding="utf-8")
@@ -944,8 +975,8 @@ return {resolve = function(kind, requested, phase, visible)
 end}
 """, encoding="utf-8")
                 (pack / "routing.lua").write_text("""
-local function handle(capability, phase, visible, _, _, kind)
-    assert(capability == "fixture.motion" and kind == "motion-sensor")
+local function handle(capability, phase, visible, _, _, role)
+    assert(capability == "fixture.motion" and role == "fixture.indicator")
     if phase == "close" then
         assert(visible)
         host.command("close", "")

@@ -12,6 +12,8 @@ local function cases()
   host.scenario("presenter_early_services_reload", "en", "presenter-file-attach-alias", "", "early-services-development", 12345, false)
   host.scenario("presenter_actions", "en", "presenter-actions", "", "", 12345, false)
   host.scenario("presenter_invalid", "en", "presenter-invalid", "", "", 12345, false)
+  host.scenario("presenter_invalid_role", "en", "presenter-invalid-role", "", "", 12345, false)
+  host.scenario("presenter_no_role", "en", "presenter-no-role", "", "", 12345, false)
   host.scenario("presenter_invalid_reopen", "en", "presenter-invalid-reopen", "", "", 12345, false)
   return nil
 end
@@ -220,9 +222,10 @@ local function run(name)
   host.sounds("sounds/runsoftware.wav", -1)
   launch(program, "hud_swmenu 2")
 
-  if name == "presenter_invalid" then
+  if name == "presenter_invalid" or name == "presenter_invalid_role" then
+    local expected = name == "presenter_invalid_role" and "Invalid task window role" or "Unavailable task window presenter"
     local diagnostic = host.diagnostic()
-    assert(host.contains(diagnostic, "Unavailable task window presenter"), diagnostic)
+    assert(host.contains(diagnostic, expected), diagnostic)
     assert(host.modal() and host.instance(program) == 0 and not host.exists("svb_priority 0"))
     assert(host.sounds("sounds/runsoftware.wav", -1) == 0)
     host.dismiss()
@@ -230,7 +233,7 @@ local function run(name)
     host.tick(1)
     reopen()
     diagnostic = host.diagnostic()
-    assert(host.contains(diagnostic, "Unavailable task window presenter"), diagnostic)
+    assert(host.contains(diagnostic, expected), diagnostic)
     assert(host.instance(program) > 0 and host.exists("svb_priority 0"))
     assert(not host.exists("motionsensor_main " .. host.instance(program)))
     return nil
@@ -239,6 +242,13 @@ local function run(name)
   local task = host.instance(program)
   local control = "motionsensor_main " .. task
   assert(task > 0, "Software did not launch: " .. host.diagnostic())
+  if name == "presenter_no_role" then
+    click("okbutton 0 0 127.0.0.1")
+    reopen()
+    assert(host.exists("svb_priority 0") and host.instance(program) == task)
+    assert(not host.exists(control) and host.diagnostic() == "" and not host.modal())
+    return nil
+  end
   if name == "presenter_capability" or name == "presenter_invalid_reopen" then
     local window = host.control(control)
     local expected = name == "presenter_capability" and "Task window presenter does not match the live window"

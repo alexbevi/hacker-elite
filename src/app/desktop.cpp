@@ -16,6 +16,7 @@
 #include "content/view_action.h"
 #include "app/remote_page_input.h"
 #include "debug/log.h"
+#include "engine/state_key.h"
 #include "game/trace_tracker.h"
 #include "game/plot.h"
 #include "game/game_date.h"
@@ -52,7 +53,7 @@ std::string selectGatewayPolicy(const ContentSet &content, std::string_view sele
 }
 
 struct TaskWindowRouteFacts {
-    std::string_view capability, phase, kind;
+    std::string_view capability, phase, role;
     bool visible;
     bool following = false;
     bool running = false;
@@ -63,7 +64,6 @@ struct TaskWindowPresentation {
     TaskHandle handle;
     std::uint32_t now;
     std::string target;
-    std::string_view capability;
     bool reopening;
 };
 
@@ -85,6 +85,15 @@ constexpr TaskWindowPresenter taskPresenter(std::string_view name) {
     }};
 }
 
+std::string selectTaskWindowRole(const ContentSet &content, std::string_view nativeKind) {
+    if (nativeKind.empty()) return {};
+    const auto policy = content.activateView("hacker-elite:task-window-role");
+    const std::array<ScriptValue, 1> args{std::string(nativeKind)};
+    auto role = std::get<std::string>(policy->invoke("resolve", args));
+    if (!role.empty() && !validStateKey(role)) throw std::runtime_error("Invalid task window role");
+    return role;
+}
+
 ViewAction taskWindowRoute(const ContentSet &content, TaskWindowRouteFacts facts) {
     const auto route = GameEntry::lookup(content, "desktop.task-window");
     if (!route.collection.empty() || !route.snapshot.empty() || !route.parent.empty())
@@ -94,9 +103,9 @@ ViewAction taskWindowRoute(const ContentSet &content, TaskWindowRouteFacts facts
 
     std::vector<ScriptHostFunction> bindings;
     if (!facts.visible && (facts.phase == "launch" || facts.phase == "reopen" || facts.phase == "attach")) {
-        bindings.push_back({"registered_view", {}, ScriptKind::String, [&content, kind = facts.kind](auto) -> ScriptValue {
+        bindings.push_back({"registered_view", {}, ScriptKind::String, [&content, role = facts.role](auto) -> ScriptValue {
             auto registry = content.activateView("hacker-elite:task-window-registration");
-            const std::array<ScriptValue, 1> args{std::string(kind)};
+            const std::array<ScriptValue, 1> args{std::string(role)};
             return registry->invoke("resolve", args);
         }});
     }
@@ -109,7 +118,7 @@ ViewAction taskWindowRoute(const ContentSet &content, TaskWindowRouteFacts facts
                             [front = facts.front](auto) -> ScriptValue { return front; }});
     }
     const std::array<ScriptValue, 6> args{std::string(facts.capability), std::string(facts.phase), facts.visible,
-                                        facts.following, facts.running, std::string(facts.kind)};
+                                        facts.following, facts.running, std::string(facts.role)};
     auto choice = handleView(content, router, args, std::move(bindings));
     if (choice.state != facts.capability)
         throw std::runtime_error("Unexpected task window route state");
@@ -131,9 +140,9 @@ TaskWindowCommand taskWindowCommand(const ViewCommand &command, bool closing) {
 }
 
 std::optional<TaskWindowCommand> taskWindowCommand(const ContentSet &content, std::string_view capability,
-                                                   TaskWindowKind kind, TaskWindowAction action) {
+                                                   std::string_view role, TaskWindowAction action) {
     const bool closing = action == TaskWindowAction::Close;
-    const auto choice = taskWindowRoute(content, {capability, closing ? "close" : "focus", taskWindowKindId(kind), true});
+    const auto choice = taskWindowRoute(content, {capability, closing ? "close" : "focus", role, true});
     if (!choice.command) return std::nullopt;
     return taskWindowCommand(*choice.command, closing);
 }
@@ -6601,19 +6610,17 @@ void Desktop::presentPasswordBreaker(TaskHandle task, std::uint32_t, std::string
         *_renderer, *_shared, _buttons, _messages, *_session, task, _taskSounds, std::move(target),
         taskWindowActions(task), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
-void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability) {
+void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::string target) {
     FileToolWindowOptions options;
     const auto identity = state.interaction.identity;
-    options.resolveAction = [this, identity, capability = std::string(capability)](
+    options.resolveAction = [this, identity](
                                  const ContentSet &content, TaskWindowAction action) -> std::optional<TaskWindowCommand> {
         auto *tasks = _session->tasks();
         const auto *window = _taskWindows.find(identity.task);
         if (!live() || _session->revision() != identity.revision || !tasks || !tasks->active() ||
-            !window || !window->active())
+            !window || !window->active() || !tasks->contains(identity.task))
             return std::nullopt;
-        const auto task = tasks->record(identity.task);
-        if (!task) return std::nullopt;
-        return taskWindowCommand(content, capability, task->window, action);
+        return taskWindowCommand(content, window->capability(), window->role(), action);
     };
     options.raise = [this, task = identity.task] { _taskWindows.place(task, TaskWindows::StackPlacement::Front); };
     options.observeInteraction = [this, task = identity.task] { return sessionFileToolInteraction(*_session, task); };
@@ -6735,9 +6742,8 @@ bool Desktop::applyTaskWindowAction(const ContentSet &content, TaskHandle task, 
     if (!live() || !tasks || !tasks->active()) return false;
     const auto *window = _taskWindows.find(task);
     if (!window || !window->active()) return false;
-    const auto record = tasks->record(task);
-    if (!record) return false;
-    const auto command = taskWindowCommand(content, window->capability(), record->window, action);
+    if (!tasks->contains(task)) return false;
+    const auto command = taskWindowCommand(content, window->capability(), window->role(), action);
     return command && applyTaskWindowCommand(task, *command, action == TaskWindowAction::Select);
 }
 
@@ -6936,7 +6942,8 @@ void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string 
             }
         }, std::move(services), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
-void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry) {
+void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry,
+                                std::string_view attachedRole) {
     auto *tasks = _session->tasks();
     if (!tasks || !tasks->active()) return;
     const auto task = tasks->record(handle);
@@ -6951,6 +6958,9 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
 
         const auto *window = _taskWindows.find(handle);
         const bool visible = window != nullptr;
+        auto role = window ? std::string(window->role()) : std::string(attachedRole);
+        if (!window && attachedRole.empty()) role = selectTaskWindowRole(*_shared->content, kind);
+        if (role.empty()) return;
         const char *phase = "launch";
         if (entry == TaskWindowEntry::Attach) phase = "attach";
         else if (reopening) phase = "reopen";
@@ -7012,7 +7022,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
                 [](Desktop &desktop, TaskWindowPresentation request) {
                     auto tool = sessionFileTool(*desktop._session, request.handle);
                     if (!tool) throw std::logic_error("File tool is no longer available");
-                    desktop.presentFileTool(std::move(*tool), request.now, std::move(request.target), request.capability);
+                    desktop.presentFileTool(std::move(*tool), request.now, std::move(request.target));
                 }},
             taskPresenter<&Desktop::presentTraceTracker, TraceTracker>("trace-tracker"),
             {"tutorial", acceptsWindowKind<Tutorial>,
@@ -7032,7 +7042,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
 
         const auto &views = window && entry == TaskWindowEntry::Reopen
             ? window->actionSelection(*_shared->content) : *_shared->content;
-        auto choice = taskWindowRoute(views, {capability, phase, kind, visible});
+        auto choice = taskWindowRoute(views, {capability, phase, role, visible});
         if (!choice.command) return;
         if (visible && entry == TaskWindowEntry::Reopen) {
             applyTaskWindowCommand(handle, taskWindowCommand(*choice.command, false));
@@ -7049,9 +7059,9 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         std::string windowCapability(capability);
         const auto accepted = _viewSources.find(target);
         auto actionSelection = accepted == _viewSources.end() ? nullptr : accepted->second;
-        adapter->present(*this, {handle, now, std::move(target), capability, reopening});
+        adapter->present(*this, {handle, now, std::move(target), reopening});
         if (auto *installed = _taskWindows.find(handle)) {
-            installed->setCapability(std::move(windowCapability));
+            installed->setRouting(std::move(windowCapability), std::move(role));
             installed->setActionSelection(std::move(actionSelection));
         }
     } catch (const std::exception &error) {
@@ -7197,12 +7207,18 @@ namespace {
 constexpr auto taskAttachmentTarget = "hacker-elite:desktop-task-view-attachment";
 constexpr auto taskAttachmentLifecycle = "hacker-elite:desktop-task-attachment-lifecycle";
 
-std::vector<TaskHandle> selectTaskAttachments(const ContentSet &content, std::span<const TaskRecord> records,
-                                              const TaskWindows &windows) {
+struct TaskAttachment {
+    TaskHandle task;
+    std::string role;
+};
+
+std::vector<TaskAttachment> selectTaskAttachments(const ContentSet &content, std::span<const TaskRecord> records,
+                                                  const TaskWindows &windows) {
     using enum ScriptKind;
-    std::vector<TaskHandle> selected;
+    std::vector<TaskAttachment> selected;
     selected.reserve(records.size());
     std::vector<bool> requested(records.size());
+    std::vector<std::optional<std::string>> roles(records.size());
     bool selecting = false;
     const auto index = [&](const ScriptValue &argument) {
         const auto value = std::get<std::int64_t>(argument);
@@ -7210,19 +7226,29 @@ std::vector<TaskHandle> selectTaskAttachments(const ContentSet &content, std::sp
             throw std::runtime_error("Invalid task attachment candidate index");
         return static_cast<std::size_t>(value - 1);
     };
+    const auto roleAt = [&](std::size_t at) -> const std::string & {
+        auto &role = roles[at];
+        if (!role) {
+            const auto &record = records[at];
+            const auto *window = windows.find(record.handle);
+            role = window ? std::string(window->role()) : selectTaskWindowRole(content, taskWindowKindId(record.window));
+        }
+        return *role;
+    };
     auto policy = content.activateView("hacker-elite:desktop-task-attachment-selection", {
         {"task_kind", {Integer}, String, [&](auto args) -> ScriptValue {
-            return std::string(taskWindowKindId(records[index(args[0])].window));
+            return roleAt(index(args[0]));
         }},
         {"task_visible", {Integer}, Boolean, [&](auto args) -> ScriptValue {
             return windows.find(records[index(args[0])].handle) != nullptr;
         }},
         {"attach_task", {Integer}, Nil, [&](auto args) -> ScriptValue {
             const auto at = index(args[0]);
-            if (requested[at] || taskWindowKindId(records[at].window).empty())
+            const auto &role = roleAt(at);
+            if (requested[at] || role.empty())
                 throw std::runtime_error("Unavailable or duplicate task attachment");
             requested[at] = true;
-            selected.push_back(records[at].handle);
+            selected.push_back({records[at].handle, role});
             return {};
         }},
     }, {.hostCalls = 4 * TaskCpuPolicy::maxTasks});
@@ -7456,8 +7482,8 @@ void Desktop::serviceCpuPanel(std::uint32_t now) {
                     break;
                 _attachTaskViews = false;
                 const auto batch = selectTaskAttachments(*_shared->content, records, _taskWindows);
-                for (const auto task : batch)
-                    presentTaskWindow(task, now, TaskWindowEntry::Attach);
+                for (const auto &task : batch)
+                    presentTaskWindow(task.task, now, TaskWindowEntry::Attach, task.role);
                 presented = true;
                 break;
             }
@@ -7482,12 +7508,10 @@ std::optional<TaskWindows::StackPlacement> Desktop::selectTaskStacking(const Con
                                                                      const TaskStacking &facts) const {
     const auto *window = _taskWindows.find(facts.selected);
     const auto *tasks = _session->tasks();
-    if (!window || !tasks) return {};
-    const auto task = tasks->record(facts.selected);
-    if (!task) return {};
+    if (!window || !tasks || !tasks->contains(facts.selected)) return {};
 
     const auto choice = taskWindowRoute(content,
-        {window->capability(), "foreground", taskWindowKindId(task->window), true, facts.following, facts.running,
+        {window->capability(), "foreground", window->role(), true, facts.following, facts.running,
          facts.front == facts.selected});
     if (!choice.command) return {};
     if (choice.command->argument.empty()) {

@@ -2981,15 +2981,15 @@ admits the work through its recovery path.
 For each admitted pass, the
 [attachment selection](../../packs/hacker-elite/src/app/desktop/task_attachment_selection.lua)
 receives `select(count) -> nil` over the captured live-task list.
-`host.task_kind(index)` returns the registered window kind or an empty
+`host.task_kind(index)` returns the selected window role or an empty
 string. `host.task_visible(index)` reports whether a presenter is attached.
 Call `host.attach_task(index)` for each desired task in presentation order.
 Indices are one-based in the same order as the CPU snapshot. The base view
-selects all tasks with a window kind in that order, including open windows
+selects all tasks with a window role in that order, including open windows
 whose route may request a raise.
 
 Desktop validates the whole list before invoking any presenter. Duplicate
-indices, tasks without a window kind, and invalid indices reject the pass.
+indices, tasks without a window role, and invalid indices reject the pass.
 Each admitted pass is consumed once. A later page request can retry, and CPU
 reopen remains independent. Window reload uses the accepted layout owner
 and does not run another attachment pass.
@@ -3005,9 +3005,17 @@ and page attachment keep the task's existing startup state.
 
 ### Desktop task-window routing
 
+For a live task with a native window kind, the selected
+[`task-window-role`](../../packs/hacker-elite/src/ui/tasks/window_role.lua)
+view receives `resolve(native_kind)`. It returns a role of up to 64 ASCII
+letters, digits, dots, underscores or hyphens. An empty role keeps the task
+in the CPU list without a window. The default uses the native kind as the
+role. An open window keeps its role through attachment, CPU reopen and layout
+reload. The role selects presentation and grants no native operations.
+
 The [presenter policy](../../packs/hacker-elite/src/ui/tasks/window_presenter.lua)
-receives `select(title, phase, visible, kind)`. The live task registers its
-window kind when added to the [task registry](../../src/game/task_registry.cpp).
+receives `select(title, phase, visible, kind)` with the native kind from the
+[task registry](../../src/game/task_registry.cpp).
 Tasks without a window kind remain available in the CPU list. The phase is
 `launch`, `reopen` from the CPU panel, or `attach` after a page publication.
 Return a compatible native presenter ID or an empty string to leave the
@@ -3029,9 +3037,9 @@ selected. It issues one `host.command(adapter, capability)` and returns
 The [file-tool registration](../../packs/hacker-elite/src/ui/tasks/file_tool_registration.lua)
 supplies the tool kinds shared by presenter selection, layout lookup and
 foreground routing. File tools use their task-specific routing capabilities.
-Gateway devices use `gateway.device` and pass their specific kind separately.
-Replacements can choose a different capability in pack ID format. The layout
-registry still receives the task kind. A window keeps its accepted capability for focus,
+Gateway devices use `gateway.device` and pass their specific native kind separately.
+Replacements can choose a different capability in pack ID format. A window
+keeps its accepted capability for focus,
 close and stacking. Reopening or attaching with a different capability
 rejects the request and keeps the live window.
 
@@ -3043,8 +3051,8 @@ view, so existing entry replacements can keep their other routes.
 
 For an eligible task without a window, `host.registered_view()` asks the
 selected [registration view](../../packs/hacker-elite/src/ui/tasks/window_registration.lua)
-to `resolve(kind)`. The kind is the specific task window kind, so windows
-that share a native presenter can resolve different layouts. Return the qualified
+to `resolve(role)`. This lets tasks that share a native presenter resolve
+different layouts. Return the qualified
 layout view ID, or an empty string to leave the task without a window.
 The default router uses the registration result for its show command.
 A replacement can change registration independently or issue a show command
@@ -3052,8 +3060,8 @@ with an explicit compatible target. F5 continues to reload the opened
 window's chosen view.
 
 Every task window route receives
-`handle(capability, phase, visible, following, running, kind)` and returns
-`capability`. The last argument is the live task's window kind, independent
+`handle(capability, phase, visible, following, running, role)` and returns
+`capability`. The last argument is the selected window role, independent
 of the window's accepted capability. Existing routers can continue to use
 only the leading arguments. `visible` indicates that the task already has
 a presentation. Return without a command to leave it as is.

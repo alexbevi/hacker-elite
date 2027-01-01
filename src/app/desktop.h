@@ -475,14 +475,15 @@ private:
     void presentDecypher(TaskHandle task, std::uint32_t now, std::string target);
     void presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target);
     void presentProgressTool(TaskHandle task, std::uint32_t now, std::string target);
-    void presentFileTool(FileToolState state, std::uint32_t now, std::string target, std::string_view capability);
+    void presentFileTool(FileToolState state, std::uint32_t now, std::string target);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::string target, std::optional<TutorialObservation> recreate);
     TaskWindowActionHandler taskWindowActions(TaskHandle task);
     std::function<bool(std::string_view)> taskFrameServiceCheck() const;
     bool applyTaskWindowAction(const ContentSet &content, TaskHandle task, TaskWindowAction action);
     bool applyTaskWindowCommand(TaskHandle task, TaskWindowCommand command, bool fromFocus = false);
     enum class TaskWindowEntry { Launch, Reopen, Attach };
-    void presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry);
+    void presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindowEntry entry,
+                           std::string_view attachedRole = {});
     void serviceTaskWindows(std::string_view phase, std::uint32_t now);
     void serviceTasks(std::uint32_t now);
     void prepareTaskViewServices(const ContentSet &content);
