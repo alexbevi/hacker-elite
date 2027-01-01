@@ -253,9 +253,9 @@ void verifyFinancialOfferLifecycle(const ContentSet &content, SessionState check
     checkpoint.loanInterestNext = checkpoint.date + 100000;
     checkpoint.worldSchedule.emplace();
     checkpoint.worldSchedule->missionDueEnabled = false;
-    for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest,
-                           WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
-        checkpoint.worldSchedule->insertPack(*checkpoint.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
+    for (const auto *name : {"mission-generation", "loan-interest",
+                           "offer-expiry", "security-reset"})
+        checkpoint.worldSchedule->insertPack(*checkpoint.loanInterestNext, Test::basePackEvent(name));
 
     const SessionStorage storage(home);
     storage.save(checkpoint, content);

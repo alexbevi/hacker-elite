@@ -148,8 +148,8 @@ SessionState fixture(const ContentSet &content, const OnboardingProfile &profile
     state.worldSchedule->insertPack(state.date + 28800, Test::basePackEvent("security-reset"));
     state.worldSchedule->insertPack(state.date + 57660, Test::basePackEvent("npc-dispatch"));
     state.loanInterestNext = state.date + 1000000;
-    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration, WorldEventKind::OfferExpiry})
-        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
+    for (const auto *name : {"loan-interest", "mission-generation", "offer-expiry"})
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(name));
     state.generation = 0; state.bootComplete = true; state.speed = 1; state.validate(content); return state;
 }
 

@@ -768,8 +768,9 @@ The selector requires `offer-expiry-rule-selector-v1` and exports
 or a qualified name in Hacker Elite or the selector's pack. The bundled
 selector binds `missions.expire`. Packed handlers still name their own provider.
 
-The live scheduler routes expiry by pack and event name. Opening converts typed expiry rows in place,
-retaining their deadlines and insertion sequences. The behavior exports
+The live scheduler routes expiry by pack and event name. The
+[save reader](sessions.md#saves-and-compatibility) converts typed expiry rows
+with their saved deadlines and insertion sequences. The behavior exports
 `expire(now: integer) -> nil` and `next_deadline(date: integer, initial: boolean) -> integer`.
 Each command uses a fresh VM. The cadence query has no domain hosts; its result must be a nonzero
 uint32, at least date for initial preparation and strictly later otherwise.

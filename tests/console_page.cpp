@@ -77,8 +77,8 @@ struct Fixture {
             state.news.emplace();state.links.push_back(Test::companyInternal);
             state.codes.push_back({Test::companyInternal,userIdAccessCode("admin","ordinary-private-key")});
             state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
-            for(const auto kind:{WorldEventKind::SecurityReset,WorldEventKind::MissionGeneration,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
-                state.worldSchedule->insertPack(state.date+(kind==WorldEventKind::SecurityReset?100000:10000000), Test::basePackEvent(worldEventKindName(kind)));
+            for(std::string_view name : {"security-reset","mission-generation","offer-expiry","loan-interest"})
+                state.worldSchedule->insertPack(state.date+(name=="security-reset"?100000:10000000), Test::basePackEvent(name));
             state.loanInterestNext=state.date+10000000;
             if(options.sparse) {
                 target.logs=AccessLogBank::restore({{{},AccessLog{state.date,"retained","PLAYER",2,0,{}}}});

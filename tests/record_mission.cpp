@@ -267,7 +267,7 @@ void offerExpiry(const ContentSet &content, const fs::path &root) {
     advance(boundary.session, deadline + 1);
     const auto &atCutoff = *boundary.session.state();
     require(atCutoff.missionBoard->offers == std::vector{survivor, candidate} &&
-                Test::firstScheduledDeadline(*atCutoff.worldSchedule, WorldEventKind::OfferExpiry) == deadline + week,
+                Test::firstScheduledDeadline(*atCutoff.worldSchedule, "offer-expiry") == deadline + week,
             "The cutoff sweep changed the record offer or lost the next expiry");
     boundary.session.save(storage, content);
 

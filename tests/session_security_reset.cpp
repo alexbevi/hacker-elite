@@ -134,8 +134,8 @@ const WorldEvent &resetEvent(const SessionState &state) {
 void resetCalendar(SessionState &state,std::uint32_t first) {
     state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
     state.worldSchedule->insertPack(first, Test::basePackEvent("security-reset"));
-    for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
-        state.worldSchedule->insertPack(first+100*28800, Test::basePackEvent(worldEventKindName(kind)));
+    for(const auto *name : {"mission-generation","offer-expiry","loan-interest"})
+        state.worldSchedule->insertPack(first+100*28800, Test::basePackEvent(name));
     state.loanInterestNext=first+100*28800;state.worldNextUpdate=state.date;
 }
 void quietConnection(GameSession &session,const ContentSet &content) {
@@ -1429,8 +1429,7 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
                 require(std::ranges::none_of(after.worldSchedule->events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "security-reset");}),
                         "Body-18 decode executed a reset rule");
                 for (auto &event : after.worldSchedule->events) {
-                    if (event.kind != WorldEventKind::MissionGeneration && event.kind != WorldEventKind::OfferExpiry &&
-                        event.kind != WorldEventKind::LoanInterest)
+                    if (event.kind != WorldEventKind::MissionGeneration && event.kind != WorldEventKind::LoanInterest)
                         continue;
                     event.pack = PackEvent{"hacker-elite", std::string(worldEventKindName(event.kind)), "", true};
                     event.kind = WorldEventKind::Pack;

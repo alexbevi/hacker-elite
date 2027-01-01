@@ -17,7 +17,7 @@ inline void verifyGeneratedOfferExpiry(const ContentSet &content, const Resource
     };
     require(checkpoint.missionBoard && checkpoint.missionBoard->offers.size() == 1 && checkpoint.worldSchedule,
             "The expiry fixture requires one generated offer and its schedule");
-    constexpr auto expiry = WorldEventKind::OfferExpiry;
+    constexpr std::string_view expiry = "offer-expiry";
     constexpr std::uint32_t day = 86400;
     auto opening = prepareSession(storage, content, checkpoint.profile, {}, {}, nullptr, reader);
     require(opening.state()->sameWorld(checkpoint) && opening.state()->generation == checkpoint.generation,
@@ -39,8 +39,8 @@ inline void verifyGeneratedOfferExpiry(const ContentSet &content, const Resource
     std::erase_if(schedule.events, Test::matchesScheduledEvent(expiry));
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
-    schedule.insertPack(cutoff - 1, Test::basePackEvent(worldEventKindName(expiry)));
-    schedule.insertPack(cutoff, Test::basePackEvent(worldEventKindName(expiry)));
+    schedule.insertPack(cutoff - 1, Test::basePackEvent(expiry));
+    schedule.insertPack(cutoff, Test::basePackEvent(expiry));
     live.loanInterestNext = deferred;
 
     auto connection = game.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);

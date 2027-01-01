@@ -566,23 +566,25 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     });
     initial.worldSchedule->insertPack(due + 1, Test::basePackEvent("offer-expiry"));
     auto expected = *initial.worldSchedule;
-    require(isStatelessPackEvent(expected.events.front(), "hacker-elite", "offer-expiry") &&
-                expected.events.front().kind == WorldEventKind::Pack,
+    require(isStatelessPackEvent(expected.events.front(), "hacker-elite", "offer-expiry"),
             "Offer expiry must start as a pack event before testing older typed rows");
-    for (auto &event : initial.worldSchedule->events) {
-        if (!isStatelessPackEvent(event, "hacker-elite", "offer-expiry")) continue;
-        event.kind = WorldEventKind::OfferExpiry;
-        event.pack.reset();
-    }
     const auto rng = initial.randomSeed;
+    const auto saveTyped = [&](SessionState &state) {
+        storage.save(state, content);
+        const auto saved = storage.load(profile, content);
+        require(saved.has_value(), "Cannot read the housekeeping checkpoint");
+        Test::writeLegacyRecurringRows(home / ("Agent.state" + std::to_string(saved->slot)),
+                                       saved->record, {"offer-expiry"});
+    };
 
     auto tied = initial;
     tied.date = due + 1;
     tied.worldNextUpdate = due;
     Test::setInterestDeadline(tied, due);
-    storage.save(tied, content);
+    saveTyped(tied);
     const auto savedCheckpoint = storage.load(profile, content);
-    require(savedCheckpoint.has_value(), "Tied housekeeping checkpoint is missing");
+    require(savedCheckpoint && savedCheckpoint->state.sameWorld(tied),
+            "Reading the historical checkpoint changed the queued effects");
     const auto pending = prepareSession(storage, content, profile, {});
     const auto replay = [&](const ContentSet &selected, bool invalid = false, std::string_view eventName = {},
                             std::string_view continuation = {}) {
@@ -726,7 +728,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
         (void)replay(ContentSet::load({base, root / handler}, &data), true);
 
     initial.generation = tied.generation;
-    storage.save(initial, content);
+    saveTyped(initial);
 
     for (const bool first : {true, false}) {
         auto opening = prepareSession(storage, content, profile, {});
@@ -865,7 +867,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
     } else nextBoundary(0);
     auto &state = *session.state();
     verifyHousekeeping(root, state, name == "custom", stage == 1);
-    const auto event = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::OfferExpiry));
+    const auto event = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("offer-expiry"));
     require(event != state.worldSchedule->events.end() && event->date == first + stage * (period + 1) &&
                 ids(state) == (name == "custom" ? std::vector<std::uint32_t>{} : std::vector<std::uint32_t>{2}) &&
                 state.missions.size() == 1 && state.messages.size() == 1 && state.account.loan == 3000,

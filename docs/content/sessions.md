@@ -3630,9 +3630,10 @@ defines ownership, bounds and the difference from pending Player submissions.
 Body 11 adds the [ordered event queue](mission-scheduling.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
 field as null and derive it from the canonical interest event on decode. Body 12
-adds the typed offer-expiry event; body 11 rejects that tag. Pure decoding leaves
-missing expiry unknown. Selected opening preparation adds it without reseeding
-known events or changing their insertion IDs. Body 13 adds optional Contact terms
+adds the typed offer-expiry row. The save reader converts it into a stateless
+pack event with its saved date and sequence. Body 11 rejects the tag.
+Pure decoding leaves missing expiry unknown. Selected opening preparation adds
+it without reseeding known events or changing their insertion IDs. Body 13 adds optional Contact terms
 and player-conviction facts as described below; older records leave them unknown.
 Body 14 admits types 1/2 on assignments/offers without new fields. Bodies 1..13
 remain type-1-only; see [named deletion storage](file-tools.md#named-file-deletion-missions).

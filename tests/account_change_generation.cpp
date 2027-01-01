@@ -162,8 +162,8 @@ void scheduledEmptyBank(const ContentSet &content, SessionState initial, const S
     initial.worldSchedule.emplace();
     initial.worldSchedule->missionDueEnabled = false;
     initial.worldSchedule->insertPack(due, Test::basePackEvent("mission-generation"));
-    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
-        initial.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
+    for (const auto *name : {"loan-interest", "offer-expiry", "security-reset"})
+        initial.worldSchedule->insertPack(later, Test::basePackEvent(name));
     const SessionStorage storage(home);
     storage.save(initial, content);
     auto opening = prepareSession(storage, content, profile, {}, {}, nullptr, reader);

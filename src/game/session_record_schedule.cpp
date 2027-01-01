@@ -14,7 +14,6 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::MissionGeneration: return "mission-generation";
     case WorldEventKind::PlotScene: return plotSceneEventName;
     case WorldEventKind::GatewayExchange: return gatewayExchangeEventName;
-    case WorldEventKind::OfferExpiry: return "offer-expiry";
     case WorldEventKind::SecurityReset: return "security-reset";
     case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
     case WorldEventKind::NpcMissionAttempt: return npcAttemptEventName;
@@ -86,6 +85,7 @@ struct LegacyRecurringRow {
     unsigned version;
 };
 constexpr LegacyRecurringRow legacyRecurringRows[]{
+    {"offer-expiry", 12},
     {"mission-due-check", 48},
     {"recent-hack-check", 81},
     {"membership-fee", 82},
@@ -258,7 +258,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
-                    WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
+                    WorldEventKind::SecurityReset,
                     WorldEventKind::NpcMissionDispatch, WorldEventKind::NpcMissionAttempt,
                     WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
@@ -266,8 +266,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall,
                     WorldEventKind::PlotScene, WorldEventKind::GatewayExchange})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
-            require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
-                    (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
+            require(parsed && (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
                     ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
                      version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
                     (!hardware || version >= 64) && (!plot || version >= 98) && (!exchange || version >= 119) &&

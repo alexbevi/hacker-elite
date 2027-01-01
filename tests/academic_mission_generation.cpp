@@ -84,8 +84,8 @@ void scheduledAfterDecline(const ContentSet &content, const fs::path &root) {
     initial.worldSchedule->missionDueEnabled = false;
     initial.worldSchedule->insertPack(deadline, Test::basePackEvent("mission-generation"));
     initial.worldSchedule->insertPack(deadline, Test::basePackEvent("mission-generation"));
-    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
-        initial.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
+    for (const auto *name : {"loan-interest", "offer-expiry", "security-reset"})
+        initial.worldSchedule->insertPack(later, Test::basePackEvent(name));
 
     const auto home = root / "scheduled-academic";
     fs::create_directory(home);

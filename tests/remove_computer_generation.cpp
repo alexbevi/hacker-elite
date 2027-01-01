@@ -462,9 +462,9 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     state.worldSchedule->missionDueEnabled = false;
     state.worldSchedule->insertPack(due, Test::basePackEvent("mission-generation"));
     state.loanInterestNext = due + 1000000;
-    for (const auto kind : {WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry, WorldEventKind::LoanInterest,
-                            WorldEventKind::NpcMissionDispatch})
-        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
+    for (const auto *name : {"security-reset", "offer-expiry", "loan-interest",
+                            "npc-dispatch"})
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(name));
     for (const auto &event : calendar) {
         if (isStatelessPackEvent(event, "hacker-elite", "recent-hack-check") ||
             isStatelessPackEvent(event, "hacker-elite", "membership-fee"))

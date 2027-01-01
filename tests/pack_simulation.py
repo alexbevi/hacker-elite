@@ -97,7 +97,9 @@ def restart(root):
                 continue
             pack = event.pop("pack")
             assert pack["owner"] == "hacker-elite" and pack["payload"] == ""
-            assert pack["name"] in ("mission-due-check", "recent-hack-check", "membership-fee", "company-growth")
+            assert pack["name"] in (
+                "offer-expiry", "mission-due-check", "recent-hack-check", "membership-fee", "company-growth"
+            )
             event["kind"] = pack["name"]
         original["version"] = 146
         write_record(path, saved, original)

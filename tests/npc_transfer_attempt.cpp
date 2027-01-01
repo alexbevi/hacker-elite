@@ -60,8 +60,8 @@ SessionState model(const ContentSet &content) {
     mission.accountChange=AccountChangeObjective{{Test::companyInternal,50},{Test::companyInternal,3},500,INT32_MIN,INT32_MAX};
     queue(state).missions={mission};editAccount(state,50,[](auto &value){value.balance=2000;});editAccount(state,3,[](auto &value){value.balance=100;});
     state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;state.loanInterestNext=state.date+1000000;
-    for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,
-            WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch})state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
+    for(const auto *name : {"mission-generation","security-reset","offer-expiry",
+            "loan-interest","npc-dispatch"})state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(name));
     state.generation=1;state.validate(content);return state;
 }
 std::uint32_t admittedSeed(const ContentSet &content,const SessionState &state) {
@@ -132,7 +132,7 @@ enum class GeneratedOfferOrder { UptakeOnly, ExpiryFirst, UptakeFirst };
 void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &reader, const fs::path &home,
                           SessionState offered, GeneratedOfferOrder order) {
     phase = "generated transfer uptake";
-    constexpr auto expiry = WorldEventKind::OfferExpiry;
+    constexpr std::string_view expiry = "offer-expiry";
     constexpr auto uptake = WorldEventKind::NpcMissionDispatch;
     constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
     constexpr auto day = 86400;
@@ -154,16 +154,16 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
     Fixture fixture(content, reader, home, std::move(offered));
     auto &game = fixture.game;
     auto &schedule = *game.state()->worldSchedule;
-    std::erase_if(schedule.events, [tied](const auto &event) {
+    std::erase_if(schedule.events, [tied, expiry](const auto &event) {
         return Test::matchesScheduledEvent(uptake)(event) || (tied && Test::matchesScheduledEvent(expiry)(event));
     });
     const auto deferred = dueDate + 1000000;
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
     if (!tied) schedule.insertPack(dueDate - 1, Test::basePackEvent(worldEventKindName(uptake)));
-    if (order == GeneratedOfferOrder::ExpiryFirst) schedule.insertPack(dueDate, Test::basePackEvent(worldEventKindName(expiry)));
+    if (order == GeneratedOfferOrder::ExpiryFirst) schedule.insertPack(dueDate, Test::basePackEvent(expiry));
     schedule.insertPack(dueDate, Test::basePackEvent(worldEventKindName(uptake)));
-    if (order == GeneratedOfferOrder::UptakeFirst) schedule.insertPack(dueDate, Test::basePackEvent(worldEventKindName(expiry)));
+    if (order == GeneratedOfferOrder::UptakeFirst) schedule.insertPack(dueDate, Test::basePackEvent(expiry));
     game.state()->loanInterestNext = deferred;
     auto expected = schedule;
     const SessionStorage storage(home);
@@ -208,7 +208,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
         require(queue(assigned).missions.empty() && event == assigned.worldSchedule->events.end(),
                 "Expiry-first sent the retired offer to an NPC");
         (void)expected.detachDue(dueDate + 1);
-        expected.insertPack(dueDate + 7 * day, Test::basePackEvent(worldEventKindName(expiry)));
+        expected.insertPack(dueDate + 7 * day, Test::basePackEvent(expiry));
         expected.insertPack(dueDate + 28800, Test::basePackEvent(worldEventKindName(uptake)));
         require(assigned.worldSchedule == expected, "Expiry-first lost a recurring successor");
         reopen();
@@ -230,7 +230,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
         (void)expected.detachDue(dueDate + 1);
         expected.insertPack(attemptDate, Test::basePackEvent(worldEventKindName(attempt), std::string(npcAttemptInvestigator(*event))));
         expected.insertPack(dueDate + 28800, Test::basePackEvent(worldEventKindName(uptake)));
-        expected.insertPack(dueDate + 7 * day, Test::basePackEvent(worldEventKindName(expiry)));
+        expected.insertPack(dueDate + 7 * day, Test::basePackEvent(expiry));
         require(assigned.worldSchedule == expected, "Uptake-first lost its attempt or successor order");
     }
 

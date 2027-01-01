@@ -135,10 +135,9 @@ struct Fixture {
         state.worldSchedule = WorldSchedule{};
         state.worldSchedule->missionDueEnabled = false;
         state.loanInterestNext = state.date + 100000;
-        for (const auto kind :
-             {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration, WorldEventKind::SecurityReset,
-              WorldEventKind::OfferExpiry, WorldEventKind::NpcMissionDispatch})
-            state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
+        for (const auto *name : {"loan-interest", "mission-generation", "security-reset",
+              "offer-expiry", "npc-dispatch"})
+            state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(name));
         if (test.contains("admission")) {
             SessionComputer market{
                 "128.185.0.8", "Fixture market", "Fixture Company", {0, 5, 9, {}}, 300, true, true, {}};

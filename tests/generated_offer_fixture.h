@@ -58,7 +58,7 @@ inline void verifyExpiry(GameSession &game, const ContentSet &content, const Ses
     atCutoff.commitSecurity(sweep);
     auto &afterCutoff = *atCutoff.state();
     check(afterCutoff.missionBoard->offers == std::vector{first, offer} &&
-                Test::firstScheduledDeadline(*afterCutoff.worldSchedule, WorldEventKind::OfferExpiry) == cutoff - 1 + week,
+                Test::firstScheduledDeadline(*afterCutoff.worldSchedule, "offer-expiry") == cutoff - 1 + week,
             "The exact 30-day cutoff removed the generated offer or changed the expiry cadence");
     afterCutoff.date = cutoff + week;
     afterCutoff.worldNextUpdate = afterCutoff.date - 1;
@@ -79,7 +79,7 @@ inline void verifyExpiry(GameSession &game, const ContentSet &content, const Ses
                 live.missionBoard->nextMissionId == before.missionBoard->nextMissionId &&
                 live.missions == before.missions && live.account == before.account &&
                 live.companyWorld == before.companyWorld && live.randomSeed == before.randomSeed &&
-                Test::firstScheduledDeadline(*live.worldSchedule, WorldEventKind::OfferExpiry) == cutoff - 1 + 2 * week,
+                Test::firstScheduledDeadline(*live.worldSchedule, "offer-expiry") == cutoff - 1 + 2 * week,
             "The weekly sweep removed the wrong offer or changed unrelated state");
     const auto expired = live;
     bool stale = false;
@@ -118,9 +118,9 @@ inline void prepareSavedOffer(SessionState &checkpoint) {
     checkpoint.loanInterestNext = checkpoint.date + 100000;
     checkpoint.worldSchedule.emplace();
     checkpoint.worldSchedule->missionDueEnabled = false;
-    for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::LoanInterest,
-                           WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset})
-        checkpoint.worldSchedule->insertPack(*checkpoint.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
+    for (const auto *name : {"mission-generation", "loan-interest",
+                           "offer-expiry", "security-reset"})
+        checkpoint.worldSchedule->insertPack(*checkpoint.loanInterestNext, Test::basePackEvent(name));
 }
 
 inline void verifySavedAdmission(const ContentSet &content, SessionState checkpoint, const std::filesystem::path &home) {

@@ -130,9 +130,9 @@ struct Fixture {
         state.mail->neuromancerScore=0;state.neuromancerRating=5;
         state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
         state.loanInterestNext=state.date+100000;
-        for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,
-                            WorldEventKind::OfferExpiry,WorldEventKind::NpcMissionDispatch})
-            state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
+        for(const auto *name : {"loan-interest","mission-generation","security-reset",
+                            "offer-expiry","npc-dispatch"})
+            state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(name));
         news(state,test.at("news"),test,mission.data);
         if(test.value("offline",false))
             std::ranges::find(state.companyWorld->computers,Test::companyInternal,&SessionComputer::address)->running=false;

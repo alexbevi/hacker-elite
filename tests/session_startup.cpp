@@ -4072,7 +4072,7 @@ void verifyArunmorExpiryOrdinaryNotifications(const ContentSet &content, const R
     const auto bulletin = expected.bulletin;
     constexpr std::uint32_t hour = 3600;
     constexpr std::uint32_t day = 24 * hour;
-    constexpr auto housekeeping = WorldEventKind::OfferExpiry;
+    constexpr std::string_view housekeeping = "offer-expiry";
     // Stage a late tie: the original campaign deadline is only about seven days after issue.
     const auto originalExpiry = campaignEvent(checkpoint, expiry).date;
     require(originalExpiry >= contested.date + 7 * day && originalExpiry <= contested.date + 7 * day + hour,
@@ -8748,7 +8748,7 @@ void verifyInquiryNotificationTies(const ContentSet &content, const Resources::R
             firstLogs = logs;
         require(state.plotPhase == response && state.campaignProgramVersion("revelation") == 0.7f &&
                     campaignEvent(state, {1, 5}).date >= state.date + 7 * day &&
-                    Test::firstScheduledDeadline(*state.worldSchedule, WorldEventKind::OfferExpiry) == deadline + 7 * day,
+                    Test::firstScheduledDeadline(*state.worldSchedule, "offer-expiry") == deadline + 7 * day,
                 "The tied callbacks lost the inquiry response or a successor");
         const auto successor = campaignEvent(state, {1, 5});
         const auto &events = state.worldSchedule->events;

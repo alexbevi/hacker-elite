@@ -37,8 +37,8 @@ SessionState model(const ContentSet &content) {
     mission.target=Test::companyPublic;mission.displayFile="Private display decoy";mission.links={Test::companyPublic};
     state.links.insert(state.links.begin(),Test::npcTraceTarget);
     state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;state.loanInterestNext=state.date+1000000;
-    for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,
-            WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch})state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
+    for(const auto *name : {"mission-generation","security-reset","offer-expiry",
+            "loan-interest","npc-dispatch"})state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(name));
     state.generation=1;state.randomSeed=12345;state.validate(content);return state;
 }
 struct Fixture {

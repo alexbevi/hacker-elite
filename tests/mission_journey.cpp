@@ -2444,9 +2444,9 @@ SessionState traceJourneyWorld(const ContentSet &content, const OnboardingProfil
     state.worldSchedule->insertPack(state.date + 60, Test::basePackEvent("npc-attempt", culprit));
     state.worldSchedule->insertPack(state.date + resetPeriod, Test::basePackEvent("security-reset"));
     state.loanInterestNext = state.date + 1000000;
-    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
-                           WorldEventKind::OfferExpiry, WorldEventKind::NpcMissionDispatch})
-        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
+    for (const auto *name : {"loan-interest", "mission-generation",
+                           "offer-expiry", "npc-dispatch"})
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(name));
     // Fixed vector selects four relays and admits the default investigation.
     state.randomSeed = traceIncidentSeed; state.generation = 0;
     return state;
@@ -3453,9 +3453,9 @@ void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::
         auto &state = *session.state(); state.bootComplete = true; state.speed = 1;
         state.worldSchedule.emplace(); state.worldSchedule->missionDueEnabled = false;
         state.worldSchedule->insertPack(state.date + 3600, Test::basePackEvent("mission-generation"));
-        for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
-                               WorldEventKind::SecurityReset, WorldEventKind::NpcMissionDispatch})
-            state.worldSchedule->insertPack(state.date + 1000000, Test::basePackEvent(worldEventKindName(kind)));
+        for (const auto *name : {"loan-interest", "offer-expiry",
+                               "security-reset", "npc-dispatch"})
+            state.worldSchedule->insertPack(state.date + 1000000, Test::basePackEvent(name));
         state.loanInterestNext = state.date + 1000000; state.worldNextUpdate = state.date;
         completeIsolatedMissionSchedule(state, content);
     } else {
@@ -4466,8 +4466,8 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
         },{},nullptr,shared->resources->reader());session.publish(opening,content);
         auto &s=*session.state();s.bootComplete=true;s.speed=1;s.worldSchedule.emplace();s.worldSchedule->missionDueEnabled=false;
         s.worldSchedule->insertPack(s.date+3600, Test::basePackEvent("mission-generation"));
-        for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset,WorldEventKind::NpcMissionDispatch})
-            s.worldSchedule->insertPack(s.date+(kind==WorldEventKind::SecurityReset?4500:10000000), Test::basePackEvent(worldEventKindName(kind)));
+        for(std::string_view name : {"loan-interest","offer-expiry","security-reset","npc-dispatch"})
+            s.worldSchedule->insertPack(s.date+(name=="security-reset"?4500:10000000), Test::basePackEvent(name));
         s.loanInterestNext=s.date+10000000;s.worldNextUpdate=s.date;
         completeIsolatedMissionSchedule(s, content);
         if(probe){std::ofstream(root/(scenario+"-before.json"))<<theftState(s,content);return;}

@@ -21,9 +21,7 @@ inline std::vector<std::uint8_t> wireTextFrame(std::string_view text) {
     return bytes;
 }
 
-inline void writeLegacyRecurringRows(const std::filesystem::path &path, std::span<const std::uint8_t> record,
-                                     std::initializer_list<std::string_view> names) {
-    auto body = nlohmann::json::parse(record.begin() + 8, record.end() - 4);
+inline void convertToLegacyRecurringRows(nlohmann::json &body, std::initializer_list<std::string_view> names) {
     for (const auto name : names) {
         bool found = false;
         for (auto &row : body.at("state").at("world_schedule").at("events")) {
@@ -38,6 +36,12 @@ inline void writeLegacyRecurringRows(const std::filesystem::path &path, std::spa
         }
         if (!found) throw std::runtime_error("Missing recurring event in saved fixture");
     }
+}
+
+inline void writeLegacyRecurringRows(const std::filesystem::path &path, std::span<const std::uint8_t> record,
+                                     std::initializer_list<std::string_view> names) {
+    auto body = nlohmann::json::parse(record.begin() + 8, record.end() - 4);
+    convertToLegacyRecurringRows(body, names);
     const auto bytes = wireTextFrame(body.dump());
     std::ofstream output(path, std::ios::binary);
     output.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
