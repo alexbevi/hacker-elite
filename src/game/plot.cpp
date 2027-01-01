@@ -535,14 +535,57 @@ void applyPlotSceneAdmission(const ContentSet &content, WorldSchedule &schedule,
             exports.at("admits").arguments == std::vector{Integer, Integer} && exports.at("admits").result == Boolean,
             "Plot scene admission requires stateless admits(act, scene) -> boolean");
     auto rule = content.activate(target, {}, cancellation);
-    std::map<std::pair<std::uint32_t, std::uint32_t>, bool> admitted;
+    const auto admits = [&](PlotScene scene) {
+        const std::array<ScriptValue, 2> args{std::int64_t(scene.act), std::int64_t(scene.scene)};
+        return std::get<bool>(rule->invoke("admits", args, cancellation));
+    };
+
+    struct Placement {
+        PlotScene scene;
+        std::optional<bool> admission, runnable;
+    };
+    std::vector<Placement> placements;
+    std::map<std::pair<std::uint32_t, std::uint32_t>, std::size_t> indices;
+    const auto capture = [&](PlotScene scene) {
+        if (indices.try_emplace({scene.act, scene.scene}, placements.size()).second)
+            placements.push_back({scene, {}, {}});
+    };
+    for (const auto &scene : schedule.pendingPlots) capture({scene.act, scene.scene});
+    for (const auto &event : schedule.events)
+        if (const auto scene = event.plotScene()) capture(*scene);
+    if (placements.empty()) return;
+
+    const auto placement = [&](const ScriptValue &value) -> Placement & {
+        const auto index = std::get<std::int64_t>(value);
+        require(index > 0 && std::uint64_t(index) <= placements.size(), "Unknown captured plot scene");
+        return placements[static_cast<std::size_t>(index - 1)];
+    };
+    const auto admitted = [&](Placement &entry) {
+        if (!entry.admission) entry.admission = admits(entry.scene);
+        return *entry.admission;
+    };
+    constexpr auto flow = "hacker-elite:world.plot-scene-reconciliation";
+    if (content.providers().contains(flow)) {
+        const std::array<ScriptValue, 1> count{std::int64_t(placements.size())};
+        invokeCheckedPackEffect(content, flow, "plot-scene-reconciliation-v1", {
+            {"act", {Integer}, Integer, [&](auto args) { return std::int64_t(placement(args[0]).scene.act); }},
+            {"scene", {Integer}, Integer, [&](auto args) { return std::int64_t(placement(args[0]).scene.scene); }},
+            {"admits", {Integer}, Boolean, [&](auto args) { return admitted(placement(args[0])); }},
+            {"place", {Integer, Boolean}, Nil, [&](auto args) -> ScriptValue {
+                auto &entry = placement(args[0]);
+                const bool runnable = std::get<bool>(args[1]);
+                require(!entry.runnable && (!runnable || admitted(entry)), "Invalid plot scene placement");
+                entry.runnable = runnable;
+                return {};
+            }},
+        }, cancellation, count);
+        require(std::ranges::all_of(placements, [](const auto &entry) { return entry.runnable.has_value(); }),
+                "Plot scene reconciliation omitted placements");
+    } else {
+        for (auto &entry : placements) entry.runnable = admitted(entry);
+    }
     schedule.selectPlotScenes([&](PlotScene scene) {
-        const auto [position, inserted] = admitted.try_emplace({scene.act, scene.scene}, false);
-        if (inserted) {
-            const std::array<ScriptValue, 2> args{std::int64_t(scene.act), std::int64_t(scene.scene)};
-            position->second = std::get<bool>(rule->invoke("admits", args, cancellation));
-        }
-        return position->second;
+        return *placements[indices.at({scene.act, scene.scene})].runnable;
     });
 }
 namespace {

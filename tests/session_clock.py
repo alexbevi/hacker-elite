@@ -57,6 +57,29 @@ def fixtures(root, base):
                 f"return {{run = function(count) {visit}; return nil end}}", encoding="utf-8")
         write_json(folder / "manifest.json", manifest)
 
+    placement = "world.plot-scene-reconciliation"
+    for name, body in (
+        ("defer-opening-placement", """
+for index = 1, count do
+    local opening = host.act(index) == 1 and host.scene(index) == 2
+    host.place(index, not opening and host.admits(index))
+end
+"""),
+        ("force-retained-placement", "host.place(1, true)"),
+        ("omit-scene-placement", "host.place(1, false)"),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["id"] = "org.example.plot-placement"
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].extend(["plot-scene-admission-v1", "plot-scene-reconciliation-v1"])
+        manifest["behaviors"] = {"placement": dict(model["behaviors"][placement], script="scripts/placement.lua")}
+        manifest["replacements"] = {f"hacker-elite:{placement}": "placement"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/placement.lua").write_text(
+            f"return {{run = function(count)\n{body}\nreturn nil end}}", encoding="utf-8",
+        )
+
     sources = {
         "custom": "return {advance=function(speed,elapsed) if elapsed<=10 then return nil end; host.step(7,false,false); return nil end}",
         "silent": "return {advance=function() return nil end}",

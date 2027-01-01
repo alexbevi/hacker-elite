@@ -432,6 +432,7 @@
     "campaign-agent-home-effects-v1",
     "plot-scene-admission-v1",
     "pack-plot-admission-policy-v1",
+    "plot-scene-reconciliation-v1",
     "plot-reply-v22",
     "plot-reply-scope-v1",
     "plot-reply-objective-scope-v1",
@@ -5938,6 +5939,14 @@
       "exports": {
         "select": {"function": "select", "arguments": ["boolean"], "result": "string"}
       }
+    },
+    "world.plot-scene-reconciliation": {
+      "script": "src/game/campaign/plot_scene_reconciliation.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["integer"], "result": "nil"}
+      },
+      "limits": {"heap_bytes": 1048576, "instructions": 100000, "host_calls": 2048}
     },
     "world.plot-admission-policy": {
       "script": "src/game/campaign/plot_admission_policy.lua",

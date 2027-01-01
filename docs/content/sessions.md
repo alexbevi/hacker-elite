@@ -323,8 +323,20 @@ The argument reports whether the scene runner declares `plot-scene-admission-v1`
 Return a behavior ID owned by Hacker Elite or the selected policy provider.
 The selected rule must declare `plot-scene-admission-v1` and export the
 stateless, host-free `admits(act, scene) -> boolean`. The host resolves the
-rule once per reconciliation and asks it about each distinct scene.
+rule once per reconciliation and caches the admission for each queried scene.
 False keeps the deadline outside the runnable list, even after it becomes overdue.
+
+[`world.plot-scene-reconciliation`](../../packs/hacker-elite/src/game/campaign/plot_scene_reconciliation.lua)
+requires `plot-scene-reconciliation-v1` and exports stateless `run(count) -> nil`.
+Read the captured act, scene and runner approval with `host.act(index)`,
+`host.scene(index)` and `host.admits(index)`. The host numbers distinct
+scenes from one, in retained queue order followed by active queue order.
+Each scene gets one `host.place(index, runnable)` decision, shared by all
+queued occurrences. A replacement can keep an admitted scene retained. The
+host rejects promotion without approval and applies a complete set of
+decisions to the private queue with the original deadlines and sequences.
+The bundled flow follows the selected admission rule for every scene. Older
+base packs without this flow apply the admission result directly.
 
 The default selector uses `hacker-elite:world.plot-scene-admission` when requested
 and `hacker-elite:world.plot-admit-all` otherwise. Older selectors can still

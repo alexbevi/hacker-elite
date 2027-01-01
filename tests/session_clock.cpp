@@ -585,6 +585,14 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                 queue = *reopened.state()->worldSchedule;
                 return {};
             }},
+            {"restore_placement", {String}, Boolean, [&](Args args) {
+                const auto &id = std::get<std::string>(args[0]);
+                const auto placement = ContentSet::load({base, root / "retained-first-on-tie", root / id}, &data);
+                return accepted([&] {
+                    auto reopened = prepareSession(storage, placement, profile, {});
+                    queue = *reopened.state()->worldSchedule;
+                });
+            }},
             {"restore_unavailable", {}, Boolean, [&](Args) {
                 const auto invalid = ContentSet::load({base, root / "unavailable-named-policy"}, &data);
                 return accepted([&] {

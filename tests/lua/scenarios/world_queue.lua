@@ -23,6 +23,15 @@ local function run()
   host.save()
   capacity(deadline + 60)
 
+  assert(host.restore_placement("defer-opening-placement"), "The pack could not defer a runnable scene")
+  assert(host.retained(deadline) == retained and host.active(deadline) == active)
+  assert(host.next_sequence() == first + 5 and host.storage_unchanged())
+  for _, invalid in ipairs({"force-retained-placement", "omit-scene-placement"}) do
+    assert(not host.restore_placement(invalid), invalid)
+    assert(host.retained(deadline) == retained and host.active(deadline) == active)
+    assert(host.next_sequence() == first + 5 and host.storage_unchanged())
+  end
+
   local promoted = "plot-scene:" .. (first + 1)
   local remaining = string.format("9:2:%d 9:1:%d", first + 2, first)
   host.restore("replacement")
