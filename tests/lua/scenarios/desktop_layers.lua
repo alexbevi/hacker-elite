@@ -18,6 +18,7 @@ local function cases()
   host.scenario("stacking_foreground_reload", "en", "", "", "foreground-development", 12345, false)
   host.scenario("hud_reload_registration", "en", "", "", "hud-reload-development", 12345, false)
   host.scenario("hud_reload_visibility", "en", "", "", "hud-visibility-development", 12345, false)
+  host.scenario("hud_update", "en", "", "", "hud-update-development", 12345, false)
   return nil
 end
 
@@ -510,7 +511,57 @@ local function reload_hud_visibility()
   return nil
 end
 
+local function reload_hud_update()
+  local date_control = host.control("hud_date")
+  local caption = host.caption("hud_date")
+  host.set("speed", 0)
+  local notice = "hud_message " .. host.append_hud_notice()
+  host.tick(1)
+  assert(not host.exists(notice), "The default HUD refreshed the paused inbox")
+
+  host.write_lua_source("layout", [[return {order = function(running)
+    if running then return "toolbar notifications" end
+    return "notifications header toolbar"
+  end}]])
+  host.key(shortcut, false)
+  host.tick(1)
+  assert(host.diagnostic() == "" and not host.modal() and host.exists(notice))
+  assert(host.control("hud_date") == date_control)
+
+  local date = host.fact("date")
+  host.set("speed", 1)
+  host.clock(5000)
+  host.tick(1)
+  assert(host.fact("date") > date and host.caption("hud_date") == caption,
+    "The replacement did not defer the running header")
+
+  host.set("speed", 0)
+  host.write_lua_source("layout", [[return {order = function(running)
+    if running then return "notification-motion notifications" end
+    return "toolbar header notification-motion"
+  end}]])
+  host.key(shortcut, false)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "Desktop HUD update ordered notifications twice"), diagnostic)
+  host.dismiss()
+  host.set("speed", 1)
+  host.clock(5000)
+  host.tick(1)
+  assert(host.caption("hud_date") == caption and host.exists(notice),
+    "The rejected plan displaced the live HUD")
+
+  host.write_lua_source("layout", [[return {order = function()
+    return "toolbar header notifications"
+  end}]])
+  host.key(shortcut, false)
+  host.tick(1)
+  assert(not host.modal() and host.diagnostic() == "")
+  assert(host.control("hud_date") == date_control and host.caption("hud_date") ~= caption)
+  return nil
+end
+
 local function layers(name)
+  if name == "hud_update" then return reload_hud_update() end
   if name == "hud_reload_registration" then return reload_hud() end
   if name == "hud_reload_visibility" then return reload_hud_visibility() end
   if name == "stacking_reload" then return reload_stacking() end

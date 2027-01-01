@@ -507,7 +507,7 @@ void HudNotifications::event(const SDL_Event &event, std::uint32_t now) {
         _state->buttons->event(_state->renderer, event);
     }
 }
-void HudNotifications::update(std::uint32_t now, bool running, std::optional<HudNotificationState> next,
+void HudNotifications::update(std::uint32_t now, bool refresh, std::optional<HudNotificationState> next,
                               bool animations) {
     auto &state = *_state;
     if (state.stopped() || !state.started)
@@ -540,7 +540,7 @@ void HudNotifications::update(std::uint32_t now, bool running, std::optional<Hud
                 HE_DEBUG(3, Debug::Component::Ui, "Notification motion finished kind=%s slot=%u id=%u elapsed-ms=%u target=%d",
                          name(row.entry.kind).data(), row.entry.index, row.entry.id, elapsed, m.target);
         }
-    if (state.failed || !running)
+    if (state.failed || !refresh)
         return;
     try {
         if (next) {

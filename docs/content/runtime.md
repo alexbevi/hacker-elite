@@ -2852,7 +2852,17 @@ priority while the kind stays the same. On failure Desktop retires the
 priority policy and passes `false` to the update view.
 
 The view updates the HUD, the open map and the launcher before scheduling the
-active local form. `active_local_form()` returns `finance`, `inspection`,
+active local form. `hud()` runs the checked plan from the selected
+[HUD update view](../../packs/hacker-elite/src/app/desktop/hud_update.lua).
+Its `order(running)` can include `toolbar`, `header` and at most one
+notification operation. `notification-motion` advances existing icon
+animations. `notifications` also refreshes the inbox and assignment snapshot
+when its facts change. The bundled view refreshes the snapshot while the game
+runs and advances motion alone while paused. Desktop validates both plans
+before startup or a layer reload and retains the accepted callbacks for
+each frame.
+
+`active_local_form()` returns `finance`, `inspection`,
 `connection-analysis`, `notification`, `composer`, `memory`, `registered`
 or an empty string. `local_form_operation()` returns the active form's
 registered operation ID. `local_form_snapshot()` returns its snapshot ID, such

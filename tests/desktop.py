@@ -731,6 +731,9 @@ return {{order = function() return nil end, visible = visible}}
 """, encoding="utf-8")
 
     scripts = base / "src/app/desktop"
+    hud = view_pack(root, "0.1.0", "hud-update-development", "desktop-hud-update")
+    (hud / "layout.lua").write_bytes((scripts / "hud_update.lua").read_bytes())
+
     pack = view_pack(root, "0.1.0", "layer-development", "desktop-layers")
     (pack / "layout.lua").write_bytes((scripts / "layers.lua").read_bytes())
     manifest_path = pack / "manifest.json"

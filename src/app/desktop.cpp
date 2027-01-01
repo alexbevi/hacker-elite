@@ -5450,6 +5450,43 @@ bool Desktop::remoteUpdatesFirst() {
     }
 }
 
+Desktop::HudUpdates Desktop::selectHudUpdates(const ContentSet &content) {
+    constexpr HudUpdate moveNotifications = [](Desktop &d, std::uint32_t now) {
+        d.updateHudNotifications(now, false);
+    };
+    constexpr HudUpdate refreshNotifications = [](Desktop &d, std::uint32_t now) {
+        d.updateHudNotifications(now, true);
+    };
+    static constexpr DesktopOperation<HudUpdate> operations[]{
+        {"toolbar", [](Desktop &d, std::uint32_t now) { d._toolbar->update(now, d._buttonAnimations); }},
+        {"header", [](Desktop &d, std::uint32_t now) {
+            d._header->update(now, sessionHudHeader(*d._session->state()));
+        }},
+        {"notification-motion", moveNotifications},
+        {"notifications", refreshNotifications},
+    };
+    constexpr auto target = "hacker-elite:desktop-hud-update";
+    const auto view = content.activateView(target);
+    HudUpdates plans;
+    for (const bool running : {false, true}) {
+        const std::array<ScriptValue, 1> args{running};
+        auto order = desktopSelection(std::get<std::string>(view->invoke("order", args)), operations);
+        if (std::ranges::find(order, moveNotifications) != order.end() &&
+            std::ranges::find(order, refreshNotifications) != order.end())
+            throw std::runtime_error("Desktop HUD update ordered notifications twice");
+        plans[running] = std::move(order);
+    }
+    return plans;
+}
+
+void Desktop::updateHudNotifications(std::uint32_t now, bool refresh) {
+    const auto &published = *_session->state();
+    std::optional<HudNotificationState> notifications;
+    if (refresh && !sameHudNotifications(_notifications->published(), published))
+        notifications.emplace(sessionHudNotifications(published));
+    _notifications->update(now, refresh, std::move(notifications), _buttonAnimations);
+}
+
 std::vector<ScriptHostFunction> Desktop::presentationUpdateHosts(bool probe) {
     const auto update = [this, probe](auto action) {
         return [this, probe, action](auto) -> ScriptValue {
@@ -5475,13 +5512,8 @@ std::vector<ScriptHostFunction> Desktop::presentationUpdateHosts(bool probe) {
     using enum ScriptKind;
     return {
         {"hud", {}, Nil, update([this](auto now) {
-            _toolbar->update(now, _buttonAnimations);
-            const auto &published = *_session->state();
-            _header->update(now, sessionHudHeader(published));
-            std::optional<HudNotificationState> notifications;
-            if (published.speed && !sameHudNotifications(_notifications->published(), published))
-                notifications.emplace(sessionHudNotifications(published));
-            _notifications->update(now, published.speed != 0, std::move(notifications), _buttonAnimations);
+            for (const auto step : _framePolicies.hudUpdates[_session->state()->speed != 0])
+                step(*this, now);
         })},
         {"expanded_map", {}, Nil, update([this](auto now) { if (_expandedActive) _expanded->update(now); })},
         {"compact_map", {}, Nil, update([this](auto now) { if (!_expandedActive && !_layout) _map->update(now); })},
@@ -5642,6 +5674,7 @@ Desktop::FramePolicies Desktop::selectFramePolicies(const ContentSet &content, b
     policies.frame = activate(selected->frame, "update", frameUpdateHosts());
     policies.redrawSources = selectFrameActivity(content);
     policies.soundOrders = selectSoundOrders(content, !validate);
+    policies.hudUpdates = selectHudUpdates(content);
     return policies;
 }
 

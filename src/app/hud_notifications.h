@@ -43,7 +43,7 @@ public:
     // Route shared input/overlays only once in the desktop owner.
     void setEventTime(std::uint32_t now) noexcept;
     void event(const SDL_Event &event, std::uint32_t now);
-    void update(std::uint32_t now, bool running, std::optional<HudNotificationState> next = {},
+    void update(std::uint32_t now, bool refresh, std::optional<HudNotificationState> next = {},
                 bool animations = true);
     void rebaseClock(std::uint32_t now) noexcept;
     void setSelection(std::optional<NotificationIdentity> selected);

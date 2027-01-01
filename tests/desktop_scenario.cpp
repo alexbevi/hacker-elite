@@ -600,6 +600,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 active->updateClock(input.now += number(a[0]));
                 return {};
             }},
+            {"append_hud_notice", {}, Integer, [&](Args) -> ScriptValue {
+                auto &state = world();
+                require(!state.messages.empty() && state.messages.size() < 256, "Expected room for a HUD notice");
+                auto notice = state.messages.front();
+                notice.id = state.mail->nextMessageId++;
+                notice.date = state.date;
+                state.messages.push_back(std::move(notice));
+                return std::int64_t(state.messages.size() - 1);
+            }},
             {"deadline", {String}, Integer, [&](Args a) -> std::int64_t {
                 for (const auto &event : world().worldSchedule.value().events)
                     if (isStatelessPackEvent(event, "hacker-elite", text(a[0])) ||

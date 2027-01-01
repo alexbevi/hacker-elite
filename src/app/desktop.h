@@ -850,10 +850,15 @@ private:
     using SoundSource = void (*)(Desktop &, std::vector<SoundCommand> &);
     using SoundOrders = std::array<std::vector<SoundSource>, 2>;
     SoundOrders selectSoundOrders(const ContentSet &content, bool recover);
+    using HudUpdate = void (*)(Desktop &, std::uint32_t);
+    using HudUpdates = std::array<std::vector<HudUpdate>, 2>;
+    static HudUpdates selectHudUpdates(const ContentSet &content);
+    void updateHudNotifications(std::uint32_t now, bool refresh);
     struct FramePolicies {
         std::unique_ptr<ScriptProgram> frame, presentation, services, remotePriority;
         std::vector<AnimationSource> redrawSources;
         SoundOrders soundOrders;
+        HudUpdates hudUpdates;
     };
     std::vector<ScriptHostFunction> presentationUpdateHosts(bool probe = false);
     std::vector<ScriptHostFunction> serviceUpdateHosts();
