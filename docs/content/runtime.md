@@ -1531,9 +1531,9 @@ index and ID still match. Default views close on a stale entry. Commands take an
 argument. The [adapter](../../src/app/notification_document.cpp) checks identity
 again before a mutation or reply handoff. **F5** recomposes the same entry
 and retains the last poll time. Desktop validates the candidate poll policy
-before it replaces the live reader. An open mission's alternate caption stays open
-and must also be supplied by the replacement. Caption reveal and document
-scrolling start from the new layout.
+before it replaces the live reader. Caption reveal and document scrolling
+start from the new layout. The [mission view](#mission-details) controls
+restoration of its alternate caption.
 
 ### Mail reader
 
@@ -1657,6 +1657,11 @@ links. Legacy views receive four extra arguments in order: `employer`,
   button. Issue `alternate` once to publish it without replacing the controls.
   The fourth argument of `handle(state, action, current, alternateShown)`
   reports whether this happened. Reopening starts with the original caption.
+- During F5 composition, `host.alternate_active()` reports whether the
+  previous caption was active. Call `host.restore_alternate(keep)` once to
+  keep an active confirmation or reset it. The bundled view keeps it.
+  Older views that omit the call keep the same behavior. Restoring requires
+  a prepared alternate caption and cannot create a new confirmation.
 
 Other commands are `close`, `reply` and `abandon`. The default uses the
 alternate label for [two-release confirmation](mission-contact.md#abandon-confirmation-and-publication).

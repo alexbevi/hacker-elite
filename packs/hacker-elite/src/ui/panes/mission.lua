@@ -29,6 +29,9 @@ local function compose(_, phase, _, links)
   pane.body("details", host.format(key .. "body"), 285)
   pane.footer("abandon")
   host.alternate_caption(key .. "abandon.confirm")
+  if host.restore_alternate then
+    host.restore_alternate(host.alternate_active())
+  end
   return "form"
 end
 

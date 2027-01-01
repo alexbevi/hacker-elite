@@ -485,8 +485,7 @@ std::unique_ptr<ViewForm> LocalFormPane::compose(const ContentSet &content, std:
     if (document) {
         model.surface = ViewForm::Surface::Document;
         auto next = make({}, document->openBindings());
-        document->compose(*next, now, cue, notificationCandidate);
-        if (_view) document->restore(*next, *_document);
+        document->compose(*next, now, cue, notificationCandidate, _view ? _document.get() : nullptr);
         document->selectPollPolicy(next->content(), now);
         next->draw();
         return next;

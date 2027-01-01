@@ -23,6 +23,20 @@ def mission_fixtures(root, base):
     shutil.copytree(tests / "fixtures/view-packs/alternate-mission", root / "mission-alternate")
     reload_fixture(root, "alternate-mission")
     editable = root / "alternate-mission"
+    base_manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+    document = dict(base_manifest["view_modules"]["document"])
+    shutil.copyfile(base / document["script"], editable / document["script"])
+    mission = base_manifest["views"]["mission-details"]
+    stock = (base / mission["script"]).read_text(encoding="utf-8")
+    restore = "host.restore_alternate(host.alternate_active())"
+    assert stock.count(restore) == 1
+    for name, choice in (("reset-confirmation", "false"), ("force-confirmation", "true")):
+        manifest = json.loads((editable / "replacement.json").read_text(encoding="utf-8"))
+        script = f"src/ui/panes/{name}.lua"
+        manifest["view_modules"] = {"document": document}
+        manifest["views"]["alternate-mission"].update(script=script, imports=mission["imports"])
+        (editable / script).write_text(stock.replace(restore, f"host.restore_alternate({choice})"), encoding="utf-8")
+        write_json(editable / f"{name}.json", manifest)
     for name, result in (
         ("paused-poll", "first or elapsed >= interval"),
         ("invalid-poll", '"invalid"'),
@@ -40,7 +54,7 @@ end}}
         write_json(editable / f"{name}.json", manifest)
     reader_field_fixture(root, "alternate-mission", field="description", wrong_field="subject",
                          key="hacker-elite:desktop.mission.description", argument="description", reply_field="employer")
-    version = json.loads((base / "manifest.json").read_text())["version"]
+    version = base_manifest["version"]
     reader = view_pack(root, version, "mission-reader-form", "notification-reader-form")
     (reader / "layout.lua").write_text('''local function empty() return "" end
         local function handle(kind, current)

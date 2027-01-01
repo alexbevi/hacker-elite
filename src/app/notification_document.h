@@ -18,8 +18,7 @@ public:
     NotificationDocument(const CatalogLoginData &shared, GameSession &session, NotificationIdentity entry);
     std::vector<ScriptHostFunction> openBindings();
     void compose(ViewForm &view, std::uint32_t now, std::optional<PlaySound> &closeSound,
-                 const SessionState *candidate);
-    void restore(ViewForm &view, const NotificationDocument &previous);
+                 const SessionState *candidate, const NotificationDocument *previous);
     void selectPollPolicy(const ContentSet &content, std::uint32_t now);
     bool poll(std::uint32_t now);
     std::optional<LocalPane::Command> act(ViewForm &view, const ViewForm::Event &event, std::uint32_t now,
@@ -45,6 +44,7 @@ private:
     ViewList::Model model(ViewForm &view, const SessionState &state, const SessionMission &mission);
     MailReplyRequest reply(const ViewForm &view) const;
     void composeReply(const ViewForm &view, MailPrefill &fields, ScriptHostFunction readField) const;
+    void showAlternate(ViewForm &view);
 
     const CatalogLoginData &_shared;
     GameSession &_session;

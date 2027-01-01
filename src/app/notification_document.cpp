@@ -132,7 +132,7 @@ ViewList::Model NotificationDocument::model(ViewForm &view, const SessionState &
 }
 
 void NotificationDocument::compose(ViewForm &view, std::uint32_t now, std::optional<PlaySound> &closeSound,
-                                   const SessionState *candidate) {
+                                   const SessionState *candidate, const NotificationDocument *previous) {
     const auto *state = candidate ? candidate : _session.state();
     if (!state || !matches(*state) || _session.revision() != _revision)
         throw std::runtime_error("Notification requires a current session entry");
@@ -144,17 +144,33 @@ void NotificationDocument::compose(ViewForm &view, std::uint32_t now, std::optio
     model.layout = ViewList::Layout::Form;
     model.scrollable = true;
     model.bindings.push_back(ViewAudio::cue("close_sound", closeSound));
+    const bool alternateActive = previous && previous->_alternateShown;
+    std::optional<bool> restoreAlternate;
+    if (previous && isMission()) {
+        model.bindings.push_back({"alternate_active", {}, Boolean, [alternateActive](auto) { return alternateActive; }});
+        model.bindings.push_back({"restore_alternate", {Boolean}, Nil, [&](auto args) -> ScriptValue {
+            if (restoreAlternate) throw std::runtime_error("Duplicate alternate caption restore");
+            const bool restore = std::get<bool>(args[0]);
+            if (restore && !alternateActive) throw std::runtime_error("Reload cannot create an active alternate caption");
+            restoreAlternate = restore;
+            return {};
+        }});
+    }
     model.bindings.push_back({"poll", {Integer, Boolean}, Nil, [&](auto a) -> ScriptValue {
         if (_interval) throw std::runtime_error("Duplicate polling interval");
         _interval = number(a[0], 1, 86400);
         _pollPaused = std::get<bool>(a[1]);
         return {};
     }});
-    model.accept = [this, candidate] {
+    model.accept = [this, candidate, alternateActive, &restoreAlternate] {
         if (_session.revision() != _revision || !(candidate ? matches(*candidate) : current()))
             throw std::runtime_error("Notification preparation was cancelled");
+        if (restoreAlternate.value_or(alternateActive) && !_alternate)
+            throw std::runtime_error("Replacement omits the active alternate caption");
     };
     view.refresh(model, now);
+    if (previous) _lastPoll = previous->_lastPoll;
+    if (restoreAlternate.value_or(alternateActive)) showAlternate(view);
 }
 
 void NotificationDocument::composeReply(const ViewForm &view, MailPrefill &fields, ScriptHostFunction readField) const {
@@ -201,18 +217,15 @@ MailReplyRequest NotificationDocument::reply(const ViewForm &view) const {
     return {_entry, std::move(fields)};
 }
 
-void NotificationDocument::restore(ViewForm &view, const NotificationDocument &previous) {
-    _lastPoll = previous._lastPoll;
-    if (!previous._alternateShown) return;
-    if (!_alternate) throw std::runtime_error("Replacement omits the active alternate caption");
-    view.publishCaption(std::move(*_alternate));
-    _alternate.reset();
-    _alternateShown = true;
-}
-
 std::array<ScriptValue, 5> NotificationDocument::pollFacts(std::uint32_t seconds) const {
     return {std::int64_t(_session.state()->speed), std::int64_t(seconds - _lastPoll.value_or(seconds)),
             std::int64_t(_interval), !_lastPoll.has_value(), _pollPaused};
+}
+
+void NotificationDocument::showAlternate(ViewForm &view) {
+    view.publishCaption(std::move(*_alternate));
+    _alternate.reset();
+    _alternateShown = true;
 }
 
 void NotificationDocument::selectPollPolicy(const ContentSet &content, std::uint32_t now) {
@@ -238,9 +251,7 @@ std::optional<LocalPane::Command> NotificationDocument::act(ViewForm &view, cons
     if (command->name == "abandon" && isMission() && current()) return LocalPane::AbandonMission{_entry};
     if (command->name == "delete" && !isMission()) return LocalPane::DeleteMessage{_entry, _revision};
     if (command->name == "alternate" && _alternate && current()) {
-        view.publishCaption(std::move(*_alternate));
-        _alternate.reset();
-        _alternateShown = true;
+        showAlternate(view);
     } else if (command->name == "missing-sender" && !isMission() && _sender.empty()) {
         error = "This message has no stored sender identity";
         view.showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", now);
