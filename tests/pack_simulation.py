@@ -639,15 +639,43 @@ def opening_events(root):
     home.mkdir()
     first = opening_pack(root / "open-first", "open-first", 'host.schedule("pulse", "once", now + 60)', one_shot=True)
     second = opening_pack(root / "open-second", "open-second", 'host.schedule("pulse", "repeat", now + 60)')
+    scenario = Path(__file__).parent / "lua/scenarios/opening_seeder_order.lua"
+    reversed_home = root / "reversed-opening"
+    reversed_home.mkdir()
+    for profile in (home, reversed_home):
+        shutil.copyfile(scenario, profile / scenario.name)
+
+    policy = root / "opening-order"
+    policy.mkdir()
+    manifest = json.loads((delivery / "manifest.json").read_text())
+    manifest["id"] = "opening-order"
+    manifest["requires"].append("opening-seeder-order-v1")
+    target = "session.opening-seeder-order"
+    declaration = json.loads((base / "manifest.json").read_text())["behaviors"][target]
+    declaration["script"] = scenario.name
+    manifest["behaviors"] = {"order": declaration}
+    manifest["replacements"] = {f"hacker-elite:{target}": "order"}
+    (policy / "manifest.json").write_text(json.dumps(manifest))
+    shutil.copyfile(scenario, policy / scenario.name)
+    run(reversed_home, "new", policy, first, second)
+
+    for name, body, message in (
+        ("omitted", "host.visit(1)", "Incomplete pack traversal"),
+        ("duplicate", "host.visit(1); host.visit(1)", "Duplicate pack traversal index"),
+    ):
+        (policy / scenario.name).write_text(f"return {{run=function() {body}; return nil end}}")
+        rejected = root / f"{name}-opening-seeder-order"
+        rejected.mkdir()
+        run(rejected, "new", policy, first, second, reject=True, error_contains=message)
 
     def pending():
         return [row for row in latest(home)["state"]["world_schedule"]["events"]
                 if row.get("pack", {}).get("owner") in ("open-first", "open-second")]
 
     run(home, "new", second, first)
+    run(home, "check-opening-seeder-order", second, first)
     one, repeated = pending()
     assert one["date"] == repeated["date"] == latest(home)["state"]["date"] + 60
-    assert one["sequence"] + 1 == repeated["sequence"]
     assert one["kind"] == repeated["kind"] == "pack-stateless"
     assert one["pack"] == dict(owner="open-first", name="pulse", payload="once")
     assert repeated["pack"] == dict(owner="open-second", name="pulse", payload="repeat")
@@ -664,6 +692,7 @@ def opening_events(root):
 
     for pack in (first, second):
         (pack / "seed.lua").write_text('error("Opening seed must never run on restore")')
+    run(reversed_home, "check-reversed-opening-seeder-order", first, second)
     run(home, "inspect")
     run(home, "open", first, reject=True)
     run(home, "open", first, second)

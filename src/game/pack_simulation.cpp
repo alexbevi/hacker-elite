@@ -94,11 +94,23 @@ void runSchedulingBehavior(const ContentSet &content, WorldSchedule &schedule, s
 void seedPackOpeningEvents(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                            ScriptCancellation cancellation) {
     constexpr std::string_view suffix = ":opening-events";
+    std::vector<std::string_view> seeders;
     for (const auto &[target, provider] : content.providers()) {
-        if (!target.ends_with(suffix)) continue;
+        if (target.ends_with(suffix)) seeders.push_back(target);
+    }
+    if (seeders.empty()) return;
+
+    const auto seed = [&](std::string_view target) {
         const auto owner = target.substr(0, target.size() - suffix.size());
         runSchedulingBehavior(content, schedule, now, owner, {target, "pack-opening-events-v1", "seed"}, cancellation);
+    };
+    constexpr PackNameOrder policy{"hacker-elite:session.opening-seeder-order", "opening-seeder-order-v1", "name_compare"};
+    if (!content.providers().contains(policy.target)) {
+        for (const auto target : seeders) seed(target);
+        return;
     }
+    for (const auto index : selectPackNameOrder(content, policy, seeders, cancellation))
+        seed(seeders[index]);
 }
 
 void runPackAction(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,

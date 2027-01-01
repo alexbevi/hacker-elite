@@ -3209,9 +3209,16 @@ opens a pack notice from the ordinary inbox after dispatch and restore.
 #### Opening stateless events
 
 A pack declaring `pack-opening-events-v1` may export `seed(now) -> nil`
-from its stateless `opening-events` behavior. New worlds invoke these
-behaviors in qualified ID order through the
-[new-session scheduling flow](mission-scheduling.md#opening-registration).
+from its stateless `opening-events` behavior. The
+[new-session scheduling flow](mission-scheduling.md#opening-registration)
+asks `hacker-elite:session.opening-seeder-order` to order the selected seeders
+before invoking any of them. The bundled policy visits them by qualified
+behavior ID. Base packs predating this policy use the same ID order.
+A replacement requires `opening-seeder-order-v1` and a stateless
+`run(count: integer) -> nil`. It can compare IDs with
+`host.name_compare(left, right)` and must call `host.visit(index)` once per
+one-based index. The host validates the complete order before running seeders.
+
 Use `host.schedule(name, payload, date)` to queue the pack's own
 `events.<name>` handler at or after `now`. The
 [engine](../../src/engine/event_scheduling.cpp) offers scheduling only during
@@ -3223,8 +3230,8 @@ event rows.
 
 Restore loads the existing queue and skips seeding, including after a
 one-shot event has fired or a pack was added to an existing world.
-The [restart check](../../tests/pack_simulation.py) covers two independent
-owners, equal deadlines, a successor and failed opening requests.
+The [Lua restart check](../../tests/lua/scenarios/opening_seeder_order.lua)
+compares queue sequence across restore for the bundled and a replacement order.
 
 #### Pack actions
 

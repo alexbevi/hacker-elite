@@ -309,6 +309,7 @@
   "opening-registration-v1": ["behaviors-v1"],
   "opening-route-handoff-v1": ["behaviors-v1"],
   "opening-schedule-flow-v1": ["behaviors-v1"],
+  "opening-seeder-order-v1": ["behaviors-v1"],
   "opening-schedule-selection-v1": ["behaviors-v1"],
   "opening-sweep-selection-v1": ["behaviors-v1"],
   "ordered-fixed-locations-v1": ["fixed-site-opening-v1", "opening-registration-v1"],

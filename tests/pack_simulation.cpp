@@ -54,6 +54,24 @@ void checkInterestRule(const SessionState &state, const fs::path &file) {
     require(std::holds_alternative<std::monostate>(scenario.invoke("check", args)));
 }
 
+void checkOpeningSeederOrder(const WorldSchedule &schedule, const fs::path &file, bool reversed) {
+    const auto bytes = Detail::readFile(file, maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram scenario(std::string(bytes.begin(), bytes.end()), "opening_seeder_order.lua", {
+        {"event_sequence", {String, String}, Integer, [&](auto args) -> ScriptValue {
+            const auto &owner = std::get<std::string>(args[0]);
+            const auto &name = std::get<std::string>(args[1]);
+            const auto event = std::ranges::find_if(schedule.events, [&](const auto &entry) {
+                return isStatelessPackEvent(entry, owner, name);
+            });
+            require(event != schedule.events.end());
+            return std::int64_t(event->sequence);
+        }},
+    });
+    const std::array<ScriptValue, 1> args{reversed};
+    require(std::holds_alternative<std::monostate>(scenario.invoke("check", args)));
+}
+
 bool rejectsLater(const fs::path &mode) {
     return mode == "reject-order" || mode == "reject-insertion" || mode == "reject-flow";
 }
@@ -139,6 +157,11 @@ int main(int argc, char *argv[]) {
         }
         if (mode == "check-interest-rule") {
             checkInterestRule(*session.state(), home / "selected_loan_interest.lua");
+            return 0;
+        }
+        if (mode == "check-opening-seeder-order" || mode == "check-reversed-opening-seeder-order") {
+            checkOpeningSeederOrder(*session.state()->worldSchedule, home / "opening_seeder_order.lua",
+                                    mode == "check-reversed-opening-seeder-order");
             return 0;
         }
         if (mode == "new") {
