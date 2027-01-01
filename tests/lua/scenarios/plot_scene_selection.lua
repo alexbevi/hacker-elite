@@ -128,18 +128,23 @@ local function compatibility()
     host.restore(fixture, "")
     local successor = host.date() + 45
     local retained = host.deadline(9, 1, true)
-    assert(retained > 0 and host.dispatch())
+    local retained_sequence = host.sequence(9, 1, true)
+    host.remember()
+    assert(retained > 0 and host.dispatch() and not host.same_rng())
     assert(host.count() == 1 and host.headline() == "Observatory opens")
     assert(host.deadline(1, 2, false) == 0 and host.deadline(2, 3, false) == successor)
     assert(host.deadline(9, 2, true) == successor and host.deadline(9, 1, true) == retained)
+    assert(host.sequence(9, 1, true) == retained_sequence)
     host.at(successor + 1)
     assert(host.dispatch() and host.count() == 2 and host.headline() == "Observatory expands")
     assert(host.deadline(2, 3, false) == 0 and host.storage_unchanged())
   end
 
-  host.restore("compat-scene-error", "")
-  host.remember()
-  assert(not host.dispatch() and host.unchanged() and host.storage_unchanged())
+  for _, fixture in ipairs({"compat-scene-error", "compat-scene-flow-error"}) do
+    host.restore(fixture, "")
+    host.remember()
+    assert(not host.dispatch() and host.unchanged() and host.same_rng() and host.storage_unchanged(), fixture)
+  end
   return nil
 end
 

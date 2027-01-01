@@ -10,4 +10,10 @@ local function dispatch()
   return nil
 end
 
-return { accepts = accepts, dispatch = dispatch }
+local function run_legacy()
+  host.prepare_plot_scene()
+  host.complete_plot_scene()
+  return nil
+end
+
+return { accepts = accepts, dispatch = dispatch, run_legacy = run_legacy }

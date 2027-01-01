@@ -78,7 +78,8 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
                         variant == "target-order-default" || variant == "target-order-reversed" ||
                         variant == "target-order-incomplete" ||
                         variant == "compat-scene-immediate" || variant == "compat-scene-staged" ||
-                        variant == "compat-scene-error" || variant == "scene-admission-selected" ||
+                        variant == "compat-scene-error" || variant == "compat-scene-flow-error" ||
+                        variant == "scene-admission-selected" ||
                         variant == "scene-admission-authored" || variant == "scene-admission-foreign" ||
                         variant == "scene-admission-missing" || variant == "scene-admission-default", "Unknown scene fixture");
             const auto &admission = std::get<std::string>(args[1]);

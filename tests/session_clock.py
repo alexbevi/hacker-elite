@@ -320,6 +320,7 @@ end}
         "compat-scene-immediate": play,
         "compat-scene-staged": staged,
         "compat-scene-error": staged + '; error("scene-private-failure")',
+        "compat-scene-flow-error": "host.apply()",
     }
     admission_handlers = {
         "scene-admission-default": "default",
@@ -372,6 +373,14 @@ end}
             (pack / "scripts/select.lua").write_text(
                 'return {select=function(act, scene) assert(act == 1 and scene == 2 or act == 2 and scene == 3); '
                 f'host.bind({json.dumps(target)}); return nil end}}', encoding="utf-8")
+        if name == "compat-scene-flow-error":
+            flow = "world.plot-scene-legacy-dispatch"
+            manifest["requires"].append("legacy-plot-scene-dispatch-v1")
+            manifest["behaviors"]["legacy-flow"] = dict(model["behaviors"][flow], script="scripts/legacy_flow.lua")
+            manifest["replacements"][f"hacker-elite:{flow}"] = "legacy-flow"
+            (pack / "scripts/legacy_flow.lua").write_text(
+                'return {run_legacy = function() host.prepare_plot_scene(); host.complete_plot_scene(); '
+                'error("legacy flow failed before publication") end}', encoding="utf-8")
         write_json(pack / "manifest.json", manifest)
         write_json(pack / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
             "first": "Observatory opens", "next": "Observatory expands", "details": "News from the observatory."}})

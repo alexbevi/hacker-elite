@@ -384,7 +384,12 @@ Earlier handlers calling `host.complete_plot_scene()` also use the shared
 completion policy. Older handlers can use
 `host.prepare_plot_scene(act, scene)` with `host.complete_plot_scene()` when
 they declare `plot-scene-effects-v1`, or call `host.run_plot_scene(act, scene)`
-or `host.apply()`. Starting in runtime v1261, these callbacks use the
+or `host.apply()`. The immediate callbacks run the stateless
+[`world.plot-scene-legacy-dispatch`](../../packs/hacker-elite/src/game/campaign/plot_scene_event.lua)
+flow. It requires `legacy-plot-scene-dispatch-v1` and exports `run() -> nil`.
+Call `host.prepare_plot_scene()` to prepare the saved scene, then
+`host.complete_plot_scene()` to apply the shared completion policy. Both
+callbacks must succeed before publication. All legacy paths use the
 stateless [legacy scene selector](../../packs/hacker-elite/src/game/campaign/plot_scene_compatibility.lua).
 It requires `plot-scene-rule-selector-v1` and exports
 `select(act, scene) -> nil` with the saved IDs. Call `host.bind(rule)` once

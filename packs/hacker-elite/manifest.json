@@ -421,6 +421,7 @@
     "plot-target-order-v1",
     "world-name-order-v1",
     "plot-scene-rule-selector-v1",
+    "legacy-plot-scene-dispatch-v1",
     "plot-scene-try-agent-file-v1",
     "plot-scene-calendar-v1",
     "plot-scene-agent-name-news-v1",
@@ -6068,6 +6069,13 @@
         "alignment": {"function": "alignment", "arguments": ["string"], "result": "integer"}
       },
       "state_schema": null
+    },
+    "world.plot-scene-legacy-dispatch": {
+      "script": "src/game/campaign/plot_scene_event.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run_legacy", "arguments": [], "result": "nil"}
+      }
     },
     "world.plot-scene-compatibility": {
       "script": "src/game/campaign/plot_scene_compatibility.lua",

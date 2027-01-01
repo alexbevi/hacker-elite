@@ -1999,11 +1999,11 @@ public:
             return;
         }
 
-        actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [this](auto args) {
+        actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [this, completion](auto args) {
             checkIdentity(args);
-            return playLegacy();
+            return playLegacy(completion);
         }});
-        actions.push_back({"apply", {}, Nil, [this](auto) { return playLegacy(); }});
+        actions.push_back({"apply", {}, Nil, [this, completion](auto) { return playLegacy(completion); }});
         if (handler.requirements.contains("plot-scene-effects-v1")) {
             actions.push_back({"prepare_plot_scene", {Integer, Integer}, Nil, [this](auto args) {
                 checkIdentity(args);
@@ -2066,9 +2066,15 @@ private:
         return {};
     }
 
-    ScriptValue playLegacy() {
-        prepare(legacyRule());
-        return complete();
+    ScriptValue playLegacy(const ScriptHostFunction &completion) {
+        const auto &security = _dispatch._security;
+        invokeCheckedPackEffect(*security._content, "hacker-elite:world.plot-scene-legacy-dispatch",
+                                "legacy-plot-scene-dispatch-v1", {
+            {"prepare_plot_scene", {}, ScriptKind::Nil, [this](auto) { return prepare(legacyRule()); }},
+            completion,
+        }, security._cancellation);
+        if (!_applied) throw std::runtime_error("Legacy plot scene omitted its effect");
+        return {};
     }
 
     ScheduledDispatch &_dispatch;

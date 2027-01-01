@@ -244,6 +244,7 @@
   "legacy-opening-requests-v1": ["behaviors-v1"],
   "legacy-plot-opening-scene-v1": ["behaviors-v1"],
   "legacy-plot-opening-values-v1": ["behaviors-v1"],
+  "legacy-plot-scene-dispatch-v1": ["behaviors-v1"],
   "legacy-plot-site-visit-v1": ["behaviors-v1"],
   "legacy-recent-hack-flow-v1": ["recent-hacks-v1"],
   "recent-hack-traversal-v1": ["recent-hacks-v1"],
