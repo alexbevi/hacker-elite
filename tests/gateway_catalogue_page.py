@@ -291,11 +291,14 @@ end}}
         "exchange-compat-immediate": deliver,
         "exchange-compat-authored": 'host.deliver_gateway_exchange(host.exchange_definition(), notices.recipe("ready"))',
         "exchange-compat-staged": 'host.stage_gateway_exchange(host.exchange_definition()); host.send_gateway_ready_notice(notices.recipe("ready"))',
+        "exchange-compat-policy-sender": deliver,
+        "exchange-compat-invalid-policy-sender": deliver,
     }
     for name, rule in {
         "exchange-selected-delivery": "org.example.flow:delivery",
         "exchange-custom-sender": "org.example.flow:delivery",
         "exchange-invalid-sender": "org.example.flow:delivery",
+        "exchange-policy-sender": "org.example.flow:delivery",
         "exchange-foreign-delivery": "unrelated:delivery",
         "exchange-invalid-delivery": "org.example.flow:event",
         **dict.fromkeys(legacy_delivery, "org.example.flow:delivery"),
@@ -313,7 +316,7 @@ end}}
         if staged or not compatibility:
             manifest["requires"].append("gateway-ready-effects-v1")
         if not compatibility:
-            manifest["requires"].append("gateway-ready-sender-v1")
+            manifest["requires"].extend(["gateway-ready-sender-v1", "gateway-exchange-sender-v1"])
         manifest["requires"].append("gateway-delivery-selector-v1" if compatibility else "pack-gateway-delivery-rule-v1")
         event = "events.gateway-exchange"
         declaration = dict(model["behaviors"][event], script="scripts/flow.lua")
@@ -345,7 +348,16 @@ end}}
             source = source.replace('"hacker-elite:gateway.exchange"', json.dumps(rule))
             sender = {"exchange-custom-sender": "Gateway Service", "exchange-invalid-sender": "PLAYER"}.get(name)
             if sender is not None:
-                source = source.replace('"Uplink Corporation"', json.dumps(sender))
+                source = source.replace("host.gateway_exchange_sender()", json.dumps(sender))
+        if name in ("exchange-policy-sender", "exchange-compat-policy-sender", "exchange-compat-invalid-policy-sender"):
+            target = "gateway.exchange-sender"
+            if compatibility:
+                manifest["requires"].append("gateway-exchange-sender-v1")
+            manifest["behaviors"]["sender"] = dict(model["behaviors"][target], script="scripts/sender.lua")
+            manifest["replacements"][f"hacker-elite:{target}"] = "sender"
+            identity = "PLAYER" if name == "exchange-compat-invalid-policy-sender" else "Gateway Service"
+            (folder / "scripts/sender.lua").write_text(
+                f"return {{sender = function() return {json.dumps(identity)} end}}", encoding="utf-8")
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
         (folder / "scripts/delivery.lua").write_text(

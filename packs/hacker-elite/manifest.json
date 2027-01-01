@@ -98,6 +98,7 @@
     "gateway-ready-notice-v1",
     "gateway-ready-effects-v1",
     "gateway-ready-sender-v1",
+    "gateway-exchange-sender-v1",
     "pack-gateway-delivery-rule-v1",
     "gateway-delivery-selector-v1",
     "gateway-install-effects-v1",
@@ -2622,6 +2623,13 @@
       "state_schema": null,
       "exports": {
         "describe": {"function": "describe", "arguments": ["string"], "result": "nil"}
+      }
+    },
+    "gateway.exchange-sender": {
+      "script": "src/game/hardware/gateway_exchange_sender.lua",
+      "state_schema": null,
+      "exports": {
+        "sender": {"function": "sender", "arguments": [], "result": "string"}
       }
     },
     "gateway.exchange-removal-admission": {

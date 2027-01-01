@@ -20,6 +20,7 @@ end
 
 local function deliver_once()
   host.expect_string("select_gateway_delivery", "hacker-elite:gateway.exchange")
+  host.expect_text_result("gateway_exchange_sender", "Uplink Corporation")
   host.expect_four_strings("send_gateway_ready_notice", "Uplink Corporation", "hacker-elite:gateway.exchange.sender",
     "hacker-elite:gateway.exchange.ready.subject", "hacker-elite:gateway.exchange.ready.body")
   host.dispatch(payload, 100, 101)

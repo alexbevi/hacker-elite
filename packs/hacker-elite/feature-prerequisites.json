@@ -146,6 +146,7 @@
   "gateway-delivery-selector-v1": ["behaviors-v1"],
   "gateway-delivery-v1": ["behaviors-v1"],
   "gateway-devices-v1": ["behaviors-v1"],
+  "gateway-exchange-sender-v1": ["behaviors-v1"],
   "gateway-exchange-v1": ["behaviors-v1"],
   "gateway-exchange-v2": ["behaviors-v1"],
   "gateway-install-effects-v1": ["behaviors-v1", ["gateway-exchange-v1", "gateway-exchange-v2"]],

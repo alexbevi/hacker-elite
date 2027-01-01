@@ -862,10 +862,18 @@ After staging, a handler declaring `gateway-ready-sender-v1` calls
 The saved sender identity must be nonempty UTF-8 of at most 127 bytes, with
 no NUL and distinct from `PLAYER`. The display fields use qualified catalog
 keys available to the handler. The bundled handler supplies `Uplink Corporation`.
-Earlier staged handlers pass only the three catalog keys and retain that
-identity. The host commits the Ready state, mail and queue consumption
-together. A false delivery result, unavailable rule, invalid or missing notice,
-or full inbox aborts the candidate and leaves the paid event queued for retry.
+Earlier staged handlers pass only the three catalog keys.
+The host commits the Ready state, mail and queue consumption together.
+A false delivery result, unavailable rule, invalid or missing notice, or full
+inbox aborts the candidate and leaves the paid event queued for retry.
+
+The [exchange sender policy](../../packs/hacker-elite/src/game/hardware/gateway_exchange_sender.lua)
+`hacker-elite:gateway.exchange-sender` declares `gateway-exchange-sender-v1` and
+exports stateless `sender() -> string`. It supplies the sender for order
+confirmations, removal notices and earlier Ready handlers. The bundled Ready
+handler reads the same policy through `host.gateway_exchange_sender()`, available
+to staged handlers declaring the feature. A handler can still send an explicit
+identity. Sender identity is stored separately from the catalog keys.
 
 Earlier handlers declaring `gateway-ready-effects-v1` can stage the exact
 saved name with `host.stage_gateway_exchange(definition)`. Handlers with

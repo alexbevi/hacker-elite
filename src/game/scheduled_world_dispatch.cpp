@@ -1615,6 +1615,12 @@ public:
                 }});
             }
             const bool senderIdentity = handler.requirements.contains("gateway-ready-sender-v1");
+            if (handler.requirements.contains("gateway-exchange-sender-v1")) {
+                actions.push_back({"gateway_exchange_sender", {}, String, [this](auto) -> ScriptValue {
+                    const auto &security = _dispatch._security;
+                    return gatewayExchangeSender(*security._content, security._cancellation);
+                }});
+            }
             actions.push_back({"send_gateway_ready_notice", std::vector(senderIdentity ? 4 : 3, String), Nil,
                 [this, senderIdentity](auto args) {
                     if (senderIdentity) return complete(args.subspan(1), std::get<std::string>(args[0]));
@@ -1655,18 +1661,19 @@ private:
         return {};
     }
 
-    ScriptValue complete(std::span<const ScriptValue> notice, std::string sender = "Uplink Corporation") {
+    ScriptValue complete(std::span<const ScriptValue> notice, std::optional<std::string> sender = {}) {
         if (_applied || !_staged)
             throw std::runtime_error("A Gateway Ready notice requires one staged exchange");
+        const auto &security = _dispatch._security;
         if (notice.empty()) {
-            const auto &security = _dispatch._security;
             sendLegacyGatewayReadyNotice(*security._content, _dispatch._after, security._cancellation);
         } else {
+            if (!sender) sender = gatewayExchangeSender(*security._content, security._cancellation);
             const auto field = [this](const ScriptValue &key) {
                 return SessionText{_target, std::get<std::string>(key), {}};
             };
             appendActorNotice(_dispatch._after, PlayerActor{},
-                {std::move(sender), field(notice[0]), field(notice[1]), field(notice[2])});
+                {std::move(*sender), field(notice[0]), field(notice[1]), field(notice[2])});
         }
         _applied = true;
         return {};

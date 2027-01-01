@@ -48,12 +48,14 @@ SessionText exchangeText(std::string_view key, MessageArguments arguments = {}) 
     return {std::string(gatewayExchangeTarget), "hacker-elite:gateway.exchange." + std::string(key),
             std::move(arguments)};
 }
-MailResponse authoredExchangeNotice(std::string_view producer, std::span<const ScriptValue> args,
+MailResponse authoredExchangeNotice(const ContentSet &content, const ScriptCancellation &cancellation,
+                                    std::string_view producer, std::span<const ScriptValue> args,
                                     MessageArguments bodyArguments = {}) {
     const auto field = [producer](const ScriptValue &key, MessageArguments arguments = {}) {
         return SessionText{std::string(producer), std::get<std::string>(key), std::move(arguments)};
     };
-    return {"Uplink Corporation", field(args[0]), field(args[1]), field(args[2], std::move(bodyArguments))};
+    return {gatewayExchangeSender(content, cancellation), field(args[0]), field(args[1]),
+            field(args[2], std::move(bodyArguments))};
 }
 
 MailResponse legacyExchangeNotice(const ContentSet &content, std::string_view stage,
@@ -72,7 +74,7 @@ MailResponse legacyExchangeNotice(const ContentSet &content, std::string_view st
     auto rule = content.activate(target, {
         {"notice", {Kind::String, Kind::String, Kind::String}, Kind::Nil, [&](auto args) -> ScriptValue {
             require(running && !notice, "Gateway exchange requires one legacy notice");
-            notice = authoredExchangeNotice(gatewayExchangeTarget, args, std::move(arguments));
+            notice = authoredExchangeNotice(content, cancellation, gatewayExchangeTarget, args, std::move(arguments));
             return {};
         }},
     }, cancellation);
@@ -149,7 +151,8 @@ std::optional<MailResponse> composeRemovalNotice(const ContentSet &content, std:
     if (authoredNotice) {
         hosts.push_back({"removal_notice", std::vector(4, Kind::String), Kind::Nil, [&](auto args) -> ScriptValue {
             require(composing && !notice, "Gateway exchange can stage one removal notice");
-            notice = authoredExchangeNotice(removalNoticeTarget, args, {{"items", std::get<std::string>(args[3])}});
+            notice = authoredExchangeNotice(content, cancellation, removalNoticeTarget, args,
+                                            {{"items", std::get<std::string>(args[3])}});
             return {};
         }});
     }
@@ -210,6 +213,18 @@ void stageGatewayExchange(const ContentSet &content, SessionState &candidate, co
 void sendLegacyGatewayReadyNotice(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
     auto notice = legacyExchangeNotice(content, "ready", cancellation);
     candidate = prepareActorNotice(content, candidate, PlayerActor{}, std::move(notice), cancellation);
+}
+
+std::string gatewayExchangeSender(const ContentSet &content, const ScriptCancellation &cancellation) {
+    constexpr std::string_view target = "hacker-elite:gateway.exchange-sender";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto sender = exports.find("sender");
+    require(selected.requirements.contains("gateway-exchange-sender-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && sender != exports.end() && sender->second.arguments.empty() &&
+                sender->second.result == Kind::String && !sender->second.optional,
+            "Invalid Gateway exchange sender policy");
+    return std::get<std::string>(content.activate(target, {}, cancellation)->invoke("sender", {}, cancellation));
 }
 
 void installGatewayExchange(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
@@ -442,13 +457,13 @@ SessionGatewayPurchase GameSession::prepareGatewayPurchase(std::string_view defi
             hosts.push_back(queue);
             hosts.push_back({"order_notice", {String, String, String}, Nil, [&](auto args) {
                 return apply(Stage::Queued, Stage::Confirmed, [&] {
-                    sendNotice(authoredExchangeNotice(gatewayExchangeTarget, args));
+                    sendNotice(authoredExchangeNotice(content, cancellation, gatewayExchangeTarget, args));
                 });
             }});
         } else if (authoredNotice) {
             hosts.push_back({"order_notice", {String, String, String}, Nil, [&](auto args) -> ScriptValue {
                 require(running && !orderNotice, "Gateway purchase requires one confirmation notice");
-                orderNotice = authoredExchangeNotice(gatewayExchangeTarget, args);
+                orderNotice = authoredExchangeNotice(content, cancellation, gatewayExchangeTarget, args);
                 return {};
             }});
         }

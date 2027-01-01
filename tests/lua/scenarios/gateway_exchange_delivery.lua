@@ -43,7 +43,7 @@ local function run()
   still_paid(saved)
   reject_at(saved, saved.deadline + 1)
   for _, provider in ipairs({"exchange-foreign-delivery", "exchange-invalid-delivery",
-                             "exchange-invalid-sender",
+                             "exchange-invalid-sender", "exchange-compat-invalid-policy-sender",
                              "exchange-handler-missing-legacy-recipe", "exchange-legacy-flow-no-notice",
                              "exchange-legacy-flow-early-notice", "exchange-legacy-flow-late-error"}) do
     host.restore(provider)
@@ -57,6 +57,12 @@ local function run()
   deliver(saved, "Gateway Service")
   assert(host.saved_sender() == "Gateway Service")
   assert(host.notice() == ready_notice and host.random() == ready_random)
+  for _, provider in ipairs({"exchange-policy-sender", "exchange-compat-policy-sender"}) do
+    host.restore(provider)
+    deliver(saved, "Gateway Service")
+    assert(host.saved_sender() == "Gateway Service")
+    assert(host.notice() == ready_notice and host.random() == ready_random)
+  end
   host.restore(selected)
   deliver(saved, "Uplink Corporation")
   assert(host.notice() == ready_notice and host.random() == ready_random)
