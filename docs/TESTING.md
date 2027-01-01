@@ -18,6 +18,16 @@ cmake --build build/engine --target pack-engine
 ctest --test-dir build/engine -R '^pack-engine-contract$' --output-on-failure
 ```
 
+To check an installed host, stage the engine component and run the same
+fixture against the installed executable. The component includes ICU data
+under `share/pack-engine/icu`.
+
+```sh
+cmake --install build/engine --prefix build/engine-stage --component pack-engine
+SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software \
+  python3 tests/pack_engine.py build/engine-stage/bin/pack-engine
+```
+
 The [contract](../tests/pack_engine.py) boots the greenhouse fixture, drives
 a real SDL timeout and uses `--replay` for deterministic input. Replay reads
 one `key Space`, `click X Y`, `wake`, `repaint` or `quit` per line from stdin.

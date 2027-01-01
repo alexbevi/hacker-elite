@@ -31,19 +31,19 @@ if(NOT PACK_ENGINE_ONLY)
     set(pack_engine_install_scope EXCLUDE_FROM_ALL)
 endif()
 install(TARGETS pack-engine RUNTIME DESTINATION bin COMPONENT pack-engine ${pack_engine_install_scope})
-install(FILES "${icu_data_file}" DESTINATION share/hacker-elite/icu COMPONENT pack-engine ${pack_engine_install_scope})
-install(FILES "${icu_source_SOURCE_DIR}/LICENSE" DESTINATION share/licenses/hacker-elite
+install(FILES "${icu_data_file}" DESTINATION share/pack-engine/icu COMPONENT pack-engine ${pack_engine_install_scope})
+install(FILES "${icu_source_SOURCE_DIR}/LICENSE" DESTINATION share/licenses/pack-engine
     RENAME ICU-LICENSE.txt COMPONENT pack-engine ${pack_engine_install_scope})
-install(FILES "${miniz_source_SOURCE_DIR}/LICENSE" DESTINATION share/licenses/hacker-elite
+install(FILES "${miniz_source_SOURCE_DIR}/LICENSE" DESTINATION share/licenses/pack-engine
     RENAME miniz-LICENSE.txt COMPONENT pack-engine ${pack_engine_install_scope})
 install(FILES LICENSES/FreeType-THIRD-PARTY.txt LICENSES/HarfBuzz-THIRD-PARTY.txt
-    DESTINATION share/licenses/hacker-elite COMPONENT pack-engine ${pack_engine_install_scope})
+    DESTINATION share/licenses/pack-engine COMPONENT pack-engine ${pack_engine_install_scope})
 install(FILES "${freetype_source_SOURCE_DIR}/docs/FTL.TXT"
-    DESTINATION share/licenses/hacker-elite RENAME FreeType-FTL.txt COMPONENT pack-engine ${pack_engine_install_scope})
+    DESTINATION share/licenses/pack-engine RENAME FreeType-FTL.txt COMPONENT pack-engine ${pack_engine_install_scope})
 install(FILES "${freetype_source_SOURCE_DIR}/LICENSE.TXT"
-    DESTINATION share/licenses/hacker-elite RENAME FreeType-LICENSE.txt COMPONENT pack-engine ${pack_engine_install_scope})
+    DESTINATION share/licenses/pack-engine RENAME FreeType-LICENSE.txt COMPONENT pack-engine ${pack_engine_install_scope})
 install(FILES "${harfbuzz_source_SOURCE_DIR}/COPYING"
-    DESTINATION share/licenses/hacker-elite RENAME HarfBuzz-COPYING.txt COMPONENT pack-engine ${pack_engine_install_scope})
+    DESTINATION share/licenses/pack-engine RENAME HarfBuzz-COPYING.txt COMPONENT pack-engine ${pack_engine_install_scope})
 unset(pack_engine_install_scope)
 
 if(BUILD_TESTING)
