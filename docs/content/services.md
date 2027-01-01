@@ -946,6 +946,11 @@ A provider declaring `gateway-install-effects-v1` uses
 `host.prepare_gateway_removal_notice()` once after the devices fit, then
 `host.complete_gateway_install()` once to transfer the captured definition.
 The device operations close when notice preparation succeeds.
+With `gateway-install-removal-rule-v1`, pass a composer to
+`host.prepare_gateway_removal_notice(rule)`. Bare IDs resolve in Hacker Elite.
+Qualified IDs can name a behavior in Hacker Elite or the selected installation
+provider's pack. The bundled installation names `gateway.exchange-removals`.
+The zero-argument operation uses that same target for older providers.
 With `gateway-install-proximity-v1`, use
 `host.complete_gateway_install_with_proximity(proximity)` for completion.
 The value must fit signed int32. Before completion, the rule can read the
@@ -971,15 +976,14 @@ The completed transfer and any removal mail stay on the private restore
 candidate until publication. Missing a required completion step or failing
 after staging the mail rejects the whole candidate.
 
-If hardware was removed, the selected
-[`hacker-elite:gateway.exchange-removals`](../../packs/hacker-elite/src/game/hardware/gateway_exchange_removals.lua)
-provider uses `gateway-exchange-v1` with no state schema.
-The composer sees the removed items in operation order.
+If hardware was removed, the selected composer uses `gateway-exchange-v1`
+with no state schema and sees the removed items in operation order.
 `host.item_kind(index)` returns `cpu`, `memory` or `security` for a one-based
 item index. `host.item_label(index, key)` formats an authorized English
 catalog key with the item's named argument (`speed`, `amount` or `name`
 respectively). Security items also accept an empty key for the saved device
-name. The default joins the labels with newlines.
+name. The [bundled composer](../../packs/hacker-elite/src/game/hardware/gateway_exchange_removals.lua)
+joins the labels with newlines.
 
 With `gateway-removal-notice-v1`, `compose_notice(count)` returns nil and may call
 `host.removal_notice(from_key, subject_key, body_key, items)` once. The keys

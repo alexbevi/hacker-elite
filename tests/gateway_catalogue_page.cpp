@@ -1000,8 +1000,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                                        shared->resources->reader());
                         restoredInstall.emplace(*restored.state());
                     } catch (const std::runtime_error &error) {
-                        if (std::string_view(error.what()).find("Gateway proximity must fit signed int32") ==
-                            std::string_view::npos) throw;
+                        const std::string_view message(error.what());
+                        if (message.find("Gateway proximity must fit signed int32") == message.npos &&
+                            message.find("Unavailable gateway removal notice provider") == message.npos) throw;
                     }
                     return restoredInstall.has_value();
                 }},
@@ -1013,9 +1014,21 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     comparable.gateway.proximity = stock.state()->gateway.proximity;
                     return comparable.sameWorld(*stock.state());
                 }},
+                {"same_hardware_and_rng", {}, Boolean, [&](auto) {
+                    const auto &state = restoredInstall.value();
+                    return state.gateway == stock.state()->gateway && state.randomSeed == stock.state()->randomSeed;
+                }},
+                {"removal_producer", {}, String, [&](auto) {
+                    return restoredInstall.value().messages.back().body.behavior;
+                }},
+                {"removal_items", {}, String, [&](auto) {
+                    const auto &body = restoredInstall.value().messages.back().body;
+                    return std::get<std::string>(body.arguments.at("items"));
+                }},
                 {"install_save_unchanged", {}, Boolean, [&](auto) { return diskSnapshot(home) == ready; }},
             });
             installState.invoke("install_proximity");
+            installState.invoke("install_removal_rule");
 
             const auto noticeError = ContentSet::load({base, root / "exchange-install-notice-error"}, &shared->data);
             bool noticeRejected = false;

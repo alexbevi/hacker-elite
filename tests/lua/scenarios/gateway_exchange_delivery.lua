@@ -111,4 +111,19 @@ local function install_proximity()
   return nil
 end
 
-return {run = run, run_legacy = run_legacy, reject_renamed_order = reject_renamed_order, install_proximity = install_proximity}
+local function install_removal_rule()
+  assert(not host.restore_install("exchange-install-removal-foreign"), "A foreign composer was accepted")
+  assert(host.install_save_unchanged(), "Rejected notice selection changed the Ready save")
+
+  assert(host.restore_install("exchange-install-removal-rule"), "The Ready installation could not be retried")
+  assert(host.same_hardware_and_rng(), "The selected notice changed installed hardware or RNG")
+  assert(host.removal_producer() == "org.example.flow:removals", "The removal mail lost its catalog authority")
+  assert(host.removal_items() == "cpu,cpu,memory,security,security,security", "Removed hardware order changed")
+  assert(host.install_save_unchanged(), "Successful preparation changed the Ready save")
+  return nil
+end
+
+return {
+  run = run, run_legacy = run_legacy, reject_renamed_order = reject_renamed_order,
+  install_proximity = install_proximity, install_removal_rule = install_removal_rule,
+}

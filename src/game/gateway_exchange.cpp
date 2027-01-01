@@ -108,7 +108,7 @@ std::size_t index(const ScriptValue &value, std::size_t size) {
     require(ordinal > 0 && std::uint64_t(ordinal) <= size, "Gateway exchange device ordinal is out of range");
     return std::size_t(ordinal - 1);
 }
-constexpr std::string_view removalNoticeTarget = "hacker-elite:gateway.exchange-removals";
+constexpr std::string_view legacyRemovalNoticeTarget = "hacker-elite:gateway.exchange-removals";
 
 struct RemovedHardware {
     std::string_view kind;
@@ -116,10 +116,10 @@ struct RemovedHardware {
 };
 
 std::optional<MailResponse> composeRemovalNotice(const ContentSet &content, std::span<const RemovedHardware> removed,
-                           const ScriptCancellation &cancellation) {
+                                                std::string_view target, const ScriptCancellation &cancellation) {
     if (removed.empty()) return std::nullopt;
 
-    const auto selected = content.behavior(removalNoticeTarget);
+    const auto selected = content.behavior(target);
     const bool authoredNotice = selected.requirements.contains("gateway-removal-notice-v1");
     const auto &exports = selected.declaration.exports;
     const auto compose = exports.find(authoredNotice ? "compose_notice" : "compose");
@@ -144,19 +144,19 @@ std::optional<MailResponse> composeRemovalNotice(const ContentSet &content, std:
                 require(entry.kind == "security", "Only a security device can be named directly");
                 return std::get<std::string>(entry.arguments.at("name"));
             }
-            return content.format(removalNoticeTarget, "en", key, entry.arguments).message.text;
+            return content.format(target, "en", key, entry.arguments).message.text;
         }},
     };
     std::optional<MailResponse> notice;
     if (authoredNotice) {
         hosts.push_back({"removal_notice", std::vector(4, Kind::String), Kind::Nil, [&](auto args) -> ScriptValue {
             require(composing && !notice, "Gateway exchange can stage one removal notice");
-            notice = authoredExchangeNotice(content, cancellation, removalNoticeTarget, args,
+            notice = authoredExchangeNotice(content, cancellation, target, args,
                                             {{"items", std::get<std::string>(args[3])}});
             return {};
         }});
     }
-    auto rule = content.activate(removalNoticeTarget, std::move(hosts), cancellation);
+    auto rule = content.activate(target, std::move(hosts), cancellation);
     const std::array<ScriptValue, 1> args{std::int64_t(removed.size())};
     composing = true;
     auto result = rule->invoke(compose->first, args, cancellation);
@@ -276,12 +276,6 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
             return {};
         }}
     };
-    const auto prepare = [&] {
-        require(gateway.cpus.size() <= order.maxCpus && gateway.memory <= order.maxMemory &&
-                    gateway.security.size() <= order.maxSecurity, "Gateway exchange provider left hardware outside capacity");
-        removalNotice = composeRemovalNotice(content, removed, cancellation);
-        prepared = true;
-    };
     const auto complete = [&](std::int32_t proximity) {
         require(running && prepared && !completed, "Gateway installation requires one prepared completion");
         gateway.definition = order.definition;
@@ -298,15 +292,22 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
         if (removalNotice)
             candidate = prepareActorNotice(content, candidate, PlayerActor{}, std::move(*removalNotice), cancellation);
     };
-    const ScriptHostFunction prepareRemoval{"prepare_gateway_removal_notice", {}, Kind::Nil, [&](auto) -> ScriptValue {
+    const auto prepareRemoval = [&](std::string_view rule) -> ScriptValue {
         requireFitting();
         try {
-            prepare();
+            require(gateway.cpus.size() <= order.maxCpus && gateway.memory <= order.maxMemory &&
+                        gateway.security.size() <= order.maxSecurity,
+                    "Gateway exchange provider left hardware outside capacity");
+            removalNotice = composeRemovalNotice(content, removed, rule, cancellation);
+            prepared = true;
         } catch (...) {
             removalFailure = std::current_exception();
             throw;
         }
         return {};
+    };
+    const ScriptHostFunction prepareLegacyRemoval{"prepare_gateway_removal_notice", {}, Kind::Nil, [&](auto) {
+        return prepareRemoval(legacyRemovalNoticeTarget);
     }};
     const ScriptHostFunction completeInstall{"complete_gateway_install", {}, Kind::Nil, [&](auto) -> ScriptValue {
         complete(0);
@@ -324,7 +325,12 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
         return {};
     }};
     if (scriptedInstall) {
-        hosts.push_back(prepareRemoval);
+        if (selected.requirements.contains("gateway-install-removal-rule-v1")) {
+            hosts.push_back(packRuleOperation("prepare_gateway_removal_notice", Kind::Nil, "hacker-elite", selected,
+                                              "Unavailable gateway removal notice provider", prepareRemoval));
+        } else {
+            hosts.push_back(prepareLegacyRemoval);
+        }
         if (scriptedProximity) {
             hosts.push_back({"gateway_proximity_known", {}, Kind::Boolean, [&](auto) -> ScriptValue {
                 require(running && !completed, "Gateway proximity requires an active installation");
@@ -364,7 +370,7 @@ void installGatewayExchange(const ContentSet &content, SessionState &candidate, 
     if (!scriptedNotice) {
         std::vector<ScriptHostFunction> compatibility{sendRemoval};
         if (!scriptedInstall) {
-            compatibility.push_back(prepareRemoval);
+            compatibility.push_back(prepareLegacyRemoval);
             compatibility.push_back(completeInstall);
         }
         const std::array<ScriptValue, 1> facts{completed};

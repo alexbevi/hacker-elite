@@ -21,13 +21,17 @@ local function finish_order(deadline)
     return nil
 end
 
-local function finish_install(already_completed, complete, ...)
+local function finish_install(already_completed, prepare, complete, ...)
     if not already_completed then
-        host.prepare_gateway_removal_notice()
+        prepare()
         complete(...)
     end
     host.send_gateway_removal_notice()
     return nil
+end
+
+local function prepare_removal_notice()
+    host.prepare_gateway_removal_notice("gateway.exchange-removals")
 end
 
 local function install(cpus, memory, security, max_cpus, max_memory, max_security)
@@ -52,11 +56,11 @@ local function install(cpus, memory, security, max_cpus, max_memory, max_securit
             index = index + 1
         end
     end
-    return finish_install(false, host.complete_gateway_install_with_proximity, 0)
+    return finish_install(false, prepare_removal_notice, host.complete_gateway_install_with_proximity, 0)
 end
 
 local function legacy_finish_install(already_completed)
-    return finish_install(already_completed, host.complete_gateway_install)
+    return finish_install(already_completed, host.prepare_gateway_removal_notice, host.complete_gateway_install)
 end
 
 local function deliver()

@@ -160,6 +160,7 @@
   "gateway-install-legacy-v1": ["behaviors-v1"],
   "gateway-install-proximity-v1": ["gateway-install-effects-v1"],
   "gateway-install-notice-v1": ["behaviors-v1", "gateway-install-effects-v1"],
+  "gateway-install-removal-rule-v1": ["gateway-install-effects-v1"],
   "gateway-legacy-notice-v1": ["behaviors-v1"],
   "gateway-locations-v1": ["behaviors-v1"],
   "gateway-order-effects-v1": ["behaviors-v1", "gateway-order-notice-v1"],

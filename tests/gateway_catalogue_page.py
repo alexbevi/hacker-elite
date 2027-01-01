@@ -72,7 +72,7 @@ def variants(root, base):
             if name == "exchange-install-notice-error":
                 install_steps.extend(["    host.send_gateway_removal_notice()", '    error("Removal notice interrupted")'])
             install_steps.append("    return nil")
-            install = "    return finish_install(false, host.complete_gateway_install_with_proximity, 0)"
+            install = "    return finish_install(false, prepare_removal_notice, host.complete_gateway_install_with_proximity, 0)"
             assert script.count(install) == 1
             script = script.replace(install, "\n".join(install_steps))
             if name == "exchange-retry":
@@ -96,6 +96,39 @@ def variants(root, base):
         manifest["replacements"] = {"hacker-elite:gateway.exchange": "exchange"}
         write_json(folder / "manifest.json", manifest)
         (folder / declaration["script"]).write_text(script)
+    for name, composer in (("exchange-install-removal-rule", "org.example.flow:removals"),
+                           ("exchange-install-removal-foreign", "foreign:removals")):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].extend(["optional-exports-v1", "gateway-exchange-v1", "gateway-exchange-v2",
+                                     "gateway-install-effects-v1", "gateway-install-proximity-v1",
+                                     "gateway-install-notice-v1", "gateway-install-removal-rule-v1",
+                                     "gateway-removal-notice-v1"])
+        copy_notice_module(folder, manifest)
+        manifest["behaviors"] = {
+            "exchange": dict(model["behaviors"]["gateway.exchange"], script="scripts/flow.lua"),
+            "removals": {
+                "script": "scripts/removals.lua", "state_schema": None,
+                "exports": {"compose_notice": {"function": "compose_notice", "arguments": ["integer"], "result": "nil"}},
+            },
+        }
+        manifest["replacements"] = {"hacker-elite:gateway.exchange": "exchange"}
+        write_json(folder / "manifest.json", manifest)
+        source = behavior_script(base, "gateway.exchange").read_text()
+        selected = '"gateway.exchange-removals"'
+        assert source.count(selected) == 1
+        (folder / "scripts/flow.lua").write_text(source.replace(selected, f'"{composer}"'), encoding="utf-8")
+        (folder / "scripts/removals.lua").write_text('''
+local function compose_notice(count)
+    local kinds = {}
+    for index = 1, count do kinds[index] = host.item_kind(index) end
+    local key = "hacker-elite:gateway.exchange."
+    host.removal_notice(key .. "sender", key .. "removed.subject", key .. "removed.body", table.concat(kinds, ","))
+    return nil
+end
+return {compose_notice = compose_notice}
+''', encoding="utf-8")
     folder = shutil.copytree(root / "exchange-order-authored", root / "exchange-legacy-order-interrupted")
     path = folder / "manifest.json"
     manifest = json.loads(path.read_text())
