@@ -48,6 +48,7 @@ public:
 
 private:
     friend class Desktop;
+    bool ownsConnectionAnalysis(std::span<const std::string> upgrades) const;
     HudToolbar(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
                int screenHeight, std::uint32_t now, ScriptCancellation cancellation);
     std::vector<std::shared_ptr<Button>> registrations() const;

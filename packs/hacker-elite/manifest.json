@@ -800,6 +800,7 @@
     "software-launcher": { "script": "src/ui/widgets/software_launcher.lua", "imports": ["installed_software"], "desktop_form": true, "desktop_snapshot": "installed-software" },
     "hud-toolbar": { "script": "src/ui/widgets/hud_toolbar.lua", "imports": ["hud_icon", "toolbar_panes"] },
     "hud-toolbar-upgrades": { "script": "src/ui/widgets/hud_toolbar_upgrades.lua" },
+    "hud-analysis-upgrade": { "script": "src/ui/widgets/hud_analysis_upgrade.lua" },
     "quicksaves": { "script": "src/ui/widgets/quicksaves.lua" },
     "ending": { "script": "src/ui/screens/ending.lua", "imports": ["terminal"] },
     "makers": { "script": "src/ui/screens/makers.lua" },

@@ -41,9 +41,6 @@ constexpr auto taskPresenterTarget = "hacker-elite:task-window-presenter";
 constexpr auto taskPresenterBinding = "hacker-elite:task-window-presenter-binding";
 constexpr auto taskRoleTarget = "hacker-elite:task-window-role";
 
-bool ownsConnectionAnalysis(const SessionState &state) {
-    return std::ranges::find(state.gateway.upgrades, "HUD_ConnectionAnalysis") != state.gateway.upgrades.end();
-}
 bool ownsLanView(const SessionState &state) {
     return std::ranges::find(state.gateway.upgrades, "HUD_LANView") != state.gateway.upgrades.end();
 }
@@ -3980,7 +3977,7 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
                 return LocalFormPane::Draft{*_session, draft, reply};
             }
             if (snapshot == LocalFormPane::connectionSnapshot) {
-                if (!ownsConnectionAnalysis(*_session->state()))
+                if (!_toolbar->ownsConnectionAnalysis(_session->state()->gateway.upgrades))
                     throw std::logic_error("Connection Analysis requires the purchased HUD upgrade");
                 return LocalFormPane::Connection{*_session};
             }

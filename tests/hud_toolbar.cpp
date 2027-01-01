@@ -382,7 +382,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Disabled animations failed to snap before start");
     }
     const Test::InspectionScenario scenario(*renderer, *window, root, "hud_toolbar.lua");
-    for (const std::string mode : {"owned", "unowned", "hidden_entry"}) {
+    for (const std::string mode : {"owned", "unowned", "hidden_entry", "analysis_alias"}) {
         auto shared = sharedData(mode == "hidden_entry" ? "hidden" : "");
         shared->developmentPacks = {base, root / "toolbar-reload"};
         const auto home = root / (mode + "-toolbar");
@@ -406,8 +406,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         world.speed = 1;
         world.route = {"127.0.0.1"};
         world.connected = false;
-        if (mode != "unowned") world.gateway.upgrades = {"HUD_ConnectionAnalysis", "HUD_LANView"};
+        if (mode == "analysis_alias") world.gateway.upgrades = {"Lab Network Analyser"};
+        else if (mode != "unowned") world.gateway.upgrades = {"HUD_ConnectionAnalysis", "HUD_LANView"};
         world.validate(*shared->content);
+        const auto upgrades = world.gateway.upgrades;
         Desktop desktop(*renderer, *shared, session, world, 0, Desktop::Entry::Restored);
         desktop.start(0);
         using enum ScriptKind;
@@ -426,6 +428,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 return std::int64_t(found - controls.begin());
             }},
         });
+        require(world.gateway.upgrades == upgrades, "Toolbar policy changed installed upgrades");
     }
     require(snapshot(root / "active") == original, "Toolbar changed profile/session storage");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())

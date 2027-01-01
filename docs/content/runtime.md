@@ -1236,8 +1236,9 @@ receives `handle(pane, reason)` with the qualified form ID and `show` or
 commands. Toolbar selection follows the destination chosen by the pane route.
 Reply requires a captured reader request and a form registered for the
 `mail-draft` snapshot. If its destination has a toolbar button, Desktop
-selects it. A form registered for `connection-systems` requires the purchased
-Connection Analysis upgrade, including when another button routes to it.
+selects it. A form registered for `connection-systems` requires the
+[toolbar's accepted Connection Analysis upgrade](#hud-toolbar), including
+when another button routes to it.
 
 **Shift+Alt+F5** prepares the pane router and its fallback close cue with
 the desktop layer and input policies. A failed `open` or `compose` keeps the
@@ -3244,10 +3245,18 @@ The [upgrade selector](../../packs/hacker-elite/src/ui/widgets/hud_toolbar_upgra
 runs `handle() -> "selected"` on entry, when a purchase changes the owned
 upgrades, on toolbar reload, and when a replacement gateway is published
 within a live Desktop. It can query `host.owns_upgrade(id)` and
-request each section once with `host.show_part(part, upgrade_id)`. The host
-validates the part and checks that the named upgrade is owned. The bundled
+request each section once with `host.show_part(part, upgrade_id)`. It reads
+the accepted Connection Analysis upgrade ID through `host.analysis_upgrade()`.
+The host validates the part and checks that the named upgrade is owned. The bundled
 selector requests the Connection Analysis and LAN View sections for their
 respective upgrades.
+
+The [Connection Analysis requirement](../../packs/hacker-elite/src/ui/widgets/hud_analysis_upgrade.lua)
+`hacker-elite:hud-analysis-upgrade` exports `select() -> string`. Return a
+nonempty upgrade ID of at most 127 bytes. The bundled view returns
+`HUD_ConnectionAnalysis`. Desktop uses the accepted result for both toolbar
+visibility and live checks before opening a Connection Analysis pane. A
+toolbar reload publishes this requirement with the replacement controls.
 
 Desktop composes selected sections when needed. On purchase it prepares
 new controls against the proposed ownership before publishing the purchase.

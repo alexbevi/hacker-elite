@@ -102,6 +102,12 @@ def reload_fixture(root):
     manifest = json.loads((pack / "replacement.json").read_text())
     manifest["views"]["upgrades"] = {"script": "upgrades.lua", "replaces": "hacker-elite:hud-toolbar-upgrades"}
     write_json(pack / "hidden.json", manifest)
+    manifest = json.loads((pack / "replacement.json").read_text())
+    for variant, value in (("analysis-alias", '"Lab Network Analyser"'), ("analysis-invalid", "false")):
+        script = variant + ".lua"
+        (pack / script).write_text(f"return {{select = function() return {value} end}}", encoding="utf-8")
+        manifest["views"]["analysis-requirement"] = {"script": script, "replaces": "hacker-elite:hud-analysis-upgrade"}
+        write_json(pack / (variant + ".json"), manifest)
 
 
 def app_checks(app, root, data, base):

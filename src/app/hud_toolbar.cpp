@@ -20,11 +20,22 @@ constexpr std::array upgradeParts{
     UpgradePart{HudUpgrade::LanView, "lan-view"},
 };
 
-std::array<bool, 2> selectUpgradeParts(const ContentSet &content, std::span<const std::string> owned) {
+std::string selectAnalysisUpgrade(const ContentSet &content) {
+    const auto rule = content.activateView("hacker-elite:hud-analysis-upgrade");
+    auto result = rule->invoke("select");
+    auto *id = std::get_if<std::string>(&result);
+    if (!id || id->empty() || id->size() > 127 || id->find('\0') != id->npos)
+        throw std::runtime_error("Invalid Connection Analysis upgrade ID");
+    return std::move(*id);
+}
+
+std::array<bool, 2> selectUpgradeParts(const ContentSet &content, std::span<const std::string> owned,
+                                       const std::string &analysisUpgrade) {
     using enum ScriptKind;
     std::array<bool, 2> selected{};
     const auto owns = [&](const std::string &id) { return std::ranges::find(owned, id) != owned.end(); };
     const auto result = content.invokeView("hacker-elite:hud-toolbar-upgrades", "handle", {}, {
+        {"analysis_upgrade", {}, String, [&](auto) { return analysisUpgrade; }},
         {"owns_upgrade", {String}, Boolean, [&](auto args) { return owns(std::get<std::string>(args[0])); }},
         {"show_part", {String, String}, Nil, [&](auto args) -> ScriptValue {
             const auto part = std::ranges::find(upgradeParts, std::get<std::string>(args[0]), &UpgradePart::name);
@@ -47,6 +58,7 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
     ButtonManager &buttons;
     MessageBox &messages;
     ScriptCancellation cancellation;
+    const std::string analysisUpgrade;
     std::unique_ptr<ViewCanvas> bar, analysis, lanView;
     bool lanRequested = false;
     struct PaneBinding {
@@ -67,7 +79,8 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
     State(SDL_Renderer &target, ViewSource viewSource, ButtonManager &manager, MessageBox &dialogs, int screenHeight,
           std::uint32_t start, ScriptCancellation token)
         : renderer(target), source(std::move(viewSource)), form(source.content, operation, "", "HUD toolbar"),
-          buttons(manager), messages(dialogs), cancellation(std::move(token)), height(screenHeight), now(start) {}
+          buttons(manager), messages(dialogs), cancellation(std::move(token)),
+          analysisUpgrade(selectAnalysisUpgrade(source.content)), height(screenHeight), now(start) {}
 
     bool stopped() const { return !bar || (cancellation && cancellation->load()); }
 
@@ -228,7 +241,8 @@ void HudToolbar::reload(SDL_Renderer &renderer, ViewSource source, std::uint32_t
     const auto previous = state.attachedParts();
     Replacement replacement(state.buttons, registrations());
     HudToolbar next(renderer, std::move(source), state.buttons, state.messages, state.height, now, state.cancellation);
-    next.configureParts(selectUpgradeParts(next._state->source.content, owned), now, {}, Replacement::Interaction::Defer);
+    next.configureParts(selectUpgradeParts(next._state->source.content, owned, next._state->analysisUpgrade),
+                        now, {}, Replacement::Interaction::Defer);
     next.setSelection(state.selected);
     next.update(now, false);
     next.draw();
@@ -286,8 +300,12 @@ void HudToolbar::setSelection(Request pane) {
 }
 bool HudToolbar::configureUpgrades(std::span<const std::string> owned, std::uint32_t now,
                                   const std::function<void()> &publish, SelectionLoss loss) {
-    return configureParts(selectUpgradeParts(_state->source.content, owned), now, publish,
+    return configureParts(selectUpgradeParts(_state->source.content, owned, _state->analysisUpgrade), now, publish,
                           ButtonManager::Replacement::Interaction::Retain, loss);
+}
+
+bool HudToolbar::ownsConnectionAnalysis(std::span<const std::string> upgrades) const {
+    return std::ranges::find(upgrades, _state->analysisUpgrade) != upgrades.end();
 }
 
 bool HudToolbar::configureParts(std::array<bool, 2> parts, std::uint32_t now, const std::function<void()> &publish,
