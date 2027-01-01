@@ -53,6 +53,7 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
     Snapshots<FileBank> fileBanks;
     Snapshots<std::vector<WorldEvent>> queues;
     Snapshots<std::vector<std::string>> notices;
+    Snapshots<SessionRandomState> seeds;
     unsigned reopenCount = 0;
     const auto world = [&]() -> SessionState & { return *session->state(); };
     const auto bytes = Detail::readFile(root / "hardware_delivery.lua", maxScriptSourceBytes);
@@ -117,6 +118,14 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
             return hardware.capture(std::move(gateway));
         }},
         {"file_bank", {}, Integer, [&](Args) { return fileBanks.capture(world().gateway.files); }},
+        {"file_at", {Integer}, String, [&](Args args) -> ScriptValue {
+            const auto slot = std::get<std::int64_t>(args[0]);
+            const auto &files = world().gateway.files;
+            require(slot >= 0 && std::uint64_t(slot) < files.memory().size(), "Unknown delivery fixture slot");
+            const auto *entry = files.atMemory(static_cast<std::int32_t>(slot));
+            return entry ? entry->data.title : std::string{};
+        }},
+        {"rng", {}, Integer, [&](Args) { return seeds.capture(world().randomSeed); }},
         {"fill_storage", {}, Nil, [&](Args) -> ScriptValue {
             auto &files = world().gateway.files;
             while (std::ranges::find(files.memory(), -1) != files.memory().end())
@@ -232,6 +241,7 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
     suite.invoke("run");
     suite.invoke("partial_refunds");
     suite.invoke("driver_placement");
+    suite.invoke("driver_slot_selection");
     suite.invoke("reject_renamed_orders");
 }
 

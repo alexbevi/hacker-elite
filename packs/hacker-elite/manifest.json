@@ -171,6 +171,7 @@
     "hardware-default-notice-v1": ["behaviors-v1"],
     "hardware-delivery-driver-v1": [["hardware-market-v2", "hardware-delivery-v1"]],
     "hardware-driver-placement-v1": ["hardware-delivery-driver-v1"],
+    "hardware-driver-slot-v1": ["behaviors-v1"],
     "hardware-delivery-effects-v1": ["hardware-warning-notice-v1", "hardware-install-notice-v1"],
     "hardware-delivery-refund-v1": [["hardware-market-v1", "hardware-market-v2", "hardware-delivery-v1"]],
     "hardware-delivery-refund-v2": ["hardware-delivery-refund-v1"],
@@ -681,6 +682,7 @@
     "hardware-delivery-refund-v2",
     "hardware-delivery-driver-v1",
     "hardware-driver-placement-v1",
+    "hardware-driver-slot-v1",
     "hardware-default-driver-v1",
     "hardware-default-notice-v1",
     "hardware-default-refund-v1",
@@ -2988,6 +2990,14 @@
       "state_schema": null,
       "exports": {
         "describe": {"function": "describe", "arguments": ["integer"], "result": "nil"}
+      }
+    },
+    "hardware.driver-slot": {
+      "script": "src/game/hardware/driver_slot.lua",
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 2000000, "host_calls": 1},
+      "exports": {
+        "select": {"function": "select", "arguments": ["integer", "string"], "result": "integer"}
       }
     },
     "hardware.delivery-refund": {

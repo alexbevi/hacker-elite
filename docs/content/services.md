@@ -480,6 +480,16 @@ the saved order's security kind (1 for self-destruct, 2 for motion sensor),
 calls `host.driver(title, size, version)` once and returns nil. The bundled
 descriptor supplies the stock 1 Gq version 1.0 files.
 
+Immediately before insertion the selected
+[`hacker-elite:hardware.driver-slot`](../../packs/hacker-elite/src/game/hardware/driver_slot.lua)
+chooses the memory position using the bank left by earlier deliveries. This
+stateless `hardware-driver-slot-v1` rule exports `select(size, layout) -> integer`.
+The layout has one byte per slot, with `.` for free and `#` for occupied.
+Return a zero-based starting slot, or `-1` when placement should be skipped.
+The bundled rule chooses the first contiguous fit. An invalid or overlapping
+slot rejects the batch. A skipped placement uses the delivery rule's existing
+required-placement policy. The file bank validates and publishes the insertion.
+
 The retail starter Gateway ALPHA has no security slots. The market uses the
 mounted definition to determine capacity. See [Gateway exchanges](#gateway-exchanges)
 for changing the mounted model.

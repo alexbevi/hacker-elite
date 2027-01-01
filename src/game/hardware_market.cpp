@@ -90,6 +90,31 @@ FileData securityDriver(std::string title, std::int64_t size, double version) {
     return driver;
 }
 
+std::optional<std::int32_t> selectDriverSlot(const ContentSet &content, const FileBank &files, const FileData &driver,
+                                             const ScriptCancellation &cancellation) {
+    constexpr std::string_view target = "hacker-elite:hardware.driver-slot";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto select = exports.find("select");
+    require(selected.requirements.contains("hardware-driver-slot-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && select != exports.end() && !select->second.optional &&
+            select->second.arguments == std::vector{Kind::Integer, Kind::String} && select->second.result == Kind::Integer);
+
+    const auto &memory = files.memory();
+    std::string layout;
+    layout.reserve(memory.size());
+    std::ranges::transform(memory, std::back_inserter(layout), [](auto entry) { return entry == -1 ? '.' : '#'; });
+    const std::array<ScriptValue, 2> args{std::int64_t(driver.size), std::move(layout)};
+    auto rule = content.activate(target, {}, cancellation);
+    const auto result = std::get<std::int64_t>(rule->invoke("select", args, cancellation));
+    checkCancellation(cancellation);
+    if (result == -1) return {};
+    require(result >= 0 && std::uint64_t(result) < memory.size());
+    const auto slot = static_cast<std::int32_t>(result);
+    require(files.placement(driver, slot) == FileBank::Placement::Free);
+    return slot;
+}
+
 constexpr char defaultSecurityDriverFeature[] = "hardware-default-driver-v1";
 constexpr char defaultRefundFeature[] = "hardware-default-refund-v1";
 constexpr std::string_view defaultRefundTarget = "hacker-elite:hardware.delivery-refund";
@@ -394,9 +419,10 @@ void PreparedHardwareDelivery::apply(const ContentSet &content, SessionState &ca
             gateway.modem = _order.amount;
             break;
         case HardwareKind::Security: {
+            const auto slot = selectDriverSlot(content, gateway.files, *_driver, cancellation);
             const auto device = static_cast<GatewaySecurityDevice>(_order.amount);
             gateway.security.push_back(gatewayDeviceName(content, device, cancellation));
-            const auto installed = gateway.files.insert(*_driver);
+            const bool installed = slot && gateway.files.insert(*_driver, *slot).has_value();
             if (_requiresDriverPlacement && !installed)
                 throw std::runtime_error("Required hardware driver could not be placed");
             break;

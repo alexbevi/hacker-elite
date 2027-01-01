@@ -627,6 +627,27 @@ end}
 """, encoding="utf-8")
     invalid_identity = root / "hardware-duplicate-identity"
     shutil.copytree(root / "hardware-driver-delivery", invalid_identity)
+    for name, choice in (
+        ("hardware-last-driver-slot", '''
+            local free, free_slot = 0, string.byte(".")
+            for slot = #layout, 1, -1 do
+                free = layout:byte(slot) == free_slot and free + 1 or 0
+                if free == size then return slot - 1 end
+            end
+            return -1
+        '''),
+        ("hardware-invalid-driver-slot", "return #layout"),
+    ):
+        folder = shutil.copytree(root / "hardware-default-driver-delivery", root / name)
+        path = folder / "manifest.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        target = "hardware.driver-slot"
+        manifest["requires"].append("hardware-driver-slot-v1")
+        manifest["behaviors"]["placement"] = dict(base_manifest["behaviors"][target], script="scripts/slot.lua")
+        manifest["replacements"][f"hacker-elite:{target}"] = "placement"
+        write_json(path, manifest)
+        (folder / "scripts/slot.lua").write_text(
+            f"return {{select = function(size, layout) {choice} end}}\n", encoding="utf-8")
     for name, selected_index in (("replacement-spare", 2), ("replacement-invalid", 3)):
         folder = root / name
         shutil.copytree(root / "hardware-default-driver-delivery", folder)

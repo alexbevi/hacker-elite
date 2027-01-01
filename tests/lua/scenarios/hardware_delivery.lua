@@ -251,6 +251,44 @@ local function partial_refunds()
   return nil
 end
 
+local function driver_slot_selection()
+  local function prepare(pack)
+    host.restore(pack)
+    local saved, queue = host.saved(), host.queue()
+    local deadline = host.deadline(false)
+    host.at(host.deadline(true) + 1)
+    assert(host.dispatch())
+    host.grow_storage(32)
+    assert(host.file_at(30) == "" and host.file_at(31) == "")
+    host.at(deadline + 1)
+    return saved, queue
+  end
+
+  local saved, queue = prepare("hardware-default-driver-delivery")
+  local free = {}
+  for slot = 0, 31 do
+    if host.file_at(slot) == "" then free[#free + 1] = slot end
+  end
+  assert(#free > 2 and host.dispatch() and host.pending() == 0, "Default driver delivery did not finish")
+  assert(host.file_at(free[1]) == "Motion_Sensor" and host.file_at(free[2]) == "Gateway_Nuke",
+    "Bundled rule did not choose the first free slots in delivery order")
+  local rng = host.rng()
+
+  local replacement_save, replacement_queue = prepare("hardware-last-driver-slot")
+  assert(replacement_save == saved and replacement_queue == queue)
+  assert(host.dispatch() and host.pending() == 0 and host.rng() == rng)
+  assert(host.file_at(31) == "Motion_Sensor" and host.file_at(30) == "Gateway_Nuke",
+    "Replacement ignored a slot consumed by an earlier delivery")
+  host.reopen_delivery()
+  assert(host.pending() == 0 and host.rng() == rng)
+  assert(host.file_at(31) == "Motion_Sensor" and host.file_at(30) == "Gateway_Nuke")
+
+  prepare("hardware-invalid-driver-slot")
+  local before = host.record()
+  assert(not host.dispatch() and host.record() == before and host.saved() == saved)
+  return nil
+end
+
 local function reject_renamed_orders()
   for _, warning in ipairs({true, false}) do
     host.restore("install-handler-legacy")
@@ -273,5 +311,6 @@ return {
   run = run,
   partial_refunds = partial_refunds,
   driver_placement = driver_placement,
+  driver_slot_selection = driver_slot_selection,
   reject_renamed_orders = reject_renamed_orders,
 }
