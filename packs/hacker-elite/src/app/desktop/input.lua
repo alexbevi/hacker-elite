@@ -5,8 +5,4 @@ local function handle(event, speed)
   return ""
 end
 
-local function empty()
-  return ""
-end
-
-return { open = empty, compose = empty, handle = handle }
+return { handle = handle }

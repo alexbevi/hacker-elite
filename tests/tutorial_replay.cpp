@@ -73,7 +73,8 @@ void taskRows(Test::Scenario::DesktopInput input, const fs::path &root, const Th
 }
 
 void desktopInput(const fs::path &root, SDL_Window &window, Desktop &desktop, GameSession &session,
-                 const Theme &theme, std::uint32_t &now, const std::string &scenario) {
+                 const Theme &theme, std::uint32_t &now, const std::string &scenario,
+                 const fs::path &editablePolicy = {}) {
     using enum ScriptKind;
     using Test::Scenario::Args;
     const auto source = Detail::readFile(root / "desktop_input.lua", maxScriptSourceBytes);
@@ -131,10 +132,11 @@ void desktopInput(const fs::path &root, SDL_Window &window, Desktop &desktop, Ga
             return {};
         }},
         {"probe_released", {}, Boolean, [&](Args) { return probeReleased; }},
-        {"write_capture_policy", {String}, Nil, [&](Args args) -> ScriptValue {
+        {"write_pointer_policy", {String}, Nil, [&](Args args) -> ScriptValue {
+            require(!editablePolicy.empty(), "Pointer scenario requires an editable policy fixture");
             std::ofstream output;
             output.exceptions(std::ios::failbit | std::ios::badbit);
-            output.open(root / "reload-capture" / "layout.lua", std::ios::binary);
+            output.open(editablePolicy, std::ios::binary);
             output << std::get<std::string>(args[0]);
             output.close();
             return {};
@@ -978,12 +980,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                        std::pair{"renamed-capture", "route_to_desktop"},
                                        std::pair{"reject-release", "invalid_capture_route"},
                                        std::pair{"reload-capture", "reload_capture_route"},
+                                       std::pair{"reload-secondary-release", "reload_secondary_release"},
                                        std::pair{"", "followup"},
                                        std::pair{"composer-focus-first", "followup"},
                                        std::pair{"reject-followup-order", "invalid_followup_order"}}) {
-        const bool reloadCapture = std::string_view(pack) == "reload-capture";
-        if (reloadCapture && !retail.empty()) continue;
-        auto [shared, home] = sharedData("en", false, reloadCapture, *pack ? root / pack : fs::path{}, !reloadCapture);
+        const bool reloadInput = std::string_view(pack).starts_with("reload-");
+        if (reloadInput && !retail.empty()) continue;
+        auto [shared, home] = sharedData("en", false, reloadInput, *pack ? root / pack : fs::path{}, !reloadInput);
         const auto profile = put(*shared);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -992,7 +995,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktop.start(0);
         desktop.runTutorial(0);
         std::uint32_t now = 0;
-        desktopInput(root, *window, desktop, session, shared->assets->theme, now, scenario);
+        desktopInput(root, *window, desktop, session, shared->assets->theme, now, scenario,
+                     reloadInput ? root / pack / "layout.lua" : fs::path{});
     }
 
     for (const auto &[pack, scenario] : {std::pair{"tutorial-layout", "replacement"},

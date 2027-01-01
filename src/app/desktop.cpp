@@ -36,6 +36,8 @@ public:
     using std::runtime_error::runtime_error;
 };
 
+constexpr std::string_view reloadPolicy = "hacker-elite:desktop-reload";
+
 bool ownsConnectionAnalysis(const SessionState &state) {
     return std::ranges::find(state.gateway.upgrades, "HUD_ConnectionAnalysis") != state.gateway.upgrades.end();
 }
@@ -3301,7 +3303,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         offer(!operation.empty(), std::move(target));
     };
 
-    constexpr std::string_view reloadPolicy = "hacker-elite:desktop-reload";
     struct OfferedReload {
         std::string id;
         const ReloadTarget *target;
@@ -4572,6 +4573,7 @@ std::vector<Desktop::RequestDelivery> Desktop::selectDesktopRequests(const Conte
 
 namespace {
 constexpr auto pointerCaptureTarget = "hacker-elite:desktop-pointer-capture";
+constexpr auto secondaryReleaseTarget = "hacker-elite:desktop-input";
 }
 
 bool Desktop::deliverCapturedPointer(Desktop &desktop, const SDL_Event &event, std::uint32_t, bool) {
@@ -4593,7 +4595,7 @@ bool Desktop::routeCapturedPointer(const SDL_Event &event, SDL_WindowID window) 
     bool routingFailed = false;
     try {
         if (!_inputRouting.capture) {
-            const auto *layers = selectedView("hacker-elite:desktop-reload");
+            const auto *layers = selectedView(reloadPolicy);
             const auto &content = layers ? *layers : *_shared->content;
             _inputRouting.capture = content.activateView(pointerCaptureTarget);
         }
@@ -4633,18 +4635,20 @@ bool Desktop::deliverSecondaryRelease(Desktop &desktop, const SDL_Event &event, 
         event.button.windowID != SDL_GetWindowID(SDL_GetRenderWindow(desktop._renderer)) ||
         !desktop._session->tasks()) return false;
 
-    constexpr auto policy = "hacker-elite:desktop-input";
     try {
+        const auto *layers = desktop.selectedView(reloadPolicy);
+        const auto &content = layers ? *layers : *desktop._shared->content;
         const std::array<ScriptValue, 2> args{
             std::string("secondary-release"), std::int64_t(desktop._session->state()->speed),
         };
-        const auto action = desktop._shared->content->invokeView(policy, "handle", args, {});
+        auto policy = content.activateView(secondaryReleaseTarget);
+        const auto action = std::get<std::string>(policy->invoke("handle", args));
         if (action == "deselect-task")
             desktop._session->tasks()->deselect();
         else if (!action.empty())
             throw std::runtime_error("Unknown desktop input action");
     } catch (const std::exception &error) {
-        desktop.record(policy, error.what());
+        desktop.record(secondaryReleaseTarget, error.what());
         desktop._viewFailure = true;
     }
     return false;
@@ -5197,6 +5201,9 @@ Desktop::InputRouting Desktop::selectInputRouting(const ContentSet &content, boo
     };
 
     InputRouting routing;
+    (void)select(secondaryReleaseTarget, "handle", [&](const auto &error) {
+        record(secondaryReleaseTarget, error.what());
+    }, [] {});
     routing.capture = select(pointerCaptureTarget, "route", [&](const auto &error) {
         record(pointerCaptureTarget, error.what());
     }, [] {});
@@ -7539,7 +7546,7 @@ void Desktop::serviceTaskStacking(TaskHandle selected) {
     try {
         auto *tasks = _session->tasks();
         if (!tasks || !tasks->active()) return;
-        const auto source = _viewSources.find("hacker-elite:desktop-reload");
+        const auto source = _viewSources.find(reloadPolicy);
         const auto &content = source != _viewSources.end() && source->second ? *source->second : *_shared->content;
         const auto placement = selectTaskStacking(content, observed);
         if (!placement) return;

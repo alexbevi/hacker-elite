@@ -85,7 +85,7 @@ local function reload_capture_route()
   end
 
   local x, y = drag_started()
-  host.write_capture_policy([[
+  host.write_pointer_policy([[
     return {route = function(event, owner)
       assert(owner == "tutorial")
       return event == "primary-release" and "desktop" or "capture"
@@ -101,7 +101,7 @@ local function reload_capture_route()
   x, y = drag_started()
   release(x, y, true)
 
-  host.write_capture_policy("return {wrong = function() return 'capture' end}")
+  host.write_pointer_policy("return {wrong = function() return 'capture' end}")
   host.key("Shift+Alt+F5", false)
   local diagnostic = host.diagnostic()
   assert(host.modal() and host.contains(diagnostic, "desktop-pointer-capture"), diagnostic)
@@ -109,6 +109,44 @@ local function reload_capture_route()
   x, y = drag_started()
   release(x, y, true)
   assert(not host.reported())
+  return nil
+end
+
+local function reload_secondary_release()
+  host.speed(1)
+  host.mouse(title, false)
+  local task = host.selected()
+  assert(task ~= 0)
+  host.secondary_release(false)
+  assert(host.selected() == 0)
+  host.mouse(title, false)
+  assert(host.selected() == task)
+
+  host.write_pointer_policy([[
+    local handled = false
+    return {handle = function(event, speed)
+      assert(event == "secondary-release" and not handled)
+      handled = true
+      return speed == 0 and "deselect-task" or ""
+    end}
+  ]])
+  host.key("Shift+Alt+F5", false)
+  local diagnostic = host.diagnostic()
+  assert(diagnostic == "" and not host.modal(), diagnostic)
+  host.secondary_release(false)
+  diagnostic = host.diagnostic()
+  assert(host.selected() == task and diagnostic == "", diagnostic)
+
+  host.write_pointer_policy("return {wrong = function() return '' end}")
+  host.key("Shift+Alt+F5", false)
+  diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "hacker-elite:desktop-input"), diagnostic)
+  host.dismiss()
+  host.speed(0)
+  host.secondary_release(true)
+  assert(host.selected() == task and not host.reported())
+  host.secondary_release(false)
+  assert(host.selected() == 0 and not host.reported())
   return nil
 end
 
@@ -146,4 +184,5 @@ return {
   capture_lifetime = capture_lifetime, route_to_desktop = route_to_desktop,
   invalid_capture_route = invalid_capture_route,
   reload_capture_route = reload_capture_route,
+  reload_secondary_release = reload_secondary_release,
 }

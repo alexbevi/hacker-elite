@@ -2033,9 +2033,10 @@ Desktop calls the selected
 with `handle("secondary-release", speed)` for a right-button release on the
 desktop's SDL window. The bundled policy returns `"deselect-task"` at positive
 game speed and an empty string to retain the selection. The early input
-order determines when this operation runs. It can change selection and then
-passes the event to the next handler. A rejected policy leaves the selection
-in place and reports a view error.
+order determines when this operation runs. The policy needs only the `handle`
+export. Each release starts a fresh script instance, can change selection, and
+then passes the event to the next handler.
+A rejected policy leaves the selection in place and reports a view error.
 
 The separate [desktop pointer capture view](../../packs/hacker-elite/src/app/desktop/pointer_capture.lua)
 exports `route(event, owner)`. Desktop calls it for same-window `motion` and
@@ -2047,10 +2048,9 @@ continues ordinary input routing. An invalid route cancels the gesture,
 consumes the event and reports a view error. C++ checks the window and
 [validates the capture lifetime](../evidence/task-window-movement.md).
 Both policies use normal view selection. The bundled **Shift+Alt+F5** shortcut
-reloads the capture view with Desktop input routing while the primary pointer
-button is up. Desktop checks the candidate's `route` export before publication.
-A failed reload keeps the last accepted capture policy available for the next
-gesture.
+reloads both pointer policies with Desktop input routing while the primary
+pointer button is up. Desktop checks the candidate exports `handle` and `route`
+before publication. A failed reload keeps the last accepted policies.
 
 ### Desktop early input order
 

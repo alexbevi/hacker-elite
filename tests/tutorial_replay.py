@@ -122,8 +122,12 @@ return {classify = classify}
 """, encoding="utf-8")
         if not resources:
             fixtures(root, base)
-            capture = view_pack(root, version, "reload-capture", "desktop-pointer-capture")
-            shutil.copyfile(base / model["views"]["desktop-pointer-capture"]["script"], capture / "layout.lua")
+            for name, target in (
+                ("reload-capture", "desktop-pointer-capture"),
+                ("reload-secondary-release", "desktop-input"),
+            ):
+                pack = view_pack(root, version, name, target)
+                shutil.copyfile(base / model["views"][target]["script"], pack / "layout.lua")
             for name, width, height in (
                 ("userid", 220, 120), ("proceed", 80, 15), ("proceed_h", 80, 15), ("proceed_c", 80, 15),
             ):
