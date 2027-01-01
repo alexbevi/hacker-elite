@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "lua_json_scenario.h"
 #include "session_record_frame.h"
 #include "company_world_fixture.h"
 #include "game/all_deletion_news.h"
@@ -9,6 +10,7 @@
 #include "game/access_codes.h"
 #include "debug/log.h"
 #include "game/session_creation.h"
+#include "game/session_record_codec.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <algorithm>
@@ -1268,24 +1270,37 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
 
 void checkPairedResets(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root,
                        const Json &expected) {
-    const auto &expectedReset = expected.at("default")[0];
+    Json results{
+        {"expected", {{"default", expected.at("default")[0]}, {"selected", expected.at("recurring")[1]}}},
+    };
     constexpr std::string_view reset = "security-reset";
-    constexpr std::uint32_t period = 28800;
     for (const auto gap : {0u, 1u}) {
-        Fixture fixture(content, root / (gap ? "staggered-resets" : "tied-resets"), root, {.disabled = true});
+        const auto label = gap ? "staggered" : "tied";
+        auto &facts = results[label];
+        Fixture fixture(content, root / (std::string(label) + "-resets"), root, {.disabled = true});
         auto &session = fixture.session;
         auto &initial = *session.state();
         const auto due = initial.date + 100;
         const auto before = computer(initial);
-        const auto seed = initial.randomSeed;
         resetCalendar(initial, due);
         initial.worldSchedule = prepareWorldSchedule(content, initial, false).worldSchedule;
         initial.worldSchedule->insertPack(due + gap, Test::basePackEvent(reset));
-        auto queue = *initial.worldSchedule;
 
+        const auto snapshot = [&](const SessionState &state) {
+            const auto &target = computer(state);
+            return Json{
+                {"queue", SessionRecordCodec::scheduleJson(*state.worldSchedule)},
+                {"seed", std::get<std::uint32_t>(state.randomSeed.value())},
+                {"password", target.records.find(1)->fields.at("Password")},
+                {"computer_unchanged", target == before},
+                {"enabled", std::ranges::all_of(target.security.systems, &SecuritySystemState::enabled)},
+            };
+        };
+        facts["before"] = snapshot(initial);
+        facts["due"] = due;
         const SessionStorage storage(fixture.home);
         const auto reopen = [&](bool legacy = false) {
-            const auto expected = *session.state();
+            const auto savedWorld = *session.state();
             fixture.save();
             if (legacy) {
                 const auto saved = storage.load(fixture.profile, content);
@@ -1294,7 +1309,7 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
                                                saved->record, {"security-reset"});
             }
             auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader(root));
-            require(opening.state()->sameWorld(expected), "Paired reset state changed across reload");
+            facts["restored"].push_back(opening.state()->sameWorld(savedWorld));
             session.publish(opening, content);
         };
         const auto advance = [&](std::uint32_t now) -> const SessionState & {
@@ -1305,38 +1320,18 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
             session.commitSecurity(change);
             return *session.state();
         };
-        const auto checkReset = [&](const SessionState &state) {
-            const auto &target = computer(state);
-            require(state.worldSchedule == queue &&
-                        state.randomSeed == expectedReset.at("seed").get<std::uint32_t>() &&
-                        target.records.find(1)->fields.at("Password") == expectedReset.at("password").get<std::string>() &&
-                        std::ranges::all_of(target.security.systems, &SecuritySystemState::enabled),
-                    "Paired resets lost a successor or rotated the restored target twice");
-        };
 
         reopen(true);
-        const auto &equal = advance(due);
-        require(equal.worldSchedule == queue &&
-                    computer(equal) == before && equal.randomSeed == seed,
-                "Paired resets ran at equality");
+        facts["equal"] = snapshot(advance(due));
         if (gap) {
-            queue.events.erase(queue.events.begin());
-            queue.insertPack(due + period, Test::basePackEvent(reset));
-            checkReset(advance(due + 1));
+            facts["first"] = snapshot(advance(due + 1));
             reopen();
-            queue.events.erase(queue.events.begin());
-        } else {
-            queue.events.erase(queue.events.begin(), queue.events.begin() + 2);
-            queue.insertPack(due + period, Test::basePackEvent(reset));
         }
-        queue.insertPack(due + gap + period, Test::basePackEvent(reset));
         const auto &reference = advance(due + gap + 1);
-        checkReset(reference);
+        facts["final"] = snapshot(reference);
         if (!gap) {
             const auto checkpoint = storage.load(fixture.profile, content);
             require(checkpoint.has_value(), "Tied reset checkpoint is missing");
-            auto deferredQueue = queue;
-            for (auto &event : std::span(deferredQueue.events).first(2)) event.date += 45;
             const auto publishReplay = [&](GameSession &replay, const ContentSet &selected) {
                 auto opened = prepareSession(storage, selected, fixture.profile, {}, {}, nullptr, reader(root));
                 replay.publish(opened, selected);
@@ -1347,71 +1342,63 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
                 const auto saved = storage.load(fixture.profile, content);
                 return saved && saved->record == checkpoint->record;
             };
-            auto selectedQueue = queue;
-            for (auto &event : std::span(selectedQueue.events).first(2)) event.date = due + 9;
-            const auto &custom = expected.at("recurring")[1];
-            const auto matchesSweep = [&](const SessionState &state) {
-                return state.randomSeed == custom.at("seed").get<std::uint32_t>() &&
-                    computer(state).records.find(1)->fields.at("Password") == custom.at("password").get<std::string>();
-            };
-            for (const std::string_view provider : {"reset-handler-legacy", "reset-handler-defer",
-                                                    "reset-handler-selected", "reset-compat-immediate",
-                                                    "reset-compat-staged"}) {
+            for (const auto provider : {"reset-handler-legacy", "reset-handler-defer",
+                                        "reset-handler-selected", "reset-compat-immediate",
+                                        "reset-compat-staged", "reset-handler-registered"}) {
                 const auto selected = ContentSet::load({base, root / provider}, &data);
                 GameSession replay;
                 publishReplay(replay, selected);
+                const bool registered = std::string_view(provider) == "reset-handler-registered";
+                if (registered) {
+                    auto &event = replay.state()->worldSchedule->events[1];
+                    event.pack.owner = "org.example.flow";
+                    event.pack.name = "alternate-sweep";
+                }
                 auto change = replay.prepareWorldUpdate();
                 replay.commitSecurity(change);
                 const auto &state = *replay.state();
-                if (provider == "reset-handler-legacy") {
-                    require(state.sameWorld(reference), "Legacy handler diverged on the saved reset tie");
-                } else if (provider == "reset-handler-defer") {
-                    require(state.worldSchedule == deferredQueue && computer(state) == before && state.randomSeed == seed,
-                            "Deferring both resets changed the computer, RNG or queue order");
-                } else {
-                    require(state.worldSchedule == selectedQueue && matchesSweep(state),
-                            "Handler-selected sweep or cadence diverged on the saved reset tie");
+                auto &replayed = facts["replays"][provider];
+                replayed = snapshot(state);
+                replayed["same_world_as_default"] = state.sameWorld(reference);
+                replayed["checkpoint_unchanged"] = saveUnchanged();
+                if (registered) {
+                    const auto restored = decodeSessionRecord(encodeSessionRecord(state, selected), fixture.profile, selected);
+                    replayed["save_round_trip"] = restored.sameWorld(state);
                 }
-                require(saveUnchanged(), "Replacement reset handler wrote the checkpoint");
             }
 
-            const auto rename = [](WorldEvent &event, std::string_view name) {
-                event.pack.owner = "org.example.flow";
-                event.pack.name = name;
-            };
-            const auto registered = ContentSet::load({base, root / "reset-handler-registered"}, &data);
-            GameSession replay;
-            publishReplay(replay, registered);
-            rename(replay.state()->worldSchedule->events[1], "alternate-sweep");
-            auto change = replay.prepareWorldUpdate();
-            replay.commitSecurity(change);
-            rename(selectedQueue.events[1], "alternate-sweep");
-            const auto &after = *replay.state();
-            const auto restored = decodeSessionRecord(encodeSessionRecord(after, registered), fixture.profile, registered);
-            const auto script = Detail::readFile(root / "security_reset_dispatch.lua", maxScriptSourceBytes);
-            using enum ScriptKind;
-            ScriptProgram scenario(std::string(script.begin(), script.end()), "security_reset_dispatch.lua", {
-                {"sweep_matches", {}, Boolean, [&](auto) { return matchesSweep(after); }},
-                {"queue_matches", {}, Boolean, [&](auto) { return after.worldSchedule == selectedQueue; }},
-                {"save_round_trip", {}, Boolean, [&](auto) { return restored.sameWorld(after); }},
-                {"reject_without_publication", {String}, Boolean, [&](auto args) {
-                    const auto &provider = std::get<std::string>(args[0]);
-                    const bool unregistered = provider == "reset-handler-registered";
-                    const auto selected = unregistered ? registered : ContentSet::load({base, root / provider}, &data);
-                    GameSession failed;
-                    publishReplay(failed, selected);
-                    auto &state = *failed.state();
-                    if (unregistered) rename(state.worldSchedule->events[1], "unregistered-sweep");
-                    const auto snapshot = encodeSessionRecord(state, selected);
-                    rejects([&] { (void)failed.prepareWorldUpdate(); });
-                    return encodeSessionRecord(state, selected) == snapshot && saveUnchanged();
-                }},
-                {"checkpoint_unchanged", {}, Boolean, [&](auto) { return saveUnchanged(); }},
-            });
-            scenario.invoke("run");
+            for (const auto provider : {"reset-handler-error", "reset-handler-incomplete",
+                                        "reset-handler-selected-failure", "reset-compat-bad-cadence",
+                                        "reset-compat-flow-incomplete", "reset-compat-flow-failed",
+                                        "reset-handler-registered"}) {
+                const auto selected = ContentSet::load({base, root / provider}, &data);
+                GameSession failed;
+                publishReplay(failed, selected);
+                auto &state = *failed.state();
+                if (std::string_view(provider) == "reset-handler-registered") {
+                    auto &event = state.worldSchedule->events[1];
+                    event.pack.owner = "org.example.flow";
+                    event.pack.name = "unregistered-sweep";
+                }
+                const auto beforeFailure = encodeSessionRecord(state, selected);
+                bool rejected = false;
+                try {
+                    (void)failed.prepareWorldUpdate();
+                } catch (const std::exception &error) {
+                    require(std::string_view(error.what()).find("reset-publication-private-marker") == std::string_view::npos,
+                            "Private reset diagnostic escaped");
+                    rejected = true;
+                }
+                facts["rejected"][provider] = {
+                    {"rejected", rejected},
+                    {"world_unchanged", encodeSessionRecord(state, selected) == beforeFailure},
+                    {"checkpoint_unchanged", saveUnchanged()},
+                };
+            }
         }
         reopen();
     }
+    Test::checkJsonScenario(root / "security_reset_dispatch.lua", results, {.hostCalls = 1024});
 }
 void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart) {
     const IcuData data(dataPath);const auto content=ContentSet::load({base},&data);

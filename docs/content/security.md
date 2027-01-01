@@ -1528,8 +1528,10 @@ prepares missing phases and preserves known dates without writing storage.
 The active rule owns later outcomes after the preserved pending date.
 [Lua tests](../../tests/lua/game/world/security_reset_test.lua) cover the
 preorder scan, clean-computer fast path and cadence. The
-[scheduled replay](../../tests/session_security_reset.cpp) checks tied dates,
-replacement, rollback and fresh-process continuation.
+[Lua replay scenario](../../tests/lua/scenarios/security_reset_dispatch.lua)
+checks tied and staggered dates, replacement handlers, and rollback using
+world snapshots from the [scheduled replay](../../tests/session_security_reset.cpp).
+The replay also checks fresh-process continuation.
 The [offline branch](#selected-offline-recovery) shares this recurrence and
 publication. Positive Revelation and general legal/log effects remain outside
 the implemented contract. Lost-login presentation uses the shared disconnected view.
