@@ -3,6 +3,7 @@
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -178,6 +179,8 @@ if __name__ == "__main__":
     )
     with tempfile.TemporaryDirectory(prefix="hacker élite loan interest ") as directory:
         fixtures(Path(directory), base)
+        scenario = repository / "tests/lua/scenarios/loan_interest_arithmetic.lua"
+        shutil.copyfile(scenario, Path(directory) / scenario.name)
         result = subprocess.run(
             [
                 str(binary),

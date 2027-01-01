@@ -3,11 +3,13 @@
 #include "game/game_date.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
 #include "player_financial_fixture.h"
 #include "game/session_record.h"
 #include <array>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <nlohmann/json.hpp>
 
 using namespace HackerElite;
@@ -36,6 +38,73 @@ std::pair<SessionState, std::uint32_t> prepareEvent(BankLoanInterest &rule, cons
     rule.settleEvent(candidate, std::move(settlement));
     return {std::move(candidate), nextDeadline};
 }
+void replayArithmetic(const std::filesystem::path &root, const IcuData &data, const std::filesystem::path &base,
+                      const std::filesystem::path &evidence, const std::filesystem::path &examples,
+                      const ContentSet &content) {
+    nlohmann::json ledger;
+    std::ifstream(evidence) >> ledger;
+    const auto &vectors = ledger.at("arithmetic_vectors");
+    const auto translated = ContentSet::load({base, root / "translation"}, &data);
+    const auto replacement = ContentSet::load({base, examples / "org.example.loan-terms"}, &data);
+    struct Provider {
+        explicit Provider(const ContentSet &selected) : content(selected), terms(content), rule(content, terms) {}
+        const ContentSet &content;
+        BankLoanTerms terms;
+        BankLoanInterest rule;
+    };
+    Provider bundled(content), localized(translated), lowerRate(replacement);
+    auto *active = &bundled;
+    const std::map<std::string_view, Provider *> providers{
+        {"default", &bundled}, {"translated", &localized}, {"replacement-rate", &lowerRate},
+    };
+    auto captured = input();
+    LoanInterestEvaluation evaluated{};
+    LoanInterestEvaluation reference{};
+    const auto charge = [&]() -> const LoanInterestCharge & { return evaluated.charges.at(0); };
+
+    const auto source = Detail::readFile(root / "loan_interest_arithmetic.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram replay(std::string(source.begin(), source.end()), "loan_interest_arithmetic.lua", {
+        {"vector_count", {}, Integer, [&](auto) { return std::int64_t(vectors.size()); }},
+        {"vector_fact", {Integer, String}, Integer, [&](auto args) {
+            const auto index = std::get<std::int64_t>(args[0]);
+            if (index < 1 || std::uint64_t(index) > vectors.size())
+                throw std::runtime_error("Unknown native arithmetic vector");
+            return vectors.at(index - 1).at(std::get<std::string>(args[1])).template get<std::int64_t>();
+        }},
+        {"evaluate", {String, Integer, Integer, Boolean}, Nil, [&](auto args) -> ScriptValue {
+            const auto principal = std::get<std::int64_t>(args[1]);
+            const auto deadline = std::get<std::int64_t>(args[2]);
+            if (principal < INT32_MIN || principal > INT32_MAX || deadline <= 0 || deadline > UINT32_MAX)
+                throw std::runtime_error("Invalid arithmetic scenario input");
+            active = providers.at(std::get<std::string>(args[0]));
+            captured = input(static_cast<std::int32_t>(principal));
+            captured.deadline = static_cast<std::uint32_t>(deadline);
+            if (!std::get<bool>(args[3])) captured.accounts.clear();
+            evaluated = active->rule.evaluate(captured);
+            return {};
+        }},
+        {"rate", {}, Integer, [&](auto) { return std::int64_t(active->terms.annualRate(captured.accounts.at(0).loan)); }},
+        {"next_deadline", {}, Integer, [&](auto) { return std::int64_t(evaluated.nextDeadline); }},
+        {"charge_count", {}, Integer, [&](auto) { return std::int64_t(evaluated.charges.size()); }},
+        {"interest", {}, Integer, [&](auto) { return std::int64_t(charge().interest); }},
+        {"balance", {}, Integer, [&](auto) { return std::int64_t(charge().loan); }},
+        {"subject", {String}, String, [&](auto args) {
+            return formatSessionText(active->content, std::get<std::string>(args[0]), charge().subject);
+        }},
+        {"body", {String}, String, [&](auto args) {
+            return formatSessionText(active->content, std::get<std::string>(args[0]), charge().body);
+        }},
+        {"bank", {String}, String, [&](auto args) {
+            return formatSessionText(active->content, std::get<std::string>(args[0]), captured.accounts.at(0).bank);
+        }},
+        {"remember", {}, Nil, [&](auto) -> ScriptValue { reference = evaluated; return {}; }},
+        {"same_recipe", {}, Boolean, [&](auto) { return evaluated == reference; }},
+        {"same_gameplay", {}, Boolean, [&](auto) { return active->content.sha256() == content.sha256(); }},
+    });
+    replay.invoke("run");
+}
+
 void run(const std::filesystem::path &root, const IcuData &data, const std::filesystem::path &base,
          const std::filesystem::path &evidence, const std::filesystem::path &examples) {
     const auto content = ContentSet::load({base}, &data);
@@ -76,27 +145,10 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     rejects([&] { prepareLoanInterestSchedule(content, legacy, seedCancellation); });
     known.loanInterestNext = 0;
     rejects([&] { prepareLoanInterestSchedule(content, known); });
-    nlohmann::json ledger;
-    std::ifstream(evidence) >> ledger;
+    replayArithmetic(root, data, base, evidence, examples, content);
     BankLoanTerms terms(content);
-    for (const auto &v : ledger.at("arithmetic_vectors")) {
-        BankLoanInterest rule(content, terms);
-        const auto value = input(v.at("loan").get<std::int32_t>());
-        const auto result = rule.evaluate(value);
-        require(result.nextDeadline == value.deadline + 2592000 && !result.charges.empty() &&
-                    result.charges.front().interest == v.at("interest") && result.charges.front().loan == v.at("native_loan_after"),
-                "Native threshold, binary80/truncation or successor differs");
-    }
     BankLoanInterest rule(content, terms);
     const auto first = rule.evaluate(input());
-    require(!first.charges.empty() && first.charges.front().interest == 50 && first.charges.front().loan == 3050, "First compounding failed");
-    auto secondInput = input(first.charges.front().loan);
-    secondInput.deadline = first.nextDeadline;
-    const auto second = rule.evaluate(secondInput);
-    require(!second.charges.empty() && second.charges.front().interest == 101 && second.charges.front().loan == 3151 &&
-                second.nextDeadline == first.nextDeadline + 2592000,
-            "Successor ignored compounded principal");
-    const auto &notice = first.charges.front();
     for (const auto &[name, sender] : std::array{
              std::pair{"notice-v1", ""}, std::pair{"sender-saved", "Captured Bank"},
              std::pair{"sender-initializer", "Uplink International Bank"}}) {
@@ -112,30 +164,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     withoutName.accounts.front().computerName.reset();
     rejects([&] { missingName.evaluate(withoutName); });
     require(!missingName.checkActive(), "Missing selected sender did not retire the provider");
-    const auto bank = formatSessionText(content, "en", input().accounts.front().bank);
-    require(formatSessionText(content, "en", notice.subject) == "Interest charged" &&
-                formatSessionText(content, "en", notice.body) ==
-                    "You have been charged interest on the following account:\nIP : 1.2.3.4\nBANK : " + bank +
-                        "\nACCNO : 12345\n\nYou have been charged 50c extra on your loan.Your new loan is 3050c.",
-            "Native notice wording, whitespace or integer formatting differs");
-    const auto fallback = formatSessionText(content, "fr", notice.body);
-    require(!fallback.empty() && fallback.find(formatSessionText(content, "fr", input().accounts.front().bank)) != fallback.npos &&
-                formatSessionText(content, "fr", notice.body) == formatSessionText(content, "en", notice.body),
-            "Owned bank reference or locale fallback failed");
-    const auto translated = ContentSet::load({base, root / "translation"}, &data);
-    BankLoanTerms translatedTerms(translated);
-    BankLoanInterest translatedRule(translated, translatedTerms);
-    const auto translatedCharge = translatedRule.evaluate(input());
-    require(translated.sha256() == content.sha256() && translatedCharge == first &&
-                formatSessionText(translated, "en", translatedCharge.charges.front().body).starts_with("Localized: "),
-            "Catalog-only replacement changed gameplay or lost the owned recipe");
-    const auto zero = rule.evaluate(input(0));
-    require(zero.charges.empty() && zero.nextDeadline == first.nextDeadline, "Zero loan charged or lost its successor");
-    const auto tiny = rule.evaluate(input(1));
-    require(!tiny.charges.empty() && !tiny.charges.front().interest && tiny.charges.front().loan == 1, "Zero-truncated interest lost its notice");
-    auto bad = input(-1);
-    require(rule.evaluate(bad).charges.empty(),"Negative captured loan accrued default interest");
-    bad = input();
+    auto bad = input();
     bad.deadline = 0;
     rejects([&] { rule.evaluate(bad); });
     bad = input();
@@ -188,7 +217,6 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     many.accounts.push_back(many.accounts.back());
     rejects([&] { rule.evaluate(many); });
     require(rule.checkActive(), "Bad captured list retired a healthy provider");
-    require(rule.evaluate({input().deadline, {}}).charges.empty(), "Empty list lost its event boundary");
     auto world = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     world.generation = 1;
     Test::addFinancialWorld(world);
@@ -291,11 +319,6 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
                 changedCharge.loanInterestNext == changedProvider.loanInterestNext &&
                 changedDeadline == defaultDeadline + 2592000,
             "Changed provider reset saved loans or phase instead of applying the new rule");
-    const auto lower = ContentSet::load({base, examples / "org.example.loan-terms"}, &data);
-    BankLoanTerms lowerTerms(lower);
-    BankLoanInterest selectedTerms(lower, lowerTerms);
-    require(selectedTerms.evaluate(input()).charges.front().interest == 42 && lowerTerms.annualRate(3000) == 17,
-            "Charge bypassed the selected annual-rate authority");
     for (const auto name : {"terms-error", "terms-overflow"}) {
         const auto selected = ContentSet::load({base, root / name}, &data);
         BankLoanTerms failedTerms(selected);
