@@ -109,6 +109,24 @@ def reload_fixture(root):
         manifest["views"]["analysis-requirement"] = {"script": script, "replaces": "hacker-elite:hud-analysis-upgrade"}
         write_json(pack / (variant + ".json"), manifest)
 
+    manifest = json.loads((pack / "replacement.json").read_text())
+    manifest["views"]["upgrades"] = {"script": "lab-status.lua", "replaces": "hacker-elite:hud-toolbar-upgrades"}
+    (pack / "lab-status.lua").write_text("""
+local function empty() return "" end
+local function handle()
+    local upgrade = host.analysis_upgrade()
+    if host.owns_upgrade(upgrade) then
+        host.show_part("connection-analysis", upgrade)
+        host.show_part("lab-status", upgrade)
+    end
+    local lan = host.lan_upgrade()
+    if host.owns_upgrade(lan) then host.show_part("lan-view", lan) end
+    return "selected"
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+    write_json(pack / "lab-status.json", manifest)
+
 
 def app_checks(app, root, data, base):
     profiles = root / "active"

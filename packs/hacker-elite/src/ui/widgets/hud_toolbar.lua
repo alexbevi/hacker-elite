@@ -10,6 +10,7 @@ local function compose(state, height, part)
     return "form"
   end
   local upgrade = part == "connection-analysis"
+  if part ~= "base" and not upgrade then return "" end
   if not upgrade then
     icon("hud_software", "hud/software", 3, height - 70, 53, "software", "toolbar.software")
     host.bind_form(toolbar.launcher)

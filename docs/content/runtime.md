@@ -3239,17 +3239,20 @@ path leaves the accepted menu and provider in place.
 
 The `hud.toolbar` route selects [hacker-elite:hud-toolbar](../../packs/hacker-elite/src/ui/widgets/hud_toolbar.lua)
 with the `form` observation. Desktop calls `open()` once, then calls
-`compose(state, height, part)` for `base`, `connection-analysis` and
-`lan-view`. Return `"form"` for each. The base needs at least one control.
+`compose(state, height, part)` for `base` and each selected section.
+Return `"form"` for each composition. The base needs at least one control.
 The [upgrade selector](../../packs/hacker-elite/src/ui/widgets/hud_toolbar_upgrades.lua)
 runs `handle() -> "selected"` on entry, when a purchase changes the owned
 upgrades, on toolbar reload, and when a replacement gateway is published
 within a live Desktop. It can query `host.owns_upgrade(id)` and
 request each section once with `host.show_part(part, upgrade_id)`. It reads
 the accepted upgrade IDs through `host.analysis_upgrade()` and `host.lan_upgrade()`.
-The host validates the part and checks that the named upgrade is owned. The bundled
-selector requests the Connection Analysis and LAN View sections for their
-respective upgrades.
+A selector can request up to 16 sections. Use distinct names of 1–64
+lowercase ASCII letters, digits or hyphens. `base` is reserved.
+The host checks ownership of the supplied upgrade. The bundled selector
+requests `connection-analysis` and `lan-view` for their respective upgrades.
+A replacement selector and toolbar can add a section together through the
+same operations.
 
 The [Connection Analysis requirement](../../packs/hacker-elite/src/ui/widgets/hud_analysis_upgrade.lua)
 `hacker-elite:hud-analysis-upgrade` and the
@@ -3265,11 +3268,10 @@ with the replacement controls.
 Desktop composes selected sections when needed. On purchase it prepares
 new controls against the proposed ownership before publishing the purchase.
 A rejected policy or layout preserves the previous controls and world.
-Unchanged sections keep their controls and animation. The Connection
-Analysis slide clock starts on attachment.
+Unchanged sections keep their controls and animation. New sections attach in
+request order with their slide clocks starting on attachment.
 
-Use `host.image`, `host.image_label` and `host.slide` for the base and
-[Connection Analysis](software.md#connection-analysis) sections. On
+Use `host.image`, `host.image_label` and `host.slide` for ordinary toolbar sections. On
 `lan-view`, use one stationary `host.text` button with an action. Desktop
 draws it above the remote page and applies the pursuit highlight while
 the button is idle.
@@ -3286,15 +3288,15 @@ For pane navigation, issue `host.command("navigate", destination)`.
 Return the same state with either command, or omit the command to ignore
 input. Use `none` to close the local pane.
 
-In the base or Connection Analysis section, `host.toggle_when(form_id)`
+In an ordinary section, `host.toggle_when(form_id)`
 binds an image to a [registered form](#independently-registered-desktop-forms)
 in the selected toolbar provider's pack or a declared direct dependency.
 Use `host.bind_form(form_id)` to allow navigation without a selected image,
 as with the independent Software launcher. Use the qualified view ID as
-the destination of `navigate`. A destination
-bound only in the Analysis section requires that section to be attached.
-Publishing a replacement gateway clears pending requests and retires a
-selected pane that depended on that section. Desktop reports the qualified
+the destination of `navigate`. A destination requires at least one of its
+binding sections to be attached. Publishing a replacement gateway clears
+pending requests and retires a selected pane if its last selectable binding
+is removed. Desktop reports the qualified
 ID as `selected` after successfully preparing the form.
 The [replacement](../../tests/fixtures/view-packs/compact-toolbar/src/ui/widgets/hud_toolbar.lua)
 uses a single shortcut to switch from Finance to Connection Analysis.

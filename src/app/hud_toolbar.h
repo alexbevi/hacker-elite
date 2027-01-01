@@ -2,9 +2,9 @@
 #pragma once
 #include "app/view_source.h"
 #include "ui/message_box.h"
-#include <array>
 #include <functional>
 #include <variant>
+#include <vector>
 
 namespace HackerElite {
 class HudToolbar {
@@ -53,7 +53,7 @@ private:
     HudToolbar(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
                int screenHeight, std::uint32_t now, ScriptCancellation cancellation);
     std::vector<std::shared_ptr<Button>> registrations() const;
-    bool configureParts(std::array<bool, 2> parts, std::uint32_t now, const std::function<void()> &publish,
+    bool configureParts(std::vector<std::string> parts, std::uint32_t now, const std::function<void()> &publish,
                         ButtonManager::Replacement::Interaction interaction,
                         SelectionLoss loss = SelectionLoss::Reject);
     void reload(SDL_Renderer &renderer, ViewSource source, std::uint32_t now,

@@ -5,6 +5,12 @@ local function compose(state, height, part)
       370, height - 30, 40, 24, "inspect-lan", "")
     return "form"
   end
+  if part == "lab-status" then
+    host.image("lab_status", "hud/status.tif", "hud/status_h.tif", "hud/status_c.tif",
+      260, height - 30, 24, 24, 85, "lab-status", "")
+    host.toggle_when("hacker-elite:status-pane")
+    return "form"
+  end
   local upgrade = part == "connection-analysis"
   local y = height - 30
   local action = upgrade and "inspect" or "shortcut"
@@ -19,6 +25,8 @@ local function handle(state, action, upgraded, selected, lan_view)
   if action == "inspect-lan" then
     if not lan_view then return "" end
     host.command("toggle-lan", "")
+  elseif action == "lab-status" then
+    host.command("navigate", selected == "hacker-elite:status-pane" and "none" or "hacker-elite:status-pane")
   elseif action == "shortcut" and selected ~= "hacker-elite:finance-pane" then
     host.command("navigate", "hacker-elite:finance-pane")
   elseif action == "inspect" or action == "shortcut" then
