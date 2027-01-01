@@ -532,6 +532,13 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             {"expect_string_string_integer", {String, String, String, Integer}, Nil, cues.expect()},
         });
     }
+    if (test.target == "hacker-elite:password-panel-legacy-rows") {
+        hosts.insert(hosts.end(), {
+            {"expect_text_cell", {String, Integer, Integer, Integer}, Nil, cues.expect()},
+            {"layout_text_cells", {Integer, Integer, Integer, Integer, Integer, Integer, Integer, Integer}, String,
+             [&](Args args) { return callRetainedView("handle", args); }},
+        });
+    }
     ScriptProgram suite(source, file, std::move(hosts));
     invoke(suite, test.name);
     cues.verify();

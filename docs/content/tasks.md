@@ -250,13 +250,18 @@ viewport and plays `done.wav` at quarter gain for each character lock.
   gain. Composition returns `"window"`. Earlier layouts can use
   `host.control(role, id, action, tooltip)` and
   `host.close_images(normal, hover, pressed, opacity)`.
-- `handle(state, word_list, targeted, count)` returns `"window"` after setting
-  `host.control(role, x, y, w, h)` for each role and
-  `host.rows(x, baseline, label_width, columns, step_x, step_y, cell_width)`.
+- `handle(state, word_list, targeted, count, slots)` returns `"window"` after
+  setting `host.control(role, x, y, w, h)` for each role. `count` is the
+  current grapheme count. `slots` is at least one and includes any cells
+  retained for reflow. Declare one `host.label_cell(x, baseline, width)`
+  for waiting and dictionary text, then `slots` calls to
+  `host.glyph_cell(x, baseline, width)` in display order. The host checks
+  that each placement fits the viewport before replacing the layout.
   `host.measure(role, x, y, w, h)` measures `title` or `waiting` and returns
-  zero for stock English text, so the view can preserve native dimensions.
-  The adapter reuses the accepted layout while targeting and the grapheme count
-  stay the same.
+  zero for stock English text. The adapter reuses placements while targeting
+  and counts stay the same. Earlier providers can supply
+  `host.rows(x, baseline, label_width, columns, step_x, step_y, cell_width)`
+  instead of explicit cells. The bundled Lua grid expands that declaration.
 
 The [display policy](../../packs/hacker-elite/src/ui/tasks/password_panel_display.lua)
 receives `select(phase, word_list, targeted)`. The host validates and caches

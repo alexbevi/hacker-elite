@@ -1,5 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local rows = (...).password_panel_rows
+
 local breaker = "hacker-elite:password-breaker.ui."
 local dictionary = "hacker-elite:dictionary-hacker.ui."
 
@@ -21,7 +23,7 @@ local function compose(_, instance, word_list)
   return "window"
 end
 
-local function handle(_, word_list, targeted, count)
+local function handle(_, word_list, targeted, count, slots)
   local x, y = 245, 375
   local cell = 26
   local columns = (1024 - x) // cell
@@ -33,11 +35,11 @@ local function handle(_, word_list, targeted, count)
     width = math.max(width, host.measure("waiting", x + 10, y, max_width - 20, 30) + 20)
   end
 
-  local rows = math.max(1, (count + columns - 1) // columns)
-  host.control("body", x, y, width, 30 * rows)
+  local lines = math.max(1, (count + columns - 1) // columns)
+  host.control("body", x, y, width, 30 * lines)
   host.control("title", x, y - 15, width - 14, 15)
   host.control("close", x + width - 13, y - 14, 13, 13)
-  host.rows(x + 10, y + 18, width - 20, columns, 25, 30, 25)
+  rows.place(slots, x + 10, y + 18, width - 20, columns, 25, 30, 25)
   return "window"
 end
 

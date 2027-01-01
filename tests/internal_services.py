@@ -233,19 +233,24 @@ return {{open = empty, handle = empty, compose = compose}}
 """
     first_control = source.index("  host.region(")
     first_label = source.index("  host.labels(")
-    legacy = source[:first_control] + legacy_chrome + source[first_label:]
+    legacy = (source[:first_control] + legacy_chrome + source[first_label:]).replace(
+        "local rows = (...).password_panel_rows\n\n", ""
+    ).replace("rows.place(slots, ", "host.rows(")
     (panel / "layout.lua").write_text(
         legacy.replace('local x, y = 245, 375', 'local x, y = 225, 375')
         .replace('breaker .. "waiting"', '"password-panel:waiting"')
         .replace('host.lock_cue("done.wav", 25)', 'host.lock_cue("done.wav", 40)')
     )
-    reload_panel = view_pack(root, model["version"], "password-view-reload", target)
+    reload_panel = view_pack(root, model["version"], "password-view-reload", target,
+                             modules=view_imports(base, model, target))
     reload_manifest = json.loads((reload_panel / "manifest.json").read_text(encoding="utf-8"))
     moved = source.replace("local x, y = 245, 375", "local x, y = 225, 375")
     for name, layout in (
         ("moved", moved),
         ("bad", moved.replace('return "window"\nend\n\nreturn', 'error("fixture password layout rejection")\nend\n\nreturn')),
         ("bad-art", moved.replace('"close_h.tif"', '"missing-password-close.tif"')),
+        ("missing-cell", moved.replace("rows.place(slots,", "rows.place(slots - 1,")),
+        ("outside-cell", moved.replace("columns, 25, 30, 25)", "columns, 25, 30, 1024)")),
     ):
         reload_manifest["views"]["window"]["script"] = name + ".lua"
         write_json(reload_panel / (name + ".json"), reload_manifest)

@@ -27,15 +27,16 @@ std::size_t roleIndex(const ScriptValue &value) {
     return std::size_t(found - roles.begin());
 }
 
-struct RowLayout {
-    int x, baseline, labelWidth, columns, stepX, stepY, cellWidth;
+struct TextPlacement {
+    int x, baseline, width;
 };
 
 struct PanelLayout {
     bool targeted;
-    int count;
+    int count, slots;
     std::array<SDL_Rect, ControlCount> bounds{};
-    RowLayout row{};
+    std::optional<TextPlacement> label;
+    std::vector<TextPlacement> glyphs;
 };
 
 enum class PanelUpdate : std::size_t { Attach, Target, Work, ReloadWaiting, ReloadVisible };
@@ -101,7 +102,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
     std::string progressKey;
     Rgb top{}, bottom{}, outline{};
     std::optional<PlaySound> cue;
-    std::optional<PanelLayout> layout;
+    std::shared_ptr<const PanelLayout> layout;
     std::array<PanelDisplay, updateKinds.size() * 2> displays{};
     State(SDL_Renderer &r, const CatalogLoginData &login, ButtonManager &b, MessageBox &m, GameSession &game,
           TaskHandle task, std::vector<SoundCommand> &audio, std::string view, TaskWindowActionHandler route,
@@ -125,7 +126,8 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         cancelled = true;
         if (canvas) canvas->cancelControls();
     }
-    Cell cell(std::string text, int x, int baseline, FontRole role, bool legacy, int width = 25) {
+    Cell cell(std::string text, TextPlacement placement, FontRole role, bool legacy) {
+        const auto [x, baseline, width] = placement;
         Cell result{std::move(text), x, baseline, legacy, role, {}};
         auto &rendererText = role == FontRole::Small ? small : medium;
         if (legacy) {
@@ -143,14 +145,33 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         return reference && text.provider == "hacker-elite" && text.message.locale == "en" &&
                std::ranges::all_of(text.message.text, [](unsigned char c) { return c < 128; });
     }
-    PanelLayout prepareLayout(bool targeted, int count) {
-        if (layout && layout->targeted == targeted && layout->count == count) return *layout;
-        PanelLayout next{targeted, count};
-        const std::array<ScriptValue, 4> inputs{viewState, dictionary, targeted, std::int64_t(count)};
+    std::shared_ptr<const PanelLayout> prepareLayout(bool targeted, int count, int slots) {
+        if (layout && layout->targeted == targeted && layout->count == count && layout->slots == slots) return layout;
+        PanelLayout next{.targeted = targeted, .count = count, .slots = slots, .label = {}, .glyphs = {}};
+        const std::array<ScriptValue, 5> inputs{viewState, dictionary, targeted, std::int64_t(count), std::int64_t(slots)};
 
         using namespace ViewArguments;
         using enum ScriptKind;
-        const auto result = content().invokeView(target, "handle", inputs, {
+        std::optional<std::array<ScriptValue, 8>> legacy;
+        const auto placement = [](std::span<const ScriptValue> args) {
+            const int x = number(args[0], 0, 1023);
+            return TextPlacement{x, number(args[1], 18, 767), number(args[2], 1, 1024 - x)};
+        };
+        std::vector<ScriptHostFunction> textCells{
+            {"label_cell", {Integer, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+                if (next.label) throw std::runtime_error("Duplicate password panel label placement");
+                next.label = placement(args);
+                return {};
+            }},
+            {"glyph_cell", {Integer, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+                if (next.glyphs.size() == std::size_t(slots))
+                    throw std::runtime_error("Too many password panel glyph placements");
+                next.glyphs.push_back(placement(args));
+                return {};
+            }},
+        };
+        auto hosts = textCells;
+        hosts.insert(hosts.end(), {
             {"measure", {String, Integer, Integer, Integer, Integer}, Integer, [&](auto a) -> ScriptValue {
                 const auto &role = string(a[0]);
                 if (role != "title" && role != "waiting")
@@ -169,22 +190,26 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
                 return {};
             }},
             {"rows", {Integer, Integer, Integer, Integer, Integer, Integer, Integer}, Nil, [&](auto a) -> ScriptValue {
-                if (next.row.columns) throw std::runtime_error("Duplicate password panel rows");
-                next.row = {number(a[0], 0, 1023), number(a[1], 18, 767), number(a[2], 1, 1024),
-                    number(a[3], 1, 63), number(a[4], 1, 1024), number(a[5], 1, 768), number(a[6], 1, 1024)};
+                if (legacy) throw std::runtime_error("Duplicate password panel rows");
+                legacy = std::array{ScriptValue{std::int64_t(slots)}, a[0], a[1], a[2],
+                                    ScriptValue{std::int64_t(number(a[3], 1, 63))},
+                                    ScriptValue{std::int64_t(number(a[4], 1, 1024))},
+                                    ScriptValue{std::int64_t(number(a[5], 1, 768))}, a[6]};
                 return {};
             }},
         });
-        if (result != "window" || !next.row.columns ||
+        const auto result = content().invokeView(target, "handle", inputs, std::move(hosts));
+        if (legacy) {
+            if (next.label || !next.glyphs.empty())
+                throw std::runtime_error("Password panel cannot mix rows and explicit cells");
+            const auto layoutResult = content().invokeView("hacker-elite:password-panel-legacy-rows", "handle",
+                                                           *legacy, std::move(textCells));
+            if (layoutResult != "cells") throw std::runtime_error("Invalid password panel row layout");
+        }
+        if (result != "window" || !next.label || next.glyphs.size() != std::size_t(slots) ||
             !std::ranges::all_of(next.bounds, [](const auto &bounds) { return bounds.w > 0; }))
             throw std::runtime_error("Incomplete password panel layout");
-        const auto &row = next.row;
-        if (row.x + row.labelWidth > 1024 ||
-            (targeted && !dictionary && count > 0 &&
-             (row.x + (std::min(count, row.columns) - 1) * row.stepX + row.cellWidth > 1024 ||
-              row.baseline + (count - 1) / row.columns * row.stepY >= 768)))
-            throw std::runtime_error("Password panel row exceeds the canvas");
-        return next;
+        return std::make_shared<const PanelLayout>(std::move(next));
     }
     PanelDisplay displayFor(const PasswordTaskChange &change, const State *previous) const {
         PanelUpdate update = PanelUpdate::Attach;
@@ -202,7 +227,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         const RestoreClip clip(&renderer);
         check(SDL_SetRenderClipRect(&renderer, nullptr));
         struct Prepared {
-            PanelLayout layout;
+            std::shared_ptr<const PanelLayout> layout;
             bool waiting = false;
             RemoteText heading;
             std::vector<Cell> cells;
@@ -214,10 +239,13 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         const auto &snapshot = change.snapshot;
         const TextBuffer secret(data, snapshot.secret);
         const int count = static_cast<int>(secret.graphemes());
-        next->layout = prepareLayout(snapshot.targeted, count);
-        const auto &body = next->layout.bounds[Body];
-        const auto &titleBounds = next->layout.bounds[Heading];
-        const auto &row = next->layout.row;
+        const auto display = displayFor(change, previous);
+        const int slots = display == PanelDisplay::Reflow ? std::max(count, static_cast<int>(previous->cells.size())) : count;
+        next->layout = prepareLayout(snapshot.targeted, count, std::max(1, slots));
+        const auto &body = next->layout->bounds[Body];
+        const auto &titleBounds = next->layout->bounds[Heading];
+        const auto &label = *next->layout->label;
+        const auto &glyphs = next->layout->glyphs;
         next->heading = prepareRemoteText(data, fonts, titleText, RemoteTextStyle::Button, titleBounds, reference);
         next->headingCaption = next->heading.text;
         canvas->drawText(next->heading, {}, nullptr, 0);
@@ -225,13 +253,12 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         check(SDL_SetRenderClipRect(&renderer, nullptr));
         if (!panel || controls[Body]->bounds.w != body.w || controls[Body]->bounds.h != body.h)
             next->panel = canvas->panelBackground({body.w, body.h}, top, bottom);
-        const auto display = displayFor(change, previous);
         if (display == PanelDisplay::Dictionary) {
             const auto progress = content().viewText(
                 target, locale, progressKey,
                 {{"percent", static_cast<std::int64_t>(*snapshot.dictionaryPercent)}});
             next->caption = progress.message.text;
-            next->cells.push_back(cell(next->caption, row.x, row.baseline, FontRole::Medium, nativeText(progress), row.labelWidth));
+            next->cells.push_back(cell(next->caption, label, FontRole::Medium, nativeText(progress)));
         } else if (display == PanelDisplay::Retain) {
             next->waiting = displayingWaiting;
             next->cells = cells;
@@ -239,17 +266,13 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         } else if (display == PanelDisplay::Reflow) {
             for (std::size_t i = 0; i < previous->cells.size(); ++i) {
                 const auto &shown = previous->cells[i];
-                const auto x = row.x + int(i % row.columns) * row.stepX;
-                const auto baseline = row.baseline + int(i / row.columns) * row.stepY;
-                if (x + row.cellWidth > 1024 || baseline >= 768)
-                    throw std::runtime_error("Password panel row exceeds the canvas");
-                next->cells.push_back(cell(shown.text, x, baseline, shown.role, shown.legacy, row.cellWidth));
+                next->cells.push_back(cell(shown.text, glyphs[i], shown.role, shown.legacy));
             }
             next->caption = previous->controls[Body]->caption;
         } else if (display == PanelDisplay::Waiting) {
             next->waiting = true;
             const bool legacy = nativeText(waiting);
-            next->cells.push_back(cell(waiting.message.text, row.x, row.baseline, FontRole::Medium, legacy, row.labelWidth));
+            next->cells.push_back(cell(waiting.message.text, label, FontRole::Medium, legacy));
             next->caption = waiting.message.text;
         } else {
             const auto &offsets = secret.byteOffsets();
@@ -267,9 +290,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
                     text = ascii == remaining.end() ? "x" : std::string(1, *ascii);
                 }
                 const bool legacy = reference && std::ranges::all_of(text, [](unsigned char c) { return c < 128; });
-                next->cells.push_back(
-                    cell(text, row.x + (i % row.columns) * row.stepX, row.baseline + (i / row.columns) * row.stepY,
-                         FontRole::Small, legacy, row.cellWidth));
+                next->cells.push_back(cell(text, glyphs[i], FontRole::Small, legacy));
                 next->caption += text;
             }
         }
@@ -280,10 +301,10 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
             next->sounds.emplace_back(*cue);
         sounds.reserve(sounds.size() + next->sounds.size());
         return std::make_unique<Commit>([self = shared_from_this(), next = std::move(next)]() mutable {
-            self->layout = next->layout;
+            self->layout = std::move(next->layout);
             self->displayingWaiting = next->waiting;
             for (std::size_t i = 0; i < self->controls.size(); ++i)
-                self->controls[i]->bounds = next->layout.bounds[i];
+                self->controls[i]->bounds = self->layout->bounds[i];
             self->controls[Body]->caption.swap(next->caption);
             self->controls[Heading]->caption.swap(next->headingCaption);
             self->title = std::move(next->heading);

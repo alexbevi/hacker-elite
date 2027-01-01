@@ -55,6 +55,8 @@ local function reload_working()
     {"bad", "fixture password layout rejection"},
     {"bad-art", "missing-password-close.tif"},
     {"bad-display", "Unavailable password panel display"},
+    {"missing-cell", "Incomplete password panel layout"},
+    {"outside-cell", "View value outside supported range"},
   }
   for _, failure in ipairs(failures) do
     host.select_manifest("password-view-reload", failure[1])
