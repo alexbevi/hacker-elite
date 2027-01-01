@@ -246,17 +246,26 @@ return {
 
         registered = root / "growth-registered"
         shutil.copytree(custom, registered)
-        custom_manifest["requires"].append("pack-company-stock-effects-v2")
+        registered_features = ("pack-company-stock-effects-v2", "pack-company-stock-effects-v3",
+                               "pack-company-stock-effects-v4")
+        custom_manifest["requires"].extend(registered_features)
         handler = custom_manifest["behaviors"]["event"]
         custom_manifest["behaviors"].update({
             "events.registered": dict(handler, event_effect="company-stock"),
             "events.unregistered": dict(handler),
         })
         write_json(registered / "manifest.json", custom_manifest)
-        script = registered / handler["script"]
-        script.write_text(script.read_text(encoding="utf-8").replace(
-            'host.event_deadline("world.company-growth")', 'host.event_deadline("org.example.flow:growth")'),
-            encoding="utf-8")
+        (registered / handler["script"]).write_text("""
+local growth = "org.example.flow:growth"
+return {
+  accepts = function(payload) return payload == "" end,
+  dispatch = function()
+    host.update_company_stock(growth, "org.example.flow:stock")
+    host.reschedule(host.event_deadline(growth))
+    return nil
+  end,
+}
+""", encoding="utf-8")
         growth_pack(root / "growth-error", model, """return {
 next_deadline = """ + cadence + """,
 seed_allowed = function(companies, histories) return companies > 0 and companies == histories end,
@@ -358,6 +367,12 @@ end}
         recurrence = 'host.reschedule(host.event_deadline("world.company-growth"))'
         handler_pack(root / "growth-handler-combined", model, growth,
                      f"host.apply_company_stock_effects({rules}); " + recurrence, requires=named_features)
+        handler_pack(root / "growth-handler-staged", model, growth,
+                     prepare + "for _ = 1, count do host.apply_company_stock_effect() end; "
+                     "host.publish_company_growth_rng(); " + recurrence, requires=named_features)
+        handler_pack(root / "growth-handler-invalid-cadence", model, growth,
+                     f"host.update_company_stock({rules}); host.reschedule(deadline)",
+                     requires=(*named_features, *registered_features))
         handler_pack(root / "growth-handler-partial-named", model, growth,
                      prepare + "host.apply_company_stock_effect(); " + recurrence, requires=named_features)
         handler_pack(root / "growth-handler-premature-rng", model, growth,

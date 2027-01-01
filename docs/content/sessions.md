@@ -3171,15 +3171,18 @@ the candidate. Effects and successors publish together.
 
 #### Event company stock effects
 
-A stateless event can register `"event_effect": "company-stock"`. For
-handlers declaring `pack-company-stock-effects-v2`, this registration exposes
-the named company-stock operations. Handlers declaring
-`pack-company-stock-effects-v1` alone retain feature-based access. Call
-`host.prepare_company_stock_effects(growth, stock) -> integer` once. Each
-name uses the same pack scope as recurring cadence.
-The first behavior chooses companies and their order. The second calculates
-each stock update against the dispatch date and staged RNG. Preparation
-returns the number of staged updates. `host.apply_company_stock_effect()`
+A stateless event can register `"event_effect": "company-stock"`.
+A handler with `pack-company-stock-effects-v4` calls
+`host.update_company_stock(growth, stock)` once to run the selected growth
+and stock rules against the private world candidate. The first rule chooses
+companies and their order. The second calculates each stock update using the
+dispatch date and candidate RNG. C++ records the final RNG after all requested
+updates complete. Both rule names use the same pack scope as recurring cadence.
+
+For earlier handlers, `pack-company-stock-effects-v2` exposes the named
+operations through effect registration. The v1 feature retains feature-based
+access. `host.prepare_company_stock_effects(growth, stock) -> integer` returns
+the number of staged updates. `host.apply_company_stock_effect()`
 applies the next update after checking the company and captured history.
 `host.publish_company_growth_rng()` requires all updates applied and the
 original RNG still current. An incomplete batch or early RNG publication
@@ -3190,9 +3193,9 @@ to prepare and apply the full batch, including RNG, in one checked call.
 Starting in runtime v1277, this callback and the earlier monthly-growth
 operations run the [legacy Lua flow](../../packs/hacker-elite/src/game/world/company_growth_legacy_flow.lua).
 It requires `legacy-company-growth-flow-v1` and exports stateless `run() -> nil`.
-The flow uses the bundled handler's effect sequence after the host binds the
-selected growth and stock rules. The completed company changes, RNG and
-successor publish with the world update.
+The flow applies the staged updates and RNG after the host binds the selected
+growth and stock rules. Company changes, RNG and the successor publish
+together with the world update.
 
 #### Event board housekeeping
 

@@ -958,9 +958,8 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
     std::optional<SessionState> namedGrowth;
     verifyReplacement("growth-custom", [&](const SessionState &loaded) { namedGrowth = loaded; });
     verifyLegacy("growth-legacy-selected", *namedGrowth);
-    verifyReplacement("growth-handler-combined", [&](const SessionState &loaded) {
-        require(loaded.sameWorld(restored), "The combined handler diverged on tied growth");
-    });
+    verifyLegacy("growth-handler-combined", restored);
+    verifyLegacy("growth-handler-staged", restored);
     verifyReplacement("growth-handler-defer", [&](const SessionState &loaded) {
         require(loaded.randomSeed == 12345 && loaded.companyWorld->companies == before &&
                     loaded.account.balance == balance - 300 && loaded.messages.size() == messages + 1 &&

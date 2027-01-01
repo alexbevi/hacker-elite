@@ -30,8 +30,10 @@ bool companyGrowthSeedAllowed(const ContentSet &content, std::string_view target
 struct WorldEvent;
 class CompanyGrowthPlan {
 public:
-    CompanyGrowthPlan(const ContentSet &content, const SessionState &state, std::string_view growth,
-                      std::string_view stock, ScriptCancellation cancellation);
+    enum class Publication { Staged, Candidate };
+
+    CompanyGrowthPlan(const ContentSet &content, SessionState &state, std::string_view growth,
+                      std::string_view stock, ScriptCancellation cancellation, Publication publication);
     std::size_t size() const { return _updates.size(); }
     bool finished() const { return _published; }
     void applyNext(SessionState &state);

@@ -165,13 +165,15 @@ CompanyGrowthPlan::Stock CompanyGrowthPlan::currentStock(const SessionCompany &c
     return {company.size, company.growth, *company.stock};
 }
 
-CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionState &state, std::string_view growth,
-                                     std::string_view stock, ScriptCancellation cancellation)
+CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, SessionState &state, std::string_view growth,
+                                     std::string_view stock, ScriptCancellation cancellation, Publication publication)
     : _seedBefore(state.randomSeed) {
     require(companyGrowthFactsKnown(state));
     using enum ScriptKind;
-    const auto &captured = state.companyWorld->companies;
-    auto companies = captured;
+    auto &captured = state.companyWorld->companies;
+    std::optional<std::vector<SessionCompany>> staged;
+    if (publication == Publication::Staged) staged.emplace(captured);
+    auto &companies = staged ? *staged : captured;
     const auto selected = content.behavior(growth);
     const bool usesCapturedIndices = selected.requirements.contains("company-growth-indices-v1");
     const bool selectsOrder = selected.requirements.contains("company-growth-order-v1");
@@ -209,9 +211,11 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
         const auto rate = std::get<std::int64_t>(value);
         require(updates[at] == UpdateStatus::StockGrown && rate >= INT32_MIN && rate <= INT32_MAX);
         company(at).growth = static_cast<std::int32_t>(rate);
-        const auto originalIndex = capturedIndex(at);
-        const auto &original = captured[originalIndex];
-        _updates.push_back({originalIndex, original.name, currentStock(original), currentStock(company(at))});
+        if (staged) {
+            const auto originalIndex = capturedIndex(at);
+            const auto &original = captured[originalIndex];
+            _updates.push_back({originalIndex, original.name, currentStock(original), currentStock(company(at))});
+        }
         updates[at] = UpdateStatus::Complete;
     };
     hosts.push_back({"random31", {}, Integer, [&](auto) -> ScriptValue {
@@ -277,6 +281,7 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
         });
     }
     _seedAfter = random.state();
+    if (publication == Publication::Candidate) publishRandom(state);
 }
 
 void CompanyGrowthPlan::applyNext(SessionState &state) {
@@ -304,7 +309,7 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
     const auto prepare = [&plan, &content, &candidate, cancellation](std::string_view growth, std::string_view stock)
                              -> ScriptValue {
         require(!plan);
-        plan.emplace(content, candidate, growth, stock, cancellation);
+        plan.emplace(content, candidate, growth, stock, cancellation, CompanyGrowthPlan::Publication::Staged);
         return std::int64_t(plan->size());
     };
     const auto applyNext = [&plan, &candidate](auto) -> ScriptValue {
@@ -343,6 +348,14 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
                     return operation(growth, stock);
                 }});
         };
+        if (handler.requirements.contains("pack-company-stock-effects-v4")) {
+            bindNamed("update_company_stock", Nil, [&plan, &content, &candidate, cancellation](
+                          std::string_view growth, std::string_view stock) -> ScriptValue {
+                require(!plan);
+                plan.emplace(content, candidate, growth, stock, cancellation, CompanyGrowthPlan::Publication::Candidate);
+                return {};
+            });
+        }
         bindNamed("prepare_company_stock_effects", Integer, prepare);
         bindSteps("apply_company_stock_effect");
         bindNamed("apply_company_stock_effects", Nil, apply);

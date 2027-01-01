@@ -12,6 +12,7 @@ local function run()
     "growth-handler-partial-named",
     "growth-handler-premature-rng",
     "growth-handler-no-rng",
+    "growth-handler-invalid-cadence",
     "growth-flow-partial",
     "growth-flow-failed",
     "growth-routing-denied",

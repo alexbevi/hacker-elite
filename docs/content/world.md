@@ -364,8 +364,8 @@ to apply growth and requeue from the saved deadline. The owning event
 registers the company-stock effect. The default handler selects its growth
 and stock rules through the
 [shared company stock operations](sessions.md#event-company-stock-effects).
-It applies the staged updates in order, publishes their RNG state, and uses
-[shared cadence](sessions.md#recurring-cadence) for its successor.
+The selected rules update the private world candidate in Lua traversal order.
+The handler uses [shared cadence](sessions.md#recurring-cadence) for its successor.
 
 The [Lua compatibility selector](../../packs/hacker-elite/src/game/world/company_growth_compatibility.lua)
 binds legacy operations for the original event or a handler declaring
@@ -431,8 +431,8 @@ For these providers each Lua traversal visit stages that company's stock
 and rate update. An invalid or incomplete traversal discards all staged
 updates and RNG.
 
-The live scheduler identifies growth by pack and event name. Opening converts
-older typed rows in place to `hacker-elite:company-growth` with an empty payload.
+The live scheduler identifies growth by pack and event name. The save reader
+converts historical typed rows to `hacker-elite:company-growth` with an empty payload.
 The first pending event uses the reserved growth slot. Additional growth events
 use ordinary queue capacity.
 Tied events each update the candidate history in order and schedule their
