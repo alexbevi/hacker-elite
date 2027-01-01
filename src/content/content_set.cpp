@@ -17,6 +17,7 @@ namespace {
 
 bool compatible(const BehaviorDeclaration &target, const BehaviorDeclaration &provider) {
     if (provider.oneShot && !target.oneShot) return false;
+    if (provider.requiresCapture && !target.requiresCapture) return false;
     if (!provider.eventEffect.empty() && provider.eventEffect != target.eventEffect) return false;
     for (const auto &[name, operation] : provider.exports) {
         (void)operation;
@@ -250,6 +251,10 @@ const BehaviorDeclaration &ContentSet::eventDeclaration(std::string_view target)
 
 bool ContentSet::oneShotEvent(std::string_view target) const {
     return eventDeclaration(target).oneShot;
+}
+
+bool ContentSet::eventRequiresCapture(std::string_view target) const {
+    return eventDeclaration(target).requiresCapture;
 }
 
 std::string_view ContentSet::eventEffect(std::string_view target) const {

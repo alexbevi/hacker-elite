@@ -340,6 +340,8 @@ These handlers can deliver [catalog-backed inbox notices](sessions.md#event-inbo
 An event's saved owner and name select its `events.<name>` behavior through
 the active content selection. The game supplies checked operations for
 built-in event payloads and publishes their effects with the updated queue.
+The owning declaration identifies [events requiring a prepared capture](sessions.md#stateless-pack-events)
+so generic script scheduling can reject them without classifying game events.
 
 `hacker-elite:world.event-handlers` remains a valid replacement target for
 older pack manifests. The engine no longer activates that registry. Packs

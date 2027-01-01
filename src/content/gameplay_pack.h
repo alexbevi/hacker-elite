@@ -26,6 +26,7 @@ struct BehaviorDeclaration {
     std::optional<std::uint32_t> stateSchema;
     ScriptLimits limits;
     bool oneShot = false;
+    bool requiresCapture = false;
     std::string eventEffect;
 };
 

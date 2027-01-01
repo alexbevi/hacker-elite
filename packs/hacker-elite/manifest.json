@@ -3548,6 +3548,7 @@
       "state_schema": null
     },
     "events.plot-scene": {
+      "requires_capture": true,
       "event_effect": "plot-scene",
       "script": "src/game/campaign/plot_scene_event.lua",
       "exports": {
@@ -3558,6 +3559,7 @@
       "one_shot": true
     },
     "events.arrest-warning": {
+      "requires_capture": true,
       "event_effect": "person-legal",
       "script": "src/game/security/person_legal_event.lua",
       "exports": {
@@ -3568,6 +3570,7 @@
       "one_shot": true
     },
     "events.arrest": {
+      "requires_capture": true,
       "event_effect": "person-legal",
       "script": "src/game/security/person_legal_event.lua",
       "exports": {
@@ -3578,6 +3581,7 @@
       "one_shot": true
     },
     "events.shot-by-feds-warning": {
+      "requires_capture": true,
       "event_effect": "person-legal",
       "script": "src/game/security/person_legal_event.lua",
       "exports": {
@@ -3588,6 +3592,7 @@
       "one_shot": true
     },
     "events.shot-by-feds": {
+      "requires_capture": true,
       "event_effect": "person-legal",
       "script": "src/game/security/person_legal_event.lua",
       "exports": {
@@ -3598,6 +3603,7 @@
       "one_shot": true
     },
     "events.bank-robbery": {
+      "requires_capture": true,
       "event_effect": "bank-robbery",
       "script": "src/game/bank/robbery_event.lua",
       "exports": {
@@ -3608,6 +3614,7 @@
       "one_shot": true
     },
     "events.gateway-seizure-warning": {
+      "requires_capture": true,
       "event_effect": "gateway-seizure",
       "script": "src/game/security/gateway_seizure_event.lua",
       "imports": ["gateway_seizure_effects"],
@@ -3619,6 +3626,7 @@
       "one_shot": true
     },
     "events.gateway-seizure": {
+      "requires_capture": true,
       "event_effect": "gateway-seizure",
       "script": "src/game/security/gateway_seizure_event.lua",
       "imports": ["gateway_seizure_effects"],
@@ -3630,6 +3638,7 @@
       "one_shot": true
     },
     "events.gateway-exchange": {
+      "requires_capture": true,
       "imports": ["gateway_exchange_notices"],
       "script": "src/game/hardware/gateway_exchange_event.lua",
       "event_effect": "gateway-exchange",
@@ -3641,6 +3650,7 @@
       "one_shot": true
     },
     "events.hardware-warning": {
+      "requires_capture": true,
       "event_effect": "hardware-delivery",
       "script": "src/game/hardware/delivery_event.lua",
       "imports": ["hardware_delivery_effects"],
@@ -3652,6 +3662,7 @@
       "one_shot": true
     },
     "events.hardware-install": {
+      "requires_capture": true,
       "event_effect": "hardware-delivery",
       "script": "src/game/hardware/delivery_event.lua",
       "imports": ["hardware_delivery_effects"],

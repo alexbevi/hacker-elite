@@ -2979,6 +2979,12 @@ scenes use this policy. An event can declare an `event_effect` ID to request
 a checked operation from the game host when it dispatches. Replacements inherit
 the owning declaration's effect and may omit the field. A replacement cannot
 change the effect, and dispatch rejects effects the host does not support.
+An owning declaration can set `"requires_capture": true` to reserve insertion
+for a checked game operation. Ordinary Lua action scheduling, authored opening
+seeds and the named opening registration API reject these events. A replacement
+inherits the requirement from the target. It only affects insertion through
+these script APIs. Saved rows and checked game operations still use the same
+payload and world validation.
 Handlers using registered offer generation or board housekeeping use their
 effect declaration. The corresponding legacy selectors run for handlers
 using the older interfaces.

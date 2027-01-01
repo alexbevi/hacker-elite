@@ -23,7 +23,7 @@ std::optional<NamedPackOpeningEvents::SeedTarget> NamedPackOpeningEvents::missin
     if (!event || !validStateKey(event->name) || !_allowsEvent(*event)) return {};
 
     auto handler = statelessEventTarget(event->owner, event->name);
-    if (_seeded.contains(handler) || !_content.providers().contains(handler) ||
+    if (_seeded.contains(handler) || !_content.providers().contains(handler) || _content.eventRequiresCapture(handler) ||
         std::ranges::any_of(_queue.events, [&](const auto &queued) {
             return isStatelessPackEvent(queued, event->owner, event->name);
         }))
@@ -81,13 +81,11 @@ void runSchedulingBehavior(const ContentSet &content, WorldSchedule &schedule, s
                            std::string_view owner, PackSchedulingBehavior behavior,
                            ScriptCancellation cancellation = {}) {
     invokePackScheduling(content, behavior, now, [&](const PackScheduleRequest &request) {
-        const WorldEvent event{.kind = WorldEventKind::Pack, .pack = PackEvent{
-            std::string(owner), std::string(request.name), std::string(request.payload), true}};
-        require(!isPersonLegalEvent(event) && !isGatewayExchangeEvent(event) && !isHardwareOrderEvent(event) &&
-                !isBankRobberyEvent(event) && !isPlotSceneEvent(event) && !isGatewaySeizureEvent(event));
-        schedule.insertPack(request.date, *event.pack);
-        validateStatelessEventPayload(content, statelessEventTarget(event.pack->owner, event.pack->name),
-                                      event.pack->payload, cancellation);
+        const auto target = statelessEventTarget(owner, request.name);
+        if (content.eventRequiresCapture(target))
+            throw std::runtime_error("Stateless event requires a prepared capture: " + target);
+        schedule.insertPack(request.date, {std::string(owner), std::string(request.name), std::string(request.payload), true});
+        validateStatelessEventPayload(content, target, request.payload, cancellation);
     }, cancellation);
 }
 

@@ -652,6 +652,16 @@ def opening_events(root):
     assert one["pack"] == dict(owner="open-first", name="pulse", payload="once")
     assert repeated["pack"] == dict(owner="open-second", name="pulse", payload="repeat")
 
+    path = first / "manifest.json"
+    original = path.read_text()
+    manifest = json.loads(original)
+    manifest["behaviors"]["events.pulse"]["requires_capture"] = True
+    path.write_text(json.dumps(manifest))
+    capture_home = root / "open-first-captured"
+    capture_home.mkdir()
+    run(capture_home, "new", first, reject=True,
+        error_contains="Stateless event requires a prepared capture: open-first:events.pulse")
+
     for pack in (first, second):
         (pack / "seed.lua").write_text('error("Opening seed must never run on restore")')
     run(home, "inspect")
@@ -664,6 +674,7 @@ def opening_events(root):
     assert successor["pack"] == repeated["pack"]
     assert successor["date"] == repeated["date"] + 180
     assert successor["sequence"] > repeated["sequence"]
+    path.write_text(original)
     run(home, "save", second)
     assert pending() == [successor]
 
@@ -814,6 +825,7 @@ def qualified_schedule_events(root):
     """
     body = """
         assert(not host.missing("other-opening-owner:pulse"))
+        assert(not host.missing("hacker-elite:plot-scene"))
         if not host.fact("new-world") then return nil end
         local initial = host.fact("new-world")
         local cadence = "qualified-schedule:cadence"
@@ -858,6 +870,7 @@ def qualified_schedule_events(root):
 
     for case, statement in (
         ("foreign", 'host.seed_event("other-opening-owner:pulse", "once", host.date())'),
+        ("capture", 'host.seed_event("plot-scene", \'{"act":1,"scene":2}\', host.date())'),
         ("foreign-cadence", 'host.event_deadline("other-opening-owner:cadence", true)'),
         ("foreign-initial-date", 'host.event_initial_date("other-opening-owner:cadence", true)'),
         ("duplicate-alias", 'host.seed_event("loan-interest", "", host.interest_deadline())'),
@@ -1221,14 +1234,40 @@ def captured_event_admission(root):
         ("hardware-install", hardware),
         ("bank-robbery", transfer),
         ("plot-scene", {"act": 1, "scene": 2}),
+        ("arrest", "v1"),
+        ("arrest-warning", "v1"),
+        ("shot-by-feds", "v1"),
+        ("shot-by-feds-warning", "v1"),
+        ("gateway-seizure", "v1"),
+        ("gateway-seizure-warning", "v1"),
     ):
-        wire = json.dumps(json.dumps(payload))
+        wire = json.dumps(payload if isinstance(payload, str) else json.dumps(payload))
         script.write_text(
             f"return {{seed=function(now) host.schedule('{event}', {wire}, now + 86400); return nil end}}\n"
         )
         rejected = root / f"{event}-rejected-opening"
         rejected.mkdir()
-        run(rejected, "new", reject=True, base_pack=authored)
+        run(rejected, "new", reject=True, base_pack=authored,
+            error_contains=f"Stateless event requires a prepared capture: hacker-elite:events.{event}")
+
+    replacement = root / "capture-provider"
+    replacement.mkdir()
+    provider = json.loads((delivery / "manifest.json").read_text())
+    provider["id"] = "capture-provider"
+    plot = dict(manifest["behaviors"]["events.plot-scene"], script="plot.lua")
+    del plot["requires_capture"]
+    del plot["event_effect"]
+    provider["behaviors"] = {"plot": plot}
+    provider["replacements"] = {"hacker-elite:events.plot-scene": "plot"}
+    (replacement / "manifest.json").write_text(json.dumps(provider))
+    (replacement / "plot.lua").write_text(
+        'return {accepts=function() return true end, dispatch=function() return nil end}'
+    )
+    script.write_text('return {seed=function(now) host.schedule("plot-scene", \'{"act":1,"scene":2}\', now + 60) end}')
+    rejected = root / "capture-provider-rejected"
+    rejected.mkdir()
+    run(rejected, "new", replacement, reject=True, base_pack=authored,
+        error_contains="Stateless event requires a prepared capture: hacker-elite:events.plot-scene")
 
     # Exercise a registered event while every legacy selector would reject dispatch.
     handler = "events.registered-interest"

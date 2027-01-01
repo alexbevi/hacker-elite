@@ -227,7 +227,8 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
     for (const auto &[id, entry] : behaviors.items()) {
         const auto label = context + " behavior '" + id + "'";
         if (!identifier(id, false)) fail(label, "invalid local behavior id");
-        fields(entry, {"script", "exports", "state_schema"}, label, {"limits", "one_shot", "imports", "event_effect"});
+        fields(entry, {"script", "exports", "state_schema"}, label,
+               {"limits", "one_shot", "imports", "event_effect", "requires_capture"});
         const auto script = text(entry.at("script"), label + " script", 240);
         if (!declaredScripts.insert(script).second) continue;
         if (!paths.insert(script).second) fail(label, "script path is already used by another file role");
@@ -291,11 +292,15 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
             if (!entry.at("one_shot").is_boolean()) fail(label, "one_shot must be boolean");
             declaration.oneShot = entry.at("one_shot").get<bool>();
         }
+        if (entry.contains("requires_capture")) {
+            if (!entry.at("requires_capture").is_boolean()) fail(label, "requires_capture must be boolean");
+            declaration.requiresCapture = entry.at("requires_capture").get<bool>();
+        }
         if (entry.contains("event_effect")) {
             declaration.eventEffect = text(entry.at("event_effect"), label + " event_effect", 64);
             if (!identifier(declaration.eventEffect, false)) fail(label, "invalid event effect id");
         }
-        if ((declaration.oneShot || !declaration.eventEffect.empty()) &&
+        if ((declaration.oneShot || declaration.requiresCapture || !declaration.eventEffect.empty()) &&
             (declaration.stateSchema || declaration.exports.size() != 2 ||
              !declaration.exports.contains("accepts") || !declaration.exports.contains("dispatch")))
             fail(label, "event metadata requires a stateless event handler");
@@ -310,6 +315,7 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
         normalized[id] = {{"script", declaration.script}, {"exports", std::move(publicExports)}, {"state_schema", state},
             {"limits", {{"heap_bytes", declaration.limits.heapBytes}, {"instructions", declaration.limits.instructions}, {"host_calls", declaration.limits.hostCalls}}}};
         if (declaration.oneShot) normalized[id]["one_shot"] = true;
+        if (declaration.requiresCapture) normalized[id]["requires_capture"] = true;
         if (!declaration.eventEffect.empty()) normalized[id]["event_effect"] = declaration.eventEffect;
         if (!declaration.imports.empty()) normalized[id]["imports"] = declaration.imports;
         result.behaviors.emplace(id, std::move(declaration));
