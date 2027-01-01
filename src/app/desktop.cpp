@@ -4817,6 +4817,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
 }
 namespace {
 constexpr auto localInputTarget = "hacker-elite:desktop-local-form-input";
+constexpr auto localInputRecoveryTarget = "hacker-elite:desktop-local-form-input-recovery";
 }
 
 void Desktop::reportLocalInputFailure() {
@@ -4824,28 +4825,37 @@ void Desktop::reportLocalInputFailure() {
     record(localInputTarget, "Invalid Desktop local form route; using recovery input");
 }
 
+Desktop::LocalInputSlot Desktop::evaluateLocalInput(ScriptProgram &view, const LocalInputFacts &facts) {
+    static constexpr std::array<std::string_view, 5> slots{
+        "notification-pane", "memory-pane", "composer-edit", "composer-enter", "",
+    };
+    const auto route = std::get<std::string>(view.invoke("route", facts));
+    const auto slot = std::ranges::find(slots, route);
+    if (slot == slots.end()) throw std::runtime_error("Unknown local input slot");
+    return static_cast<LocalInputSlot>(slot - slots.begin());
+}
+
 Desktop::LocalInputSlot Desktop::selectLocalInput(const LocalFormPane &pane, const SDL_Event &event, bool enter) {
+    const bool cleanup = event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_WINDOW_FOCUS_LOST;
+    const auto &facts = _localInputFacts.emplace(LocalInputFacts{
+        std::string(pane.kind()), enter, _messages.visible(), cleanup,
+        std::string(pane.operation()), std::string(pane.snapshot()),
+    });
     if (_inputRouting.local) {
-        static constexpr std::array<std::string_view, 5> slots{
-            "notification-pane", "memory-pane", "composer-edit", "composer-enter", "",
-        };
-        const bool cleanup = event.type == SDL_EVENT_MOUSE_BUTTON_UP || event.type == SDL_EVENT_WINDOW_FOCUS_LOST;
-        const std::array<ScriptValue, 6> facts{
-            std::string(pane.kind()), enter, _messages.visible(), cleanup,
-            std::string(pane.operation()), std::string(pane.snapshot()),
-        };
         try {
-            const auto route = std::get<std::string>(_inputRouting.local->invoke("route", facts));
-            const auto slot = std::ranges::find(slots, route);
-            if (slot == slots.end()) throw std::runtime_error("Unknown local input slot");
-            return static_cast<LocalInputSlot>(slot - slots.begin());
+            return evaluateLocalInput(*_inputRouting.local, facts);
         } catch (const std::exception &) {
             reportLocalInputFailure();
         }
     }
-    if (pane.isNotification()) return LocalInputSlot::Notification;
-    if (pane.isMemory()) return LocalInputSlot::Memory;
-    if (pane.isComposer()) return enter ? LocalInputSlot::ComposerEnter : LocalInputSlot::ComposerEdit;
+    if (_inputRouting.localRecovery) {
+        try {
+            return evaluateLocalInput(*_inputRouting.localRecovery, facts);
+        } catch (const std::exception &error) {
+            _inputRouting.localRecovery.reset();
+            record(localInputRecoveryTarget, error.what());
+        }
+    }
     return LocalInputSlot::Skip;
 }
 
@@ -5299,7 +5309,20 @@ Desktop::InputRouting Desktop::selectInputRouting(const ContentSet &content, boo
     routing.remotePage = select(remotePageInputTarget, "route", [&](const auto &error) {
         record(remotePageInputTarget, error.what());
     }, [] {});
-    routing.local = select(localInputTarget, "route", [&](const auto &) { reportLocalInputFailure(); }, [] {});
+    const auto probeLocal = [&](std::string_view target) {
+        const auto *pane = localFormPane();
+        if (recover || !_localInputFacts || !pane) return;
+        const auto &[kind, enter, modal, cleanup, operation, snapshot] = *_localInputFacts;
+        if (std::get<std::string>(kind) == pane->kind() && std::get<std::string>(operation) == pane->operation() &&
+            std::get<std::string>(snapshot) == pane->snapshot())
+            evaluateLocalInput(*load(target, "route"), *_localInputFacts);
+    };
+    routing.local = select(localInputTarget, "route", [&](const auto &) { reportLocalInputFailure(); }, [&] {
+        probeLocal(localInputTarget);
+    });
+    routing.localRecovery = select(localInputRecoveryTarget, "route", [&](const auto &error) {
+        record(localInputRecoveryTarget, error.what());
+    }, [&] { probeLocal(localInputRecoveryTarget); });
     routing.task = select(taskInputTarget, "order", [&](const auto &error) { record(taskInputTarget, error.what()); }, [] {});
     routing.preparation = selectInputPreparation(content, recover);
     routing.early = selectEarlyInput(content, recover);

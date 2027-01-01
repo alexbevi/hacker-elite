@@ -2199,7 +2199,11 @@ their `notification` kind. When a modal is open, it only delivers cleanup
 events to those panes. Forms using `mail-draft` get ordinary input before
 gateway forms and Enter after them. Its host still checks SDL focus, modal state and
 the current edit session before applying a command. An invalid route retires
-the local policy and restores default delivery.
+the local policy and uses the [Lua recovery view](../../packs/hacker-elite/src/app/desktop/local_form_input_recovery.lua).
+Recovery uses the same slot rules and leaves modal and focus handling to the
+native form. If recovery also fails, input continues to the remaining
+handlers. Layer reload checks both candidate routes against the last observed
+input for the current form before replacing the active policies.
 
 The [early remote form view](../../packs/hacker-elite/src/app/desktop/early_remote_form.lua)
 supplies `route(kind, enter, running, operation)` for keyboard events outside

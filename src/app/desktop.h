@@ -167,6 +167,8 @@ private:
     void updateLocalForm(std::string_view expectedKind = {});
     bool deliverTaskInput(TaskInputSlot slot, std::string_view policySlot, const SDL_Event &event, std::uint32_t now);
     enum class LocalInputSlot { Notification, Memory, ComposerEdit, ComposerEnter, Skip };
+    using LocalInputFacts = std::array<ScriptValue, 6>;
+    static LocalInputSlot evaluateLocalInput(ScriptProgram &view, const LocalInputFacts &facts);
     LocalInputSlot selectLocalInput(const LocalFormPane &pane, const SDL_Event &event, bool enter);
     bool deliverLocalInput(LocalInputSlot slot, const SDL_Event &event, std::uint32_t now, bool enter);
     void reportLocalInputFailure();
@@ -789,6 +791,7 @@ private:
         std::vector<InputFollowup> followups;
         EarlyInputServices earlyServices;
         std::unique_ptr<ScriptProgram> task, local, form, earlyForm, capture, remotePage;
+        std::unique_ptr<ScriptProgram> localRecovery;
     };
     std::vector<InputPreparation> selectInputPreparation(const ContentSet &content, bool recover);
     std::vector<InputHandler> selectEarlyInput(const ContentSet &content, bool recover);
@@ -800,6 +803,7 @@ private:
     InputRouting _inputRouting;
     std::optional<InputRouting> _pendingInputRouting;
     std::optional<LocalInputSlot> _localInputSlot;
+    std::optional<LocalInputFacts> _localInputFacts;
     using RequestDelivery = void (*)(Desktop &, std::uint32_t);
     enum class MapRequestOverlay { Compact, Expanded, Layout };
     using MapRequestEligibility = std::array<bool, 3>;

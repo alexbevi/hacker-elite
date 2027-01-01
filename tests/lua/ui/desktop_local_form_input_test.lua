@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("delivery", "hacker-elite:desktop-local-form-input", "")
+  host.test("recovery", "hacker-elite:desktop-local-form-input-recovery", "")
   return nil
 end
 
@@ -25,4 +26,13 @@ local function delivery()
   return nil
 end
 
-return {cases = cases, delivery = delivery}
+local function recovery()
+  local route = host.desktop_local_form_route
+  assert(route("notification", false, true, false, "pane.mail", "") == "notification-pane")
+  assert(route("memory", false, true, false, "custom:files", "gateway-files") == "memory-pane")
+  assert(route("composer", true, true, false, "custom:compose", "mail-draft") == "composer-enter")
+  assert(route("registered", false, false, false, "custom:summary", "") == "")
+  return nil
+end
+
+return {cases = cases, delivery = delivery, recovery = recovery}

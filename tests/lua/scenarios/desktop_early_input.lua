@@ -5,6 +5,7 @@ local function cases()
   host.scenario("early_input_composer", "en", "early-input-composer", "", "", 12345, false)
   host.scenario("local_input_composer", "en", "local-input-composer", "", "", 12345, false)
   host.scenario("local_input_invalid", "en", "local-input-invalid", "", "", 12345, false)
+  host.scenario("local_input_reload", "en", "", "", "local-input-development", 12345, false)
   host.scenario("early_remote_controls", "en", "early-remote-controls", "", "", 12345, false)
   host.scenario("early_remote_operation", "en", "early-remote-operation", "", "", 12345, false)
   host.scenario("early_remote_invalid", "en", "early-remote-invalid", "", "", 12345, false)
@@ -33,8 +34,35 @@ local function run_remote_operation()
   return nil
 end
 
+local function run_local_reload()
+  local body = "sendmail_body box"
+  host.mouse("hud_sendmail", false)
+  host.interact("hover", body)
+  host.text_input("draft")
+  assert(host.caption(body) == "draft")
+
+  host.write_lua_source("layout", 'return {route = function() return "unknown" end}')
+  host.key("Shift+Alt+F5", false)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "desktop-local-form-input") and
+    host.contains(diagnostic, "Unknown local input slot"), diagnostic)
+  host.dismiss()
+  host.interact("hover", body)
+  host.key("Return", false)
+  assert(host.caption(body) == "draft\n", "The rejected route changed Compose input priority")
+
+  host.write_lua_source("layout", 'return {route = function() return "" end}')
+  host.key("Shift+Alt+F5", false)
+  diagnostic = host.diagnostic()
+  assert(not host.modal() and diagnostic == "", diagnostic)
+  host.text_input("blocked")
+  assert(host.caption(body) == "draft\n", "The accepted route did not take effect")
+  return nil
+end
+
 local function run(name)
   if name == "early_remote_operation" then return run_remote_operation() end
+  if name == "local_input_reload" then return run_local_reload() end
   local diagnostic = host.diagnostic()
   if name == "early_input_duplicate" then
     assert(host.contains(diagnostic, "Invalid Desktop early input order"), diagnostic)

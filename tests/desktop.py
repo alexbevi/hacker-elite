@@ -855,15 +855,17 @@ def early_input_fixtures(root):
         pack = view_pack(root, "0.1.0", name, "desktop-early-input")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
-    pack = view_pack(root, "0.1.0", "local-input-composer", "desktop-local-form-input")
-    (pack / "layout.lua").write_text("""
+    composer_route = """
 local function route(_, _, _, _, operation, snapshot)
     if operation ~= "hacker-elite:mail-composer" then return "" end
     assert(snapshot == "mail-draft")
     return "composer-edit"
 end
 return {route = route}
-""", encoding="utf-8")
+"""
+    for name in ("local-input-composer", "local-input-development"):
+        pack = view_pack(root, "0.1.0", name, "desktop-local-form-input")
+        (pack / "layout.lua").write_text(composer_route, encoding="utf-8")
 
     pack = view_pack(root, "0.1.0", "local-input-invalid", "desktop-local-form-input")
     (pack / "layout.lua").write_text("""
