@@ -16,6 +16,16 @@ local function run()
   assert(host.prepare("legacy-event", false))
   assert(host.status() == 1 and host.news_count() == 1, "Legacy warning handler lost due legal effects")
   unchanged("legacy warning")
+
+  assert(host.prepare("default", false))
+  assert(host.status() == 1 and host.player_status() == 17 and host.news_count() == 1)
+  assert(host.news_subject() == "Saved owner é" and host.retained_queue())
+  unchanged("default subject")
+
+  assert(host.prepare("player-subject", false))
+  assert(host.status() == 0 and host.player_status() == 1 and host.news_count() == 1)
+  assert(host.news_subject() == "PLAYER" and host.retained_queue())
+  unchanged("replacement subject")
   return nil
 end
 

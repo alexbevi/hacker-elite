@@ -4868,6 +4868,13 @@
         "host_calls": 1024
       }
     },
+    "world.person-legal-subject": {
+      "script": "src/game/security/person_legal_subject.lua",
+      "state_schema": null,
+      "exports": {
+        "is_player": {"function": "is_player", "arguments": ["string", "string"], "result": "boolean"}
+      }
+    },
     "world.person-legal-compatibility": {
       "script": "src/game/security/person_legal_compatibility.lua",
       "state_schema": null,

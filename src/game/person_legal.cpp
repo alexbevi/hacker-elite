@@ -37,14 +37,21 @@ void invoke(const ContentSet &content, std::string_view target, std::string_view
         throw ScriptError(nestedFailure.value_or(error.reason), "Person legal policy failed: " + selected.provider);
     } catch (...) { running = false; throw std::runtime_error("Person legal policy failed: " + selected.provider); }
 }
-SessionActorReference resolve(const SessionState &state, std::string_view name) {
-    if (name == "PLAYER" || name == state.profile.registration.name) return PlayerActor{};
-    const auto actor = state.findActor(name); require(actor.has_value()); return *actor;
+SessionActorReference resolveSubject(const ContentSet &content, const SessionState &state, const std::string &name,
+                                     const ScriptCancellation &cancellation) {
+    constexpr auto target = "hacker-elite:world.person-legal-subject";
+    require(!content.behavior(target).declaration.stateSchema);
+    auto rule = content.activate(target, {}, cancellation);
+    const std::array<ScriptValue, 2> args{name, state.profile.registration.name};
+    if (std::get<bool>(rule->invoke("is_player", args, cancellation))) return PlayerActor{};
+    const auto actor = state.findActor(name);
+    require(actor.has_value());
+    return *actor;
 }
 SessionState arrestNews(const ContentSet &content, const SessionState &state,
-    std::string_view target, const PersonLegalEventData &payload, ScriptCancellation cancellation) {
+    std::string_view target, const PersonLegalEventData &payload, const SessionActorReference &actor,
+    ScriptCancellation cancellation) {
     stopped(cancellation); state.validate(content);
-    const auto actor = resolve(state, payload.name);
     if (payload.address) require(state.findHost(*payload.address) && state.findComputer(*payload.address));
     const auto facts = state.actorFacts(actor); require(facts.has_value());
     std::optional<std::string> alias;
@@ -146,7 +153,7 @@ SessionState preparePersonLegal(const ContentSet &content, const SessionState &s
     (void)formatSessionText(content, "en", payload.reason);
     const bool warning = isPersonLegalWarningEvent(check.events.front());
     std::optional<SessionActorReference> actor;
-    if (!warning) actor = resolve(state, payload.name);
+    if (!warning) actor = resolveSubject(content, state, payload.name, cancellation);
     auto after = state;
     bool running = false, changed = false, published = false;
     std::optional<ScriptFailure> nestedFailure;
@@ -161,7 +168,7 @@ SessionState preparePersonLegal(const ContentSet &content, const SessionState &s
     if (name == arrestEventName) hosts.push_back({"arrest_news", {}, ScriptKind::Nil,
         [&](std::span<const ScriptValue>) -> ScriptValue {
             stopped(cancellation); require(running && !published); published = true;
-            try { after = arrestNews(content, after, target, payload, cancellation); }
+            try { after = arrestNews(content, after, target, payload, *actor, cancellation); }
             catch (const ScriptError &error) { nestedFailure = error.reason; throw; }
             return {};
         }});

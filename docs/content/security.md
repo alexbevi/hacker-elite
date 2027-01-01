@@ -219,9 +219,13 @@ from the canonical legal event before it exposes the effect.
 [preparePersonLegal](../../src/game/person_legal.h) receives that name and the
 [captured payload](sessions.md#saved-person-legal-events-and-news). It validates
 the payload and returns a private SessionState candidate.
-Non-warning events resolve the raw person name before invoking resolve, including
-the native PLAYER special case. Warnings perform no person lookup. resolve
-receives arrest, shot-by-feds, arrest-warning or shot-by-feds-warning. Its hosts are:
+For non-warning events, the stateless `hacker-elite:world.person-legal-subject`
+rule receives `is_player(saved_name, registered_name) -> boolean` without
+host operations. The default recognizes raw `PLAYER` and the registered name.
+A false result requires an exact lookup in the canonical actor roster. Status
+and arrest news use the same resolved actor. Warnings skip subject selection.
+`resolve` receives arrest, shot-by-feds, arrest-warning or shot-by-feds-warning.
+Its hosts are:
 
 ```text
 status(value: integer) -> nil       # Non-warning events only, at most once.

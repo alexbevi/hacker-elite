@@ -170,7 +170,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         require(game.state()->sameWorld(untouched) && rejected && rejected->record == archived->record,
                 "Late warning failure published status, news or queue changes");
         bool worldUnchanged = false, saveUnchanged = false;
-        std::optional<std::pair<std::int64_t, std::int64_t>> result;
+        struct LegalResult {
+            std::int64_t status;
+            std::int64_t playerStatus;
+            std::int64_t newsCount;
+            std::string newsSubject;
+            bool retainedQueue;
+        };
+        std::optional<LegalResult> result;
         const auto source = Detail::readFile(root / "scheduled_legal.lua", maxScriptSourceBytes);
         using enum ScriptKind;
         ScriptProgram dispatch(std::string(source.begin(), source.end()), "scheduled_legal.lua", {
@@ -202,16 +209,25 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
                 if (candidate) {
                     const auto &after = candidate->state();
                     const auto actor = after.actorFacts(PersonActor{7});
-                    require(actor && actor->status && after.news, "Prepared legal candidate lost actor or news facts");
-                    result.emplace(*actor->status, after.news->size());
+                    const auto player = after.actorFacts(PlayerActor{});
+                    require(actor && actor->status && player && player->status && after.news && after.worldSchedule,
+                            "Prepared legal candidate lost actor, news or schedule facts");
+                    auto retained = expectedQueue.events;
+                    std::erase_if(retained, [&](const auto &event) { return event.date < original.date; });
+                    result.emplace(*actor->status, *player->status, after.news->size(),
+                                   after.news->empty() ? std::string{} : after.news->front().data1,
+                                   after.worldSchedule->events == retained);
                 }
                 const auto saved = storage.load(profile(replacement), replacement);
                 worldUnchanged = state.sameWorld(original);
                 saveUnchanged = saved && saved->record == archived->record;
                 return result.has_value();
             }},
-            {"status", {}, Integer, [&](auto) { return result.value().first; }},
-            {"news_count", {}, Integer, [&](auto) { return result.value().second; }},
+            {"status", {}, Integer, [&](auto) { return result.value().status; }},
+            {"player_status", {}, Integer, [&](auto) { return result.value().playerStatus; }},
+            {"news_count", {}, Integer, [&](auto) { return result.value().newsCount; }},
+            {"news_subject", {}, String, [&](auto) { return result.value().newsSubject; }},
+            {"retained_queue", {}, Boolean, [&](auto) { return result.value().retainedQueue; }},
             {"world_unchanged", {}, Boolean, [&](auto) { return worldUnchanged; }},
             {"save_unchanged", {}, Boolean, [&](auto) { return saveUnchanged; }},
         });

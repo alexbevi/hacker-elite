@@ -5,6 +5,15 @@ local function cases()
   host.test("arrest", "hacker-elite:events.arrest", "")
   host.test("federal_warning", "hacker-elite:events.shot-by-feds-warning", "")
   host.test("federal_outcome", "hacker-elite:events.shot-by-feds", "")
+  host.test("subject", "hacker-elite:world.person-legal-subject", "")
+  return nil
+end
+
+local function subject()
+  assert(host.is_player("PLAYER", "Agent"))
+  assert(host.is_player("Agent", "Agent"))
+  assert(not host.is_player("Player", "Agent"))
+  assert(not host.is_player("Fixture Company", "Agent"))
   return nil
 end
 
@@ -21,4 +30,5 @@ return {
   arrest = dispatch,
   federal_warning = dispatch,
   federal_outcome = dispatch,
+  subject = subject,
 }

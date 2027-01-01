@@ -151,10 +151,9 @@ private status/news candidates and missing-news preparation in person_legal.lua.
 Its default new-world preparation captures the empty constructor list; old unknown
 history stays unknown. Full native dynamic/plot news and warm-up are outside this
 supported initialization, rather than inferred from the empty constructor.
-C++ [preparePersonLegal](../../src/game/person_legal.cpp) resolves non-warning
-people, composes selected preparePersonStatus and then queries the selected arrest
-policy against that resulting world/RNG. Warning defaults perform no person
-lookup or proximity change. Nonnull address lookup precedes news activation.
+[The person legal contract](../content/security.md#person-legal-candidates)
+preserves the no-lookup warnings, shared status/news subject and address
+lookup after status preparation.
 
 The 12 news.arrest.headline.* and five details.* English messages retain native
 wording and paragraph spacing. Semantic keys identify headline/sentencing variants;

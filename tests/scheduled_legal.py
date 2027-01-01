@@ -17,10 +17,19 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='he scheduled legal ') as directory:
         root = Path(directory)
         fixtures(root, base)
-        scenario = Path(__file__).resolve().parent / "lua/scenarios/scheduled_legal.lua"
+        test_root = Path(__file__).resolve().parent
+        scenario = test_root / "lua/scenarios/scheduled_legal.lua"
         shutil.copyfile(scenario, root / scenario.name)
         packs(root, base)
         model = json.loads((base / 'manifest.json').read_text())
+        folder = root / 'player-subject'
+        manifest = gameplay_pack(folder)
+        manifest['dependencies'] = {'hacker-elite': model['version']}
+        subject = 'world.person-legal-subject'
+        manifest['behaviors'] = {'subject': dict(model['behaviors'][subject], script='scripts/flow.lua')}
+        manifest['replacements'] = {f'hacker-elite:{subject}': 'subject'}
+        shutil.copyfile(test_root / 'fixtures/person-legal-subject.lua', folder / 'scripts/flow.lua')
+        write_json(folder / 'manifest.json', manifest)
         folder = root / 'late-description'
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'hacker-elite': model['version']}
