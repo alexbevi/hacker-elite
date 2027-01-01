@@ -16,8 +16,9 @@ writing dates or deadlines. Restarts rebase the wall-clock origin and retain the
 same elapsed-time input. This checks simulation determinism, not real time spent
 away from the application or physical frame timing.
 
-For each provider, an uninterrupted session and a restarted session cross four
-due dates. Both save at matching checkpoints immediately before and after each
+The [Lua replay](../../tests/lua/scenarios/loan_interest_replay.lua) drives an
+uninterrupted session and a restarted session across four due dates for each
+provider. Both save at matching checkpoints immediately before and after each
 event. The restarted branch recreates its ContentSet, GameSession and all rule
 VMs through prepareSession/publish. The complete encoded records must match after
 every clock/world step and restart, including save generation, profile identity,

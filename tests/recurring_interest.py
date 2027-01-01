@@ -18,6 +18,7 @@ from links import scroll_images
 def fixtures(root, base, example):
     desktop_fixtures(root, base)
     scroll_images(root)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/loan_interest_replay.lua", root / "loan_interest_replay.lua")
     manifest = json.loads((base / "manifest.json").read_text())
     originals = json.loads((base / "locales/en.json").read_text())["messages"]
     keys = ["session.host.bank", "loan-interest.subject", "loan-interest.body"]

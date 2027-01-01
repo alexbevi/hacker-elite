@@ -126,95 +126,88 @@ struct Fixture {
         session->commitSecurity(change);
     }
 };
-void same(const Fixture &continuous, const Fixture &restarted) {
-    require(continuous.encoded() == restarted.encoded(),
-            "Uninterrupted and restarted worlds differ in canonical state, RNG, schedule or order");
-}
-void checkCharge(const Fixture &f, bool custom, unsigned count, std::uint32_t first, SessionRandomState random) {
-    const auto &s = *f.session->state();
-    const auto &expected = custom ? cappedLoans : nativeLoans;
-    require(count && count <= expected.size() && s.account.loan == expected[count - 1] && s.account.balance == 3000 &&
-                // Each fast crossing mutates the actual head by one second.
-                s.account.logs.empty() && s.randomSeed == random && s.loanInterestNext == first + count * (period + 1) &&
-                s.messages.size() == count + 1 && s.mail->nextMessageId == count + 2 && s.mail->pending.empty() &&
-                s.missions.size() == 1 && s.profile.identity->stateSchemas.empty(),
-            "Recurring result differs from native arithmetic or the explicit custom cap");
-    for (unsigned i = 1; i <= count; ++i) {
-        const auto &mail = s.messages[i];
-        require(mail.id == i + 1 && mail.to == "PLAYER" && mail.sender == "Uplink International Bank" &&
-                    mail.subject.behavior == loanInterestTarget && mail.body.behavior == loanInterestTarget &&
-                    std::get<std::int64_t>(mail.body.arguments.at("loan")) == expected[i - 1] &&
-                    (i == 1 || mail.date > s.messages[i - 1].date),
-                "Recurring notice order, captured result or raw sender changed");
-    }
-}
-void compareRuns(Fixture &continuous, Fixture &restarted, const fs::path &translation, bool custom) {
-    const auto first = *continuous.session->state()->loanInterestNext;
+ScriptProgram interestReplay(const fs::path &root, Fixture &continuous, Fixture *restarted = nullptr,
+                             fs::path translation = {}) {
+    using enum ScriptKind;
+    using Args = std::span<const ScriptValue>;
+    const auto fixture = [&continuous, restarted](Args args) -> Fixture & {
+        if (!std::get<bool>(args[0])) return continuous;
+        if (!restarted) throw std::logic_error("Replay has no restarted fixture");
+        return *restarted;
+    };
+    const auto state = [fixture](Args args) -> const SessionState & { return *fixture(args).session->state(); };
+    const auto message = [state](Args args) -> const SessionMessage & {
+        return state(args).messages.at(std::get<std::int64_t>(args[1]) - 1);
+    };
+    const auto integer = [](auto value) -> ScriptValue { return std::int64_t(value); };
     const auto random = continuous.session->state()->randomSeed;
-    unsigned charges = 0;
-    same(continuous, restarted);
-    for (unsigned frame = 0; frame < 4 * framesPerMonth && charges < 4; ++frame) {
-        continuous.clock();
-        restarted.clock();
-        same(continuous, restarted);
-        const auto old = continuous.session->state()->messages.size();
-        const bool due = continuous.session->state()->date > *continuous.session->state()->loanInterestNext;
-        if (due) {
-            continuous.save();
-            restarted.save();
-            restarted.restart();
-            same(continuous, restarted);
-        }
-        const auto files = disk(restarted.home);
-        continuous.world();
-        restarted.world();
-        require(disk(restarted.home) == files, "World evaluation wrote a profile");
-        same(continuous, restarted);
-        if (continuous.session->state()->messages.size() == old)
-            continue;
-        ++charges;
-        checkCharge(continuous, custom, charges, first, random);
-        checkCharge(restarted, custom, charges, first, random);
-        continuous.save();
-        restarted.save();
-        if (charges == 2) {
-            const auto gameplay = restarted.content->sha256();
-            auto packs = restarted.packs;
-            packs.push_back(translation);
-            restarted.restart(std::move(packs));
-            require(restarted.content->sha256() == gameplay, "Catalog-only change altered gameplay identity");
-        } else
-            restarted.restart();
-        same(continuous, restarted);
-        continuous.world();
-        restarted.world();
-        checkCharge(restarted, custom, charges, first, random);
-        same(continuous, restarted);
-    }
-    require(charges == 4, "Controlled native clock did not cross four interest boundaries");
-}
-void nextBoundary(Fixture &f, bool custom, unsigned count) {
-    require(f.session->state()->messages.size() == count, "Process checkpoint has the wrong number of notices");
-    const auto first = *f.session->state()->loanInterestNext - (count - 1) * (period + 1);
-    const auto random = f.session->state()->randomSeed;
-    for (unsigned frame = 0; frame < framesPerMonth; ++frame) {
-        f.clock();
-        const bool due = f.session->state()->date > *f.session->state()->loanInterestNext;
-        if (due)
-            f.save();
-        f.world();
-        if (f.session->state()->messages.size() == count)
-            continue;
-        checkCharge(f, custom, count, first, random);
-        f.save();
-        return;
-    }
-    throw std::runtime_error("Controlled clock did not reach the next process boundary");
+    const auto files = std::make_shared<decltype(disk(continuous.home))>();
+    const auto source = Detail::readFile(root / "loan_interest_replay.lua", 65536);
+    return ScriptProgram(std::string(source.begin(), source.end()), "loan interest replay", {
+        {"step_clock", {Boolean}, Nil, [fixture](Args args) -> ScriptValue {
+            fixture(args).clock();
+            return {};
+        }},
+        {"dispatch", {Boolean}, Nil, [fixture](Args args) -> ScriptValue {
+            fixture(args).world();
+            return {};
+        }},
+        {"save", {Boolean}, Nil, [fixture](Args args) -> ScriptValue {
+            fixture(args).save();
+            return {};
+        }},
+        {"restore", {Boolean}, Nil, [restarted, translation = std::move(translation)](Args args) -> ScriptValue {
+            if (!restarted) throw std::logic_error("Replay has no restarted fixture");
+            if (std::get<bool>(args[0])) {
+                auto packs = restarted->packs;
+                packs.push_back(translation);
+                restarted->restart(std::move(packs));
+            } else {
+                restarted->restart();
+            }
+            return {};
+        }},
+        {"same_record", {}, Boolean, [&continuous, restarted](Args) {
+            return restarted && continuous.encoded() == restarted->encoded();
+        }},
+        {"same_gameplay", {}, Boolean, [&continuous, restarted](Args) {
+            return restarted && continuous.content->sha256() == restarted->content->sha256();
+        }},
+        {"capture_files", {Boolean}, Nil, [fixture, files](Args args) -> ScriptValue {
+            *files = disk(fixture(args).home);
+            return {};
+        }},
+        {"files_match", {Boolean}, Boolean, [fixture, files](Args args) {
+            return disk(fixture(args).home) == *files;
+        }},
+        {"date", {Boolean}, Integer, [=](Args args) { return integer(state(args).date); }},
+        {"deadline", {Boolean}, Integer, [=](Args args) { return integer(state(args).loanInterestNext.value()); }},
+        {"loan", {Boolean}, Integer, [=](Args args) { return integer(state(args).account.loan); }},
+        {"balance", {Boolean}, Integer, [=](Args args) { return integer(state(args).account.balance); }},
+        {"log_count", {Boolean}, Integer, [=](Args args) { return integer(state(args).account.logs.size()); }},
+        {"same_rng", {Boolean}, Boolean, [=](Args args) { return random == state(args).randomSeed; }},
+        {"notice_count", {Boolean}, Integer, [=](Args args) { return integer(state(args).messages.size()); }},
+        {"next_notice_id", {Boolean}, Integer, [=](Args args) { return integer(state(args).mail->nextMessageId); }},
+        {"pending_count", {Boolean}, Integer, [=](Args args) { return integer(state(args).mail->pending.size()); }},
+        {"mission_count", {Boolean}, Integer, [=](Args args) { return integer(state(args).missions.size()); }},
+        {"schema_count", {Boolean}, Integer, [=](Args args) { return integer(state(args).profile.identity->stateSchemas.size()); }},
+        {"message_id", {Boolean, Integer}, Integer, [=](Args args) { return integer(message(args).id); }},
+        {"message_date", {Boolean, Integer}, Integer, [=](Args args) { return integer(message(args).date); }},
+        {"recipient", {Boolean, Integer}, String, [=](Args args) { return message(args).to; }},
+        {"sender", {Boolean, Integer}, String, [=](Args args) { return message(args).sender; }},
+        {"subject_provider", {Boolean, Integer}, String, [=](Args args) { return message(args).subject.behavior; }},
+        {"body_provider", {Boolean, Integer}, String, [=](Args args) { return message(args).body.behavior; }},
+        {"loan_argument", {Boolean, Integer}, Integer, [=](Args args) {
+            return integer(std::get<std::int64_t>(message(args).body.arguments.at("loan")));
+        }},
+    }, {.hostCalls = 8192});
 }
 void processExpectations(Fixture &continuous, const Fixture &restarted, const fs::path &root, bool custom) {
     fs::copy(restarted.home, root / "process-resumed", fs::copy_options::recursive);
+    auto replay = interestReplay(root.parent_path(), continuous);
     for (unsigned count : {5u, 6u}) {
-        nextBoundary(continuous, custom, count);
+        const std::array<ScriptValue, 2> args{custom, std::int64_t(count)};
+        replay.invoke("next_boundary", args);
         const auto bytes = continuous.encoded();
         std::ofstream output(root / ("expected-" + std::to_string(count) + ".bin"), std::ios::binary);
         output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
@@ -1221,7 +1214,11 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &icu, cons
             packs.push_back(example);
         Fixture continuous(*shared, packs, root / name / "continuous");
         Fixture restarted(*shared, packs, root / name / "restarted");
-        compareRuns(continuous, restarted, root / ("translation-" + name), custom);
+        {
+            auto replay = interestReplay(root, continuous, &restarted, root / ("translation-" + name));
+            const std::array<ScriptValue, 1> args{custom};
+            replay.invoke("compare", args);
+        }
         processExpectations(continuous, restarted, root / name, custom);
         if (custom)
             failedReplacement(restarted, base, root / "failing-custom");
@@ -1255,7 +1252,9 @@ void processResume(const fs::path &root, const fs::path &icu, const fs::path &ba
         packs.push_back(example);
     packs.push_back(root / ("translation-" + std::string(name)));
     Fixture resumed(*shared, std::move(packs), root / name / "process-resumed", false);
-    nextBoundary(resumed, name == "custom", count);
+    auto replay = interestReplay(root, resumed);
+    const std::array<ScriptValue, 2> args{name == "custom", std::int64_t(count)};
+    replay.invoke("next_boundary", args);
     const auto expected =
         Detail::readFile(root / name / ("expected-" + std::to_string(count) + ".bin"), maxSessionRecordBytes);
     require(resumed.encoded() == expected, "Separate process differs from uninterrupted state/RNG/schedule/order");
