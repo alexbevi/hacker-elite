@@ -34,7 +34,7 @@ private:
     std::set<std::string, std::less<>> _seeded;
 };
 
-bool dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
+bool dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std::uint32_t before,
                          std::string_view selector, const ScriptCancellation &cancellation,
                          const std::function<void(const WorldEvent &)> &dispatchEvent);
 

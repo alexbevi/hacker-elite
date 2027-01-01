@@ -480,6 +480,83 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
         reopen();
     }
 }
+void cutoffReplay(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
+    Fixture fixture(content, root / "cutoff-replay");
+    auto &state = *fixture.session.state();
+    const auto due = state.date - 2;
+    Test::setInterestDeadline(state, due);
+    state.worldNextUpdate = state.date - 1;
+    auto &queue = *state.worldSchedule;
+    for (auto &event : queue.events)
+        if (!isLoanInterestEvent(event)) event.date = due + 3 * period;
+    std::ranges::sort(queue.events, [](const auto &a, const auto &b) {
+        return std::tie(a.date, a.sequence) < std::tie(b.date, b.sequence);
+    });
+    const auto retainedSequence = queue.nextSequence;
+    queue.insertPack(due + 1, Test::basePackEvent("loan-interest"));
+    const auto firstNotice = state.messages.size();
+    const SessionStorage storage(fixture.home);
+    fixture.session.save(storage, content);
+    const auto files = disk(fixture.home);
+    std::vector<SessionState> ticks;
+    bool unchanged = false;
+    const auto tick = [&](const ScriptValue &index) -> const SessionState & {
+        return ticks.at(std::get<std::int64_t>(index));
+    };
+    const auto source = Detail::readFile(root / "dispatch_cutoff.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram replay(std::string(source.begin(), source.end()), "dispatch_cutoff.lua", {
+        {"replay", {String}, String, [&](auto args) {
+            const auto &mode = std::get<std::string>(args[0]);
+            const auto selected = mode == "default" ? content : ContentSet::load({base, root / mode}, &data);
+            auto opening = prepareSession(storage, selected, fixture.profile, {});
+            GameSession game;
+            game.publish(opening, selected);
+            require(game.state()->sameWorld(state), "Cutoff replay changed the pending save during restore");
+            ticks.clear();
+            const auto before = encodeSessionRecord(*game.state(), selected);
+            try {
+                auto update = game.prepareWorldUpdate();
+                game.commitSecurity(update);
+            } catch (const std::exception &error) {
+                unchanged = encodeSessionRecord(*game.state(), selected) == before;
+                return std::string(error.what());
+            }
+            ticks.push_back(*game.state());
+            if (mode == "cutoff-partial") {
+                const auto home = root / "cutoff-continuation";
+                fs::copy(fixture.home, home, fs::copy_options::recursive);
+                const SessionStorage continuation(home);
+                game.save(continuation, selected);
+                auto restored = prepareSession(continuation, selected, fixture.profile, {});
+                game.publish(restored, selected);
+                require(game.state()->sameWorld(ticks.front()), "Restore changed the retained dispatch suffix");
+                game.state()->date = game.state()->worldNextUpdate + 1;
+                auto update = game.prepareWorldUpdate();
+                game.commitSecurity(update);
+                ticks.push_back(*game.state());
+            }
+            return std::string{};
+        }},
+        {"loan", {Integer}, Integer, [&](auto args) { return std::int64_t(tick(args[0]).account.loan); }},
+        {"notices", {Integer}, Integer, [&](auto args) { return std::int64_t(tick(args[0]).messages.size() - firstNotice); }},
+        {"noticed_loan", {Integer, Integer}, Integer, [&](auto args) {
+            const auto &notice = tick(args[0]).messages.at(firstNotice + std::get<std::int64_t>(args[1]));
+            return std::get<std::int64_t>(notice.body.arguments.at("loan"));
+        }},
+        {"deadline", {Integer, Integer}, Integer, [&](auto args) {
+            return std::int64_t(tick(args[0]).worldSchedule->events.at(std::get<std::int64_t>(args[1])).date);
+        }},
+        {"sequence", {Integer}, Integer, [&](auto args) {
+            return std::int64_t(tick(args[0]).worldSchedule->events.front().sequence);
+        }},
+        {"unchanged", {}, Boolean, [&](auto) { return unchanged; }},
+        {"save_unchanged", {}, Boolean, [&](auto) { return disk(fixture.home) == files; }},
+    });
+    const std::array<ScriptValue, 2> args{std::int64_t(due), std::int64_t(retainedSequence)};
+    std::get<std::monostate>(replay.invoke("run", args));
+}
+
 void senderReplay(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
     Fixture fixture(content, root / "sender-replay");
     const SessionStorage storage(fixture.home);
@@ -1022,6 +1099,7 @@ int main(int argc, char *argv[]) {
         defaults(content, root);
         catchUp(content, root);
         pairedInterest(data, content, base, root);
+        cutoffReplay(data, content, base, root);
         senderReplay(data, content, base, root);
         selected(data, base, root, examples);
         failures(data, content, base, root);

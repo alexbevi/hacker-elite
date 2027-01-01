@@ -625,6 +625,7 @@ void runCase(const ContentSet &content, const Case &test, const std::string &sou
         {"expect_string_three_integers", {String, String, Integer, Integer, Integer}, Nil, expect},
         {"expect_terms", {String, Integer, Integer, Boolean, Boolean}, Nil, expect},
         {"stub_flag", {String, String, Boolean}, Nil, stub},
+        {"stub_key_index_flag", {String, String, Integer, Boolean}, Nil, stub},
         {"stub_integer", {String, String, Integer}, Nil, stub},
         {"stub_string", {String, String, String}, Nil, stub},
     };

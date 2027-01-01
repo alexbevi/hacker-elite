@@ -1377,12 +1377,18 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run(std::strin
 
     bool evaluated = false;
     bool appliedSpeed = false;
-    invokeCheckedPackFlow(content, target, "run", {
+    const auto date = _after.date;
+    const auto dispatchBefore = [&](std::string_view rule, std::int64_t before) -> ScriptValue {
+        if (std::exchange(evaluated, true)) throw std::runtime_error("World dispatch evaluated the queue twice");
+        if (before < 0 || before > date) throw std::runtime_error("Invalid world dispatch cutoff");
+        return dispatchPackBatches(content, _schedule, static_cast<std::uint32_t>(before), rule, cancellation,
+                                  [&](const WorldEvent &event) { dispatchEvent(event); });
+    };
+    constexpr auto unavailable = "World dispatch selected an unavailable batch policy";
+    std::vector<ScriptHostFunction> hosts{
         packRuleOperation("dispatch_due", Boolean, "hacker-elite", selected,
-                          "World dispatch selected an unavailable batch policy", [&](std::string_view rule) {
-            if (std::exchange(evaluated, true)) throw std::runtime_error("World dispatch evaluated the queue twice");
-            return dispatchPackBatches(content, _schedule, _after.date, rule, cancellation,
-                                      [&](const WorldEvent &event) { dispatchEvent(event); });
+                          unavailable, [&](std::string_view rule) {
+            return dispatchBefore(rule, date);
         }),
         {"is_terminal", {}, Boolean, [&](auto) { return _after.obituary.has_value(); }},
         packRuleOperation("apply_speed", Nil, "hacker-elite", selected,
@@ -1392,7 +1398,15 @@ SessionSecurity::EventEffects SessionSecurity::ScheduledDispatch::run(std::strin
             _after.speed = postDispatchSpeed(content, rule, _after.speed, _after.obituary.has_value(), cancellation);
             return {};
         }),
-    }, cancellation, {}, "World dispatch update evaluation failed");
+    };
+    if (selected.requirements.contains("world-dispatch-cutoff-v1")) {
+        hosts.push_back({"dispatch_date", {}, Integer, [date](auto) { return std::int64_t(date); }});
+        hosts.push_back({"dispatch_due_before", {String, Integer}, Boolean, [&](auto args) {
+            const auto rule = requirePackBehavior(std::get<std::string>(args[0]), "hacker-elite", selected.provider, unavailable);
+            return dispatchBefore(rule, std::get<std::int64_t>(args[1]));
+        }});
+    }
+    invokeCheckedPackFlow(content, target, "run", std::move(hosts), cancellation, {}, "World dispatch update evaluation failed");
     if (!evaluated) throw std::runtime_error("World dispatch omitted queue evaluation");
     _after.loanInterestNext = _schedule.firstLoanInterestDeadline();
     _after.worldSchedule = std::move(_schedule);

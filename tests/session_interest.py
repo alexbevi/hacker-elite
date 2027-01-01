@@ -507,7 +507,8 @@ end}
         f'return {{select=function() host.bind("{alternate_update}"); return nil end}}', encoding="utf-8"
     )
     (worker / worker_manifest["behaviors"][alternate_update]["script"]).write_text(
-        f'return {{run=function() if {dispatch} then host.apply_speed("{speed}") end; return nil end}}',
+        f'return {{run=function() if host.dispatch_due_before("world.dispatch-policy", host.dispatch_date()) '
+        f'then host.apply_speed("{speed}") end; return nil end}}',
         encoding="utf-8"
     )
     (worker / worker_manifest["behaviors"][speed]["script"]).write_text(
@@ -535,7 +536,22 @@ end}
         )
         (failure / "scripts/update.lua").write_text(source, encoding="utf-8")
 
-    for name in ("live_world_sweep.lua", "loan_interest_sender.lua", "opening_world_sweep.lua"):
+    for name, body in {
+        "cutoff-partial": 'host.dispatch_due_before("world.dispatch-policy", host.dispatch_date() - 1)',
+        "cutoff-future": 'host.dispatch_due_before("world.dispatch-policy", host.dispatch_date() + 1)',
+        "cutoff-rejected": 'host.dispatch_due_before("world.dispatch-policy", host.dispatch_date() - 1); error("reject staged prefix")',
+    }.items():
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = f"org.example.{name}"
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        pack["requires"].extend(("world-dispatch-update-v1", "world-dispatch-cutoff-v1"))
+        pack["behaviors"] = {"update": dict(manifest["behaviors"][update], script="scripts/update.lua")}
+        pack["replacements"] = {f"hacker-elite:{update}": "update"}
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/update.lua").write_text(f"return {{run = function() {body}; return nil end}}", encoding="utf-8")
+
+    for name in ("dispatch_cutoff.lua", "live_world_sweep.lua", "loan_interest_sender.lua", "opening_world_sweep.lua"):
         shutil.copyfile(Path(__file__).parent / "lua/scenarios" / name, root / name)
     security = behavior_script(base, "world.security").read_text()
     for name, logic in {

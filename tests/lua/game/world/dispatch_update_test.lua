@@ -9,7 +9,9 @@ local function cases()
 end
 
 local function check_update(dispatched, terminal)
-  host.stub_flag("dispatch_due", "world.dispatch-policy", dispatched)
+  local date = 108000
+  host.stub_count("dispatch_date", date)
+  host.stub_key_index_flag("dispatch_due_before", "world.dispatch-policy", date, dispatched)
   if not dispatched then
     host.stub_boolean("is_terminal", terminal)
   end

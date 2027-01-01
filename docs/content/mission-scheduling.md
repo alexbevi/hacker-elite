@@ -454,8 +454,18 @@ accepts direct replacements.
 
 The [dispatch update](../../packs/hacker-elite/src/game/world/dispatch_update.lua)
 `hacker-elite:world.dispatch-update` requires `world-dispatch-update-v1`
-and exports stateless `run() -> nil`. It calls `host.dispatch_due(selector)`
-exactly once. That operation returns whether a due prefix ran.
+and exports stateless `run() -> nil`. A provider with
+`world-dispatch-cutoff-v1` can read the captured date using
+`host.dispatch_date()` and call `host.dispatch_due_before(selector, cutoff)`.
+Only the prefix with deadlines strictly before the selected cutoff runs.
+The cutoff must be between zero and the captured date, inclusive. A smaller
+cutoff can defer work without changing pending dates or sequence identities.
+Both passes use the same cutoff. Dispatched events still see the actual
+processing date. The bundled update uses the captured date as its cutoff.
+
+`host.dispatch_due(selector)` retains the captured-date behavior for
+existing providers. Call exactly one dispatch operation per update.
+Both operations return whether a due prefix ran.
 `host.is_terminal()` reads whether the current candidate has a terminal
 report. After dispatch, the update can call `host.apply_speed(rule)` once.
 Bare child behavior names resolve in Hacker Elite. Qualified names can also
@@ -463,9 +473,9 @@ refer to the selected update provider's pack.
 
 The [pack scheduler](../../src/game/pack_simulation.cpp) uses the
 [engine queue operation](../../src/engine/event_queue.h) to detach each
-complete strictly due prefix before invoking its callbacks. It sequences the
-private queue at the update's captured date. Session security supplies the
-event callback and owns game effects and publication. For a nonempty batch, the selected
+complete prefix for the chosen cutoff before invoking its callbacks.
+Session security supplies the event callback and owns game effects and
+publication. For a nonempty batch, the selected
 [ordering behavior](../../packs/hacker-elite/src/game/world/scheduler_order.lua)
 exports `order(count: integer) -> nil` with a null state schema. The provider
 can read `host.event_key(index)` as an `owner:name` string and
