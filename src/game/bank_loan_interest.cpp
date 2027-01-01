@@ -137,7 +137,7 @@ void BankLoanInterest::selectRule(std::string_view target) {
                          return {};
                      }});
     if (selected.requirements.contains("bank-loan-interest-notice-v1"))
-        addNoticeBindings(hosts, selected);
+        addStagedChargeBindings(hosts, selected);
     else
         hosts.push_back({"charge",
                          {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
@@ -145,14 +145,14 @@ void BankLoanInterest::selectRule(std::string_view target) {
                          [this](std::span<const ScriptValue> values) -> ScriptValue {
                              const auto index = std::get<std::int64_t>(values[0]);
                              const auto amount = std::get<std::int64_t>(values[1]);
-                             auto &charge = stageCharge(index, amount);
+                             const auto balance = stageCharge(index, amount).loan;
                              const auto &captured = account(index);
-                             setNotice(charge, std::get<std::string>(values[2]), std::get<std::string>(values[3]));
-                             charge.body.arguments = {{"address", captured.address},
-                                                      {"account", std::int64_t(captured.account)},
-                                                      {"interest", amount},
-                                                      {"loan", std::int64_t(charge.loan)}};
-                             charge.body.references.emplace("bank", captured.bank);
+                             const std::array<ScriptValue, 6> facts{values[2], values[3], captured.address,
+                                 std::int64_t(captured.account), amount, std::int64_t(balance)};
+                             std::vector<ScriptHostFunction> noticeHosts;
+                             addNoticeBindings(noticeHosts, false);
+                             invokeCheckedPackEffect(*_content, "hacker-elite:bank.legacy-interest-notice",
+                                                     "legacy-interest-notice-v1", std::move(noticeHosts), _cancellation, facts);
                              return {};
                          }});
     _instance = _content->activate(target, std::move(hosts), _cancellation);
@@ -230,18 +230,7 @@ std::string BankLoanInterest::resolveSender(const LoanInterestAccount &account, 
     return name;
 }
 
-void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts, const ResolvedBehavior &selected) {
-    const auto current = [this]() -> LoanInterestCharge & {
-        active();
-        require(!_pending->charges.empty());
-        return _pending->charges.back();
-    };
-    const auto add = [current](const std::string &name) -> SessionText & {
-        auto &body = current().body;
-        require(mailReplyArgument(name) && !body.key.empty() && body.arguments.size() + body.references.size() < 32 &&
-                !body.arguments.contains(name) && !body.references.contains(name));
-        return body;
-    };
+void BankLoanInterest::addStagedChargeBindings(std::vector<ScriptHostFunction> &hosts, const ResolvedBehavior &selected) {
     using enum ScriptKind;
     if (selected.requirements.contains("bank-loan-interest-result-v1")) {
         hosts.push_back({"set_loan_after_interest", {Integer, Integer, Integer}, Nil,
@@ -257,7 +246,22 @@ void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts,
                                                  std::get<std::int64_t>(values[1])).loan);
             }});
     }
-    const bool selectSender = selected.requirements.contains("bank-loan-interest-sender-v1");
+    addNoticeBindings(hosts, selected.requirements.contains("bank-loan-interest-sender-v1"));
+}
+
+void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts, bool selectSender) {
+    const auto current = [this]() -> LoanInterestCharge & {
+        active();
+        require(!_pending->charges.empty());
+        return _pending->charges.back();
+    };
+    const auto add = [current](const std::string &name) -> SessionText & {
+        auto &body = current().body;
+        require(mailReplyArgument(name) && !body.key.empty() && body.arguments.size() + body.references.size() < 32 &&
+                !body.arguments.contains(name) && !body.references.contains(name));
+        return body;
+    };
+    using enum ScriptKind;
     std::vector noticeArguments{ScriptKind::String, ScriptKind::String};
     if (selectSender) {
         noticeArguments.push_back(ScriptKind::String);

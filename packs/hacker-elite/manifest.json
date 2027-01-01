@@ -154,6 +154,7 @@
     "bank-loan-interest-sender-v1",
     "loan-interest-sender-rule-v1",
     "loan-interest-principal-rule-v1",
+    "legacy-interest-notice-v1",
     "world-event-handlers-v1",
     "debug-log-v1",
     "company-world-v1",
@@ -2767,6 +2768,17 @@
       "state_schema": null,
       "exports": {
         "apply": {"function": "apply", "arguments": ["integer", "integer"], "result": "integer"}
+      }
+    },
+    "bank.legacy-interest-notice": {
+      "script": "src/game/bank/loan_interest.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {
+          "function": "compose_legacy_notice",
+          "arguments": ["string", "string", "string", "integer", "integer", "integer"],
+          "result": "nil"
+        }
       }
     },
     "bank.loan-interest": {

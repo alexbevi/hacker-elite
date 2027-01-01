@@ -21,14 +21,24 @@ local function initialize(now)
   return deadline
 end
 
+local function notice_fields(address, account, interest, balance)
+  host.notice_text("address", address)
+  host.notice_bank("bank")
+  host.notice_integer("account", account)
+  host.notice_integer("interest", interest)
+  host.notice_integer("loan", balance)
+end
+
+local function compose_legacy_notice(title, content, address, account, interest, balance)
+  host.notice(title, content)
+  notice_fields(address, account, interest, balance)
+  return nil
+end
+
 local function charge_with_notice(index, interest)
   local balance = host.charge_account(index, interest)
   host.notice(subject, body, "selected")
-  host.notice_text("address", host.address(index))
-  host.notice_bank("bank")
-  host.notice_integer("account", host.number(index))
-  host.notice_integer("interest", interest)
-  host.notice_integer("loan", balance)
+  notice_fields(host.address(index), host.number(index), interest, balance)
 end
 
 local function evaluate(deadline)
@@ -46,5 +56,6 @@ end
 
 return {
   initialize = initialize,
-  evaluate = evaluate
+  evaluate = evaluate,
+  compose_legacy_notice = compose_legacy_notice
 }

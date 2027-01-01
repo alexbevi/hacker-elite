@@ -629,6 +629,9 @@ void senderReplay(const IcuData &data, const ContentSet &content, const fs::path
         }},
         {"notice_count", {}, Integer, [&](auto) { return std::int64_t(accepted->messages.size() - firstNotice); }},
         {"sender", {Integer}, String, [&](auto args) { return notice(args).sender; }},
+        {"noticed_address", {Integer}, String, [&](auto args) {
+            return std::get<std::string>(notice(args).body.arguments.at("address"));
+        }},
         {"noticed_loan", {Integer}, Integer, [&](auto args) {
             return std::get<std::int64_t>(notice(args).body.arguments.at("loan"));
         }},
@@ -641,7 +644,8 @@ void senderReplay(const IcuData &data, const ContentSet &content, const fs::path
         {"unchanged", {}, Boolean, [&](auto) { return unchanged; }},
         {"save_unchanged", {}, Boolean, [&](auto) { return disk(fixture.home) == files; }},
     });
-    const std::array<ScriptValue, 2> args{state.findComputer(state.account.bank)->name, std::int64_t(due)};
+    const std::array<ScriptValue, 3> args{state.findComputer(state.account.bank)->name, std::int64_t(due),
+                                         state.account.bank};
     std::get<std::monostate>(replay.invoke("run", args));
 }
 

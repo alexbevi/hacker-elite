@@ -51,6 +51,32 @@ def fixtures(root, base):
             f'return {{apply = function(principal, amount) {expression} end}}\n', encoding="utf-8",
         )
 
+    notice_target = "bank.legacy-interest-notice"
+    for name, extra in (
+        ("legacy-notice-selected", ""),
+        ("legacy-notice-rejected", 'if loan > 3005 then host.notice_integer("loan", loan) end'),
+    ):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = f"org.example.{name}"
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        pack["requires"].append("legacy-interest-notice-v1")
+        pack["behaviors"] = {"notice": dict(manifest["behaviors"][notice_target], script="scripts/notice.lua")}
+        pack["replacements"] = {f"hacker-elite:{notice_target}": "notice"}
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/notice.lua").write_text(f"""
+return {{compose_legacy_notice = function(subject, body, address, account, interest, loan)
+    host.notice(subject, body)
+    host.notice_text("address", "Branch " .. address)
+    host.notice_bank("bank")
+    host.notice_integer("account", account)
+    host.notice_integer("interest", interest)
+    host.notice_integer("loan", loan)
+    {extra}
+    return nil
+end}}
+""", encoding="utf-8")
+
     def registration_packs(target, features, scripts, *, named=False):
         for name, body in scripts.items():
             directory = root / name

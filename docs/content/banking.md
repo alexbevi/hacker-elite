@@ -65,7 +65,7 @@ Returned charges own their account index and text recipes, in request order.
 | number(index: integer) -> integer | Signed canonical account number. |
 | annual_rate(index: integer) -> integer | Query the borrowed selected BankLoanTerms with this captured principal. No fallback. |
 | schedule(next: integer) -> nil | Exactly once per event; next must exceed the preceding nonzero deadline and fit uint32. It may still precede processing time. |
-| charge(index: integer, amount: integer, subject: string, body: string) -> nil | Legacy provider operation. Stages the charge and stamps the notice with the captured account and bank arguments. |
+| charge(index: integer, amount: integer, subject: string, body: string) -> nil | Legacy provider operation. Stages the charge and invokes the Lua receipt rule. |
 
 Providers that also require `bank-loan-interest-notice-v1` use these operations
 in place of `charge`. They compose a notice for each staged charge before
@@ -94,6 +94,13 @@ The bundled delivery and legacy `charge` both use the
 The rule declares no state schema and receives no host operations. The
 bundled rule adds the interest and wraps the result to signed 32 bits. The
 host rejects results outside that range before publishing the event.
+
+`hacker-elite:bank.legacy-interest-notice` requires `legacy-interest-notice-v1`
+and exposes stateless `run(subject, body, address, account, interest, balance) -> nil`.
+It receives the requested keys and the staged charge facts, and can use
+`host.notice(subject, body)` and the named argument operations above. The
+bundled rule shares its field mapping with the current interest provider.
+The charging rule remains the catalog authority on the saved notice.
 
 The body takes up to 32 unique argument names. The provider must supply all
 arguments required by the selected keys. C++ validates each completed recipe
