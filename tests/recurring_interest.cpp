@@ -410,6 +410,79 @@ bool isCompanyGrowth(const WorldEvent &event) {
     return isStatelessPackEvent(event, "hacker-elite", "company-growth");
 }
 
+void checkNpcDebitReplay(CatalogLoginData &shared, const fs::path &base, const fs::path &root) {
+    Fixture fixture(shared, {base}, root / "membership-debit-replay", true, seedMembershipWorld);
+    auto &state = *fixture.session->state();
+    const auto findAccount = [](const SessionState &world) -> const OwnedFinancialAccount & {
+        const auto *bank = world.findFinancialBank(Test::companyInternal);
+        return std::get<OwnedFinancialAccount>(bank->find(50)->value);
+    };
+    auto &queue = *state.worldSchedule;
+    const auto fee = std::ranges::find_if(queue.events, isMembershipFee);
+    require(fee != queue.events.end(), "Membership debit fixture has no pending fee");
+    const auto due = fee->date;
+    for (auto &event : queue.events)
+        if (!isMembershipFee(event)) event.date = due + 3 * period;
+    std::ranges::sort(queue.events, [](const auto &a, const auto &b) {
+        return std::pair{a.date, a.sequence} < std::pair{b.date, b.sequence};
+    });
+    queue.insertPack(due, Test::basePackEvent("membership-fee"));
+    const auto sequence = queue.nextSequence;
+    state.loanInterestNext = due + 3 * period;
+    state.date = due + 1;
+    state.worldNextUpdate = due;
+    fixture.save();
+    const auto original = disk(fixture.home);
+    const auto receiptCount = findAccount(state).logs.entries().size();
+    const auto noticeCount = state.findPerson(7)->incomingMail->messages.size();
+    std::optional<SessionState> result;
+    bool unchanged = false;
+    const auto source = Detail::readFile(root / "membership_debit.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram replay(std::string(source.begin(), source.end()), "membership_debit.lua", {
+        {"replay", {String, Boolean}, String, [&](auto args) {
+            const auto &provider = std::get<std::string>(args[0]);
+            std::vector<fs::path> packs{base};
+            if (provider != "default") packs.push_back(root / provider);
+            if (std::get<bool>(args[1])) {
+                packs.push_back(root / "membership-compat");
+                packs.push_back(root / "membership-legacy-debit-event");
+            }
+            Fixture resumed(shared, std::move(packs), fixture.home, false);
+            require(resumed.session->state()->sameWorld(state), "Membership debit replay changed the pending save");
+            const auto before = resumed.encoded();
+            try {
+                resumed.world();
+            } catch (const std::exception &error) {
+                unchanged = resumed.encoded() == before;
+                return std::string(error.what());
+            }
+            result = *resumed.session->state();
+            return std::string{};
+        }},
+        {"npc_balance", {}, Integer, [&](auto) { return std::int64_t(findAccount(*result).balance); }},
+        {"player_balance", {}, Integer, [&](auto) { return std::int64_t(result->account.balance); }},
+        {"npc_receipts", {}, Integer, [&](auto) { return std::int64_t(findAccount(*result).logs.entries().size() - receiptCount); }},
+        {"npc_notices", {}, Integer, [&](auto) {
+            return std::int64_t(result->findPerson(7)->incomingMail->messages.size() - noticeCount);
+        }},
+        {"notice_fee", {Integer}, Integer, [&](auto args) {
+            const auto &messages = result->findPerson(7)->incomingMail->messages;
+            return std::get<std::int64_t>(messages.at(noticeCount + std::get<std::int64_t>(args[0])).body.arguments.at("fee"));
+        }},
+        {"deadline", {Integer}, Integer, [&](auto args) {
+            return std::int64_t(result->worldSchedule->events.at(std::get<std::int64_t>(args[0])).date);
+        }},
+        {"sequence", {Integer}, Integer, [&](auto args) {
+            return std::int64_t(result->worldSchedule->events.at(std::get<std::int64_t>(args[0])).sequence);
+        }},
+        {"world_unchanged", {}, Boolean, [&](auto) { return unchanged; }},
+        {"same_save", {}, Boolean, [&](auto) { return disk(fixture.home) == original; }},
+    });
+    const std::array<ScriptValue, 2> args{std::int64_t(due), std::int64_t(sequence)};
+    std::get<std::monostate>(replay.invoke("run", args));
+}
+
 const WorldEvent &scheduledEvent(const SessionState &state, bool (*matches)(const WorldEvent &)) {
     const auto &events = state.worldSchedule->events;
     const auto at = std::ranges::find_if(events, matches);
@@ -662,6 +735,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         out.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
 
         if (!custom) {
+            checkNpcDebitReplay(*shared, base, root);
             Fixture insolvent(*shared, packs, root / "fee-overdraft", true, seedMembershipWorld);
             auto &player = *insolvent.session->state();
             for (auto &event : player.worldSchedule->events)

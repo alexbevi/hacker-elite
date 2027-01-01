@@ -26,10 +26,9 @@ public:
     void applyNext(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation);
 
 private:
-    struct Debit {
+    struct PlayerDebit {
         std::int32_t fee;
         SessionText receipt;
-        std::string rawReceipt;
     };
     struct BalanceWrite {
         FinancialAccountReference account;
@@ -38,7 +37,7 @@ private:
     };
     struct Effect {
         SessionActorReference actor;
-        std::variant<Debit, BalanceWrite, MailResponse> action;
+        std::variant<PlayerDebit, BalanceWrite, MailResponse> action;
     };
 
     std::vector<Effect> _effects;

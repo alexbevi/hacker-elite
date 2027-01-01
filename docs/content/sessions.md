@@ -3048,13 +3048,19 @@ person_balance(index: integer) -> integer
 set_person_balance(index: integer, balance: integer, receipt: string) -> nil
 ```
 
-The balance operations require a person who owns the selected account. The
-write captures the account and its original balance and stages a signed
-32-bit replacement with a receipt key. It counts as the actor's one debit.
-Application checks the selection and original balance again, then writes the
-balance and appends the paired receipt at the dispatch date. The Player
-continues to use `debit` so the balance change can trigger the selected
-overdraft rule. Older NPC fee rules retain the amount-based `debit` operation.
+Amount-based NPC charges use the selected
+[`world.actor-account-debit`](../../packs/hacker-elite/src/game/world/actor_account_debit.lua)
+rule. It requires `actor-account-debit-v1`, a null state schema and
+`subtract(balance: integer, fee: integer) -> integer`. The host activates it
+once per preparation when an NPC debit is first requested. The bundled rule
+subtracts with signed 32-bit wrapping. Both `debit` and the older combined
+`charge` use the same rule. Player debits use the selected overdraft rule.
+
+Either NPC balance operation requires the owner of the selected account and
+counts as the actor's one debit. Preparation captures the account and its
+original balance and stages a signed 32-bit replacement with a receipt.
+Application checks the selection and original balance again, then writes
+the balance and appends the paired receipt at the dispatch date.
 
 Preparation validates recipients, charges and text authority, then returns
 the number of staged effects. `host.apply_actor_account_effect()` applies

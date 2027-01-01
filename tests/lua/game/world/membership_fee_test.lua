@@ -12,6 +12,7 @@ local function cases()
     host.test(name, target, "")
   end
   host.test("opening_eligibility", "hacker-elite:world.membership-fee-opening", "")
+  host.test("npc_debit", "hacker-elite:world.actor-account-debit", "")
   return nil
 end
 
@@ -37,11 +38,8 @@ local function positive_ranks()
   host.stub_index_flag("has_account", 2, true)
   host.stub_index_flag("has_account", 4, false)
   host.stub_index_flag("has_account", 5, true)
-  host.stub_index_flag("is_player", 2, false)
-  host.stub_index_flag("is_player", 5, true)
-  host.stub_index_integer("person_balance", 2, -2147483648)
   host.expect_notice_recipe("send_notice", 4, identity, sender, subject, body, "fee", 300)
-  host.expect_two_integers_string("set_person_balance", 2, 2147483348, receipt)
+  host.expect_two_integers_string("debit", 2, 300, receipt)
   host.expect_notice_recipe("send_notice", 2, identity, sender, subject, body, "fee", 300)
   host.expect_two_integers_string("debit", 5, 300, receipt)
   host.expect_notice_recipe("send_notice", 5, identity, sender, subject, body, "fee", 300)
@@ -64,10 +62,17 @@ local function cadence()
   return nil
 end
 
+local function npc_debit()
+  assert(host.subtract(-200, 300) == -500)
+  assert(host.subtract(-2147483648, 300) == 2147483348)
+  return nil
+end
+
 return {
   cases = cases,
   positive_ranks = positive_ranks,
   empty_cohort = empty_cohort,
   cadence = cadence,
   opening_eligibility = opening_eligibility,
+  npc_debit = npc_debit,
 }

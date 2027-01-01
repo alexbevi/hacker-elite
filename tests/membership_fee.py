@@ -119,6 +119,21 @@ return {
             "body": body,
         }})
         replacement(root / "membership-compat", model, fee_rule(legacy_charge(300), cadence=0))
+        debit_target = "world.actor-account-debit"
+        for name, source in (
+            ("membership-debit-custom", "return balance - fee - 25"),
+            ("membership-debit-rejected", "if balance == -200 then return balance - fee end return 2147483648"),
+        ):
+            folder = root / name
+            pack = gameplay_pack(folder)
+            pack["id"] = f"org.example.{name}"
+            pack["requires"].append("actor-account-debit-v1")
+            pack["dependencies"] = {"hacker-elite": model["version"]}
+            pack["behaviors"] = {"debit": dict(model["behaviors"][debit_target], script="scripts/debit.lua")}
+            pack["replacements"] = {f"hacker-elite:{debit_target}": "debit"}
+            write_json(folder / "manifest.json", pack)
+            (folder / "scripts/debit.lua").write_text(f"return {{subtract = function(balance, fee) {source} end}}",
+                                                      encoding="utf-8")
         registered = root / "membership-registered"
         shutil.copytree(root / "membership-compat", registered)
         registered_manifest = json.loads((registered / "manifest.json").read_text())
@@ -181,6 +196,7 @@ return {
                                       "host.apply_actor_account_effect() end; while true do end",
         }
         for name, features, dispatch in (
+            ("membership-legacy-debit-event", [], "host.apply(); host.reschedule(host.next_deadline())"),
             ("membership-combined-event", ["pack-actor-account-effects-v1", "pack-event-cadence-v1"],
              combined + successor),
             ("membership-partial-event", ["membership-fee-v1", "membership-fee-effects-v1"],
@@ -235,7 +251,7 @@ return {{seed_allowed = function(ratings, accounts, inboxes)
 end}}
 """, encoding="utf-8")
         scenarios = Path(__file__).parent / "lua/scenarios"
-        for name in ("membership_fee_settlement.lua", "registered_membership_fee.lua"):
+        for name in ("membership_debit.lua", "membership_fee_settlement.lua", "registered_membership_fee.lua"):
             shutil.copyfile(scenarios / name, root / name)
         translations = {
             "membership-fee.subject": "Localized monthly membership fee",
