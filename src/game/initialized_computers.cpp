@@ -614,6 +614,42 @@ const SessionComputer *unassignedTypeZeroSite(const SessionState &candidate, std
         (candidate.socialSecurity && candidate.socialSecurity->host == address)) return nullptr;
     return computer;
 }
+
+void recoverAddressRole(const ContentSet &content, SessionState &candidate, InitializedComputerRole role,
+                        std::string_view target, const ScriptCancellation &cancellation) {
+    if (candidate.initializedWorld->roles.contains(role)) return;
+    const auto available = [&](std::string_view address) -> const SessionComputer * {
+        const auto *computer = unassignedTypeZeroSite(candidate, address);
+        if (computer && role == InitializedComputerRole::Introversion &&
+            (!computer->passwordChallenge || computer->layout || computer->highSecurity))
+            return nullptr;
+        return computer;
+    };
+    using enum ScriptKind;
+    const auto selected = content.behavior(target);
+    const auto recover = selected.declaration.exports.find("recover");
+    require(!selected.declaration.stateSchema && recover != selected.declaration.exports.end() &&
+            recover->second.arguments.empty() && recover->second.result == String,
+            "Service role recovery requires a stateless address query");
+    try {
+        auto rule = content.activate(target, {{"existing_site", {String, String, String}, Boolean,
+            [&](auto args) -> ScriptValue {
+                const auto *computer = available(string(args[0]));
+                return computer && computer->name == string(args[1]) && computer->company == string(args[2]);
+            }}}, cancellation);
+        const auto address = std::get<std::string>(rule->invoke("recover", {}, cancellation));
+        if (cancellation && cancellation->load())
+            throw ScriptError(ScriptFailure::Cancelled, "Service role recovery cancelled");
+        if (address.empty()) return;
+        require(available(address), "Recovered service requires an eligible unassigned computer");
+        candidate.initializedWorld->roles.emplace(role, address);
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Service role recovery failed: " + selected.provider);
+    } catch (...) {
+        throw std::runtime_error("Service role recovery failed: " + selected.provider);
+    }
+}
+
 } // namespace
 void recoverServiceRoles(const ContentSet &content, SessionState &candidate, const ScriptCancellation &cancellation) {
     if (!candidate.initializedWorld || !candidate.companyWorld) return;
@@ -626,36 +662,29 @@ void recoverServiceRoles(const ContentSet &content, SessionState &candidate, con
             run->second.result == ScriptKind::Nil, "Invalid service role recovery contract");
     constexpr unsigned market = 1u, notices = 2u, introversion = 4u, protovision = 8u;
     OpeningSteps steps("Service role recovery", market | notices | introversion | protovision, cancellation);
+    const bool namedRules = selected.requirements.contains("restore-service-role-rules-v1");
+    const auto bindAddress = [&](std::string name, unsigned step, InitializedComputerRole role, std::string_view legacy) {
+        return steps.bind(std::move(name), step, 0,
+            namedRules ? std::vector{ScriptKind::String} : std::vector<ScriptKind>{},
+            [&, role, legacy](auto args) {
+                if (!namedRules) {
+                    recoverAddressRole(content, candidate, role, legacy, cancellation);
+                    return;
+                }
+                const auto rule = requirePackBehavior(string(args[0]), "hacker-elite", selected.provider,
+                                                      "Unavailable service recovery rule");
+                recoverAddressRole(content, candidate, role, rule, cancellation);
+            });
+    };
     auto flow = content.activate(target, {
-        steps.bind("recover_stock_market", market, 0, [&] { recoverStockMarketRole(content, candidate, cancellation); }),
+        bindAddress("recover_stock_market", market, InitializedComputerRole::StockMarket, "hacker-elite:world.stock-market"),
         steps.bind("recover_fixed_notices", notices, 0, [&] { recoverFixedNoticeRoles(content, candidate, cancellation); }),
-        steps.bind("recover_introversion", introversion, 0, [&] { recoverIntroversionRole(content, candidate, cancellation); }),
+        bindAddress("recover_introversion", introversion, InitializedComputerRole::Introversion, "hacker-elite:world.introversion"),
         steps.bind("recover_protovision", protovision, 0, [&] { recoverProtovisionRole(content, candidate, cancellation); }),
     }, cancellation);
     steps.invoke(*flow, "run");
 }
 
-void recoverStockMarketRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
-    if (!candidate.initializedWorld || !candidate.companyWorld ||
-        candidate.initializedWorld->roles.contains(InitializedComputerRole::StockMarket)) return;
-    using enum ScriptKind;
-    constexpr auto target = "hacker-elite:world.stock-market";
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto recover = exports.find("recover");
-    require(!selected.declaration.stateSchema && recover != exports.end() && recover->second.arguments.empty() &&
-            recover->second.result == String, "Stock market recovery requires a stateless address query");
-    auto rule = content.activate(target, {{"existing_site", {String, String, String}, Boolean,
-        [&](std::span<const ScriptValue> args) -> ScriptValue {
-            const auto *computer = unassignedTypeZeroSite(candidate, string(args[0]));
-            return computer && computer->name == string(args[1]) && computer->company == string(args[2]);
-        }}}, cancellation);
-    const auto address = std::get<std::string>(rule->invoke("recover", {}, cancellation));
-    if (address.empty()) return;
-    if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Stock market recovery cancelled");
-    require(unassignedTypeZeroSite(candidate, address), "Recovered stock market must be an existing unassigned type-0 computer");
-    candidate.initializedWorld->roles.emplace(InitializedComputerRole::StockMarket, address);
-}
 void recoverFixedNoticeRoles(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
     if (!candidate.initializedWorld || !candidate.companyWorld ||
         std::ranges::all_of(fixedNoticeRoles, [&](auto role) { return candidate.initializedWorld->roles.contains(role); }))
@@ -720,36 +749,6 @@ void recoverFixedNoticeRoles(const ContentSet &content, SessionState &candidate,
         throw ScriptError(error.reason, failure());
     } catch (...) { throw std::runtime_error(failure()); }
     candidate.initializedWorld->roles.swap(roles);
-}
-void recoverIntroversionRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
-    constexpr auto role = InitializedComputerRole::Introversion;
-    if (!candidate.initializedWorld || !candidate.companyWorld || candidate.initializedWorld->roles.contains(role)) return;
-    const auto available = [&](std::string_view address) -> const SessionComputer * {
-        const auto *computer = unassignedTypeZeroSite(candidate, address);
-        return computer && computer->passwordChallenge && !computer->layout && !computer->highSecurity
-            ? computer : nullptr;
-    };
-    using enum ScriptKind;
-    constexpr auto target = "hacker-elite:world.introversion";
-    const auto selected = content.behavior(target);
-    const auto recover = selected.declaration.exports.find("recover");
-    require(!selected.declaration.stateSchema && recover != selected.declaration.exports.end() &&
-            recover->second.arguments.empty() && recover->second.result == String,
-            "Introversion recovery requires a stateless address query");
-    try {
-        auto rule = content.activate(target, {{"existing_site", {String, String, String}, Boolean,
-            [&](std::span<const ScriptValue> args) -> ScriptValue {
-                const auto *computer = available(string(args[0]));
-                return computer && computer->name == string(args[1]) && computer->company == string(args[2]);
-            }}}, cancellation);
-        const auto address = std::get<std::string>(rule->invoke("recover", {}, cancellation));
-        if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Introversion recovery cancelled");
-        if (address.empty()) return;
-        require(available(address), "Introversion requires an existing standalone password computer");
-        candidate.initializedWorld->roles.emplace(role, address);
-    } catch (const ScriptError &error) {
-        throw ScriptError(error.reason, "Introversion recovery failed: " + selected.provider);
-    } catch (...) { throw std::runtime_error("Introversion recovery failed: " + selected.provider); }
 }
 void recoverProtovisionRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
     constexpr auto role = InitializedComputerRole::Protovision;

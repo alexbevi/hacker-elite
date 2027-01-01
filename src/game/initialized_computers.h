@@ -14,9 +14,7 @@ using InitializedComputerSource = std::function<std::vector<std::uint8_t>(std::s
 SessionState prepareInitializedComputers(const ContentSet &content, const SessionState &state,
                                         const InitializedComputerSource &source, bool newWorld,
                                         ScriptCancellation cancellation = {});
-void recoverStockMarketRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation = {});
 void recoverFixedNoticeRoles(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation = {});
-void recoverIntroversionRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation = {});
 void recoverProtovisionRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation = {});
 void recoverServiceRoles(const ContentSet &content, SessionState &candidate, const ScriptCancellation &cancellation);
 enum class FixedComputerOpeningPhase { Gateway, Services, WarmupServices };

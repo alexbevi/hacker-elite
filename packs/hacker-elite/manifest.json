@@ -55,6 +55,7 @@
     "restore-session-world-v1",
     "restore-world-repairs-v1",
     "restore-service-roles-v1",
+    "restore-service-role-rules-v1",
     "opening-route-handoff-v1",
     "opening-public-connection-v1",
     "opening-public-route-v1",

@@ -17,11 +17,14 @@ def service_recovery_packs(root, model):
     market = "host.recover_stock_market()"
     notices = "host.recover_fixed_notices()"
     studios = "host.recover_introversion(); host.recover_protovision()"
-    for name, calls in (
-        ("service-stock-first", ""),
-        ("service-notices-first", f"{notices}; {market}; {studios}"),
-        ("service-incomplete", f"{market}; {notices}"),
-        ("service-duplicate", f"{market}; {market}; {notices}; {studios}"),
+    named_studios = 'host.recover_introversion("world.introversion"); host.recover_protovision()'
+    for name, calls, named in (
+        ("service-stock-first", "", False),
+        ("service-notices-first", f"{notices}; {market}; {studios}", False),
+        ("service-incomplete", f"{market}; {notices}", False),
+        ("service-duplicate", f"{market}; {market}; {notices}; {studios}", False),
+        ("service-named", f'host.recover_stock_market("org.example.flow:market"); {notices}; {named_studios}', True),
+        ("service-named-foreign", f'host.recover_stock_market("foreign:market"); {notices}; {named_studios}', True),
     ):
         folder = root / name
         pack = gameplay_pack(folder)
@@ -30,7 +33,7 @@ def service_recovery_packs(root, model):
         pack["behaviors"] = {
             "market": dict(model["behaviors"][market_rule], script="scripts/market.lua"),
         }
-        pack["replacements"] = {f"hacker-elite:{market_rule}": "market"}
+        pack["replacements"] = {} if named else {f"hacker-elite:{market_rule}": "market"}
         (folder / "scripts/market.lua").write_text("""
 local function recover_market()
     local address = "265.125.767.1"
@@ -41,6 +44,8 @@ return {recover_market = recover_market}
         if calls:
             flow = "session.restore-service-roles"
             pack["requires"].append("restore-service-roles-v1")
+            if named:
+                pack["requires"].append("restore-service-role-rules-v1")
             pack["behaviors"]["flow"] = dict(model["behaviors"][flow], script="scripts/flow.lua")
             pack["replacements"][f"hacker-elite:{flow}"] = "flow"
             (folder / "scripts/flow.lua").write_text(

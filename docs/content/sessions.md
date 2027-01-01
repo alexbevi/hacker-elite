@@ -2227,9 +2227,17 @@ inspection still only decodes the save.
 under `restore-service-roles-v1`. Its `run() -> nil` calls
 `recover_stock_market()`, `recover_fixed_notices()`, `recover_introversion()`
 and `recover_protovision()` once each. The bundled flow uses that order.
-Replacement flows can reorder the checks. Each check sees roles recovered
-earlier in the candidate and preserves captured roles. Repeated or missing
-steps reject the restore before the candidate can publish.
+Replacement flows can reorder the checks. With `restore-service-role-rules-v1`,
+`recover_stock_market(rule)` and `recover_introversion(rule)` also select
+their stateless address query. It exports `recover() -> string`, returning
+an eligible address or an empty string. Bare IDs belong to Hacker Elite.
+Qualified IDs can use Hacker Elite or the selected flow provider's pack.
+The bundled flow names `world.stock-market` and `world.introversion`.
+Earlier flows use those same rules through the zero-argument operations.
+
+Each check sees roles recovered earlier in the candidate and preserves
+captured roles. Repeated or missing steps reject the restore before the
+candidate can publish.
 
 After those repairs, the [Lua restore flow](../../packs/hacker-elite/src/game/session/restore_world.lua)
 `hacker-elite:session.restore-world` runs on the private candidate. It

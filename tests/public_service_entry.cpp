@@ -1795,7 +1795,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         Fixture f(root, data, base, font, "stock-restricted");
         auto captured = *f.session.state();
         captured.initializedWorld->roles.erase(InitializedComputerRole::StockMarket);
-        recoverStockMarketRole(*f.shared->content, captured);
+        recoverServiceRoles(*f.shared->content, captured, {});
         require(captured.sameWorld(*f.session.state()), "Market replacement did not recover the relocated saved site");
         return;
     }

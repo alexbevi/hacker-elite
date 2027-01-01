@@ -10560,7 +10560,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Stock market identity was absent from its first save");
         auto legacyMarket = written->state;
         legacyMarket.initializedWorld->roles.erase(InitializedComputerRole::StockMarket);
-        recoverStockMarketRole(*shared->content, legacyMarket);
+        recoverServiceRoles(*shared->content, legacyMarket, {});
         require(legacyMarket.sameWorld(written->state), "Legacy stock market recovery changed captured world facts");
         auto legacyNotices = written->state;
         const std::array notices{
@@ -10583,7 +10583,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "First save omitted the hidden studio or its raw challenge");
         auto legacyStudio = written->state;
         legacyStudio.initializedWorld->roles.erase(InitializedComputerRole::Introversion);
-        recoverIntroversionRole(*shared->content, legacyStudio);
+        recoverServiceRoles(*shared->content, legacyStudio, {});
         require(legacyStudio.sameWorld(written->state), "Legacy studio recovery changed captured world facts");
         constexpr auto protovision = "284.345.42.283";
         const auto *games = state.findComputer(protovision);
