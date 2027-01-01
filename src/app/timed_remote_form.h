@@ -16,7 +16,7 @@ public:
     struct Inputs {
         std::string snapshot;
         std::vector<ScriptValue> compose, start;
-        std::function<void(std::span<const CaptionCues::Step>)> validate;
+        std::optional<CaptionCues::PhasePolicy> phasePolicy;
     };
 
     struct View {
@@ -39,6 +39,7 @@ public:
     std::string_view snapshot() const;
     std::string_view address() const;
     std::string_view tag() const;
+    std::string_view cueObservation() const;
     bool current() const;
     void reload(const ContentSet &content, std::uint32_t now);
     void update(std::uint32_t now = static_cast<std::uint32_t>(SDL_GetTicks()));

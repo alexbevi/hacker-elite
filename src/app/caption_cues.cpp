@@ -34,7 +34,7 @@ CaptionCues::CaptionCues(Clock clock) : _clock(std::move(clock)) {
 
 CaptionCues::Sequence CaptionCues::prepare(ViewList &view, std::size_t region, const ViewSource &source,
                                           std::string_view target, std::string_view state,
-                                          std::span<const ScriptValue> args) {
+                                          std::span<const ScriptValue> args, const std::optional<PhasePolicy> &phasePolicy) {
     using namespace ViewArguments;
     using enum ScriptKind;
     Sequence sequence;
@@ -65,7 +65,7 @@ CaptionCues::Sequence CaptionCues::prepare(ViewList &view, std::size_t region, c
         auto caption = view.prepareCaption(region, value, RemoteTextStyle::LocalText);
         std::optional<PlaySound> cueSound;
         if (!sound.empty()) cueSound.emplace(sound, 1);
-        sequence._steps.push_back({std::move(caption), tag, std::move(cueSound), delay});
+        sequence._steps.push_back({std::move(caption), tag, {}, std::move(cueSound), delay});
         return {};
     };
     if (source.content.invokeView(target, "handle", args,
@@ -73,6 +73,20 @@ CaptionCues::Sequence CaptionCues::prepare(ViewList &view, std::size_t region, c
                                    {"caption_cue", {String, String, String, Integer}, Nil, cue}}) != state ||
         sequence._steps.empty() || sequence._steps.back().delay != 0)
         throw std::runtime_error("Incomplete caption cue sequence");
+    if (phasePolicy) {
+        auto policy = source.content.activateView(phasePolicy->target);
+        std::string previous;
+        for (auto &step : sequence._steps) {
+            std::vector<ScriptValue> facts{previous, step.tag, step.sound.has_value(), std::int64_t(step.delay)};
+            facts.insert(facts.end(), phasePolicy->facts.begin(), phasePolicy->facts.end());
+            const auto result = policy->invoke("select", facts);
+            const auto &observation = string(result);
+            if (std::ranges::find(phasePolicy->observations, observation) == phasePolicy->observations.end())
+                throw std::runtime_error("Invalid caption cue observation");
+            step.observation = observation;
+            previous = step.tag;
+        }
+    }
     sequence._timing = source.content.activateView(target);
     static const std::array<std::string, 2> exports{"next_cue", "cue_deadline"};
     sequence._timing->requireExports(exports);
@@ -131,6 +145,10 @@ void CaptionCues::update() {
 
 std::string_view CaptionCues::tag() const {
     return _sequence._steps.empty() ? std::string_view{} : _sequence._steps[_position].tag;
+}
+
+std::string_view CaptionCues::observation() const {
+    return _sequence._steps.empty() ? std::string_view{} : _sequence._steps[_position].observation;
 }
 
 std::optional<int> CaptionCues::nextWakeDelay() const {

@@ -8,20 +8,24 @@ namespace HackerElite {
 class ViewList;
 
 class CaptionCues {
-public:
-    using Clock = std::function<double()>;
-
     struct Step {
         ViewCanvas::Caption caption;
-        std::string tag;
+        std::string tag, observation;
         std::optional<PlaySound> sound;
         int delay;
+    };
+
+public:
+    using Clock = std::function<double()>;
+    struct PhasePolicy {
+        std::string_view target;
+        std::vector<ScriptValue> facts;
+        std::span<const std::string_view> observations;
     };
 
     class Sequence {
     public:
         Sequence(Sequence &&) noexcept = default;
-        std::span<const Step> steps() const { return _steps; }
 
     private:
         friend class CaptionCues;
@@ -34,11 +38,13 @@ public:
 
     explicit CaptionCues(Clock clock = {});
     static Sequence prepare(ViewList &view, std::size_t region, const ViewSource &source,
-                            std::string_view target, std::string_view state, std::span<const ScriptValue> args);
+                            std::string_view target, std::string_view state, std::span<const ScriptValue> args,
+                            const std::optional<PhasePolicy> &phasePolicy);
     // The prepared view must stay alive until the sequence is replaced or destroyed.
     void install(Sequence candidate);
     void update();
     std::string_view tag() const;
+    std::string_view observation() const;
     std::optional<int> nextWakeDelay() const;
     bool takeRedrawRequest() { return std::exchange(_redraw, false); }
     std::vector<SoundCommand> takeSoundCommands() { return std::exchange(_sounds, {}); }

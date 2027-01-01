@@ -1336,6 +1336,7 @@
     "company-contact-controls": { "script": "src/ui/screens/company_contact_controls.lua" },
     "company-contact-actions": {"script": "src/app/company_contact_actions.lua"},
     "remote-phone": { "script": "src/ui/screens/remote_phone.lua", "imports": ["remote"] },
+    "remote-phone-phases": { "script": "src/ui/screens/remote_phone_phases.lua" },
     "remote-voice": { "script": "src/ui/screens/remote_voice.lua", "imports": ["remote"] },
     "voice-analysis-indicator": { "script": "src/ui/screens/voice_analysis_indicator.lua" },
     "remote-password": { "script": "src/ui/screens/remote_password.lua", "imports": ["remote"] },

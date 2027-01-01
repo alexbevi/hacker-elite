@@ -4477,8 +4477,12 @@ next index or nil to wait. Each update checks at most one step. The host
 shapes captions before installation and commits each cue's caption, sound
 and deadline together. Invalid timing stops the sequence at the accepted cue.
 
-Reload can replace captions, sounds and layout while preserving tags and
-intervals. The host keeps the accepted cursor, deadline and pending sound
+An adapter can select a phase view to validate each prepared cue and assign
+a semantic observation independently of the cue tag. The caption host checks
+each observation against the adapter's supported values before installing the sequence.
+
+Reload can replace captions, sounds, layout and observations while preserving
+tags and intervals. The host keeps the accepted cursor, deadline and pending sound
 commands. A new sequence is required to change tags or intervals. The
 [shared timed form](../../src/app/timed_remote_form.h) receives read-only inputs,
 a view selector and a lifetime. It checks the lifetime and current controls

@@ -49,8 +49,8 @@ struct TimedRemoteForm::State {
         const auto &form = next->form;
         std::vector<ScriptValue> args{form.page, std::string("start")};
         args.insert(args.end(), inputs.start.begin(), inputs.start.end());
-        auto sequence = CaptionCues::prepare(next->view, *captionIndex, source, form.target, form.page, args);
-        if (inputs.validate) inputs.validate(sequence.steps());
+        auto sequence = CaptionCues::prepare(next->view, *captionIndex, source, form.target, form.page, args,
+                                             inputs.phasePolicy);
         cues.install(std::move(sequence));
         display = std::move(next);
     }
@@ -112,6 +112,7 @@ bool TimedRemoteForm::takeRedrawRequest() {
 std::string_view TimedRemoteForm::snapshot() const { return _state->binding.inputs.snapshot; }
 std::string_view TimedRemoteForm::address() const { return _state->binding.address; }
 std::string_view TimedRemoteForm::tag() const { return _state->cues.tag(); }
+std::string_view TimedRemoteForm::cueObservation() const { return _state->cues.observation(); }
 bool TimedRemoteForm::current() const { return _state->current(); }
 std::string_view TimedRemoteForm::observation() const { return _state->display->form.observation; }
 std::vector<std::shared_ptr<Button>> TimedRemoteForm::registrations() const {

@@ -124,8 +124,13 @@ choose a different caption at each step.
 The first cue starts in `ringing`. Answered calls go from ringing to
 `connecting` and `speaking`. Unanswered calls skip both. Each sequence ends
 with `hung-up` followed by `complete`. The default view signals hangup on the
-last speech sample, before playback. The adapter checks the phase order and
-uses the current phase for recording. A timing error presents an error dialog
+last speech sample, before playback. The selected
+[phone phase view](../../packs/hacker-elite/src/ui/screens/remote_phone_phases.lua)
+validates the sequence and labels each cue for the recorder. It exports
+`select(previous, phase, has_sound, delay, answered)`, where `previous` is
+empty for the first cue. Return `other`, `speaking` or `hung-up`.
+The shared caption host checks each result before publishing the sequence.
+A timing error presents an error dialog
 at the last published step.
 
 Hiding the page preserves its absolute deadline. F5 recomposes the current

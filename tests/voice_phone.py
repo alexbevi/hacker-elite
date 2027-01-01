@@ -51,6 +51,16 @@ end}
     bad_timing = view_pack(root, model["version"], "bad-timing", "remote-phone")
     route_script = (pack / "src/ui/screens/ringback.lua").read_text()
     (bad_timing / "layout.lua").write_text(route_script.replace("return cursor + 1", "return cursor + 2"))
+    phases = (base / model["views"]["remote-phone-phases"]["script"]).read_text(encoding="utf-8")
+    for name, observation in (("phone-phase-edit", "speaking"), ("phone-phase-invalid", "invalid")):
+        folder = view_pack(root, model["version"], name, "remote-phone")
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        manifest["views"]["phases"] = {"script": "phases.lua", "replaces": "hacker-elite:remote-phone-phases"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "layout.lua").write_text(route_script, encoding="utf-8")
+        (folder / "phases.lua").write_text(
+            phases.replace('  return "other"', f'  if phase == "connecting" then return "{observation}" end\n  return "other"'),
+            encoding="utf-8")
     variants = {
         'custom': 'return {answer=function(status)return status~=0 end}',
         'fresh': 'local n=0;return {answer=function(status)n=n+1;return n==1 end}',
