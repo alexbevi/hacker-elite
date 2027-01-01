@@ -17,10 +17,6 @@
 namespace HackerElite {
 class ContentSet;
 
-enum class WorldEventKind { GatewaySeizure, GatewaySeizureWarning,
-                            Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning,
-                            Pack };
-std::string_view worldEventKindName(WorldEventKind kind);
 struct GatewaySeizureEventData {
     std::string name;
     std::int32_t gatewayId;
@@ -73,12 +69,11 @@ struct PackEvent {
     bool operator==(const PackEvent &) const = default;
 };
 struct WorldEvent {
-    WorldEventKind kind;
     std::uint32_t date;
-    std::uint64_t sequence;
+    std::uint64_t sequence = 0;
     std::optional<GatewaySeizureEventData> seizure{};
     std::optional<PersonLegalEventData> legal{};
-    std::optional<PackEvent> pack{};
+    PackEvent pack;
     std::optional<PlotScene> plotScene() const;
     bool operator==(const WorldEvent &) const = default;
 };
@@ -89,9 +84,6 @@ inline constexpr std::string_view gatewaySeizureEventName = "gateway-seizure";
 inline constexpr std::string_view gatewaySeizureWarningEventName = "gateway-seizure-warning";
 bool isGatewaySeizureEvent(const WorldEvent &event);
 bool isGatewaySeizureWarningEvent(const WorldEvent &event);
-constexpr bool isGatewaySeizureKind(WorldEventKind kind) {
-    return kind == WorldEventKind::GatewaySeizure || kind == WorldEventKind::GatewaySeizureWarning;
-}
 inline constexpr std::string_view plotSceneEventName = "plot-scene";
 bool isPlotSceneEvent(const WorldEvent &event);
 PackEvent plotScenePackEvent(PlotScene scene);
@@ -123,7 +115,6 @@ inline constexpr std::string_view assignmentExpiryEffect = "assignment-expiry";
 std::optional<std::uint32_t> parseMissionAssignmentId(std::string_view payload);
 bool isAssignmentDeadlineEvent(const ContentSet &content, const PackEvent &event);
 std::optional<std::uint32_t> missionDeadlineAssignment(const ContentSet &content, const WorldEvent &event);
-void validateWorldEventAttachments(const WorldEvent &event);
 struct PlotSceneEvent {
     std::uint32_t date;
     std::uint64_t sequence;
@@ -143,7 +134,7 @@ struct WorldSchedule {
     std::map<std::string, PackRecord, std::less<>> records{};
     void selectInsertion(const ContentSet &content);
     void insertPack(std::uint32_t date, PackEvent event);
-    void insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data);
+    void insertSeizure(std::string_view name, std::uint32_t date, GatewaySeizureEventData data);
     void insertLegal(std::string_view name, std::uint32_t date, PersonLegalEventData data);
     void retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene);
     void insertPlotScene(std::uint32_t date, PlotScene scene);
@@ -156,6 +147,7 @@ struct WorldSchedule {
     friend void swap(WorldSchedule &left, WorldSchedule &right) noexcept;
     bool operator==(const WorldSchedule &other) const;
 private:
+    friend class LegalEventRequests;
     struct InsertionRule;
     std::shared_ptr<const InsertionRule> _insertion;
     void insert(WorldEvent event);
@@ -170,14 +162,20 @@ public:
     explicit LegalEventRequests(WorldSchedule &schedule) : _schedule(schedule) {}
     LegalEventRequests(const LegalEventRequests &) = delete;
     LegalEventRequests &operator=(const LegalEventRequests &) = delete;
-    std::int64_t create(WorldEvent event);
+    std::int64_t createSeizure(std::uint32_t date, GatewaySeizureEventData data);
+    std::int64_t createLegal(std::string_view name, std::uint32_t date, PersonLegalEventData data);
     void warning(std::int64_t handle, std::uint32_t date);
     void schedule(std::int64_t handle);
 private:
-    struct CapturedEvent { WorldEvent value; bool warned = false, scheduled = false; };
+    struct CapturedEvent {
+        WorldEvent value;
+        std::string_view warning;
+        bool warned = false;
+        bool scheduled = false;
+    };
     WorldSchedule &_schedule;
     std::vector<CapturedEvent> _events;
     CapturedEvent &event(std::int64_t handle);
-    void insert(const WorldEvent &value);
+    std::int64_t capture(WorldEvent event, std::string_view warning);
 };
 } // namespace HackerElite

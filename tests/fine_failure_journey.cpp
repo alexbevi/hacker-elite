@@ -257,7 +257,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         } else require(after.messages==before.messages && after.mail==before.mail,"Fine expiry added ordinary failure mail or rating effects");
         require(!t.buttons().get("hud_mission 0"),"Expired fine retained its HUD assignment");
         const auto warning=std::ranges::find_if(after.worldSchedule->events, isGatewaySeizureWarningEvent);
-        const auto terminal=std::ranges::find_if(after.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::GatewaySeizure));
+        const auto terminal=std::ranges::find_if(after.worldSchedule->events, Test::matchesScheduledEvent(gatewaySeizureEventName));
         require(
             warning != after.worldSchedule->events.end() && terminal != after.worldSchedule->events.end() &&
                 warning->date == failureDate + (reselected          ? 181

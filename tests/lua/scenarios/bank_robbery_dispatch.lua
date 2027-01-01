@@ -86,7 +86,7 @@ local function run(name)
   for _, candidate in ipairs(scenarios) do
     if candidate.name == name then case = candidate break end
   end
-  assert(case and host.named_events() and host.saved_queue_opened() and host.disk_unchanged())
+  assert(case and host.saved_queue_opened() and host.disk_unchanged())
   local prepared = host.prepare()
   unchanged()
   if case.reject then

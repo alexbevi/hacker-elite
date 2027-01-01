@@ -57,14 +57,9 @@ void phase(const ContentSet &content,PhaseOptions options={}) {
         if(options.disabled)require(after.worldSchedule->missionDueEnabled==false&&event==after.worldSchedule->events.end(),"Disabled phase was seeded");
         else {
             require(after.worldSchedule->missionDueEnabled==true&&event!=after.worldSchedule->events.end()&&
-                event->kind==WorldEventKind::Pack&&event->date==options.initialDate.value_or(seed.date+(fresh?0:86400)),"Default fine opening phase differs");
+                event->date==options.initialDate.value_or(seed.date+(fresh?0:86400)),"Default fine opening phase differs");
             if(fresh&&!options.initialDate) {
-                const std::vector<WorldEventKind> expected{WorldEventKind::Pack,WorldEventKind::Pack,
-                    WorldEventKind::Pack,WorldEventKind::Pack,
-                    WorldEventKind::Pack,WorldEventKind::Pack,
-                    WorldEventKind::Pack};
-                std::vector<WorldEventKind> actual;for(const auto &e:after.worldSchedule->events)actual.push_back(e.kind);
-                require(actual==expected &&
+                require(after.worldSchedule->events.size() == 7 &&
                         isStatelessPackEvent(after.worldSchedule->events[0], "hacker-elite", "mission-generation") &&
                         isStatelessPackEvent(after.worldSchedule->events[1], "hacker-elite", "security-reset") &&
                         isStatelessPackEvent(after.worldSchedule->events[2], "hacker-elite", "mission-due-check") &&

@@ -131,7 +131,7 @@ void legalNewsRecords(SessionState state, const ContentSet &content) {
     beforePackLegal["version"] = 149;
     rejects([&] { decodeSessionRecord(wireFrame(beforePackLegal), state.profile, content); }, SessionRecordCode::InvalidFields);
     const auto &events = state.worldSchedule->events;
-    require(isArrestWarningEvent(events[0]) && events[1].pack->name == shootingWarningEventName &&
+    require(isArrestWarningEvent(events[0]) && events[1].pack.name == shootingWarningEventName &&
             events[0].sequence < events[1].sequence && events[0].date == events[1].date,
             "Independent equal-date warning insertion changed");
     auto queue = *state.worldSchedule;
@@ -2163,7 +2163,7 @@ void missionDefinitionRecords(SessionState state, const ContentSet &content) {
     auto &foreign = invalid["state"]["world_schedule"]["events"][1]["pack"];
     foreign["owner"] = "org.example.session";
     const auto custom = decodeSessionRecord(wireFrame(invalid), state.profile, content);
-    require(custom.worldSchedule->events[1].pack->owner == "org.example.session",
+    require(custom.worldSchedule->events[1].pack.owner == "org.example.session",
             "A foreign event was validated as a bundled mission deadline");
 
     state.missions.front().definition = "org.example.survey:";
@@ -3120,7 +3120,7 @@ void seizureRecords(SessionState state, const ContentSet &content) {
     auto queue = *state.worldSchedule;
     const auto originalQueue = queue;
     bool rejected = false;
-    try { queue.insertSeizure(WorldEventKind::Pack, state.date, *events[1].seizure); }
+    try { queue.insertSeizure(arrestEventName, state.date, *events[1].seizure); }
     catch (const std::exception &) { rejected = true; }
     require(rejected && queue == originalQueue, "Invalid seizure insertion consumed sequence or changed the queue");
     auto absentDate = body; absentDate["state"]["world_schedule"]["events"][0]["seizure"].erase("wrapped_date");
@@ -3709,7 +3709,7 @@ void bankRobberyRecords(SessionState state, const ContentSet &content) {
                 restored.worldSchedule->events[0].sequence == 2 && restored.worldSchedule->events[1].sequence == 3,
             "Robbery events were merged, normalized or reordered");
     auto changed = restored;
-    auto &packed = changed.worldSchedule->events[0].pack.value().payload;
+    auto &packed = changed.worldSchedule->events[0].pack.payload;
     auto changedAttempt = Json::parse(packed);
     changedAttempt["attempt_date"] = 1;
     packed = changedAttempt.dump();

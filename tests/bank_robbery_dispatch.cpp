@@ -100,9 +100,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, const
             const auto renamed = std::ranges::find_if(due, [&](const WorldEvent &queued) {
                 return isBankRobberyEvent(queued) && queued.date < seed.date;
             });
-            require(renamed != due.end() && renamed->pack.has_value(), "Missing saved attempt to rename");
-            renamed->pack->owner = "org.example.flow";
-            renamed->pack->name = "copied-robbery";
+            require(renamed != due.end(), "Missing saved attempt to rename");
+            renamed->pack.owner = "org.example.flow";
+            renamed->pack.name = "copied-robbery";
         }
         const auto queue = *seed.worldSchedule;
         SessionStorage storage(home);
@@ -176,12 +176,6 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, const
         };
         const auto saved = [&] { return storage.load(profile, *active); };
         ScriptProgram suite(source, "bank_robbery_dispatch.lua", {
-            {"named_events", {}, Boolean, [&](Args) {
-                return std::ranges::all_of(queue.events, [](const auto &event) {
-                    return !isBankRobberyEvent(event) || (event.kind == WorldEventKind::Pack &&
-                           isStatelessPackEvent(event, "hacker-elite", "bank-robbery"));
-                });
-            }},
             {"saved_queue_opened", {}, Boolean, [&](Args) { return initialQueue == queue; }},
             {"disk_unchanged", {}, Boolean, [&](Args) { return files(home) == disk; }},
             {"world_unchanged", {}, Boolean, [&](Args) {

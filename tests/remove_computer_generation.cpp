@@ -468,7 +468,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
     for (const auto &event : calendar) {
         if (isStatelessPackEvent(event, "hacker-elite", "recent-hack-check") ||
             isStatelessPackEvent(event, "hacker-elite", "membership-fee"))
-            state.worldSchedule->insertPack(event.date, *event.pack);
+            state.worldSchedule->insertPack(event.date, event.pack);
     }
     state.date = due + 1;
     state.worldNextUpdate = due - 1;

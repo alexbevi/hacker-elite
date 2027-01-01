@@ -139,7 +139,7 @@ void run(const fs::path &slot, ResourceVariant variant, const fs::path &retail,
             std::cout << "redial=" << redial << " due-kinds";
             for (const auto &queued : state.worldSchedule->events) {
                 if (queued.date >= state.date) break;
-                std::cout << ' ' << worldEventKindName(queued.kind);
+                std::cout << ' ' << queued.pack.name;
             }
             std::cout << '\n';
         }

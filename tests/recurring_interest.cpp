@@ -627,7 +627,6 @@ void checkRegisteredRecurringEvent(Fixture &fixture, std::string_view provider, 
 
 void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path &icu, const fs::path &base,
                    const fs::path &font, bool resume) {
-    using enum WorldEventKind;
     auto shared = services(root, icu, base, font);
     for (const bool custom : {false, true}) {
         const std::string name = custom ? "fee-custom" : "fee-default";
@@ -663,8 +662,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         const auto recent = std::ranges::find_if(openingEvents, [](const auto &event) {
             return isStatelessPackEvent(event, "hacker-elite", "recent-hack-check");
         });
-        require(scheduledEvent(state, isMembershipFee).kind == Pack &&
-                    due == expected && recent != openingEvents.end() && recent->date == due &&
+        require(due == expected && recent != openingEvents.end() && recent->date == due &&
                     recent->sequence < scheduledEvent(state, isMembershipFee).sequence,
                 "Membership fee has the wrong initial date or equal-date order");
         if (!custom) {
@@ -896,7 +894,6 @@ void checkGrowth(const SessionState &state, const nlohmann::json &expected) {
 }
 
 void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
-    using enum WorldEventKind;
     auto &state = *fixture.session->state();
     state.randomSeed = 12345;
     const auto deadline = expected.at("deadline").get<std::uint32_t>();
@@ -1074,7 +1071,6 @@ void growthFine(SDL_Renderer &renderer, Fixture &fixture, const fs::path &home, 
 
 void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::path &icu, const fs::path &base,
                       const fs::path &font, bool resume) {
-    using enum WorldEventKind;
     auto shared = services(root, icu, base, font);
     nlohmann::json vectors;
     std::ifstream(root / "growth.json") >> vectors;
@@ -1107,7 +1103,6 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         fresh.worldSchedule.reset();
         const auto initial = prepareWorldSchedule(*fixture.content, fresh, true);
         require(isCompanyGrowth(initial.worldSchedule->events.front()) &&
-                    initial.worldSchedule->events.front().kind == Pack &&
                     initial.worldSchedule->events.front().date == state.date && initial.randomSeed == state.randomSeed,
                 "New session did not queue growth before generation");
         auto older = state;

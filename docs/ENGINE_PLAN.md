@@ -265,8 +265,10 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Retire a native world-event path by routing its saved events through the pack.**
-Verify that checkpoints before and after dispatch preserve the queued deadline,
+**Retire a dedicated native adapter in scheduled dispatch.**
+The queue uses pack event IDs. Have a selected Lua handler compose the effect
+through checked state operations so the native adapter can go away. Verify
+that checkpoints before and after dispatch preserve the queued deadline,
 ordered effects and RNG under the default pack. Exercise a replacement from
 the same saved checkpoint.
 

@@ -1003,7 +1003,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             "Missing recent-hack event lost the selected opening calendar phase");
     state = prepareWorldSchedule(content, state, true);
     const auto first = date(3, 1);
-    require(recentHackEvent(state).date == first && recentHackEvent(state).kind == WorldEventKind::Pack,
+    require(recentHackEvent(state).date == first,
             "The initial recent-hack deadline must belong to a pack event on the first of the following month");
     const auto unexpected = ContentSet::load({base, root / "recent-hacks-seed-unexpected"}, &data);
     require(prepareWorldSchedule(unexpected, state, false).sameWorld(state),
@@ -1095,8 +1095,8 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             GameSession alternate;
             alternate.publish(selectedOpening, selected);
             const auto rename = [](WorldEvent &event) {
-                event.pack->owner = "org.example.flow";
-                event.pack->name = "alternate-counters";
+                event.pack.owner = "org.example.flow";
+                event.pack.name = "alternate-counters";
             };
             rename(alternate.state()->worldSchedule->events[1]);
             advance(alternate, processing);
@@ -1309,7 +1309,7 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
 
         reopen(true);
         const auto &equal = advance(due);
-        require(equal.worldSchedule == queue && resetEvent(equal).kind == WorldEventKind::Pack &&
+        require(equal.worldSchedule == queue &&
                     computer(equal) == before && equal.randomSeed == seed,
                 "Paired resets ran at equality");
         if (gap) {
@@ -1369,8 +1369,8 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
             }
 
             const auto rename = [](WorldEvent &event, std::string_view name) {
-                event.pack->owner = "org.example.flow";
-                event.pack->name = name;
+                event.pack.owner = "org.example.flow";
+                event.pack.name = name;
             };
             const auto registered = ContentSet::load({base, root / "reset-handler-registered"}, &data);
             GameSession replay;
@@ -1459,17 +1459,17 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
         require(initial.randomSeed==seed.randomSeed&&initial.companyWorld==seed.companyWorld&&
                     resetEvent(initial).date==seed.date+(custom?3:0),"Selected initial reset phase mutated banks/RNG or ignored Lua");
         if(!custom) require(initial.worldSchedule->events==std::vector<WorldEvent>{
-            {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 1,
+            {.date = seed.date, .sequence = 1,
              .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
-            {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 2,
+            {.date = seed.date, .sequence = 2,
              .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
-            {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 3,
+            {.date = seed.date, .sequence = 3,
              .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
-            {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 5,
+            {.date = seed.date, .sequence = 5,
              .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}},
-            {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 6,
+            {.date = seed.date, .sequence = 6,
              .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
-            {.kind = WorldEventKind::Pack, .date = nextMonth(seed), .sequence = 4,
+            {.date = nextMonth(seed), .sequence = 4,
              .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}}},"Native supported opening order differs");
         auto missing=*s.state();std::erase_if(missing.worldSchedule->events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "security-reset");});
         const auto sequence=missing.worldSchedule->nextSequence;const auto added=prepareWorldSchedule(chosen,missing,false);

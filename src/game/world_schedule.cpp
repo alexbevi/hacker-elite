@@ -25,8 +25,8 @@ constexpr std::string_view baseOwner = "hacker-elite";
 constexpr QueueEventKey retainedPlot{baseOwner, plotSceneEventName};
 
 QueueEventKey reservationKey(const WorldEvent &event) {
-    if (!event.pack || !event.pack->stateless) return {};
-    return {event.pack->owner, event.pack->name};
+    if (!event.pack.stateless) return {};
+    return {event.pack.owner, event.pack.name};
 }
 
 bool allowsQueueSize(const WorldSchedule &schedule, std::size_t size,
@@ -51,45 +51,6 @@ void validateText(std::string_view value, std::size_t maximum) {
     try { (void)nlohmann::json(value).dump(); }
     catch (const nlohmann::json::exception &) { require(false); }
 }
-void validatePackEvent(const WorldEvent &event) {
-    require(event.kind == WorldEventKind::Pack && event.pack && event.date && event.sequence);
-    require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
-    validateWorldEventAttachments(event);
-    if (event.seizure || event.legal) {
-        require(event.pack->payload == attachedEventPayload);
-    } else if (isNpcAttemptEvent(event)) {
-        require(!event.pack->payload.empty());
-        validateText(event.pack->payload, 127);
-    } else if (isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) {
-        require(parseMissionAssignmentId(event.pack->payload).has_value());
-    } else if (isGatewayExchangeEvent(event)) {
-        (void)gatewayExchangeOrder(event);
-    } else if (isHardwareOrderEvent(event)) {
-        hardwareEventOrder(event).validate();
-    } else if (isBankRobberyEvent(event)) {
-        bankRobberyEventData(event).value().validate();
-    } else if (isPlotSceneEvent(event)) {
-        const auto scene = event.plotScene().value();
-        require(scene.act && scene.scene);
-    } else {
-        validateText(event.pack->payload, packPayloadLimit(event));
-    }
-}
-} // namespace
-
-std::string_view worldEventKindName(WorldEventKind kind) {
-    switch (kind) {
-    case WorldEventKind::Pack: return "pack";
-    case WorldEventKind::GatewaySeizure: return gatewaySeizureEventName;
-    case WorldEventKind::GatewaySeizureWarning: return gatewaySeizureWarningEventName;
-    case WorldEventKind::Arrest: return arrestEventName;
-    case WorldEventKind::ArrestWarning: return arrestWarningEventName;
-    case WorldEventKind::ShotByFeds: return shootingEventName;
-    case WorldEventKind::ShotByFedsWarning: return shootingWarningEventName;
-    }
-    return {};
-}
-
 void validateWorldEventAttachments(const WorldEvent &event) {
     require(isGatewaySeizureEvent(event) == event.seizure.has_value());
     require(isPersonLegalEvent(event) == event.legal.has_value());
@@ -108,13 +69,43 @@ void validateWorldEventAttachments(const WorldEvent &event) {
     }
 }
 
+PackEvent attachedEvent(std::string_view name) {
+    return {std::string(baseOwner), std::string(name), std::string(attachedEventPayload), true};
+}
+
+void validatePackEvent(const WorldEvent &event) {
+    require(event.date && event.sequence);
+    require(validContentPackId(event.pack.owner) && validStateKey(event.pack.name));
+    validateWorldEventAttachments(event);
+    if (event.seizure || event.legal) {
+        require(event.pack.payload == attachedEventPayload);
+    } else if (isNpcAttemptEvent(event)) {
+        require(!event.pack.payload.empty());
+        validateText(event.pack.payload, 127);
+    } else if (isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) {
+        require(parseMissionAssignmentId(event.pack.payload).has_value());
+    } else if (isGatewayExchangeEvent(event)) {
+        (void)gatewayExchangeOrder(event);
+    } else if (isHardwareOrderEvent(event)) {
+        hardwareEventOrder(event).validate();
+    } else if (isBankRobberyEvent(event)) {
+        bankRobberyEventData(event).value().validate();
+    } else if (isPlotSceneEvent(event)) {
+        const auto scene = event.plotScene().value();
+        require(scene.act && scene.scene);
+    } else {
+        validateText(event.pack.payload, packPayloadLimit(event));
+    }
+}
+} // namespace
+
 void BankRobberyEventData::validate() const {
     require(attemptDate != 0);
     transfer.validate();
 }
 
 bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::string_view name) {
-    return event.pack && event.pack->stateless && event.pack->owner == owner && event.pack->name == name;
+    return event.pack.stateless && event.pack.owner == owner && event.pack.name == name;
 }
 
 bool isLoanInterestEvent(const WorldEvent &event) {
@@ -122,33 +113,27 @@ bool isLoanInterestEvent(const WorldEvent &event) {
 }
 
 bool isArrestWarningEvent(const WorldEvent &event) {
-    return event.kind == WorldEventKind::ArrestWarning ||
-        isStatelessPackEvent(event, baseOwner, arrestWarningEventName);
+    return isStatelessPackEvent(event, baseOwner, arrestWarningEventName);
 }
 
 bool isArrestEvent(const WorldEvent &event) {
-    return event.kind == WorldEventKind::Arrest ||
-        isStatelessPackEvent(event, baseOwner, arrestEventName);
+    return isStatelessPackEvent(event, baseOwner, arrestEventName);
 }
 
 bool isPersonLegalWarningEvent(const WorldEvent &event) {
-    return isArrestWarningEvent(event) || event.kind == WorldEventKind::ShotByFedsWarning ||
-        isStatelessPackEvent(event, baseOwner, shootingWarningEventName);
+    return isArrestWarningEvent(event) || isStatelessPackEvent(event, baseOwner, shootingWarningEventName);
 }
 
 bool isPersonLegalEvent(const WorldEvent &event) {
-    return isPersonLegalWarningEvent(event) || isArrestEvent(event) || event.kind == WorldEventKind::ShotByFeds ||
-        isStatelessPackEvent(event, baseOwner, shootingEventName);
+    return isPersonLegalWarningEvent(event) || isArrestEvent(event) || isStatelessPackEvent(event, baseOwner, shootingEventName);
 }
 
 bool isGatewaySeizureWarningEvent(const WorldEvent &event) {
-    return event.kind == WorldEventKind::GatewaySeizureWarning ||
-        isStatelessPackEvent(event, baseOwner, gatewaySeizureWarningEventName);
+    return isStatelessPackEvent(event, baseOwner, gatewaySeizureWarningEventName);
 }
 
 bool isGatewaySeizureEvent(const WorldEvent &event) {
-    return isGatewaySeizureWarningEvent(event) || event.kind == WorldEventKind::GatewaySeizure ||
-        isStatelessPackEvent(event, baseOwner, gatewaySeizureEventName);
+    return isGatewaySeizureWarningEvent(event) || isStatelessPackEvent(event, baseOwner, gatewaySeizureEventName);
 }
 
 bool isPlotSceneEvent(const WorldEvent &event) {
@@ -161,7 +146,7 @@ PackEvent plotScenePackEvent(PlotScene scene) {
 
 std::optional<PlotScene> WorldEvent::plotScene() const {
     if (!isPlotSceneEvent(*this)) return std::nullopt;
-    const auto &payload = pack.value().payload;
+    const auto &payload = pack.payload;
     require(payload.size() <= packPayloadLimit(*this));
     return SessionRecordCodec::plotSceneValue(SessionRecordCodec::packPayloadValue(payload));
 }
@@ -183,7 +168,7 @@ bool isHardwareOrderEvent(const WorldEvent &event) {
 
 HardwareOrder hardwareEventOrder(const WorldEvent &event) {
     require(isHardwareOrderEvent(event));
-    const auto &payload = event.pack.value().payload;
+    const auto &payload = event.pack.payload;
     require(payload.size() <= packPayloadLimit(event));
     return SessionRecordCodec::hardwareValue(SessionRecordCodec::packPayloadValue(payload),
                                              SessionRecordCodec::statelessEventRecordVersion);
@@ -195,7 +180,7 @@ bool isBankRobberyEvent(const WorldEvent &event) {
 
 std::optional<BankRobberyEventData> bankRobberyEventData(const WorldEvent &event) {
     if (!isBankRobberyEvent(event)) return std::nullopt;
-    const auto &payload = event.pack.value().payload;
+    const auto &payload = event.pack.payload;
     require(payload.size() <= packPayloadLimit(event));
     return SessionRecordCodec::robberyValue(SessionRecordCodec::packPayloadValue(payload));
 }
@@ -206,7 +191,7 @@ bool isGatewayExchangeEvent(const WorldEvent &event) {
 
 GatewayExchange gatewayExchangeOrder(const WorldEvent &event) {
     require(isGatewayExchangeEvent(event));
-    const auto &payload = event.pack.value().payload;
+    const auto &payload = event.pack.payload;
     require(payload.size() <= packPayloadLimit(event));
     return SessionRecordCodec::exchangeValue(SessionRecordCodec::packPayloadValue(payload),
                                              SessionRecordCodec::statelessEventRecordVersion);
@@ -218,7 +203,7 @@ bool isNpcAttemptEvent(const WorldEvent &event) {
 
 std::string_view npcAttemptInvestigator(const WorldEvent &event) {
     if (!isNpcAttemptEvent(event)) return {};
-    return event.pack->payload;
+    return event.pack.payload;
 }
 
 std::optional<std::uint32_t> parseMissionAssignmentId(std::string_view payload) {
@@ -237,8 +222,8 @@ bool isAssignmentDeadlineEvent(const ContentSet &content, const PackEvent &event
 }
 
 std::optional<std::uint32_t> missionDeadlineAssignment(const ContentSet &content, const WorldEvent &event) {
-    if (!event.pack || !isAssignmentDeadlineEvent(content, *event.pack)) return std::nullopt;
-    const auto assignment = parseMissionAssignmentId(event.pack->payload);
+    if (!isAssignmentDeadlineEvent(content, event.pack)) return std::nullopt;
+    const auto assignment = parseMissionAssignmentId(event.pack.payload);
     require(assignment.has_value());
     return assignment;
 }
@@ -311,23 +296,16 @@ void swap(WorldSchedule &left, WorldSchedule &right) noexcept {
     left._insertion.swap(right._insertion);
 }
 
-void WorldSchedule::insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data) {
-    require(isGatewaySeizureKind(kind));
-    insert(WorldEvent{.kind = WorldEventKind::Pack, .date = date, .sequence = nextSequence,
-                      .seizure = std::move(data),
-                      .pack = PackEvent{std::string(baseOwner), std::string(worldEventKindName(kind)),
-                                        std::string(attachedEventPayload), true}});
+void WorldSchedule::insertSeizure(std::string_view name, std::uint32_t date, GatewaySeizureEventData data) {
+    require(name == gatewaySeizureEventName || name == gatewaySeizureWarningEventName);
+    insert({.date = date, .seizure = std::move(data), .pack = attachedEvent(name)});
 }
 void WorldSchedule::insertLegal(std::string_view name, std::uint32_t date, PersonLegalEventData data) {
-    insert(WorldEvent{.kind = WorldEventKind::Pack, .date = date, .sequence = nextSequence,
-                      .legal = std::move(data),
-                      .pack = PackEvent{std::string(baseOwner), std::string(name), std::string(attachedEventPayload), true}});
+    insert({.date = date, .legal = std::move(data), .pack = attachedEvent(name)});
 }
 void WorldSchedule::insertPack(std::uint32_t date, PackEvent data) {
     require(data.stateless || records.contains(data.owner));
-    WorldEvent event{WorldEventKind::Pack, date, nextSequence};
-    event.pack = std::move(data);
-    insert(std::move(event));
+    insert({.date = date, .pack = std::move(data)});
 }
 void WorldSchedule::retainPlotScene(std::uint32_t date, std::uint32_t act, std::uint32_t scene) {
     require(date && act && scene && pendingPlots.empty() && nextSequence && nextSequence != UINT64_MAX);
@@ -381,12 +359,13 @@ void WorldSchedule::selectPlotScenes(const std::function<bool(PlotScene)> &runna
         return true;
     });
     for (const auto &scene : promote)
-        updated.place(WorldEvent{.kind = WorldEventKind::Pack, .date = scene.date, .sequence = scene.sequence,
+        updated.place(WorldEvent{.date = scene.date, .sequence = scene.sequence,
                                  .pack = plotScenePackEvent({scene.act, scene.scene})});
     *this = std::move(updated);
 }
 void WorldSchedule::insert(WorldEvent event) {
     require(event.date && nextSequence && nextSequence != UINT64_MAX);
+    event.sequence = nextSequence;
     place(std::move(event));
     ++nextSequence;
 }
@@ -449,7 +428,7 @@ void WorldSchedule::validate() const {
     std::uint32_t latestDate = 0;
     for (const auto &event : events) {
         validatePackEvent(event);
-        if (event.pack && !event.pack->stateless) require(records.contains(event.pack->owner));
+        if (!event.pack.stateless) require(records.contains(event.pack.owner));
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         require(latestDate <= std::uint64_t(event.date) + 1);
         latestDate = std::max(latestDate, event.date);
@@ -457,34 +436,40 @@ void WorldSchedule::validate() const {
     if (_insertion)
         require(allowsQueueSize(*this, total, _insertion->reservations));
 }
-std::int64_t LegalEventRequests::create(WorldEvent value) {
-    require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||
-        value.kind == WorldEventKind::Arrest || value.kind == WorldEventKind::ShotByFeds));
-    require(value.date && !value.pack);
+std::int64_t LegalEventRequests::createSeizure(std::uint32_t date, GatewaySeizureEventData data) {
+    return capture({.date = date, .seizure = std::move(data), .pack = attachedEvent(gatewaySeizureEventName)},
+                   gatewaySeizureWarningEventName);
+}
+std::int64_t LegalEventRequests::createLegal(std::string_view name, std::uint32_t date, PersonLegalEventData data) {
+    require(name == arrestEventName || name == shootingEventName);
+    return capture({.date = date, .legal = std::move(data), .pack = attachedEvent(name)},
+                   name == arrestEventName ? arrestWarningEventName : shootingWarningEventName);
+}
+std::int64_t LegalEventRequests::capture(WorldEvent value, std::string_view warning) {
+    require(_events.size() < 256 && value.date);
     validateWorldEventAttachments(value);
-    value.sequence = 0;
-    _events.push_back({std::move(value)});
+    _events.push_back({std::move(value), warning});
     return std::int64_t(_events.size() - 1);
 }
 LegalEventRequests::CapturedEvent &LegalEventRequests::event(std::int64_t handle) {
     require(handle >= 0 && std::uint64_t(handle) < _events.size());
     return _events[std::size_t(handle)];
 }
-void LegalEventRequests::insert(const WorldEvent &value) {
-    if (value.seizure) _schedule.insertSeizure(value.kind, value.date, *value.seizure);
-    else _schedule.insertLegal(worldEventKindName(value.kind), value.date, *value.legal);
-}
 void LegalEventRequests::warning(std::int64_t handle, std::uint32_t date) {
-    auto &captured = event(handle); require(!captured.warned);
+    auto &captured = event(handle);
+    require(!captured.warned);
     auto warning = captured.value;
-    warning.kind = warning.kind == WorldEventKind::GatewaySeizure ? WorldEventKind::GatewaySeizureWarning :
-        warning.kind == WorldEventKind::Arrest ? WorldEventKind::ArrestWarning : WorldEventKind::ShotByFedsWarning;
+    warning.pack.name = captured.warning;
     if (warning.seizure) warning.seizure->wrappedDate = captured.value.date;
     else warning.legal->wrappedDate = captured.value.date;
-    warning.date = date; insert(warning); captured.warned = true;
+    warning.date = date;
+    _schedule.insert(std::move(warning));
+    captured.warned = true;
 }
 void LegalEventRequests::schedule(std::int64_t handle) {
-    auto &captured = event(handle); require(!captured.scheduled);
-    insert(captured.value); captured.scheduled = true;
+    auto &captured = event(handle);
+    require(!captured.scheduled);
+    _schedule.insert(captured.value);
+    captured.scheduled = true;
 }
 } // namespace HackerElite

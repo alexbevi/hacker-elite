@@ -8,31 +8,8 @@ inline PackEvent basePackEvent(std::string_view name, std::string payload = {}) 
     return {"hacker-elite", std::string(name), std::move(payload), true};
 }
 
-inline WorldEventKind legacyFixtureEventKind(const WorldEvent &event) {
-    for (const auto kind : {WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
-                           WorldEventKind::ArrestWarning, WorldEventKind::Arrest,
-                           WorldEventKind::ShotByFedsWarning, WorldEventKind::ShotByFeds}) {
-        if (isStatelessPackEvent(event, "hacker-elite", worldEventKindName(kind))) return kind;
-    }
-    return event.kind;
-}
-
-inline auto matchesScheduledEvent(WorldEventKind kind) {
-    return [kind](const WorldEvent &event) {
-        return event.kind == kind ||
-            isStatelessPackEvent(event, "hacker-elite", worldEventKindName(kind));
-    };
-}
-
 inline auto matchesScheduledEvent(std::string_view name) {
     return [name](const WorldEvent &event) { return isStatelessPackEvent(event, "hacker-elite", name); };
-}
-
-inline std::string_view fixtureEventName(const WorldEvent &event) {
-    for (const auto *name : {"loan-interest", "mission-generation", "offer-expiry", "security-reset", "npc-dispatch", "npc-attempt", "mission-due-check", "recent-hack-check"})
-        if (matchesScheduledEvent(name)(event)) return name;
-    if (isHardwareOrderEvent(event) || isPlotSceneEvent(event)) return event.pack->name;
-    return worldEventKindName(legacyFixtureEventKind(event));
 }
 
 template<class Identity>

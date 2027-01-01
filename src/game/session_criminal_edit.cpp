@@ -122,10 +122,8 @@ SessionCriminalEdit GameSession::prepareCriminalArrest(RecordId id, const Conten
     if (dates) {
         require(data->after->worldSchedule.has_value(), "Arrest needs a known legal schedule");
         LegalEventRequests events(*data->after->worldSchedule);
-        WorldEvent event{WorldEventKind::Arrest, dates->first, 0};
-        event.legal = PersonLegalEventData{*record->field("Name"),
-            {arrestRule, "hacker-elite:remote.criminal.arrest.reason", {}}};
-        const auto handle = events.create(std::move(event));
+        const auto handle = events.createLegal(arrestEventName, dates->first, {*record->field("Name"),
+            {arrestRule, "hacker-elite:remote.criminal.arrest.reason", {}}});
         events.schedule(handle);
         events.warning(handle, dates->second);
         data->after->validate(content);

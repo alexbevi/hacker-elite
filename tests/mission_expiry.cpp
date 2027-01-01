@@ -21,7 +21,7 @@ namespace fs = std::filesystem;
 constexpr std::uint32_t day = 86400, week = 7 * day;
 
 WorldEvent expectedExpiry(std::uint32_t date, std::uint64_t sequence) {
-    return {.kind = WorldEventKind::Pack, .date = date, .sequence = sequence,
+    return {.date = date, .sequence = sequence,
             .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}};
 }
 void require(bool value, const char *reason) { if (!value) throw std::runtime_error(reason); }
@@ -150,8 +150,7 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     require(deadlines(content, world) == ids, "Lua deadline lost assignment identity or equal-time insertion order");
     for (const auto &event : world.worldSchedule->events) {
         if (!missionDeadlineAssignment(content, event)) continue;
-        require(event.kind == WorldEventKind::Pack &&
-                    isStatelessPackEvent(event, "hacker-elite", "mission-deadline") && event.date == due,
+        require(isStatelessPackEvent(event, "hacker-elite", "mission-deadline") && event.date == due,
                 "Authored deadline did not use the selected date and pack event name");
     }
     SessionMail mail(content);
@@ -235,9 +234,9 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
         restoreReplay("deadline-registration");
         for (auto &event : replay->state()->worldSchedule->events) {
             if (!missionDeadlineAssignment(*selection, event)) continue;
-            event.pack->owner = "org.example.flow";
-            event.pack->name = name;
-            if (!payload.empty()) event.pack->payload = payload;
+            event.pack.owner = "org.example.flow";
+            event.pack.name = name;
+            if (!payload.empty()) event.pack.payload = payload;
         }
     };
     ScriptProgram suite(std::string(source.begin(), source.end()), "assignment_deadline.lua", {
@@ -399,15 +398,15 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     Test::addCompanyWorld(seeded);
     const auto schedule = prepareWorldSchedule(content, seeded, true);
     require(schedule.worldSchedule->events == std::vector<WorldEvent>{
-                {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 1,
+                {.date = seeded.date, .sequence = 1,
                  .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
-                {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 2,
+                {.date = seeded.date, .sequence = 2,
                  .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
-                {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 3,
+                {.date = seeded.date, .sequence = 3,
                  .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
-                expectedExpiry(seeded.date, 5), {.kind = WorldEventKind::Pack, .date = seeded.date, .sequence = 6,
+                expectedExpiry(seeded.date, 5), {.date = seeded.date, .sequence = 6,
                  .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
-                {.kind = WorldEventKind::Pack, .date = recent, .sequence = 4,
+                {.date = recent, .sequence = 4,
                  .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}}},
             "Opening event order differs from types 2/3/4/5/8/9");
     auto older = seeded;
@@ -416,16 +415,16 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     older.worldSchedule->insertPack(older.date + 3600, Test::basePackEvent("mission-generation"));
     const auto upgraded = prepareWorldSchedule(content, older, false);
     require(upgraded.worldSchedule->events == std::vector<WorldEvent>{
-                {.kind = WorldEventKind::Pack, .date = older.date, .sequence = 1,
+                {.date = older.date, .sequence = 1,
                  .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
-                {.kind = WorldEventKind::Pack, .date = older.date + 3600, .sequence = 2,
+                {.date = older.date + 3600, .sequence = 2,
                  .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
-                {.kind = WorldEventKind::Pack, .date = older.date + 28800, .sequence = 3,
+                {.date = older.date + 28800, .sequence = 3,
                  .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
-                {.kind = WorldEventKind::Pack, .date = older.date + day, .sequence = 4,
+                {.date = older.date + day, .sequence = 4,
                  .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
                 expectedExpiry(older.date + week, 6),
-                {.kind = WorldEventKind::Pack, .date = recent, .sequence = 5,
+                {.date = recent, .sequence = 5,
                  .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}}} &&
                 upgraded.randomSeed == older.randomSeed &&
                 upgraded.missionBoard == older.missionBoard, "Missing expiry reseeded known events or changed world facts");
@@ -514,9 +513,9 @@ void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
         verifyScheduledOffer(root, content, pending.state(), customContacts);
         const auto sequence = state.worldSchedule->nextSequence;
         std::vector<WorldEvent> expectedEvents{
-            {.kind = WorldEventKind::Pack, .date = first + week, .sequence = sequence, .pack = generation},
+            {.date = first + week, .sequence = sequence, .pack = generation},
             expectedExpiry(first + week, sequence + 1),
-            {.kind = WorldEventKind::Pack, .date = first + 30 * day, .sequence = sequence + 2,
+            {.date = first + 30 * day, .sequence = sequence + 2,
              .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
         };
         if (futureGeneration) expectedEvents.push_back(*futureGeneration);

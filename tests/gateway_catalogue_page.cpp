@@ -91,9 +91,9 @@ void runDeliveryScenario(const std::filesystem::path &root, const std::filesyste
         {"rename_exchange_event", {}, Nil, [&](Args) -> ScriptValue {
             auto &events = world().worldSchedule->events;
             const auto event = std::ranges::find_if(events, isGatewayExchangeEvent);
-            require(event != events.end() && event->pack.has_value(), "Missing saved exchange event");
-            event->pack->owner = "org.example.flow";
-            event->pack->name = "copied-exchange";
+            require(event != events.end(), "Missing saved exchange event");
+            event->pack.owner = "org.example.flow";
+            event->pack.name = "copied-exchange";
             return {};
         }},
         {"at", {Integer}, Nil, [&](Args args) -> ScriptValue {
@@ -714,7 +714,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         session.save(*shared->sessions, *shared->content);
         const auto &queue = *session.state()->worldSchedule;
         const auto orderEvent = std::ranges::find_if(queue.events, isGatewayExchangeEvent);
-        require(orderEvent != queue.events.end() && orderEvent->kind == WorldEventKind::Pack &&
+        require(orderEvent != queue.events.end() &&
                     isStatelessPackEvent(*orderEvent, "hacker-elite", "gateway-exchange"),
                 "Purchased gateway was not scheduled as a pack event");
         const auto sequence = orderEvent->sequence;
@@ -757,7 +757,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Restoring the paid order lost the selected confirmation");
         for (auto &event : world.worldSchedule->events) {
             if (isGatewayExchangeEvent(event)) {
-                require(event.pack && event.pack->stateless && event.date == deadline && event.sequence == sequence,
+                require(event.pack.stateless && event.date == deadline && event.sequence == sequence,
                         "Reopening lost the pack event, purchased deadline or insertion sequence");
                 continue;
             }

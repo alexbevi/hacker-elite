@@ -506,8 +506,8 @@ void SessionState::validate(const ContentSet &content) const {
                 require(mission != missions.end() && mission->definition && missionDeadlines.insert(*id).second);
             }
             std::string_view name;
-            if (event.pack->stateless && event.pack->owner == basePackId)
-                name = event.pack->name;
+            if (event.pack.stateless && event.pack.owner == basePackId)
+                name = event.pack.name;
 
             if (name == plotSceneEventName) {
                 require(campaignPrograms.has_value());

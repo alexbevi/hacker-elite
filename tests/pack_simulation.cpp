@@ -25,7 +25,7 @@ void checkDispatchPolicy(const WorldSchedule &schedule, const fs::path &file) {
             const auto &owner = std::get<std::string>(args[0]);
             std::string payloads;
             for (const auto &event : schedule.events)
-                if (event.pack && event.pack->owner == owner) payloads += event.pack->payload;
+                if (event.pack.owner == owner) payloads += event.pack.payload;
             return payloads;
         }},
     });
@@ -40,7 +40,7 @@ void checkInterestRule(const SessionState &state, const fs::path &file, bool def
             const auto &name = std::get<std::string>(args[1]);
             const auto &events = state.worldSchedule->events;
             const auto event = std::ranges::find_if(events, [&](const auto &entry) {
-                return entry.pack && entry.pack->owner == owner && entry.pack->name == name;
+                return entry.pack.owner == owner && entry.pack.name == name;
             });
             require(event != events.end());
             return std::int64_t(event->date);
@@ -77,7 +77,7 @@ void checkOpeningEvents(const SessionState &state, const fs::path &file, const f
         {"event_payload", {String, String}, String, [&](auto args) -> ScriptValue {
             const auto event = findEvent(args);
             require(event != events.end());
-            return event->pack->payload;
+            return event->pack.payload;
         }},
     });
     if (mode == "check-queue-only-successor") {
@@ -97,7 +97,7 @@ void advance(GameSession &session, const fs::path &mode) {
     auto &live = *session.state();
     const auto &events = live.worldSchedule->events;
     const auto pending = std::ranges::find_if(events, [](const auto &event) {
-        return event.pack && event.pack->owner != "hacker-elite";
+        return event.pack.owner != "hacker-elite";
     });
     const bool rejectLater = rejectsLater(mode);
     if (mode == "later" || rejectLater) live.date += 120;

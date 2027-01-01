@@ -68,11 +68,11 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
     require(expected.npcWorld->people[1].missions==before.npcWorld->people[1].missions,"Active catch consumed an NPC queue");
     const auto convictions=*expected.findComputer("criminal")->records.first("Name","Agent")->field("Convictions");
     require(convictions==(scenario.action>=4?"Unauthorised systems access\n":"None"),"Active prefix lost the criminal-record branch");
-    const auto countKind = [&](WorldEventKind kind) {
+    const auto countKind = [&](std::string_view kind) {
         return std::ranges::count_if(expected.worldSchedule->events, Test::matchesScheduledEvent(kind));
     };
     const auto requests=int(bool(scenario.action&8))+int(bool(scenario.action&16));
-    require(countKind(WorldEventKind::GatewaySeizure)==requests && countKind(WorldEventKind::GatewaySeizureWarning)==requests,
+    require(countKind(gatewaySeizureEventName)==requests && countKind(gatewaySeizureWarningEventName)==requests,
         "Active catch lost independent legal bits");
     for(const auto &event:expected.worldSchedule->events)if(event.seizure)require(event.seizure->gatewayId==17,"Active legal request lost gateway identity");
     require(std::ranges::count(expected.missions,20,&SessionMission::type)==int(bool(scenario.action&4)),"Active catch did not assign its fine");

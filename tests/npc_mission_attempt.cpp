@@ -211,7 +211,7 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     require(checkpoint.has_value(), "Named attempt replay checkpoint is missing");
     const auto &queue = *checkpoint->state.worldSchedule;
     const auto savedAttempt = std::ranges::find_if(queue.events, isNpcAttemptEvent);
-    require(savedAttempt != queue.events.end() && savedAttempt->kind == WorldEventKind::Pack &&
+    require(savedAttempt != queue.events.end() &&
                 isStatelessPackEvent(*savedAttempt, "hacker-elite", "npc-attempt"),
             "Named attempt replay requires a saved pack event");
     const auto openAtDeadline = [&](GameSession &game, const ContentSet &selected) -> SessionState & {
@@ -245,7 +245,7 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     require(retained.worldSchedule == expectedQueue && retained.npcWorld == checkpoint->state.npcWorld &&
                 retained.randomSeed == checkpoint->state.randomSeed,
             "The alternate attempt rule did not retain the saved assignment");
-    expectedQueue.insertPack(savedAttempt->date + 45, *savedAttempt->pack);
+    expectedQueue.insertPack(savedAttempt->date + 45, savedAttempt->pack);
     require(deferred.worldSchedule == expectedQueue && deferred.npcWorld == checkpoint->state.npcWorld &&
                 deferred.randomSeed == checkpoint->state.randomSeed,
             "Deferring a named attempt changed its saved investigator, queue head or RNG");
@@ -289,9 +289,9 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
             if (std::get<bool>(args[1])) {
                 auto &events = state.worldSchedule->events;
                 const auto entry = std::ranges::find(events, savedAttempt->sequence, &WorldEvent::sequence);
-                require(entry != events.end() && entry->pack.has_value(), "Missing saved investigator event");
-                entry->pack->owner = "org.example.flow";
-                entry->pack->name = "copied-attempt";
+                require(entry != events.end(), "Missing saved investigator event");
+                entry->pack.owner = "org.example.flow";
+                entry->pack.name = "copied-attempt";
             }
             const auto before = encodeSessionRecord(state, selected);
             std::string diagnostic;

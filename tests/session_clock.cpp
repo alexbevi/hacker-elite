@@ -103,9 +103,9 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
             const auto entry = std::ranges::find_if(events, [](const auto &event) {
                 return event.plotScene() == PlotScene{1, 2};
             });
-            require(entry != events.end() && entry->pack.has_value(), "Missing saved scene to rename");
-            entry->pack->owner = "org.example.scene-rules";
-            entry->pack->name = "copied-scene";
+            require(entry != events.end(), "Missing saved scene to rename");
+            entry->pack.owner = "org.example.scene-rules";
+            entry->pack.name = "copied-scene";
             return {};
         }},
         {"remember", {}, Nil, [&](Args) -> ScriptValue {
@@ -188,8 +188,8 @@ void verifyDefaultSceneAdmission(const ContentSet &content, const fs::path &root
             } else {
                 for (const auto &row : schedule.events) {
                     const auto scene = row.plotScene().value_or(PlotScene{});
-                    const auto event = row.pack && row.pack->stateless
-                        ? row.pack->owner + ":" + row.pack->name : std::string(worldEventKindName(row.kind));
+                    const auto event = row.pack.stateless
+                        ? row.pack.owner + ":" + row.pack.name : std::string("pack");
                     rows << event << ' ' << scene.act << ' ' << scene.scene << ' ' << row.date << ' ' << row.sequence << '\n';
                 }
             }
@@ -411,7 +411,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         }
         auto inserted = before;
         inserted.insertPack(110, Test::basePackEvent("mission-due-check"));
-        const WorldEvent newTie{.kind = WorldEventKind::Pack, .date = 110, .sequence = before.nextSequence,
+        const WorldEvent newTie{.date = 110, .sequence = before.nextSequence,
                  .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}};
         inserted.validate();
         require(inserted.events == std::vector{newTie, before.events[0], before.events[1]},
@@ -420,7 +420,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         inserted.insertPack(109, Test::basePackEvent("offer-expiry"));
         inserted.validate();
         const auto earlier = inserted.detachDue(110);
-        require(earlier == std::vector{WorldEvent{.kind = WorldEventKind::Pack, .date = 109,
+        require(earlier == std::vector{WorldEvent{.date = 109,
                     .sequence = before.nextSequence + 1, .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}}},
                 "An earlier insertion failed to become due before the shifted group");
         require(inserted.detachDue(111) == std::vector{newTie} && inserted.detachDue(111).empty() &&
@@ -559,7 +559,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                 for (const auto &event : queue.events) {
                     if (event.date != argument(args, 0)) continue;
                     if (!rows.empty()) rows += ' ';
-                    rows += event.pack->name + ":" + std::to_string(event.sequence);
+                    rows += event.pack.name + ":" + std::to_string(event.sequence);
                 }
                 return rows;
             }},
@@ -658,8 +658,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         state.bootComplete = true;
         state.speed = 4;
         const auto deadline = state.date + 10;
-        require(state.worldSchedule->events[0].pack &&
-                    state.worldSchedule->events[0].plotScene() == PlotScene{1, 2} &&
+        require(state.worldSchedule->events[0].plotScene() == PlotScene{1, 2} &&
                     state.worldSchedule->events[0].sequence == 1 && state.worldSchedule->events[1].sequence == 2,
                 "Scene activation lost the original tie order or sequence");
         running.updateClock(151);

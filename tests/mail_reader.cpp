@@ -183,7 +183,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto profile = created.state()->profile;
         const auto &events = created.state()->worldSchedule->events;
         const auto pending = std::ranges::find_if(events, [](const auto &event) {
-            return event.pack && event.pack->owner == "notice-fixture";
+            return event.pack.owner == "notice-fixture";
         });
         require(pending != events.end(), "The pack did not seed its notice");
         const auto deadline = pending->date;
@@ -216,7 +216,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         restored.state()->worldNextUpdate = deadline - 1;
         inspect("dispatch_pack_notice", *shared, restored);
         require(std::ranges::none_of(restored.state()->worldSchedule->events, [](const auto &event) {
-            return event.pack && event.pack->owner == "notice-fixture";
+            return event.pack.owner == "notice-fixture";
         }), "Delivered one-shot notice stayed queued");
         restored.save(storage, content);
         restored.reset();
@@ -240,7 +240,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
 
         inspect("request_pack_notice", *shared, session);
         const auto event = std::ranges::find_if(session.state()->worldSchedule->events, [](const auto &entry) {
-            return entry.pack && entry.pack->owner == "notice-fixture" && entry.pack->name == "notice";
+            return entry.pack.owner == "notice-fixture" && entry.pack.name == "notice";
         });
         require(event != session.state()->worldSchedule->events.end() &&
                     event->date == session.state()->date + 60 && event->sequence == before.nextSequence,

@@ -383,10 +383,10 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
         : handler.requirements.contains("pack-actor-account-effects-v1");
     if (selectsRule) {
         constexpr auto failure = "Invalid actor account effect or recipient";
-        actions.push_back(packRuleOperation("prepare_actor_account_effects", Integer, event.pack->owner, handler,
+        actions.push_back(packRuleOperation("prepare_actor_account_effects", Integer, event.pack.owner, handler,
                                            failure, prepare));
         actions.push_back({"apply_actor_account_effect", {}, Nil, applyNext});
-        actions.push_back(packRuleOperation("collect_actor_account_effects", Nil, event.pack->owner, handler,
+        actions.push_back(packRuleOperation("collect_actor_account_effects", Nil, event.pack.owner, handler,
                                            failure, collect));
         return;
     }

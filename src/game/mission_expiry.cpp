@@ -283,7 +283,7 @@ bool MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::opt
     using enum ScriptKind;
     if (handler.requirements.contains("pack-board-housekeeping-v3") && !effectRegistered) return false;
     if (handler.requirements.contains("pack-board-housekeeping-v2")) {
-        actions.push_back(packRuleOperation("prepare_board_housekeeping", Nil, event.pack->owner, handler,
+        actions.push_back(packRuleOperation("prepare_board_housekeeping", Nil, event.pack.owner, handler,
             "Unavailable board housekeeping provider", [this, &plan, &candidate](std::string_view target) -> ScriptValue {
                 prepareEvent(plan, candidate, target);
                 return {};
@@ -293,7 +293,7 @@ bool MissionExpiry::bindEvent(std::vector<ScriptHostFunction> &actions, std::opt
     }
     if (!handler.requirements.contains("pack-board-housekeeping-v1")) return false;
 
-    actions.push_back(packRuleOperation("apply_board_housekeeping", Nil, event.pack->owner, handler,
+    actions.push_back(packRuleOperation("apply_board_housekeeping", Nil, event.pack.owner, handler,
         "Unavailable board housekeeping provider", [this, &plan, &candidate, &logsChanged](std::string_view target) -> ScriptValue {
             settleEvent(plan, candidate, logsChanged, target);
             return {};

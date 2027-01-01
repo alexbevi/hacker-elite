@@ -336,7 +336,7 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
     if (named) {
         const auto bindNamed = [&](const char *name, ScriptKind result, auto operation) {
             actions.push_back({name, {String, String}, result,
-                [owner = event.pack->owner, provider = handler.provider, operation](auto args) -> ScriptValue {
+                [owner = event.pack.owner, provider = handler.provider, operation](auto args) -> ScriptValue {
                     constexpr auto failure = "Invalid company stock operation";
                     const auto growth = requirePackBehavior(std::get<std::string>(args[0]), owner, provider, failure);
                     const auto stock = requirePackBehavior(std::get<std::string>(args[1]), owner, provider, failure);

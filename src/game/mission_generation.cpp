@@ -1511,17 +1511,17 @@ bool MissionGeneration::bindOfferEvent(std::vector<ScriptHostFunction> &actions,
     using enum ScriptKind;
     if (handler.requirements.contains("pack-mission-offer-effects-v3") && !effectRegistered) return false;
     if (handler.requirements.contains("pack-mission-offer-effects-v2")) {
-        actions.push_back(packRuleOperation("prepare_mission_offers", Nil, event.pack->owner, handler,
+        actions.push_back(packRuleOperation("prepare_mission_offers", Nil, event.pack.owner, handler,
             "Unavailable offer generation provider",
             [this, world](std::string_view target) { return prepareOfferEvent(world, target); }));
-        actions.push_back(packRuleOperation("capture_offer_contacts", Nil, event.pack->owner, handler,
+        actions.push_back(packRuleOperation("capture_offer_contacts", Nil, event.pack.owner, handler,
             "Unavailable offer Contact provider",
             [this, world](std::string_view target) { return completeOfferEvent(world, target); }));
         return true;
     }
     if (!handler.requirements.contains("pack-mission-offer-effects-v1")) return false;
 
-    actions.push_back(packRuleOperation("apply_mission_offer_generation", Nil, event.pack->owner, handler,
+    actions.push_back(packRuleOperation("apply_mission_offer_generation", Nil, event.pack.owner, handler,
         "Unavailable offer generation provider",
         [this, world](std::string_view target) {
             return applyOfferEvent(world, target, legacyOfferRules(world).contacts);

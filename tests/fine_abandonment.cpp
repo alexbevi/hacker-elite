@@ -63,7 +63,7 @@ Json run(const ContentSet &content,const fs::path &root, bool includeReason) {
             if(after.worldSchedule)for(const auto &event:after.worldSchedule->events)
                 if(event.sequence>=before.worldSchedule->nextSequence) {
                     require(event.seizure.has_value(),"Unexpected default refusal kind");
-                    Json observed{{"kind",worldEventKindName(Test::legacyFixtureEventKind(event))}, {"offset",event.date-before.date},
+                    Json observed{{"kind",event.pack.name}, {"offset",event.date-before.date},
                         {"gateway",event.seizure->gatewayId},{"name",event.seizure->name},
                         {"amount",std::get<std::int64_t>(event.seizure->reason.arguments.at("amount"))}};
                     if (includeReason) {

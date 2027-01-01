@@ -101,7 +101,7 @@ void bindRecurringCompatibility(const ContentSet &content, const WorldEvent &eve
         }},
     }, cancellation);
     const std::array<ScriptValue, 2 + sizeof...(Facts)> facts{
-        event.pack->owner, event.pack->name, std::forward<Facts>(extraFacts)...,
+        event.pack.owner, event.pack.name, std::forward<Facts>(extraFacts)...,
     };
     selecting = true;
     rule->invoke("bind", facts, cancellation);
@@ -1183,7 +1183,7 @@ public:
 
     void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler, bool selectsRule) {
         if (selectsRule) {
-            actions.push_back(packRuleOperation("select_npc_dispatch", ScriptKind::Boolean, _event.pack->owner, handler,
+            actions.push_back(packRuleOperation("select_npc_dispatch", ScriptKind::Boolean, _event.pack.owner, handler,
                 "Unavailable NPC dispatch provider", [this](std::string_view rule) { return prepare(rule); }));
         } else {
             actions.push_back(prepareLegacyBinding());
@@ -1283,11 +1283,11 @@ public:
         _investigator = npcAttemptInvestigator(_event);
         if (_investigator.empty()) throw std::runtime_error("NPC attempt effect requires a saved investigator");
         if (handler.requirements.contains("pack-npc-attempt-effects-v1")) {
-            actions.push_back(packRuleOperation("select_npc_attempt", Boolean, _event.pack->owner, handler,
+            actions.push_back(packRuleOperation("select_npc_attempt", Boolean, _event.pack.owner, handler,
                 "Unavailable NPC attempt provider", [this](std::string_view rule) { return stage({.attempt = rule}); }));
             actions.push_back({"select_npc_attempt_rules", {String, String}, Boolean,
                 [this, provider = handler.provider](auto args) -> ScriptValue {
-                    const auto &owner = _event.pack->owner;
+                    const auto &owner = _event.pack.owner;
                     const auto attempt = requirePackBehavior(std::get<std::string>(args[0]), owner, provider,
                                                              "Unavailable NPC attempt provider");
                     const auto queue = requirePackBehavior(std::get<std::string>(args[1]), owner, provider,
@@ -1390,7 +1390,7 @@ WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &c
 }
 
 void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) {
-    const WorldDispatchTiming timing(event.pack->name);
+    const WorldDispatchTiming timing(event.pack.name);
     const bool preserveNpcFailure = isNpcAttemptEvent(event) ||
         isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");
     try {
@@ -1516,7 +1516,7 @@ public:
         }
         if (!handler.requirements.contains("hardware-delivery-effects-v1")) return;
         if (selectsDelivery) {
-            actions.push_back(packRuleOperation("select_hardware_delivery", Boolean, _event.pack->owner, handler,
+            actions.push_back(packRuleOperation("select_hardware_delivery", Boolean, _event.pack.owner, handler,
                 "Unavailable hardware delivery rule", [this](std::string_view rule) { return prepare(rule); }));
         } else {
             actions.push_back({"prepare_hardware_delivery", {String, Integer, Integer}, Boolean, [this](auto args) {
@@ -1628,7 +1628,7 @@ public:
         actions.push_back({"exchange_value", {}, Integer, [this](auto) { return std::int64_t(_order.value); }});
         if (handler.requirements.contains("gateway-ready-effects-v1")) {
             if (handler.requirements.contains("pack-gateway-delivery-rule-v1")) {
-                actions.push_back(packRuleOperation("select_gateway_delivery", Nil, _event.pack->owner, handler,
+                actions.push_back(packRuleOperation("select_gateway_delivery", Nil, _event.pack.owner, handler,
                     "Unavailable gateway delivery rule", [this](std::string_view rule) { return stage(rule); }));
             } else {
                 actions.push_back({"stage_gateway_exchange", {String}, Nil, [this](auto args) {
@@ -1961,7 +1961,7 @@ void SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::captureDisavowal(s
 class SessionSecurity::ScheduledDispatch::PersonLegalEvent {
 public:
     PersonLegalEvent(ScheduledDispatch &dispatch, const WorldEvent &event)
-        : _dispatch(dispatch), _payload(savedCapture(event)), _name(event.pack->name), _owner(event.pack->owner),
+        : _dispatch(dispatch), _payload(savedCapture(event)), _name(event.pack.name), _owner(event.pack.owner),
           _warning(isPersonLegalWarningEvent(event)) {}
 
     void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
@@ -2020,7 +2020,7 @@ private:
 class SessionSecurity::ScheduledDispatch::PlotSceneEvent {
 public:
     PlotSceneEvent(ScheduledDispatch &dispatch, const WorldEvent &event)
-        : _dispatch(dispatch), _scene(savedScene(event)), _owner(event.pack->owner) {}
+        : _dispatch(dispatch), _scene(savedScene(event)), _owner(event.pack.owner) {}
 
     void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
         using enum ScriptKind;
@@ -2138,10 +2138,10 @@ public:
     void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
         using enum ScriptKind;
         if (handler.requirements.contains("pack-robbery-outcome-rule-v1"))
-            actions.push_back(packRuleOperation("select_robbery_outcome", Nil, _event.pack->owner, handler,
+            actions.push_back(packRuleOperation("select_robbery_outcome", Nil, _event.pack.owner, handler,
                 "Unavailable bank robbery outcome rule", [this](std::string_view rule) { return resolve(rule); }));
         actions.push_back({"resolve_bank_robbery", {String}, Nil, [this](auto args) {
-            if (std::get<std::string>(args[0]) != _event.pack->payload)
+            if (std::get<std::string>(args[0]) != _event.pack.payload)
                 throw std::runtime_error("Bank robbery requires the saved payload");
             return resolveLegacy();
         }});
@@ -2192,7 +2192,7 @@ public:
         else if (effect == "person-legal")
             _binding.emplace<PersonLegalEvent>(dispatch, event).bind(actions, handler);
         else if (effect == "gateway-seizure")
-            _binding.emplace<GatewaySeizureEvent>(dispatch, event).bind(actions, handler, target, event.pack->owner);
+            _binding.emplace<GatewaySeizureEvent>(dispatch, event).bind(actions, handler, target, event.pack.owner);
         else
             return false;
         return true;
@@ -2264,12 +2264,12 @@ private:
 void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const auto &content = *_security._content;
     const auto &cancellation = _security._cancellation;
-    if (!event.pack->stateless) {
+    if (!event.pack.stateless) {
         dispatchPackEvent(content, _schedule, event, _after.date, cancellation);
         return;
     }
 
-    const auto target = statelessEventTarget(event.pack->owner, event.pack->name);
+    const auto target = statelessEventTarget(event.pack.owner, event.pack.name);
     const auto handler = content.behavior(target);
     const auto effect = content.eventEffect(target);
     if (effect.empty() && !content.eventRequiresCapture(target) &&
@@ -2300,7 +2300,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const bool sharedCadence = handler.requirements.contains("pack-event-cadence-v1");
     if (sharedCadence) {
         using enum ScriptKind;
-        actions.push_back(packRuleOperation("event_deadline", Integer, event.pack->owner, handler, "Unavailable recurring cadence",
+        actions.push_back(packRuleOperation("event_deadline", Integer, event.pack.owner, handler, "Unavailable recurring cadence",
             [&content, date = event.date, cancellation](std::string_view target) -> ScriptValue {
                 try {
                     return std::int64_t(packEventCadence(content, target, {date, false}, &eventCalendar, cancellation));
@@ -2350,7 +2350,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
             return *provider;
         };
     };
-    recentHacks.bind(actions, event.pack->owner, handler, matchesEffect("recent-hack-update"));
+    recentHacks.bind(actions, event.pack.owner, handler, matchesEffect("recent-hack-update"));
     const bool bindsExpiry = _security._expiry.bindEvent(actions, offerExpiry, _after, event, handler,
         matchesEffect("board-housekeeping"), _effects.agedComputerLogs);
     const MissionOfferEvent offers{_after, _source, _security.connectedEventSystems(_after),
@@ -2369,7 +2369,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const bool selectsFineRule = handler.requirements.contains("pack-fine-expiry-effects-v2")
         ? fineExpiryEffect : namedFineExpiry;
     if (fineExpiryEffect && handler.requirements.contains("pack-fine-expiry-flow-v1")) {
-        actions.push_back(packRuleOperation("apply_fine_expiry", ScriptKind::Nil, event.pack->owner, handler,
+        actions.push_back(packRuleOperation("apply_fine_expiry", ScriptKind::Nil, event.pack.owner, handler,
             "Unavailable fine expiry flow", [&fineExpiry](std::string_view rule) -> ScriptValue {
                 fineExpiry.run(rule, "fine-expiry-flow-v1");
                 return {};
@@ -2378,11 +2378,11 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     if (selectsFineRule || handler.requirements.contains("fine-expiry-effects-v1")) {
         const bool selectsFollowup = handler.requirements.contains("pack-fine-followup-rule-v1");
         using RuleSelector = std::function<std::string_view()>;
-        fineExpiry.bind(actions, event.pack->owner, handler,
+        fineExpiry.bind(actions, event.pack.owner, handler,
                         selectsFineRule ? RuleSelector{} : legacyFineExpiryRule,
                         selectsFollowup ? RuleSelector{} : legacyFineFollowupRule);
     }
-    reset.bind(actions, event.pack->owner, handler, matchesEffect("security-reset"));
+    reset.bind(actions, event.pack.owner, handler, matchesEffect("security-reset"));
     const bool selectsDispatchRule = handler.requirements.contains("pack-npc-dispatch-effects-v1");
     const bool npcDispatchEffect = matchesEffect("npc-dispatch");
     if (!matchedEffect)
@@ -2480,7 +2480,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
 void SessionSecurity::ScheduledDispatch::bindAssignmentDeadline(
         std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
         std::optional<bool> &expiryAllowed) {
-    const auto assignment = parseMissionAssignmentId(event.pack->payload);
+    const auto assignment = parseMissionAssignmentId(event.pack.payload);
     if (!assignment) throw std::runtime_error("Invalid assignment expiry payload");
     const auto &content = *_security._content;
     const auto cancellation = _security._cancellation;
@@ -2512,7 +2512,7 @@ void SessionSecurity::ScheduledDispatch::bindAssignmentDeadline(
         return {};
     }};
     if (handler.requirements.contains("pack-mission-deadline-rule-v1")) {
-        actions.push_back(packRuleOperation("select_assignment_expiry", Boolean, event.pack->owner, handler,
+        actions.push_back(packRuleOperation("select_assignment_expiry", Boolean, event.pack.owner, handler,
                                            "Unavailable assignment expiry rule", check));
     } else {
         const ScriptHostFunction approve{"expiry_allowed", {}, Boolean, [check](auto) {

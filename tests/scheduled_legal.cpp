@@ -193,9 +193,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
                 if (std::get<bool>(args[1])) {
                     auto &events = state.worldSchedule->events;
                     const auto warning = std::ranges::find_if(events, isArrestWarningEvent);
-                    require(warning != events.end() && warning->pack.has_value(), "Missing saved warning to rename");
-                    warning->pack->owner = "org.example.flow";
-                    warning->pack->name = "copied-legal";
+                    require(warning != events.end(), "Missing saved warning to rename");
+                    warning->pack.owner = "org.example.flow";
+                    warning->pack.name = "copied-legal";
                     warning->legal.reset();
                 }
                 const auto original = state;

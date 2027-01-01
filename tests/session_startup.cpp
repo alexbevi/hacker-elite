@@ -477,23 +477,23 @@ void verifyOpeningSchedule(const SessionState &state) {
     const auto start = GameDate::fromFields({2010, 3, 24, 0, 0, 0})->seconds();
     const auto nextMonth = GameDate::fromFields({2010, 4, 1, 1, 1, 1})->seconds();
     const std::vector<WorldEvent> expected{
-        {.kind = WorldEventKind::Pack, .date = start, .sequence = 1,
+        {.date = start, .sequence = 1,
          .pack = PackEvent{"hacker-elite", "company-growth", "", true}},
-        {.kind = WorldEventKind::Pack, .date = start, .sequence = 2,
+        {.date = start, .sequence = 2,
          .pack = PackEvent{"hacker-elite", "mission-generation", "", true}},
-        {.kind = WorldEventKind::Pack, .date = start, .sequence = 3,
+        {.date = start, .sequence = 3,
                  .pack = PackEvent{"hacker-elite", "security-reset", "", true}},
-        {.kind = WorldEventKind::Pack, .date = start, .sequence = 4,
+        {.date = start, .sequence = 4,
                  .pack = PackEvent{"hacker-elite", "mission-due-check", "", true}},
-        {.kind = WorldEventKind::Pack, .date = start, .sequence = 6,
+        {.date = start, .sequence = 6,
          .pack = PackEvent{"hacker-elite", "npc-dispatch", "", true}},
-        {.kind = WorldEventKind::Pack, .date = start, .sequence = 8,
+        {.date = start, .sequence = 8,
                  .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}},
-        {.kind = WorldEventKind::Pack, .date = start, .sequence = 9,
+        {.date = start, .sequence = 9,
          .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
-        {.kind = WorldEventKind::Pack, .date = nextMonth, .sequence = 5,
+        {.date = nextMonth, .sequence = 5,
                  .pack = PackEvent{"hacker-elite", "recent-hack-check", "", true}},
-        {.kind = WorldEventKind::Pack, .date = nextMonth, .sequence = 7,
+        {.date = nextMonth, .sequence = 7,
          .pack = PackEvent{"hacker-elite", "membership-fee", "", true}},
     };
     require(state.date == start && state.loanInterestNext == start && state.worldSchedule &&

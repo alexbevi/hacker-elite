@@ -25,7 +25,7 @@ constexpr LegacyRecurringRow legacyRecurringRows[]{
 
 WorldEvent retiredPackEvent(const Json &row, std::string_view name, std::string payload = {}) {
     require(row.at("sequence").is_number_unsigned());
-    return {.kind = WorldEventKind::Pack, .date = unsigned32(row.at("date")),
+    return {.date = unsigned32(row.at("date")),
         .sequence = row.at("sequence").get<std::uint64_t>(),
         .pack = PackEvent{std::string(basePackId), std::string(name), std::move(payload), true}};
 }
@@ -93,7 +93,7 @@ PlotScene plotSceneValue(const Json &value) {
 Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
     for (const auto &event : schedule.events) {
-        const auto &pack = *event.pack;
+        const auto &pack = event.pack;
         Json item{{"kind", pack.stateless ? "pack-stateless" : "pack"}, {"date", event.date}, {"sequence", event.sequence},
                   {"pack", {{"owner", pack.owner}, {"name", pack.name}, {"payload", pack.payload}}}};
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
@@ -138,13 +138,13 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 const auto &pack = item.at("pack");
                 fields(pack, {"owner", "name", "payload"});
                 require(item.at("sequence").is_number_unsigned());
-                WorldEvent event{WorldEventKind::Pack, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>()};
-                event.pack = PackEvent{string(pack.at("owner")), string(pack.at("name")), {}, stateless};
+                WorldEvent event{.date = unsigned32(item.at("date")), .sequence = item.at("sequence").get<std::uint64_t>(),
+                                 .pack = {string(pack.at("owner")), string(pack.at("name")), {}, stateless}};
                 const bool seizure = isGatewaySeizureEvent(event);
                 const bool legal = isPersonLegalEvent(event);
                 fields(item, {"kind", "date", "sequence", "pack"}, seizure ? "seizure" : nullptr,
                     legal ? "legal" : nullptr);
-                event.pack->payload = boundedString(pack.at("payload"), packPayloadLimit(event));
+                event.pack.payload = boundedString(pack.at("payload"), packPayloadLimit(event));
                 if (seizure) {
                     require(version >= attachedEventRecordVersion);
                     event.seizure = seizureValue(item.at("seizure"), version, isGatewaySeizureWarningEvent(event));
@@ -254,11 +254,11 @@ unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value) {
         return baseRecordVersion;
     const auto &schedule = *value;
     if (!schedule.hasLegacyRetainedOrder()) return retainedSceneOrderRecordVersion;
-    if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack && event.legal; }))
+    if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.legal.has_value(); }))
         return personLegalEventRecordVersion;
-    if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack && event.seizure; }))
+    if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.seizure.has_value(); }))
         return attachedEventRecordVersion;
-    if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack && event.pack->stateless; }))
+    if (std::ranges::any_of(schedule.events, [](const auto &event) { return event.pack.stateless; }))
         return statelessEventRecordVersion;
     if (!schedule.records.empty()) return packRecordVersion;
     unsigned version = baseRecordVersion;

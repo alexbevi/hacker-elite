@@ -38,19 +38,17 @@ WorldSchedule prepareCaughtLegal(const ContentSet &content, const SessionState &
             [&](std::span<const ScriptValue> args) -> ScriptValue {
                 active();
                 const auto &kind = std::get<std::string>(args[0]);
-                require(kind == "gateway-seizure" || kind == "arrest" || kind == "shot-by-feds");
+                require(kind == gatewaySeizureEventName || kind == arrestEventName || kind == shootingEventName);
                 SessionText reason{std::string(rule), std::get<std::string>(args[2]), {{"computer", computer->name}}};
                 (void)formatSessionText(content, "en", reason);
-                WorldEvent value{WorldEventKind::GatewaySeizure, date(args[1]), 0};
-                if (kind == "gateway-seizure") {
+                const auto deadline = date(args[1]);
+                if (kind == gatewaySeizureEventName) {
                     require(state.gateway.instanceId.has_value());
-                    value.seizure = GatewaySeizureEventData{std::string(facts->name), *state.gateway.instanceId, std::move(reason)};
-                } else {
-                    value.kind = kind == "arrest" ? WorldEventKind::Arrest : WorldEventKind::ShotByFeds;
-                    value.legal = PersonLegalEventData{std::string(facts->name), std::move(reason),
-                        kind == "arrest" ? std::optional(computer->address) : std::nullopt};
+                    return events.createSeizure(deadline,
+                        {std::string(facts->name), *state.gateway.instanceId, std::move(reason)});
                 }
-                return events.create(std::move(value));
+                return events.createLegal(kind, deadline, {std::string(facts->name), std::move(reason),
+                    kind == arrestEventName ? std::optional(computer->address) : std::nullopt});
             }},
         {"warning", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> args) -> ScriptValue {

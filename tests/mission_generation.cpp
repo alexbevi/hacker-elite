@@ -105,7 +105,6 @@ void clockSchedule(const ContentSet &content, const SessionState &initial,
                    const ContentSet &decline, const ContentSet &guard) {
     const auto seeded = prepareWorldSchedule(content, initial, true);
     require(isStatelessPackEvent(seeded.worldSchedule->events.front(), "hacker-elite", "mission-generation") &&
-                seeded.worldSchedule->events.front().kind == WorldEventKind::Pack &&
                 seeded.worldSchedule->events.front().date == initial.date && seeded.randomSeed == initial.randomSeed,
             "New-world generation did not use selected opening phase");
     auto pending = seeded;
@@ -221,9 +220,9 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
             require(offer.date == state.date && offer.mission.payment == 779,
                     "Live offer ignored current creation date or mail-updated rank");
         const auto &events = pending.state().worldSchedule->events;
-        require(events.size() == 4 && events[0] == WorldEvent{.kind = WorldEventKind::Pack, .date = first + 20, .sequence = 7,
+        require(events.size() == 4 && events[0] == WorldEvent{.date = first + 20, .sequence = 7,
                     .pack = PackEvent{"hacker-elite", "mission-generation", "", true}} &&
-                    events[1] == WorldEvent{.kind = WorldEventKind::Pack, .date = first + 2592000, .sequence = 6,
+                    events[1] == WorldEvent{.date = first + 2592000, .sequence = 6,
                     .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
                 "Separate rule catch-up loops changed interleaved event insertion order");
         session.commitSecurity(pending);

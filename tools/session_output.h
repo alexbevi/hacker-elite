@@ -181,7 +181,7 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         for (const auto &event : state.worldSchedule->events) if (event.legal) {
             const auto &value = *event.legal;
             Json payload{{"name", value.name}, {"reason", text(value.reason)}};
-            const auto name = event.pack ? std::string_view(event.pack->name) : worldEventKindName(event.kind);
+            const auto &name = event.pack.name;
             if (isArrestEvent(event) || isArrestWarningEvent(event))
                 payload["address"] = value.address ? Json(*value.address) : Json(nullptr);
             if (value.wrappedDate) payload["wrapped_date"] = *value.wrappedDate;

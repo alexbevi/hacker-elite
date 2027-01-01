@@ -73,8 +73,8 @@ void validatePackSimulation(const ContentSet &content, WorldSchedule &schedule,
     auto handler = bindStatefulHandler(content, schedule, owner, target, std::move(cancellation));
     handler.validate();
     for (const auto &event : schedule.events)
-        if (event.pack && !event.pack->stateless && event.pack->owner == owner)
-            handler.accept(event.pack->name, event.pack->payload);
+        if (!event.pack.stateless && event.pack.owner == owner)
+            handler.accept(event.pack.name, event.pack.payload);
 }
 
 void runSchedulingBehavior(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
@@ -123,12 +123,11 @@ void runPackAction(const ContentSet &content, WorldSchedule &schedule, std::uint
 void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, std::uint32_t now,
                             ScriptCancellation cancellation) {
     for (const auto &event : schedule.events) {
-        if (!event.pack) continue;
-        if (event.pack->stateless)
-            validateStatelessEventPayload(content, statelessEventTarget(event.pack->owner, event.pack->name),
-                                          event.pack->payload, cancellation);
-        else if (!content.providers().contains(event.pack->owner + std::string(simulationSuffix)))
-            throw std::runtime_error("Missing scheduled event provider for " + event.pack->owner);
+        if (event.pack.stateless)
+            validateStatelessEventPayload(content, statelessEventTarget(event.pack.owner, event.pack.name),
+                                          event.pack.payload, cancellation);
+        else if (!content.providers().contains(event.pack.owner + std::string(simulationSuffix)))
+            throw std::runtime_error("Missing scheduled event provider for " + event.pack.owner);
     }
     for (const auto &[target, provider] : content.providers()) {
         if (!target.ends_with(simulationSuffix)) continue;
@@ -145,33 +144,30 @@ void preparePackSimulations(const ContentSet &content, WorldSchedule &schedule, 
 std::optional<std::uint32_t> dispatchPackEvent(
     const ContentSet &content, WorldSchedule &schedule, const WorldEvent &event, std::uint32_t now,
     ScriptCancellation cancellation, std::vector<ScriptHostFunction> actions) {
-    const auto &owner = event.pack->owner;
+    const auto &owner = event.pack.owner;
     const auto simulation = owner + std::string(simulationSuffix);
-    if (!event.pack->stateless) {
+    if (!event.pack.stateless) {
         require(actions.empty() && schedule.records.at(owner).schema == statefulPackSchema(content, simulation));
         bindStatefulHandler(content, schedule, owner, simulation, cancellation)
-            .dispatch({event.pack->name, event.pack->payload, event.date}, now);
+            .dispatch({event.pack.name, event.pack.payload, event.date}, now);
         validatePackSimulation(content, schedule, owner, simulation, cancellation);
         return std::nullopt;
     }
 
-    const auto target = statelessEventTarget(owner, event.pack->name);
-    const auto successor = invokeStatelessEvent(content, {target, event.pack->payload, event.date, now},
+    const auto target = statelessEventTarget(owner, event.pack.name);
+    const auto successor = invokeStatelessEvent(content, {target, event.pack.payload, event.date, now},
                                                 std::move(cancellation), std::move(actions));
-    if (successor) schedule.insertPack(*successor, *event.pack);
+    if (successor) schedule.insertPack(*successor, event.pack);
     return successor;
 }
 
 namespace {
 void dispatchDueBatch(const ContentSet &content, std::span<const WorldEvent> due, std::string_view target,
                       const ScriptCancellation &cancellation, const std::function<void(const WorldEvent &)> &dispatchEvent) {
-    if (std::ranges::any_of(due, [](const WorldEvent &event) { return !event.pack; }))
-        throw std::runtime_error("World dispatch requires pack event identities");
-
     invokeQueueOrder(content, target, due.size(), cancellation,
                      [due](std::size_t index) {
                          const auto &event = due[index];
-                         return QueueOrderEntry{event.pack->owner, event.pack->name, event.date};
+                         return QueueOrderEntry{event.pack.owner, event.pack.name, event.date};
                      },
                      [&](std::size_t index) { dispatchEvent(due[index]); });
 }

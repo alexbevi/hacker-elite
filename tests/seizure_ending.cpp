@@ -73,17 +73,17 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
             return GatewaySeizureEventData{std::move(name),id,seed.missions.front().description};
         };
         auto warning=payload("Unresolved warning target",INT32_MIN); warning.wrappedDate=seed.date+1;
-        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizureWarning,seed.date-2,warning);
-        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.date-2,payload(seed.population->people.front().name,7));
+        seed.worldSchedule->insertSeizure(gatewaySeizureWarningEventName,seed.date-2,warning);
+        seed.worldSchedule->insertSeizure(gatewaySeizureEventName,seed.date-2,payload(seed.population->people.front().name,7));
         const auto id=scenario==Scenario::Forced?8:7;
-        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.date-1,payload("PLAYER",id));
-        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizureWarning,seed.date-1,warning);
+        seed.worldSchedule->insertSeizure(gatewaySeizureEventName,seed.date-1,payload("PLAYER",id));
+        seed.worldSchedule->insertSeizure(gatewaySeizureWarningEventName,seed.date-1,warning);
         auto last=payload("PLAYER",id);
         last.reason={"hacker-elite:session.initialize","hacker-elite:session.mail.welcome.from",{}};
-        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.date-1,last);
+        seed.worldSchedule->insertSeizure(gatewaySeizureEventName,seed.date-1,last);
         warning.wrappedDate = seed.date + 60;
-        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizureWarning, seed.date, warning);
-        seed.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure, *warning.wrappedDate, last);
+        seed.worldSchedule->insertSeizure(gatewaySeizureWarningEventName, seed.date, warning);
+        seed.worldSchedule->insertSeizure(gatewaySeizureEventName, *warning.wrappedDate, last);
         seed.worldNextUpdate = 0;
         const auto seizureEvents = [](const WorldSchedule &queue) {
             auto events = queue.events;
@@ -192,12 +192,12 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
                             return event.date < live.date && isGatewaySeizureEvent(event) &&
                                    isGatewaySeizureWarningEvent(event) == warning;
                         });
-                        require(entry != events.end() && entry->pack && entry->seizure, "Missing due seizure event");
+                        require(entry != events.end() && entry->seizure, "Missing due seizure event");
                         if (fault == "missing-subject") {
                             entry->seizure->name = "Unresolved terminal target";
                         } else {
-                            entry->pack->owner = "org.example.flow";
-                            entry->pack->name = "copied-seizure";
+                            entry->pack.owner = "org.example.flow";
+                            entry->pack.name = "copied-seizure";
                             entry->seizure.reset();
                         }
                     }
@@ -287,8 +287,8 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
         state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
         GatewaySeizureEventData fatal{"PLAYER",7,state.missions.front().description};
         auto escaped=fatal;escaped.gatewayId=6;
-        if(terminal) state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-2,fatal);
-        state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-1,escaped);
+        if(terminal) state.worldSchedule->insertSeizure(gatewaySeizureEventName,state.date-2,fatal);
+        state.worldSchedule->insertSeizure(gatewaySeizureEventName,state.date-1,escaped);
         state.worldNextUpdate=0;
         const auto before=encodeSessionRecord(state,rules);const auto disk=files(home);
         if(failure) {
@@ -308,7 +308,7 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
             require(after.obituary && after.obituary->uplink==5 && after.obituary->neuromancer==5,
                 "Escape reevaluated an already frozen obituary");
             auto repeated=fatal;repeated.reason={"hacker-elite:session.initialize","hacker-elite:session.mail.welcome.from",{}};
-            state.worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,state.date-1,repeated);
+            state.worldSchedule->insertSeizure(gatewaySeizureEventName,state.date-1,repeated);
             auto final=game.prepareWorldUpdate();
             require(final.state().obituary && final.state().obituary->uplink==2 && final.state().obituary->neuromancer==7,
                 "Later explicit fatal call did not recapture escaped scores");
@@ -518,7 +518,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 schedule.insertPlotScene(*releaseDeadline, {5, 7});
             }
         } else {
-            seed.state()->worldSchedule->insertSeizure(WorldEventKind::GatewaySeizure,seed.state()->date-1,
+            seed.state()->worldSchedule->insertSeizure(gatewaySeizureEventName,seed.state()->date-1,
                 {"PLAYER",*seed.state()->gateway.instanceId,seed.state()->missions.front().description});
             pendingSeizure.emplace(*seed.state());
         }

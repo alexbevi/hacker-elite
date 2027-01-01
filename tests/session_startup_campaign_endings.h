@@ -26,8 +26,8 @@ inline constexpr std::array<std::string_view, 9> ordinaryNotificationNames{
 };
 
 inline std::string_view fixtureNotificationName(const WorldEvent &event) {
-    if (event.pack && event.pack->stateless && event.pack->owner == "hacker-elite") return event.pack->name;
-    return worldEventKindName(event.kind);
+    if (event.pack.stateless && event.pack.owner == "hacker-elite") return event.pack.name;
+    return "pack";
 }
 
 inline void require(bool value, const char *why) {

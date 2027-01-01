@@ -103,9 +103,9 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
             const auto event = std::ranges::find_if(events, [warning](const WorldEvent &entry) {
                 return isHardwareOrderEvent(entry) && isHardwareWarningEvent(entry) == warning;
             });
-            require(event != events.end() && event->pack.has_value(), "Missing saved hardware order event");
-            event->pack->owner = "org.example.flow";
-            event->pack->name = "copied-hardware-order";
+            require(event != events.end(), "Missing saved hardware order event");
+            event->pack.owner = "org.example.flow";
+            event->pack.name = "copied-hardware-order";
             return {};
         }},
         {"paid", {}, Integer, [&](Args) -> std::int64_t {
@@ -1013,8 +1013,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         for (std::size_t i = 0; i < count; ++i) {
             const auto &warning = pending[i];
             const auto &install = pending[i + count];
-            require(warning.kind == WorldEventKind::Pack && install.kind == WorldEventKind::Pack &&
-                        isStatelessPackEvent(warning, "hacker-elite", "hardware-warning") && warning.date == date + warningDelay &&
+            require(isStatelessPackEvent(warning, "hacker-elite", "hardware-warning") && warning.date == date + warningDelay &&
                         isStatelessPackEvent(install, "hacker-elite", "hardware-install") && install.date == date + installDelay &&
                         hardwareEventOrder(warning) == hardwareEventOrder(install),
                     "Captured warning, delivery or purchase values differ from the contract");

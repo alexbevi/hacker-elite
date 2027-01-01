@@ -69,9 +69,9 @@ A complete queue has at least one interest event. Separate reset events retain
 their own dates and insertion sequences.
 Generation requires known company and board facts. Expiry requires a
 known board. Generation and expiry can each have multiple pending events.
-Session validation checks these references by bundled pack and event name.
-The save reader converts legacy typed generation and expiry rows into named
-pack events, preserving their saved dates and insertion sequences.
+Queued events carry a pack owner and event name. Session validation uses
+these IDs to check references. The [save reader](sessions.md#stateless-pack-events)
+converts historical typed rows before they enter the queue.
 
 New entries in prepared queues use the selected
 [insertion behavior](../../packs/hacker-elite/src/game/world/scheduler_insertion.lua)

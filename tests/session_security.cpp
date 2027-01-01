@@ -260,11 +260,11 @@ void invalidScheduledContext(const ContentSet &content, const fs::path &root) {
         return isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");
     });
     s.state()->actorWorld = actors;
-    for (const auto kind : {WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning}) {
+    for (const auto kind : {gatewaySeizureEventName, gatewaySeizureWarningEventName}) {
         GatewaySeizureEventData payload{"Missing seizure person", -1, s.state()->missions.front().description};
-        if (kind == WorldEventKind::GatewaySeizureWarning) payload.wrappedDate = now + 1;
+        if (kind == gatewaySeizureWarningEventName) payload.wrappedDate = now + 1;
         const auto proximity = s.state()->gateway.proximity;
-        if (kind == WorldEventKind::GatewaySeizureWarning) s.state()->gateway.proximity.reset();
+        if (kind == gatewaySeizureWarningEventName) s.state()->gateway.proximity.reset();
         s.state()->worldSchedule->insertSeizure(kind, now - 1, payload);
         s.state()->worldNextUpdate = 0;
         s.state()->validate(content);

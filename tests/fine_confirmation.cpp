@@ -169,7 +169,7 @@ void sessionChecks(const ContentSet &content, const fs::path &root) {
         if (!paid) {
             require(isGatewaySeizureWarningEvent(events[0]) &&
                         events[0].date == before.date + 178 * 60 &&
-                        Test::matchesScheduledEvent(WorldEventKind::GatewaySeizure)(events[1]) &&
+                        Test::matchesScheduledEvent(gatewaySeizureEventName)(events[1]) &&
                         events[1].date == before.date + 180 * 60,
                     "Unpaid confirmation did not leave the warning and seizure in order");
         }

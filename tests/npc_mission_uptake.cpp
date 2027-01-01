@@ -238,8 +238,7 @@ void skipUptake(const ContentSet &content, const Resources::Reader &reader, cons
     applyComputerActivity(content, expected, {}, &world);
     auto &schedule = *expected.worldSchedule;
     const auto due = schedule.detachDue(expected.date);
-    require(due.size() == 1 && isStatelessPackEvent(due.front(), "hacker-elite", "npc-dispatch") &&
-                due.front().kind == WorldEventKind::Pack,
+    require(due.size() == 1 && isStatelessPackEvent(due.front(), "hacker-elite", "npc-dispatch"),
             "Skip-flow fixture did not admit its uptake event");
     schedule.insertPack(fixture.notified + 28800, Test::basePackEvent("npc-dispatch"));
 
@@ -392,8 +391,8 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                             if (rename) {
                                 for (auto &event : replay.state()->worldSchedule->events) {
                                     if (event.date >= now || !Test::matchesScheduledEvent(kind)(event)) continue;
-                                    event.pack->owner = "org.example.uptake-registered";
-                                    event.pack->name = "alternate-uptake";
+                                    event.pack.owner = "org.example.uptake-registered";
+                                    event.pack.name = "alternate-uptake";
                                 }
                             }
                             return replay.prepareWorldUpdate().state();
@@ -403,8 +402,8 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                         std::size_t successors = 0;
                         for (auto &event : registered.worldSchedule->events) {
                             if (!isStatelessPackEvent(event, "org.example.uptake-registered", "alternate-uptake")) continue;
-                            event.pack->owner = "hacker-elite";
-                            event.pack->name = "npc-dispatch";
+                            event.pack.owner = "hacker-elite";
+                            event.pack.name = "npc-dispatch";
                             ++successors;
                         }
                         return successors == dispatches && registered.sameWorld(canonical);
@@ -491,7 +490,7 @@ void investigatorResolutionReplay(const IcuData &data, const ContentSet &content
             const auto expected = sequence + std::get<std::int64_t>(args[0]);
             const auto &events = result->worldSchedule->events;
             const auto event = std::ranges::find(events, expected, &WorldEvent::sequence);
-            return event == events.end() ? std::string{} : event->pack->name;
+            return event == events.end() ? std::string{} : event->pack.name;
         }},
         {"world_unchanged", {}, Boolean, [&](auto) { return worldUnchanged; }},
         {"save_unchanged", {}, Boolean, [&](auto) {

@@ -134,7 +134,7 @@ void selectedRegistration(const ContentSet &selected, const ContentSet &rejected
             std::string events;
             for (const auto &event : candidate->worldSchedule->events) {
                 if (!events.empty()) events += ' ';
-                events += event.pack->name + ":" + std::to_string(event.date) + ":" + std::to_string(event.sequence);
+                events += event.pack.name + ":" + std::to_string(event.date) + ":" + std::to_string(event.sequence);
             }
             return events;
         }},
@@ -160,9 +160,9 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     const auto custom = ContentSet::load({base, root / "interest-first"}, &data);
     const auto opened = prepareWorldSchedule(custom, seed, true);
     require(opened.worldSchedule->events == std::vector<WorldEvent>{
-                {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 1,
+                {.date = seed.date, .sequence = 1,
                  .pack = PackEvent{"hacker-elite", "loan-interest", "", true}},
-                {.kind = WorldEventKind::Pack, .date = seed.date, .sequence = 2,
+                {.date = seed.date, .sequence = 2,
                  .pack = PackEvent{"hacker-elite", "offer-expiry", "", true}}},
             "Selected schedule lost equal-date order or added unrequested events");
     require(prepareWorldSchedule(custom, opened, false).sameWorld(opened),
@@ -447,7 +447,7 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
             }},
             {"named_interest", {Integer}, Boolean, [&](auto args) {
                 const auto &event = eventAt(args[0]);
-                return event.kind == WorldEventKind::Pack && isLoanInterestEvent(event);
+                return isLoanInterestEvent(event);
             }},
             {"deadline", {Integer}, Integer, [&](auto args) { return std::int64_t(eventAt(args[0]).date); }},
             {"sequence", {Integer}, Integer, [&](auto args) { return std::int64_t(eventAt(args[0]).sequence); }},

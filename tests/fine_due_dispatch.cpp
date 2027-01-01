@@ -21,11 +21,11 @@ Json describe(const SessionState &state, bool includeReason) {
     Json missions = Json::array(), events = Json::array();
     for (const auto &mission : state.missions) missions.push_back(mission.id);
     for (const auto &event : state.worldSchedule->events) {
-        const auto name = Test::fixtureEventName(event);
-        Json item{{"kind", name}, {"date", event.date}, {"sequence", event.sequence}};
-        if (name == "pack") {
-            item["owner"] = event.pack->owner;
-            item["name"] = event.pack->name;
+        const bool bundled = event.pack.owner == "hacker-elite";
+        Json item{{"kind", bundled ? event.pack.name : "pack"}, {"date", event.date}, {"sequence", event.sequence}};
+        if (!bundled) {
+            item["owner"] = event.pack.owner;
+            item["name"] = event.pack.name;
         }
         if (event.seizure) {
             const auto &reason = event.seizure->reason;
