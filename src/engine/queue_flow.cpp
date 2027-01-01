@@ -11,7 +11,7 @@ namespace HackerElite {
 void invokeQueueFlow(const ContentSet &content, std::string_view selector,
                      const ScriptCancellation &cancellation,
                      const std::function<std::size_t()> &queuedCount,
-                     const std::function<void(unsigned, std::string_view)> &dispatchBatch) {
+                     const std::function<QueueBatchResult(unsigned, std::string_view)> &dispatchBatch) {
     using enum ScriptKind;
     std::array<std::string, 3> targets;
     selectPackPolicyTargets(content, selector, "world-dispatch-policy-v1", targets, cancellation);
@@ -23,18 +23,22 @@ void invokeQueueFlow(const ContentSet &content, std::string_view selector,
         !operation->second.arguments.empty() || operation->second.result != Nil)
         throw std::runtime_error("Invalid world scheduler flow contract");
 
-    const auto remaining = queuedCount();
-    unsigned batches = 0;
+    const bool repeat = selected.requirements.contains("world-scheduler-repeat-v1");
+    const auto batchResult = repeat ? Boolean : Nil;
+    unsigned passes = 0;
+    std::size_t remaining = 0;
     bool consulted = false;
     const bool selectsRules = selected.requirements.contains("world-scheduler-flow-rules-v1");
     const auto dispatch = [&](std::string_view rule) -> ScriptValue {
-        if (++batches > 2)
+        if (!repeat && passes == 2)
             throw std::runtime_error("World scheduler flow exceeds two batches");
-        dispatchBatch(batches, rule);
-        return {};
+        const auto result = dispatchBatch(++passes, rule);
+        remaining = result.remainingBeforeCallbacks;
+        consulted = false;
+        return repeat ? ScriptValue{result.dispatched} : ScriptValue{};
     };
     const auto followUp = [&](std::string_view rule) {
-        if (batches != 1 || std::exchange(consulted, true))
+        if (passes == 0 || (!repeat && passes != 1) || std::exchange(consulted, true))
             throw std::runtime_error("World scheduler flow consulted the pass rule out of sequence");
         const auto policy = content.behavior(rule);
         const auto &exports = policy.declaration.exports;
@@ -49,12 +53,12 @@ void invokeQueueFlow(const ContentSet &content, std::string_view selector,
     std::vector<ScriptHostFunction> hosts;
     if (selectsRules) {
         const auto owner = std::string_view(flowTarget).substr(0, flowTarget.find(':'));
-        hosts.push_back(packRuleOperation("dispatch_ordered_batch", Nil, owner, selected,
+        hosts.push_back(packRuleOperation("dispatch_ordered_batch", batchResult, owner, selected,
                                           "World scheduler flow selected an unavailable order rule", dispatch));
         hosts.push_back(packRuleOperation("should_dispatch_follow_up", Boolean, owner, selected,
                                           "World scheduler flow selected an unavailable pass rule", followUp));
     } else {
-        hosts.push_back({"dispatch_batch", {}, Nil, [&](auto) {
+        hosts.push_back({"dispatch_batch", {}, batchResult, [&](auto) {
             return dispatch(orderTarget);
         }});
         hosts.push_back({"follow_up_requested", {}, Boolean, [&](auto) {
@@ -63,7 +67,7 @@ void invokeQueueFlow(const ContentSet &content, std::string_view selector,
     }
     invokeCheckedPackFlow(content, flowTarget, "run", std::move(hosts), cancellation, {},
                           "World scheduler flow evaluation failed");
-    if (batches == 0) throw std::runtime_error("World scheduler flow omitted the first batch");
+    if (passes == 0) throw std::runtime_error("World scheduler flow omitted the first batch");
 }
 
 }

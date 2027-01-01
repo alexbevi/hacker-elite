@@ -170,15 +170,15 @@ void dispatchDueBatch(const ContentSet &content, std::span<const WorldEvent> due
 bool dispatchPackBatches(const ContentSet &content, WorldSchedule &schedule, std::uint32_t before,
                          std::string_view selector, const ScriptCancellation &cancellation,
                          const std::function<void(const WorldEvent &)> &dispatchEvent) {
-    const auto firstBatch = schedule.detachDue(before);
+    auto firstBatch = schedule.detachDue(before);
     if (firstBatch.empty()) return false;
 
     invokeQueueFlow(content, selector, cancellation, [&] { return schedule.events.size(); },
                     [&](unsigned batch, std::string_view rule) {
-                        if (batch == 1)
-                            dispatchDueBatch(content, firstBatch, rule, cancellation, dispatchEvent);
-                        else
-                            dispatchDueBatch(content, schedule.detachDue(before), rule, cancellation, dispatchEvent);
+                        auto due = batch == 1 ? std::move(firstBatch) : schedule.detachDue(before);
+                        const auto remaining = schedule.events.size();
+                        dispatchDueBatch(content, due, rule, cancellation, dispatchEvent);
+                        return QueueBatchResult{remaining, !due.empty()};
                     });
     return true;
 }

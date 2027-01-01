@@ -503,22 +503,28 @@ selector target's pack. Qualified names can also refer to the selected
 selector provider's pack.
 
 The selected flow exports stateless `run() -> nil`. It calls
-`host.dispatch_batch()` for the first batch and can call it once more with
-the same bound order rule. It can call `host.follow_up_requested()` once
-between batches. The bound pass rule exports stateless
+`host.dispatch_batch()` for the first batch and can call
+`host.follow_up_requested()` after it. The bound pass rule exports stateless
 `second_pass(before, after) -> boolean`. The counts are taken immediately
-after detaching the first batch and after its callbacks. The bundled selector
+after detaching the batch and after its callbacks. The bundled selector
 binds `world.scheduler-flow`, `world.scheduler-order` and
 [`world.scheduler-pass`](../../packs/hacker-elite/src/game/world/scheduler_pass.lua).
-The bundled pass requests a second batch when the counts differ, matching
+The bundled flow requests at most one follow-up batch, and only when the counts differ, matching
 [EventScheduler::Update](../evidence/ordinary-missions.md).
 
 With `world-scheduler-flow-rules-v1`, a flow can instead choose targets per
 call with `host.dispatch_ordered_batch(order_rule)` and
 `host.should_dispatch_follow_up(pass_rule)`. A bare name resolves in the
 flow target's pack. A qualified name can also refer to the selected flow
-provider's pack. The same sequencing rules apply. A replacement flow can
-defer freshly due events or dispatch the second batch directly. An empty
+provider's pack. A replacement flow can defer freshly due events or
+dispatch the next batch directly.
+
+With `world-scheduler-repeat-v1`, either dispatch operation returns a Boolean
+indicating whether it found due events. The flow may dispatch further batches
+within its host-call budget and consult the pass rule once after each call.
+Each call detaches the next strict due prefix before running its callbacks.
+Older flows receive `nil` from dispatch, can dispatch at most two batches,
+and can consult the pass rule only once after the first batch. An empty
 initial prefix skips the selector and flow. Invalid operations and failed
 callbacks discard the entire update, including completed batches. The batch
 flow and dispatch update expose host operations only during `run()`. They

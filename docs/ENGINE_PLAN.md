@@ -265,10 +265,10 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Retire a native world-event path by routing its saved events through the pack.**
-Verify that checkpoints before and after dispatch preserve the queued deadline,
-ordered effects and RNG under the default pack. Exercise a replacement from
-the same saved checkpoint.
+**Retire a Desktop-specific presentation path by using the shared view host.**
+Move its presentation choices into the pack and remove the superseded native
+path. Verify that a live pack edit replaces the view and a rejected edit
+preserves the active controls and session state.
 
 ## Desktop and core simulation priorities
 

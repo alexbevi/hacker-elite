@@ -270,9 +270,10 @@ def opening_orchestration(root):
 
 
 def scheduler_policy(folder, operation, source, *, dispatch=False, rules=None,
-                     feature="world-scheduler-flow-rules-v1"):
+                     feature="world-scheduler-flow-rules-v1", requires=()):
     manifest = json.loads((delivery / "manifest.json").read_text())
     manifest["id"] = f"scheduler-{operation}-test"
+    manifest["requires"].extend(requires)
     if dispatch:
         manifest["requires"].append("world-scheduler-dispatch-v1")
     model = json.loads((base / "manifest.json").read_text())
@@ -543,6 +544,25 @@ def follow_up(root):
           return nil
         end}
     """, rules={"pass": "return {second_pass=function(before, after) assert(after ~= before); return false end}"})
+    repeat = scheduler_policy(root / "repeat-flow", "flow", """
+        return {run = function()
+          local order = "world.scheduler-order"
+          for pass = 1, 3 do
+            assert(host.dispatch_ordered_batch(order))
+            local follow_up = host.should_dispatch_follow_up("scheduler-flow-test:alternate.pass")
+            assert(follow_up == (pass < 3))
+          end
+          assert(not host.dispatch_ordered_batch(order))
+          return nil
+        end}
+    """, requires=("world-scheduler-repeat-v1",),
+        rules={"pass": "return {second_pass=function(before, after) return before ~= after end}"})
+    repeat_profile = root / "repeat-flow-profile"
+    shutil.copytree(home, repeat_profile)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/world_follow_up.lua",
+                    repeat_profile / "world_dispatch_policy.lua")
+    run(repeat_profile, "later", pack, repeat)
+    run(repeat_profile, "check-dispatch-policy", pack, repeat)
     for name, body in (
         ("foreign-order", 'host.dispatch_ordered_batch("dispatch-test:order")'),
         ("invalid-pass", 'host.dispatch_ordered_batch("world.scheduler-order"); '
