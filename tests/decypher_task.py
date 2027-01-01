@@ -212,6 +212,8 @@ if __name__=='__main__':
         matrix_pack(root)
         task_panel_pack(root, base)
         reload_panel_fixture(root, base)
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/decypher_acceptance.lua",
+                        root / "decypher_acceptance.lua")
         (root/'graphics/software/dec.tif').write_bytes(tiff(20,15,3,bytes([20,120,200])*20*15))
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
         retail=[str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve())] if '--retail' in sys.argv else []

@@ -470,53 +470,6 @@ struct Tour {
         check(bool(pixels));
         check(SDL_SaveBMP(pixels.get(), path(file).c_str()));
     }
-    void connect(GameSession &session, std::string_view address) {
-        const auto &links = session.state()->links;
-        const auto link = std::ranges::find(links, address);
-        require(link != links.end(), "Missing service link");
-        click("linksscreen_link " + std::to_string(link - links.begin()));
-        for (unsigned i = 0; i < 18 && desktop.buttons().get("dialler.number"); ++i)
-            advance(110);
-    }
-    void disconnect() {
-        click("worldmap_connect");
-        click("disconnectedscreen_click 0 127.0.0.1");
-        advance(1100);
-    }
-    void hide(TaskHandle task) {
-        // Exercise native RemoveInterface's registration boundary without adding
-        // a player-facing hide control that the retail Decypher does not have.
-        const auto suffix = " " + std::to_string(task.instance);
-        for (const auto *name : {"title", "border", "progress", "close"})
-            desktop.buttons().remove("decypher_" + std::string(name) + suffix);
-        advance(0);
-    }
-    void buy(GameSession &session) {
-        connect(session, "128.185.0.8");
-        click("useridscreen_code 0");
-        advance(5000);
-        click("useridscreen_proceed");
-        advance(1500);
-        require(session.permitsRemote(RemoteOperation::PurchaseSoftware), "Market login was denied");
-        click("menuscreentext 2 6 128.185.0.8");
-        advance(1100);
-        std::string row;
-        for (const auto &item : desktop.buttons().drawing())
-            if (item.button->id().starts_with("SWsale ") && item.button->caption.starts_with("Decypher"))
-                row = item.button->id();
-        require(!row.empty(), "Market lost Decypher");
-        const auto balance = session.state()->account.balance;
-        click(row);
-        click("swsales_accept");
-        advance(1100);
-        require(session.state()->account.balance == balance - 3000 &&
-                    std::ranges::any_of(session.state()->gateway.files.entries(),
-                                        [](const auto &f) {
-                                            return f && f->data.title == "Decypher" && f->data.version == 1;
-                                        }),
-                "Actual market did not purchase Decypher v1");
-        disconnect();
-    }
     TaskHandle launch(GameSession &session) {
         click("hud_software");
         advance(600);
@@ -879,87 +832,61 @@ void acceptance(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root
         Fixture f(root, data, base, font, "acceptance-" + (pack.empty() ? "default" : pack), pack, retail);
         Desktop desktop(renderer, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored);
         desktop.start(0);
-        Tour t{renderer, window, desktop};
-        t.click("okbutton 0 0 127.0.0.1");
-        t.advance(1100);
-        t.buy(f.session);
-        t.connect(f.session, Test::companyInternal);
-        t.click(std::string("messagescreen_click 1 ") + Test::companyInternal);
-        t.click("highsecurity_systemtitle 0");
-        t.text("useridscreen_name", "readonly");
-        t.text("useridscreen_code", "ro");
-        t.click("useridscreen_proceed");
-        t.click("highsecurity_systemtitle 1");
-        const auto h = t.launch(f.session);
-        const auto suffix = " " + std::to_string(h.instance);
-        t.click("cypherscreen_cypher");
-        t.advance(100);
-        const auto work = *f.session.decypher(h);
-        const auto cells = desktop.currentCypher()->unlocked();
-        const auto random = f.session.state()->randomSeed;
-        const auto old = t.button("decypher_progress" + suffix);
-        t.hide(h);
-        t.advance(300);
-        require(*f.session.decypher(h) == work && desktop.currentCypher()->unlocked() == cells &&
-                    f.session.state()->randomSeed == random && !desktop.buttons().contains(old),
-                "Hidden controls advanced work/cells/RNG or retained registrations");
-        t.click("svb_priority 0");
-        const auto shown = t.button("decypher_progress" + suffix);
-        require(shown != old && shown->caption == "Select target" && shown->bounds.w == 120 &&
-                    shown->bounds.x == 285 && shown->bounds.y == 450 && *f.session.decypher(h) == work &&
-                    desktop.currentCypher()->unlocked() == cells,
-                "CPU recreation lost native controls or retained task work");
-        t.click("svb_priority 0");
-        require(t.button("decypher_progress" + suffix) == shown, "CPU click recreated a visible window");
-        t.advance(100);
-        require(f.session.decypher(h)->completed > work.completed && shown->caption == "Select target",
-                "Recreated window restarted work or invented a working caption");
-        t.hide(h);
-        if (pack.empty()) {
-            const auto state = *f.session.decypher(h);
-            t.disconnect();
-            t.connect(f.session, Test::companyInternal);
-            require(f.session.decypher(h) && *f.session.decypher(h) == state &&
-                        !desktop.buttons().get("decypher_progress" + suffix),
-                    "Normal connection revealed or retired hidden work");
-            t.click(std::string("messagescreen_click 1 ") + Test::companyInternal);
-            require(desktop.buttons().get("decypher_progress" + suffix) && f.session.decypher(h),
-                    "Page transition did not reveal work before admitted dispatch");
-            t.advance(100);
-            require(!f.session.decypher(h) && !desktop.buttons().get("decypher_progress" + suffix),
-                    "Revealed work survived a non-cypher page");
-        } else {
-            const auto state = *f.session.decypher(h);
-            const auto oldGrid = desktop.currentCypher()->decypherGrid();
-            t.click("cypherscreen_proceed");
-            require(bool(desktop.buttons().get("decypher_progress" + suffix)), "Child return failed to show task");
-            t.click("highsecurity_systemtitle 1");
-            require(!oldGrid->active() && desktop.currentCypher()->unlocked() == 420 &&
-                        *f.session.decypher(h) == state,
-                    "Same-ID return retained cells or restarted work");
-            t.advance(100);
-            require(desktop.currentCypher()->unlocked() == 0 &&
-                        f.session.decypher(h)->completed > state.completed,
-                    "Retained work did not target the new current grid");
-            for (unsigned i = 0; i < 30 && f.session.decypher(h)->phase != DecypherPhase::Finished; ++i)
-                t.advance(100);
-            require(f.session.decypher(h)->phase == DecypherPhase::Finished, "Custom work failed to finish");
-            t.hide(h);
-            t.advance(300);
-            require(f.session.decypher(h), "Hidden finished task retired");
-            t.click("svb_priority 0");
-            require(f.session.decypher(h) && desktop.buttons().get("decypher_progress" + suffix),
-                    "CPU recreation retired finished work before dispatch");
-            t.advance(100);
-            require(!f.session.decypher(h) && !desktop.buttons().get("decypher_progress" + suffix),
-                    "Visible finished tick retained task or controls");
-            t.click("cypherscreen_proceed");
-            t.click("highsecurity_proceed");
-            require(f.session.remotePrincipal() && f.session.remotePrincipal()->security == 4 &&
-                        f.session.state()->highSecurityHacks == 1,
-                    "Hidden/revealed entry lost final authority");
-        }
-        require(!desktop.takeError() && !desktop.messages().visible(), "Acceptance left a controller error");
+        const Test::InspectionScenario scenario(renderer, window, root, "decypher_acceptance.lua");
+        using enum ScriptKind;
+        using Test::Scenario::Args;
+        Test::Scenario::Snapshots<DecypherState> work;
+        Test::Scenario::Snapshots<SessionRandomState> seeds;
+        Test::Scenario::Snapshots<std::shared_ptr<DecypherGrid>> grids;
+        const auto task = [&] { return f.session.tasks()->first("Decypher"); };
+        const auto decypher = [&] { return f.session.decypher(task()); };
+        scenario(pack.empty() ? "bundled" : "replacement", desktop, *f.shared, 1000, {
+            {"challenge_site", {}, String, [&](Args) { return std::string(Test::companyInternal); }},
+            {"link", {String}, Integer, [&](Args args) -> ScriptValue {
+                const auto &links = f.session.state()->links;
+                const auto found = std::ranges::find(links, Test::Scenario::text(args[0]));
+                return found == links.end() ? -1 : std::int64_t(found - links.begin());
+            }},
+            {"market_access", {}, Boolean, [&](Args) {
+                return f.session.permitsRemote(RemoteOperation::PurchaseSoftware);
+            }},
+            {"balance", {}, Integer, [&](Args) { return std::int64_t(f.session.state()->account.balance); }},
+            {"has_program", {String, Number}, Boolean, [&](Args args) {
+                const auto &name = Test::Scenario::text(args[0]);
+                const auto version = std::get<double>(args[1]);
+                return std::ranges::any_of(f.session.state()->gateway.files.entries(), [&](const auto &file) {
+                    return file && file->data.title == name && file->data.version == version;
+                });
+            }},
+            {"instance", {}, Integer, [&](Args) { return std::int64_t(task().instance); }},
+            {"work", {}, Integer, [&](Args) -> ScriptValue {
+                const auto *current = decypher();
+                return current ? work.capture(*current) : 0;
+            }},
+            {"completed", {}, Integer, [&](Args) -> ScriptValue {
+                const auto *current = decypher();
+                return current ? std::int64_t(current->completed) : -1;
+            }},
+            {"finished", {}, Boolean, [&](Args) {
+                const auto *current = decypher();
+                return current && current->phase == DecypherPhase::Finished;
+            }},
+            {"random_seed", {}, Integer, [&](Args) { return seeds.capture(f.session.state()->randomSeed); }},
+            {"grid", {}, Integer, [&](Args) -> ScriptValue {
+                const auto *page = desktop.currentCypher();
+                return page ? grids.capture(page->decypherGrid()) : 0;
+            }},
+            {"grid_active", {Integer}, Boolean, [&](Args args) {
+                return grids.at(Test::Scenario::number(args[0]))->active();
+            }},
+            {"principal_security", {}, Integer, [&](Args) -> ScriptValue {
+                const auto *principal = f.session.remotePrincipal();
+                return principal ? std::int64_t(principal->security) : -1;
+            }},
+            {"high_security_hacks", {}, Integer, [&](Args) {
+                return std::int64_t(f.session.state()->highSecurityHacks.value_or(-1));
+            }},
+        });
     }
     std::cout
         << "Actual market, CPU recreation, hidden/finished work, navigation and same-ID acceptance passed\n";

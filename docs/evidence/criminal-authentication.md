@@ -395,10 +395,11 @@ storage, without tasks, cell state or remote grants. The movement check samples
 999 and 1000 ms while admitted work continues. Optional retail-asset captures run
 the standalone renderer on macOS. These checks do not execute the native binary
 or establish physical input, audible output or full native pixel equivalence.
-The acceptance mode also buys Decypher through the actual Internal Services
-market, checks CPU recreation and hidden/finished ticks, then exercises navigation
-and fresh same-ID work. Hide setup removes the native registrations through
-ButtonManager; no player-facing hide control is invented.
+The [Lua acceptance scenario](../../tests/lua/scenarios/decypher_acceptance.lua)
+buys Decypher through Internal Services, checks CPU recreation and hidden and
+finished ticks, then exercises navigation and a new grid with the same site ID.
+It uses the test host to remove the panel’s control registrations and simulate
+the native hide boundary.
 
 ## Ownership and implementation order
 
