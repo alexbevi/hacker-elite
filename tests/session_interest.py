@@ -627,7 +627,8 @@ end}
         write_json(folder / "manifest.json", pack)
         (folder / "scripts/update.lua").write_text(f"return {{run = function() {body}; return nil end}}", encoding="utf-8")
 
-    for name in ("dispatch_cutoff.lua", "live_world_sweep.lua", "loan_interest_sender.lua", "opening_world_sweep.lua"):
+    for name in ("dispatch_cutoff.lua", "live_world_sweep.lua", "loan_interest_sender.lua", "opening_world_sweep.lua",
+                 "paired_interest.lua"):
         shutil.copyfile(Path(__file__).parent / "lua/scenarios" / name, root / name)
     security = behavior_script(base, "world.security").read_text()
     for name, logic in {

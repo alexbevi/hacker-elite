@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
 #include "game/game_session.h"
@@ -17,6 +18,8 @@
 #include <functional>
 #include <iostream>
 #include <map>
+#include <memory>
+#include <ranges>
 #include <source_location>
 #include <span>
 #include <tuple>
@@ -356,135 +359,109 @@ void catchUp(const ContentSet &content, const fs::path &root) {
     }
 }
 void pairedInterest(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
-    constexpr auto kind = WorldEventKind::LoanInterest;
+    const auto source = Detail::readFile(root / "paired_interest.lua", maxScriptSourceBytes);
     for (const auto gap : {0u, 1u}) {
-        Fixture f(content, root / (gap ? "staggered-interest" : "tied-interest"));
-        auto &initial = *f.session.state();
-        const auto due = initial.date;
-        const auto random = initial.randomSeed;
-        const auto messages = initial.messages.size();
-        Test::setInterestDeadline(initial, due);
-        const auto &events = initial.worldSchedule->events;
-        const auto interest = std::ranges::find_if(events, isLoanInterestEvent);
-        require(interest != events.end() && isStatelessPackEvent(*interest, "hacker-elite", "loan-interest") &&
-                    interest->kind == WorldEventKind::Pack,
-                "Live loan interest did not use a named pack event");
-        for (auto &event : initial.worldSchedule->events)
+        std::unique_ptr<ContentSet> replacement;
+        const ContentSet *selected = &content;
+        Fixture fixture(content, root / (gap ? "staggered-interest" : "tied-interest"));
+        const auto world = [&]() -> SessionState & { return *fixture.session.state(); };
+        const auto due = world().date;
+        const auto random = world().randomSeed;
+        const auto firstNotice = world().messages.size();
+        Test::setInterestDeadline(world(), due);
+        auto &initial = *world().worldSchedule;
+        for (auto &event : initial.events)
             if (!isLoanInterestEvent(event)) event.date = due + 3 * period;
-        std::ranges::sort(initial.worldSchedule->events, [](const auto &a, const auto &b) {
-            return std::tie(a.date, a.sequence) < std::tie(b.date, b.sequence);
+        std::ranges::sort(initial.events, {}, [](const auto &event) {
+            return std::pair{event.date, event.sequence};
         });
-        initial.worldSchedule->insertPack(due + gap, Test::basePackEvent(worldEventKindName(kind)));
+        initial.insertPack(due + gap, Test::basePackEvent(loanInterestEventName));
+        const auto baseline = initial;
 
-        const SessionStorage storage(f.home);
-        const auto reopen = [&](bool legacy = false) {
-            const auto expected = *f.session.state();
-            if (legacy) {
-                for (auto &event : f.session.state()->worldSchedule->events) {
-                    if (!isLoanInterestEvent(event)) continue;
-                    event.kind = kind;
-                    event.pack.reset();
-                }
-            }
-            f.session.save(storage, content);
-            const auto savedFiles = disk(f.home);
-            const auto inspected = storage.load(f.profile, content);
-            require(inspected && inspected->state.loanInterestNext == expected.loanInterestNext &&
-                        inspected->state.worldSchedule == f.session.state()->worldSchedule &&
-                        disk(f.home) == savedFiles,
-                    "Read-only inspection changed the first pending interest deadline or saved queue");
-            auto opened = prepareSession(storage, content, f.profile, {});
-            require(opened.state()->sameWorld(expected), "Paired interest changed across reload");
-            f.session.publish(opened, content);
+        const SessionStorage storage(fixture.home);
+        fixture.session.save(storage, content);
+        const auto historical = storage.load(fixture.profile, content);
+        require(historical.has_value(), "Missing paired-interest checkpoint");
+        Test::writeLegacyRecurringRows(fixture.home / ("Agent.state" + std::to_string(historical->slot)),
+                                       historical->record, {loanInterestEventName});
+        auto files = disk(fixture.home);
+        auto saved = world();
+        std::optional<SessionState> reference;
+        bool unchanged = false;
+        const auto integer = [](const ScriptValue &value) { return std::get<std::int64_t>(value); };
+        const auto eventAt = [&](const ScriptValue &value) -> const WorldEvent & {
+            return world().worldSchedule->events.at(integer(value) - 1);
         };
-        const auto advance = [&](std::uint32_t date) -> const SessionState & {
-            auto &live = *f.session.state();
-            live.date = date;
-            live.worldNextUpdate = date - 1;
-            auto update = f.session.prepareWorldUpdate();
-            f.session.commitSecurity(update);
-            return *f.session.state();
-        };
-
-        auto expected = *initial.worldSchedule;
-        const auto sequence = expected.nextSequence;
-        reopen(true);
-        const auto &equal = advance(due);
-        require(equal.worldSchedule == expected && equal.account.loan == 3000 && equal.messages.size() == messages,
-                "Paired interest ran at equality");
-        if (gap) {
-            expected.events[0] = expected.events[1];
-            expected.events[1] = WorldEvent{.kind = WorldEventKind::Pack, .date = due + period, .sequence = expected.nextSequence++,
-                .pack = PackEvent{"hacker-elite", "loan-interest", "", true}};
-            const auto &first = advance(due + 1);
-            require(first.worldSchedule == expected && first.loanInterestNext == due + gap &&
-                        first.account.loan == 3050 && first.messages.size() == messages + 1,
-                    "First charge lost the pending earlier check or its independent successor");
-            reopen();
-        }
-        expected.events[0] = WorldEvent{.kind = WorldEventKind::Pack, .date = due + period, .sequence = sequence,
-            .pack = PackEvent{"hacker-elite", "loan-interest", "", true}};
-        expected.events[1] = WorldEvent{.kind = WorldEventKind::Pack, .date = due + gap + period, .sequence = sequence + 1,
-            .pack = PackEvent{"hacker-elite", "loan-interest", "", true}};
-        expected.nextSequence = sequence + 2;
-        const auto &charged = advance(due + gap + 1);
-        require(charged.worldSchedule == expected && charged.loanInterestNext == due + period &&
-                    charged.account.loan == 3151 && charged.account.balance == 3000 && charged.randomSeed == random &&
-                    charged.messages.size() == messages + 2,
-                "Paired interest lost the compounded charge or an independent successor");
-        const auto &first = charged.messages[messages];
-        const auto &second = charged.messages[messages + 1];
-        require(first.date == due + 1 && first.body.arguments.at("interest") == MessageArgument{std::int64_t(50)} &&
-                    first.body.arguments.at("loan") == MessageArgument{std::int64_t(3050)} &&
-                    second.date == due + gap + 1 && second.body.arguments.at("interest") == MessageArgument{std::int64_t(101)} &&
-                    second.body.arguments.at("loan") == MessageArgument{std::int64_t(3151)},
-                "Paired interest notices changed amount or order");
-        if (!gap) {
-            const auto files = disk(f.home);
-            for (const std::string_view provider : {"interest-handler-legacy", "interest-handler-staged",
-                                                    "interest-handler-staged-original", "interest-handler-defer",
-                                                    "interest-handler-drop", "interest-compat-original",
-                                                    "interest-compat-immediate", "interest-compat-staged",
-                                                    "interest-compat-second-error"}) {
-                const auto selected = ContentSet::load({base, root / provider}, &data);
-                auto opened = prepareSession(storage, selected, f.profile, {});
-                GameSession replay;
-                replay.publish(opened, selected);
-                auto &live = *replay.state();
-                live.date = due + 1;
-                live.worldNextUpdate = due;
-                if (provider == "interest-handler-drop" || provider == "interest-handler-staged-original" ||
-                    provider == "interest-compat-second-error") {
-                    const auto before = encodeSessionRecord(live, selected);
-                    rejects([&] { (void)replay.prepareWorldUpdate(); });
-                    require(encodeSessionRecord(live, selected) == before,
-                            "A rejected interest handler changed the saved queue or published charges");
-                } else {
-                    auto update = replay.prepareWorldUpdate();
-                    replay.commitSecurity(update);
-                    if (provider.starts_with("interest-compat-")) {
-                        auto custom = expected;
-                        for (auto &event : std::span(custom.events).first(2)) event.date = due + 60;
-                        require(live.worldSchedule == custom && live.loanInterestNext == due + 60 &&
-                                    live.account.loan == 3010 && live.account.balance == charged.account.balance &&
-                                    live.randomSeed == random && live.messages.size() == messages + 2 &&
-                                    live.messages[messages].body.arguments.at("loan") == MessageArgument{std::int64_t(3005)} &&
-                                    live.messages[messages + 1].body.arguments.at("loan") == MessageArgument{std::int64_t(3010)},
-                                "Lua-selected interest diverged on charges, notice order or saved deadlines");
-                    } else if (provider != "interest-handler-defer") {
-                        require(live.sameWorld(charged), "A compatibility handler diverged on tied interest");
-                    } else {
-                        auto deferred = expected;
-                        for (auto &event : std::span(deferred.events).first(2)) event.date += 45;
-                        require(live.worldSchedule == deferred && live.loanInterestNext == due + period + 45 &&
-                                    live.account.loan == 3000 && live.messages.size() == messages && live.randomSeed == random,
-                                "Replacement handler could not defer the tied interest charges");
-                    }
+        using enum ScriptKind;
+        ScriptProgram replay(std::string(source.begin(), source.end()), "paired_interest.lua", {
+            {"restore", {String}, Nil, [&](auto args) -> ScriptValue {
+                const auto &provider = std::get<std::string>(args[0]);
+                std::unique_ptr<ContentSet> next;
+                if (!provider.empty())
+                    next = std::make_unique<ContentSet>(ContentSet::load({base, root / provider}, &data));
+                const auto &rules = next ? *next : content;
+                const auto inspected = storage.load(fixture.profile, rules);
+                require(inspected && inspected->state.loanInterestNext == saved.loanInterestNext,
+                        "Read-only inspection lost the first interest deadline");
+                auto opened = prepareSession(storage, rules, fixture.profile, {});
+                fixture.session.publish(opened, rules);
+                replacement = std::move(next);
+                selected = replacement ? replacement.get() : &content;
+                return {};
+            }},
+            {"save", {}, Nil, [&](auto) -> ScriptValue {
+                fixture.session.save(storage, *selected);
+                saved = world();
+                files = disk(fixture.home);
+                return {};
+            }},
+            {"advance", {Integer}, Boolean, [&](auto args) {
+                auto &live = world();
+                live.date = static_cast<std::uint32_t>(integer(args[0]));
+                live.worldNextUpdate = live.date - 1;
+                const auto before = encodeSessionRecord(live, *selected);
+                try {
+                    auto update = fixture.session.prepareWorldUpdate();
+                    fixture.session.commitSecurity(update);
+                    return true;
+                } catch (const std::exception &) {
+                    unchanged = encodeSessionRecord(world(), *selected) == before;
+                    return false;
                 }
-                require(disk(f.home) == files, "Interest handler replay wrote the saved profile");
-            }
-        }
-        reopen();
+            }},
+            {"remember", {}, Nil, [&](auto) -> ScriptValue { reference = world(); return {}; }},
+            {"same_reference", {}, Boolean, [&](auto) { return world().sameWorld(reference.value()); }},
+            {"same_saved", {}, Boolean, [&](auto) { return world().sameWorld(saved); }},
+            {"unchanged", {}, Boolean, [&](auto) { return unchanged; }},
+            {"save_unchanged", {}, Boolean, [&](auto) { return disk(fixture.home) == files; }},
+            {"loan", {}, Integer, [&](auto) { return std::int64_t(world().account.loan); }},
+            {"balance", {}, Integer, [&](auto) { return std::int64_t(world().account.balance); }},
+            {"same_rng", {}, Boolean, [&](auto) { return world().randomSeed == random; }},
+            {"notices", {}, Integer, [&](auto) { return std::int64_t(world().messages.size() - firstNotice); }},
+            {"notice", {Integer, String}, Integer, [&](auto args) {
+                const auto &notice = world().messages.at(firstNotice + integer(args[0]) - 1);
+                const auto &field = std::get<std::string>(args[1]);
+                if (field == "date") return std::int64_t(notice.date);
+                return std::get<std::int64_t>(notice.body.arguments.at(field));
+            }},
+            {"named_interest", {Integer}, Boolean, [&](auto args) {
+                const auto &event = eventAt(args[0]);
+                return event.kind == WorldEventKind::Pack && isLoanInterestEvent(event);
+            }},
+            {"deadline", {Integer}, Integer, [&](auto args) { return std::int64_t(eventAt(args[0]).date); }},
+            {"sequence", {Integer}, Integer, [&](auto args) { return std::int64_t(eventAt(args[0]).sequence); }},
+            {"next_sequence", {}, Integer, [&](auto) { return std::int64_t(world().worldSchedule->nextSequence); }},
+            {"first_deadline", {}, Integer, [&](auto) { return std::int64_t(world().loanInterestNext.value()); }},
+            {"same_tail", {}, Boolean, [&](auto) {
+                const auto &queue = *world().worldSchedule;
+                return queue.records == baseline.records && queue.pendingPlots == baseline.pendingPlots &&
+                    queue.missionDueEnabled == baseline.missionDueEnabled &&
+                    std::ranges::equal(queue.events | std::views::drop(2), baseline.events | std::views::drop(2));
+            }},
+        });
+        const std::array<ScriptValue, 4> args{std::int64_t(due), std::int64_t(gap),
+            std::int64_t(baseline.events.front().sequence), std::int64_t(baseline.nextSequence)};
+        replay.invoke("run", args);
     }
 }
 void cutoffReplay(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
