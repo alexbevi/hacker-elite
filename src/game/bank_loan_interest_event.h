@@ -8,8 +8,8 @@ namespace HackerElite {
 class LoanInterestEvent {
 public:
     LoanInterestEvent(BankLoanInterest &interest, SessionState &candidate, const WorldEvent &event,
-                      LoanInterestAccounts accounts)
-        : _interest(interest), _candidate(candidate), _event(event), _accounts(accounts) {}
+                      LoanInterestPhase phase)
+        : _interest(interest), _candidate(candidate), _event(event), _phase(phase) {}
     LoanInterestEvent(const LoanInterestEvent &) = delete;
     LoanInterestEvent &operator=(const LoanInterestEvent &) = delete;
 
@@ -28,7 +28,7 @@ private:
     BankLoanInterest &_interest;
     SessionState &_candidate;
     const WorldEvent &_event;
-    LoanInterestAccounts _accounts;
+    LoanInterestPhase _phase;
     std::optional<BankLoanInterest::Settlement> _pending;
     std::optional<std::uint32_t> _nextDeadline;
     bool _bound = false;

@@ -1040,9 +1040,9 @@ class SessionSecurity::ScheduledDispatch {
 public:
     ScheduledDispatch(SessionSecurity &security, SessionState &after, std::vector<SecurityBreachObservation> &breaches,
                       const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource &source,
-                      LoanInterestAccounts interestAccounts)
+                      LoanInterestPhase interestPhase)
         : _security(security), _after(after), _breaches(breaches), _disconnectPlayer(disconnectPlayer),
-          _interestAccounts(interestAccounts), _schedule(detachSchedule(after)), _source(source) {
+          _interestPhase(interestPhase), _schedule(detachSchedule(after)), _source(source) {
         _schedule.selectInsertion(*_security._content);
     }
 
@@ -1070,7 +1070,7 @@ private:
     SessionState &_after;
     std::vector<SecurityBreachObservation> &_breaches;
     const CaughtPlayerDisconnect &_disconnectPlayer;
-    LoanInterestAccounts _interestAccounts;
+    LoanInterestPhase _interestPhase;
     WorldSchedule _schedule;
     EventEffects _effects;
     const CompanyWorldSource &_source;
@@ -2204,7 +2204,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<ActorAccountEffects> actorAccounts;
     RecentHackEvent recentHacks(*_security._content, _after, _security._cancellation);
     ResetEvent reset(*this);
-    LoanInterestEvent interest(_security._interest, _after, event, _interestAccounts);
+    LoanInterestEvent interest(_security._interest, _after, event, _interestPhase);
     std::optional<MissionExpiryPlan> offerExpiry;
     std::optional<std::string> legacyExpiryProvider;
     bool generationApplied = false;
@@ -2483,7 +2483,7 @@ std::span<const SecuritySystemState> SessionSecurity::connectedEventSystems(cons
 
 SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
         const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource,
-        LoanInterestAccounts interestAccounts) {
+        LoanInterestPhase interestPhase) {
     if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
     std::optional<Image> mask;
     const CompanyWorldSource mountedSource{[&] {
@@ -2494,7 +2494,7 @@ SessionSecurity::EventEffects SessionSecurity::prepareEvents(SessionState &after
     std::array<std::string, 1> targets;
     selectPackPolicyTargets(*_content, "hacker-elite:world.dispatch-update-selector",
                             "dispatch-update-selection-v1", targets, _cancellation);
-    return ScheduledDispatch(*this, after, breaches, disconnectPlayer, source, interestAccounts).run(targets.front());
+    return ScheduledDispatch(*this, after, breaches, disconnectPlayer, source, interestPhase).run(targets.front());
 }
 
 } // namespace HackerElite

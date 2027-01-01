@@ -36,7 +36,7 @@ struct LoanInterestEvaluation {
     std::vector<LoanInterestCharge> charges;
     bool operator==(const LoanInterestEvaluation &) const = default;
 };
-enum class LoanInterestAccounts { Registered, BeforeRegistration };
+enum class LoanInterestPhase { Live, WarmUp, OpeningMenu };
 // Evaluates one admitted event, without publishing state or checking whether it
 // is due. ContentSet and the selected terms owner must outlive this rule.
 class BankLoanInterest {
@@ -54,14 +54,14 @@ public:
 
     private:
         friend class BankLoanInterest;
-        Settlement(LoanInterestInput input, LoanInterestEvaluation evaluation, LoanInterestAccounts accounts)
-            : _input(std::move(input)), _evaluation(std::move(evaluation)), _accounts(accounts) {}
+        Settlement(LoanInterestInput input, LoanInterestEvaluation evaluation, bool includeAccounts)
+            : _input(std::move(input)), _evaluation(std::move(evaluation)), _includeAccounts(includeAccounts) {}
         LoanInterestInput _input;
         LoanInterestEvaluation _evaluation;
-        LoanInterestAccounts _accounts;
+        bool _includeAccounts;
     };
 
-    Settlement stageEvent(const SessionState &state, std::uint32_t deadline, LoanInterestAccounts accounts,
+    Settlement stageEvent(const SessionState &state, std::uint32_t deadline, LoanInterestPhase phase,
                           std::string_view target = loanInterestTarget);
     // Apply only to the event's private world candidate after rechecking its accounts.
     void settleEvent(SessionState &candidate, Settlement settlement);

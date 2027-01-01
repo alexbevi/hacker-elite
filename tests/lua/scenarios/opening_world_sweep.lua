@@ -9,6 +9,7 @@ local expected_failures = {
   ["opening-selected-invalid"] = "Invalid opening world sweep contract",
   ["opening-update-initializer"] = "World dispatch update evaluation failed",
   ["opening-update-failure"] = "World dispatch update evaluation failed",
+  ["opening-interest-failure"] = "Scheduled world event evaluation failed",
 }
 
 local function run(mode)
@@ -22,6 +23,12 @@ local function run(mode)
 
   assert(failure == "", failure)
   assert(host.cursor() == host.date() + 2)
+  assert(host.next_interest() == 30 * 86400, "Opening changed the interest successor phase")
+  if mode == "opening-interest-deferred" then
+    assert(host.loan() == 3000 and host.interest_notices() == 0)
+    assert(host.pending_mail() == 0, "Deferring interest also deferred recipient mail")
+    return nil
+  end
   assert(host.loan() == 3050)
   if mode == "worker-selected-sweep" then
     assert(host.speed() == 2, "Opening dispatch did not use the selected update flow")

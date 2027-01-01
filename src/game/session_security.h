@@ -55,7 +55,7 @@ class SessionSecurity {
     enum class ConnectedPreparation { Skip, Prepare, DeclinedRequired };
     ConnectedPreparation admitConnectedPreparation(const SessionState &state, bool activity, bool monitor);
     void sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source,
-                      LoanInterestAccounts interestAccounts);
+                      LoanInterestPhase interestPhase);
     struct EventEffects {
         bool reset = false, legal = false;
         bool generated = false, npcCaught = false, npcBorn = false, companyGrowth = false;
@@ -75,7 +75,7 @@ class SessionSecurity {
     std::span<const SecuritySystemState> connectedEventSystems(const SessionState &candidate) const;
     EventEffects prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches,
                                const CaughtPlayerDisconnect &disconnectPlayer, const CompanyWorldSource *openingSource = nullptr,
-                               LoanInterestAccounts interestAccounts = LoanInterestAccounts::Registered);
+                               LoanInterestPhase interestPhase = LoanInterestPhase::Live);
     std::optional<SecurityComputer> prepareDescription(const SessionComputer &before, const SessionComputer &after);
     struct PreparedReset {
         struct LogWrite {

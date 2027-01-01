@@ -33,10 +33,28 @@ ResolvedBehavior interestRule(const ContentSet &content, std::string_view target
             evaluate->second.result == ScriptKind::Nil);
     return selected;
 }
-LoanInterestInput captureAccounts(const SessionState &state, std::uint32_t deadline, LoanInterestAccounts accounts) {
+bool includeOpeningAccounts(const ContentSet &content, const SessionState &state, LoanInterestPhase phase,
+                            const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    constexpr auto target = "hacker-elite:bank.opening-interest-accounts";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto admit = exports.find("admit");
+    require(selected.requirements.contains("opening-interest-accounts-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && admit != exports.end() &&
+            admit->second.arguments == std::vector{Boolean, Boolean} && admit->second.result == Boolean &&
+            !admit->second.optional);
+    const bool registered = !state.pendingPlayerBank;
+    const std::array<ScriptValue, 2> facts{phase == LoanInterestPhase::WarmUp, registered};
+    const auto rule = content.activate(target, {}, cancellation);
+    const bool included = std::get<bool>(rule->invoke("admit", facts, cancellation));
+    require(!included || registered);
+    return included;
+}
+
+LoanInterestInput captureAccounts(const SessionState &state, std::uint32_t deadline, bool includeAccounts) {
     LoanInterestInput input{deadline, {}};
-    // The native opening event runs before the Player's bank registration.
-    if (accounts == LoanInterestAccounts::BeforeRegistration) return input;
+    if (!includeAccounts) return input;
 
     const auto references = state.financial && state.financial->playerAccounts ? *state.financial->playerAccounts
         : std::vector<FinancialAccountReference>{{state.account.bank, state.account.number}};
@@ -279,13 +297,15 @@ void BankLoanInterest::addNoticeBindings(std::vector<ScriptHostFunction> &hosts,
                      }});
 }
 BankLoanInterest::Settlement BankLoanInterest::stageEvent(const SessionState &state, std::uint32_t deadline,
-                                                           LoanInterestAccounts accounts, std::string_view target) {
+                                                          LoanInterestPhase phase, std::string_view target) {
     state.validate(*_content);
     require(!state.worldSchedule && deadline && state.mail && checkActive());
     try {
-        auto input = captureAccounts(state, deadline, accounts);
+        const bool includeAccounts = phase == LoanInterestPhase::Live ||
+            includeOpeningAccounts(*_content, state, phase, _cancellation);
+        auto input = captureAccounts(state, deadline, includeAccounts);
         auto result = evaluate(input, target);
-        return Settlement(std::move(input), std::move(result), accounts);
+        return Settlement(std::move(input), std::move(result), includeAccounts);
     } catch (...) {
         fail();
         throw;
@@ -296,7 +316,7 @@ void BankLoanInterest::settleEvent(SessionState &after, Settlement settlement) {
     try {
         require(!after.worldSchedule && after.mail && checkActive());
         const auto &input = settlement._input;
-        require(captureAccounts(after, input.deadline, settlement._accounts).accounts == input.accounts);
+        require(captureAccounts(after, input.deadline, settlement._includeAccounts).accounts == input.accounts);
         std::map<std::string, std::map<std::int32_t, std::int32_t>> loans;
         for (auto &charge : settlement._evaluation.charges) {
             const auto &captured = input.accounts[charge.account];
@@ -421,7 +441,7 @@ void LoanInterestEvent::bindSettlement(std::vector<ScriptHostFunction> &actions,
 
 ScriptValue LoanInterestEvent::prepare(std::string_view rule) {
     if (_pending || _nextDeadline) throw std::runtime_error("Duplicate pack event effect");
-    _pending.emplace(_interest.stageEvent(_candidate, _event.date, _accounts, rule));
+    _pending.emplace(_interest.stageEvent(_candidate, _event.date, _phase, rule));
     return std::int64_t(_pending->nextDeadline());
 }
 

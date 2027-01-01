@@ -144,6 +144,7 @@
     "security-bypass-v1",
     "bank-loan-interest-v3",
     "bank-loan-interest-opening-v1",
+    "opening-interest-accounts-v1",
     "bank-loan-interest-staged-v1",
     "loan-interest-rule-selector-v1",
     "pack-loan-interest-rule-v1",
@@ -2725,6 +2726,13 @@
       "script": "src/game/bank/loan_interest_opening.lua",
       "exports": {
         "select": {"function": "select", "arguments": [], "result": "nil"}
+      },
+      "state_schema": null
+    },
+    "bank.opening-interest-accounts": {
+      "script": "src/game/bank/opening_interest_accounts.lua",
+      "exports": {
+        "admit": {"function": "admit", "arguments": ["boolean", "boolean"], "result": "boolean"}
       },
       "state_schema": null
     },

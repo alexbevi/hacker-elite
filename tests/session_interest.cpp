@@ -693,7 +693,7 @@ void failures(const IcuData &data, const ContentSet &content, const fs::path &ba
         BankLoanTerms terms(selected);
         BankLoanInterest interest(selected, terms);
         auto charged = restored;
-        auto settlement = interest.stageEvent(charged, *charged.loanInterestNext, LoanInterestAccounts::Registered);
+        auto settlement = interest.stageEvent(charged, *charged.loanInterestNext, LoanInterestPhase::Live);
         interest.settleEvent(charged, std::move(settlement));
         require(charged.messages.back().sender == restored.findComputer(restored.account.bank)->name &&
                     charged.account.loan == 3050,
@@ -927,7 +927,8 @@ void openingSweep(const IcuData &data, const ContentSet &content, const fs::path
     for (const std::string name : {"default", "opening-events-first", "opening-failed", "opening-duplicate",
                                    "opening-omitted", "opening-selected", "opening-selected-failure",
                                    "opening-selected-foreign", "opening-selected-invalid", "worker-selected-sweep",
-                                   "opening-update-failure", "opening-update-initializer"}) {
+                                   "opening-update-failure", "opening-update-initializer",
+                                   "opening-interest-deferred", "opening-interest-failure"}) {
         const auto directories = name == "worker-selected-sweep" ? std::vector{root / name} : std::vector{base, root / name};
         const auto selected = name == "default" ? content : ContentSet::load(directories, &data);
         auto candidate = seed;
@@ -949,6 +950,13 @@ void openingSweep(const IcuData &data, const ContentSet &content, const fs::path
             {"cursor", {}, Integer, [&](auto) { return std::int64_t(candidate.worldNextUpdate); }},
             {"date", {}, Integer, [&](auto) { return std::int64_t(candidate.date); }},
             {"loan", {}, Integer, [&](auto) { return std::int64_t(candidate.account.loan); }},
+            {"next_interest", {}, Integer, [&](auto) {
+                return std::int64_t(candidate.loanInterestNext.value()) - seed.loanInterestNext.value();
+            }},
+            {"interest_notices", {}, Integer, [&](auto) {
+                return std::int64_t(std::ranges::count_if(std::span(candidate.messages).subspan(firstMessage),
+                    [](const auto &message) { return message.subject.key == "hacker-elite:loan-interest.subject"; }));
+            }},
             {"speed", {}, Integer, [&](auto) { return std::int64_t(candidate.speed); }},
             {"pending_mail", {}, Integer, [&](auto) { return std::int64_t(candidate.mail->pending.size()); }},
             {"new_messages", {}, Integer, [&](auto) { return std::int64_t(candidate.messages.size() - firstMessage); }},

@@ -492,6 +492,22 @@ end}
 
     named_sweeps("opening", "opening-selected")
     named_sweeps("disconnected", "selected-sweep")
+    for name, decision in (
+        ("opening-interest-deferred", "return false"),
+        ("opening-interest-failure", 'error("Opening interest account policy failed")'),
+    ):
+        directory = root / name
+        pack = gameplay_pack(directory)
+        pack["id"] = name
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        pack["requires"].append("opening-interest-accounts-v1")
+        target = "bank.opening-interest-accounts"
+        pack["behaviors"] = {"accounts": dict(manifest["behaviors"][target], script="scripts/accounts.lua")}
+        pack["replacements"] = {f"hacker-elite:{target}": "accounts"}
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/accounts.lua").write_text(
+            f"return {{admit=function(warm_up, registered) assert(not warm_up and registered); {decision} end}}",
+            encoding="utf-8")
     selector = "world.disconnected-sweep-selector"
     sweep = "world.disconnected-sweep"
     worker = root / "worker-selected-sweep"

@@ -31,7 +31,7 @@ LoanInterestInput input(std::int32_t loan = 3000) {
 }
 std::pair<SessionState, std::uint32_t> prepareEvent(BankLoanInterest &rule, const SessionState &state) {
     auto candidate = state;
-    auto settlement = rule.stageEvent(candidate, *state.loanInterestNext, LoanInterestAccounts::Registered);
+    auto settlement = rule.stageEvent(candidate, *state.loanInterestNext, LoanInterestPhase::Live);
     const auto nextDeadline = settlement.nextDeadline();
     rule.settleEvent(candidate, std::move(settlement));
     return {std::move(candidate), nextDeadline};
@@ -270,7 +270,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         BankLoanInterest staged(content, terms);
         auto candidate = world;
         const auto original = encodeSessionRecord(candidate, content);
-        auto settlement = staged.stageEvent(candidate, *world.loanInterestNext, LoanInterestAccounts::Registered);
+        auto settlement = staged.stageEvent(candidate, *world.loanInterestNext, LoanInterestPhase::Live);
         require(settlement.nextDeadline() == *world.loanInterestNext + 2592000 &&
                     encodeSessionRecord(candidate, content) == original,
                 "Staging interest changed the candidate or its expected successor");

@@ -1040,7 +1040,7 @@ SessionSecurity::ConnectedPreparation SessionSecurity::admitConnectedPreparation
 }
 
 void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, const CompanyWorldSource &source,
-                                   LoanInterestAccounts interestAccounts) {
+                                   LoanInterestPhase interestPhase) {
     const auto target = selectWorldSweep(*_content, openingSweepSelection, _cancellation);
     state.worldNextUpdate = next;
     runWorldSweep(*_content, target, _cancellation, {
@@ -1052,7 +1052,7 @@ void SessionSecurity::sweepOpening(SessionState &state, std::uint32_t next, cons
         },
         .dispatch = [&] {
             std::vector<SecurityBreachObservation> breaches;
-            (void)prepareEvents(state, breaches, {}, &source, interestAccounts);
+            (void)prepareEvents(state, breaches, {}, &source, interestPhase);
         },
         .dispatchFacts = {
             .candidatePresent = [] { return true; },
@@ -1074,9 +1074,7 @@ void SessionSecurity::advanceOpening(SessionState &state, const CompanyWorldSour
     const auto next = _rule.idle(state.date, state.worldNextUpdate);
     if (next == state.worldNextUpdate) return;
     auto candidate = state;
-    const auto interestAccounts = state.pendingPlayerBank ? LoanInterestAccounts::BeforeRegistration
-                                                         : LoanInterestAccounts::Registered;
-    sweepOpening(candidate, next, source, interestAccounts);
+    sweepOpening(candidate, next, source, LoanInterestPhase::OpeningMenu);
     if (candidate.obituary) throw std::runtime_error("Opening world reached a terminal state");
     state = std::move(candidate);
 }
@@ -1086,7 +1084,7 @@ void SessionSecurity::warmUp(SessionState &state, const CompanyWorldSource &sour
     const auto sweep = [&] {
         const auto next = _rule.idle(state.date, state.worldNextUpdate);
         if (next != state.worldNextUpdate)
-            sweepOpening(state, next, source, LoanInterestAccounts::BeforeRegistration);
+            sweepOpening(state, next, source, LoanInterestPhase::WarmUp);
     };
     runWorldWarmup(*_content, state, sweep, [&](bool deletion) {
         state = _generation.starter(state, deletion, source);

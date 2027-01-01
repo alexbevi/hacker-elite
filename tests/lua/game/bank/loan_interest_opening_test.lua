@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("selects_monthly_rule", "hacker-elite:bank.loan-interest-opening", "")
+  host.test("admits_opening_accounts", "hacker-elite:bank.opening-interest-accounts", "")
   return nil
 end
 
@@ -10,4 +11,12 @@ local function selects_monthly_rule()
   return host.select()
 end
 
-return { cases = cases, selects_monthly_rule = selects_monthly_rule }
+local function admits_opening_accounts()
+  assert(not host.admit(false, false))
+  assert(host.admit(false, true))
+  assert(not host.admit(true, false))
+  assert(not host.admit(true, true))
+  return nil
+end
+
+return { cases = cases, selects_monthly_rule = selects_monthly_rule, admits_opening_accounts = admits_opening_accounts }
