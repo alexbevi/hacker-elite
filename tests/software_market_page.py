@@ -170,6 +170,22 @@ def analysis_reload_fixture(root, repository):
         view["script"] = variant.as_posix()
         write_json(pack / (name + ".json"), manifest)
 
+    for name, due_action in (("refresh-hold", "hold"), ("refresh-invalid", "restart")):
+        script = f"{name}.lua"
+        (pack / script).write_text(f"""
+local function select(changed, due, indicator_changed)
+  if changed then return "restart" end
+  if due then return "{due_action}" end
+  if indicator_changed then return "redraw" end
+  return "hold"
+end
+return {{select = select}}
+""", encoding="utf-8")
+        manifest["views"] = {"refresh": {"script": script, "replaces": "hacker-elite:connection-analysis-refresh"}}
+        write_json(pack / f"{name}.json", manifest)
+    del manifest["views"]["refresh"]["replaces"]
+    write_json(pack / "refresh-default.json", manifest)
+
 
 if __name__ == "__main__":
     binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])

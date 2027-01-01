@@ -289,6 +289,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             auto expected = canonical();
             WorldSecurity access(*shared->content);
             const auto task = [&](auto a) { return session.tasks()->first(text(a[0])); };
+            Test::Scenario::Snapshots<std::vector<std::uint8_t>> records;
             const std::vector<ScriptHostFunction> bindings{
                 {"retail", {}, Boolean, [&](auto) { return !retail.empty(); }},
                 {"set_speed", {Integer}, Nil, [&](auto a) -> ScriptValue {
@@ -296,6 +297,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     return {};
                 }},
                 {"same_world", {}, Boolean, [&](auto) { return snapshot() == beforeEntry; }},
+                {"record", {}, Integer, [&](auto) { return records.capture(snapshot()); }},
                 {"balance", {}, Integer, [&](auto) { return std::int64_t(session.state()->account.balance); }},
                 {"set_balance", {Integer}, Nil, [&](auto a) -> ScriptValue {
                     session.state()->account.balance = number(a[0]);

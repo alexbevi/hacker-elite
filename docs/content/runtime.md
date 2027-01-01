@@ -1429,6 +1429,20 @@ whether its security description fits the declared capacity starts a new
 scan at the initial phase. Monitor updates keep the scan start time and
 device snapshot. The flagged device ordinal is zero-based.
 
+The [scan refresh view](../../packs/hacker-elite/src/ui/panes/connection_analysis_refresh.lua)
+exports `select(connection_changed, timer_due, indicator_changed)`.
+The host checks the returned action for each combination when preparing or
+reloading the pane, then retains the choices for frame updates.
+
+- `restart` is required when the endpoint or its security availability changes,
+  including the first capture.
+- `advance` requires an elapsed scan deadline and samples the next phase.
+- `redraw` requires a changed monitor indicator and reuses the sampled devices.
+- `hold` keeps the previous scan, including any pending deadline.
+
+The bundled view checks for restart, advance and redraw in that order.
+A replacement can defer a due scan or an indicator redraw.
+
 On first composition declare the frame, optional `close_sound` and
 `host.capacity(1..64)`. Register up to 64 controls with `host.node(id, action)`.
 Use `host.icon_set(name, normal, hover, pressed, border_key)` for up to
@@ -1458,6 +1472,8 @@ devices, and the current scan deadline. The new view declares its frame with
 view's `open()` result. Keep names stable for phases already reached during
 a scan. For a pending deadline, supply `host.after` in the replacement
 composition to choose the next phase. Its delay applies on subsequent scans.
+Reload validates the new refresh choices with the diagram. A rejected
+candidate leaves the accepted diagram, policy and deadline in place.
 
 ### Notification documents
 

@@ -264,7 +264,9 @@ struct LocalFormPane::FileTable {
 };
 
 struct LocalFormPane::ConnectionScan {
-    explicit ConnectionScan(GameSession &session) : session(session) {}
+    ConnectionScan(GameSession &session, const ContentSet &content) : session(session) {
+        selectRefreshPolicy(content);
+    }
 
     bool acceptsDevices() const { return available && systems.size() <= capacity; }
 
@@ -278,13 +280,15 @@ struct LocalFormPane::ConnectionScan {
         const bool initial = phase.empty();
         const bool changed = initial || target != endpoint || acceptsDevices() != (security && security->systems.size() <= capacity);
         const bool due = delay && now - started >= delay;
-        if (!changed && !due && monitor == nextMonitor && flagged == nextFlagged) return;
+        const bool indicatorChanged = monitor != nextMonitor || flagged != nextFlagged;
+        const auto refresh = refreshPolicy[4 * changed + 2 * due + indicatorChanged];
+        if (refresh == Refresh::Hold) return;
         monitor = nextMonitor;
         flagged = nextFlagged;
-        if (changed || due) {
+        if (refresh == Refresh::Restart || refresh == Refresh::Advance) {
             started = now;
             deadlineRetained = false;
-            phase = changed ? view.page() : next;
+            phase = refresh == Refresh::Restart ? view.page() : next;
             target = endpoint;
             available = security != nullptr;
             systems.clear();
@@ -301,6 +305,7 @@ struct LocalFormPane::ConnectionScan {
     }
 
     void reload(ViewForm &view, const ViewForm &previous, std::optional<PlaySound> &cue) {
+        selectRefreshPolicy(view.content());
         if (phase == previous.page()) phase = view.page();
         const auto deadline = delay;
         capacity = 0;
@@ -343,7 +348,28 @@ struct LocalFormPane::ConnectionScan {
         if (!capacity) throw std::runtime_error("Expected a diagram with device capacity");
     }
 
+    enum class Refresh { Hold, Restart, Advance, Redraw };
+
+    void selectRefreshPolicy(const ContentSet &content) {
+        auto rule = content.activateView("hacker-elite:connection-analysis-refresh");
+        for (std::size_t index = 0; index < refreshPolicy.size(); ++index) {
+            const bool changed = (index & 4) != 0;
+            const bool due = (index & 2) != 0;
+            const bool indicatorChanged = (index & 1) != 0;
+            const std::array<ScriptValue, 3> args{changed, due, indicatorChanged};
+            const auto result = rule->invoke("select", args);
+            const auto *selection = std::get_if<std::string>(&result);
+            using enum Refresh;
+            if (selection && changed && *selection == "restart") refreshPolicy[index] = Restart;
+            else if (selection && !changed && due && *selection == "advance") refreshPolicy[index] = Advance;
+            else if (selection && !changed && indicatorChanged && *selection == "redraw") refreshPolicy[index] = Redraw;
+            else if (selection && !changed && *selection == "hold") refreshPolicy[index] = Hold;
+            else throw std::runtime_error("Invalid Connection Analysis refresh selection");
+        }
+    }
+
     GameSession &session;
+    std::array<Refresh, 8> refreshPolicy{};
     std::vector<SecuritySystemState> systems;
     std::string target, name, phase, next;
     std::uint32_t started = 0, delay = 0;
@@ -374,7 +400,7 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
     else if (const auto *files = std::get_if<Files>(&source))
         _files = std::make_unique<FileTable>(*files);
     else if (const auto *connection = std::get_if<Connection>(&source))
-        _connection = std::make_unique<ConnectionScan>(connection->session);
+        _connection = std::make_unique<ConnectionScan>(connection->session, content);
     else if (notification)
         _document = std::make_unique<NotificationDocument>(_shared, notification->session, notification->entry);
     else

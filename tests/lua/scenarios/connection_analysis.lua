@@ -181,8 +181,46 @@ local function replacement()
   return nil
 end
 
+local function refresh_policy_reload()
+  host.set_speed(0)
+  click(toolbar)
+  click(toolbar)
+  local started = host.millis()
+  local deadline = started + 4000 - started % 1000
+  local record = host.record()
+  local market = host.control("swsales_accept")
+
+  local function reload_policy(name)
+    host.select_manifest("analysis-reload", name)
+    host.key("F5", false)
+    return host.diagnostic()
+  end
+
+  local diagnostic = reload_policy("refresh-hold")
+  assert(diagnostic == "" and not host.modal(), diagnostic)
+  local held_title, held_proxy = host.control(title), host.control(proxy)
+  host.tick(deadline - host.millis() + 500)
+  assert(host.caption(proxy) == "Scanning..." and host.control(proxy) == held_proxy)
+
+  diagnostic = reload_policy("refresh-invalid")
+  assert(host.modal() and host.contains(diagnostic, "Invalid Connection Analysis refresh selection"), diagnostic)
+  assert(host.control(title) == held_title and host.control(proxy) == held_proxy)
+  host.dismiss()
+  host.tick(1)
+  assert(host.caption(proxy) == "Scanning...")
+
+  diagnostic = reload_policy("refresh-default")
+  assert(diagnostic == "" and not host.modal(), diagnostic)
+  assert(host.caption(proxy) == "Scanning...")
+  host.tick(1)
+  assert(host.caption(proxy) == "Proxy" and host.tooltip(proxy) == "Proxy / Active")
+  assert(host.control("swsales_accept") == market and host.record() == record)
+  host.set_speed(1)
+end
+
 local function reload()
   local pack, first, second = "analysis-reload", "first", "second"
+  refresh_policy_reload()
   assert(host.buy("proxy-bypass", 5))
   local selected = bypass("Proxy_Bypass")
   host.set_speed(0)
