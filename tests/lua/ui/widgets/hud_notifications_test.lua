@@ -28,6 +28,7 @@ local function layout()
     222, 439, 24, 24, 85, "mission", "hacker-elite:hud.notification.mission.tooltip")
   host.expect_flow_from("flow_from", 610, -30, 1000, 300, "script", "message")
   host.expect_string_integer("sound", "newmail.wav", 25)
+  host.expect_strings("action_error", "hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body")
   assert(host.viewport("compose", state, 640, 480) == "form")
   return nil
 end

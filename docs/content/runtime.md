@@ -2048,6 +2048,11 @@ The bundled view counts the message list as the mission strip's offset.
 Older views can call `host.flow(firstX, stepX, arrivalMs, reflowMs, hover)`
 to count the preceding strip automatically.
 
+Call `host.action_error(titleKey, bodyKey)` once during strip composition to
+choose the dialog for notification failures. Both keys must resolve through
+the selected view before the layout can be published. Older views that omit
+this call keep the generic action error dialog.
+
 Use `"script"` as the hover value to compose hover text with
 `compose(state, width, height, kind)`. For a message, `host.value(field)`
 reads the localized `subject` or `sender`. For a mission it reads

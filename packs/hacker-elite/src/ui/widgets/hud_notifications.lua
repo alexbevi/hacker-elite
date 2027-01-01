@@ -16,6 +16,7 @@ local function compose(state, width, height, kind)
   end
   strip("message", "email", 0, "")
   strip("mission", "mission", 300, "message")
+  host.action_error("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body")
   return "form"
 end
 

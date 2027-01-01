@@ -66,12 +66,22 @@ void composeAppearances(const ContentSet &content, std::span<Strip> strips) {
     }
 }
 
-std::array<Strip, 2> compose(SDL_Renderer &renderer, const GameEntry::Form &form, const Resources &resources,
-                             int width, int height) {
+struct ErrorDialog {
+    CatalogSelection title, body;
+};
+
+struct Layout {
+    std::array<Strip, 2> strips{};
+    std::optional<ErrorDialog> actionError;
+};
+
+Layout compose(SDL_Renderer &renderer, const GameEntry::Form &form, const Resources &resources,
+               std::string_view locale, int width, int height) {
     using enum ScriptKind;
     using ViewArguments::number;
     using ViewArguments::string;
-    std::array<Strip, 2> strips{};
+    Layout layout;
+    auto &strips = layout.strips;
     std::size_t count = 0, bytes = 0;
     const std::array<ScriptValue, 3> args{form.page, std::int64_t(width), std::int64_t(height)};
     auto image = [&](auto a) -> ScriptValue {
@@ -121,10 +131,18 @@ std::array<Strip, 2> compose(SDL_Renderer &renderer, const GameEntry::Form &form
                 const auto &list = string(a[5]);
                 return flow(a, list.empty() ? std::nullopt : std::optional{notificationKind(list)});
             }},
-            {"sound", {String, Integer}, Nil, sound}}) != "form" || count != strips.size() || !strips.back().arrival)
+            {"sound", {String, Integer}, Nil, sound},
+            {"action_error", {String, String}, Nil, [&](auto a) -> ScriptValue {
+                if (layout.actionError) throw std::runtime_error("Duplicate notification error dialog");
+                layout.actionError = ErrorDialog{
+                    form.content.viewText(form.target, locale, string(a[0])),
+                    form.content.viewText(form.target, locale, string(a[1])),
+                };
+                return {};
+            }}}) != "form" || count != strips.size() || !strips.back().arrival)
         throw std::runtime_error("Incomplete notification layout");
     composeAppearances(form.content, strips);
-    return strips;
+    return layout;
 }
 
 bool matches(const HudNotificationState &model, NotificationIdentity entry) {
@@ -159,7 +177,7 @@ struct HudNotifications::State {
     ButtonManager *buttons;
     MessageBox *messages;
     ScriptCancellation cancellation;
-    std::array<Strip, 2> strips;
+    Layout layout;
     std::vector<Row> rows;
     std::weak_ptr<Button> ownedDialog;
     std::optional<NotificationIdentity> selected;
@@ -173,8 +191,9 @@ struct HudNotifications::State {
           HudNotificationState initial, const Resources &resources, int w, int h, std::uint32_t time, ScriptCancellation token)
         : renderer(r), form(packs, HudNotifications::operation, "", "HUD notifications"), locale(std::move(language)),
           published(std::move(initial)), buttons(&manager), messages(&dialogs), cancellation(std::move(token)),
-          strips(compose(renderer, form, resources, w, h)), width(w), height(h), now(time) {}
+          layout(compose(renderer, form, resources, locale, w, h)), width(w), height(h), now(time) {}
     const Strip &stripFor(NotificationKind kind) const {
+        const auto &strips = layout.strips;
         return strips.front().kind == kind ? strips.front() : strips.back();
     }
     ~State() {
@@ -199,8 +218,11 @@ struct HudNotifications::State {
         failed = true;
         error = why.what();
         closeOwned();
-        if (messages->showError(form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
-                           form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
+        const bool shown = layout.actionError
+            ? messages->showError(layout.actionError->title, layout.actionError->body, now)
+            : messages->showError(form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.title"),
+                                  form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now);
+        if (shown)
             ownedDialog = buttons->get("msgbox_title");
     }
     std::string tooltip(const HudNotificationState &model, NotificationIdentity entry) const {
@@ -300,7 +322,7 @@ struct HudNotifications::State {
         next.reserve(model.messages.size() + model.missions.size());
         std::vector<SoundCommand> nextSounds;
         nextSounds.reserve(next.capacity());
-        for (const auto &strip : strips) {
+        for (const auto &strip : layout.strips) {
             const auto kind = strip.kind;
             std::set<std::uint32_t> ids;
             const auto count = listSize(model, kind);

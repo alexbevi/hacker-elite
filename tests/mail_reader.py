@@ -225,6 +225,14 @@ return {
 }
 """
     (pack / "src/notice_strip.lua").write_text("local rejected\n" + strip_source, encoding="utf-8")
+    invalid_dialog = copy.deepcopy(manifest)
+    script = "src/bad_notice_dialog.lua"
+    invalid_dialog["views"]["notice-strip"]["script"] = script
+    source = strip_source.replace('    return "form"', '''    host.action_error(
+      "hacker-elite:ui.action.failed.title", "hacker-elite:missing.notification.error")
+    return "form"''')
+    (pack / script).write_text("local rejected\n" + source, encoding="utf-8")
+    write_json(pack / "invalid-notice-dialog.json", invalid_dialog)
     for variant, offset in (("independent-strips", ""), ("invalid-strip-offset", "unknown")):
         script = f"src/{variant}.lua"
         source = strip_source.replace(
