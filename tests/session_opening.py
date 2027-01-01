@@ -117,7 +117,8 @@ def restore_flow_pack(root, base, name, target, feature, source):
     pack = gameplay_pack(folder)
     pack["id"] = name
     pack["dependencies"] = {"hacker-elite": base["version"]}
-    pack["requires"].append(feature)
+    if feature:
+        pack["requires"].append(feature)
     pack["behaviors"] = {"restore": dict(base["behaviors"][target], script="scripts/flow.lua")}
     pack["replacements"] = {f"hacker-elite:{target}": "restore"}
     write_json(folder / "manifest.json", pack)
@@ -168,6 +169,12 @@ def restore_flow_fixtures(root):
         "known-file-repair": "return {prepare = function() host.repair_remote_files(); return nil end}",
     }.items():
         restore_flow_pack(root, base, name, "session.restore-repairs", "restore-world-repairs-v1", source)
+
+    for name, cursor in (("retained-login-cursor", "saved"), ("invalid-login-cursor", "-1")):
+        restore_flow_pack(
+            root, base, name, "session.login-world-cursor", None,
+            f"return {{select = function(now, saved) assert(saved > now); return {cursor} end}}",
+        )
 
     (root / "session_restore.lua").write_bytes(
         (Path(__file__).parent / "lua/scenarios/session_restore.lua").read_bytes()

@@ -154,6 +154,7 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     require(session.state() == active, "Consumed preparation replaced live state again");
     active->bootComplete = true; active->connected = true; active->route.push_back("128.185.0.8");
     active->savedRoute = {"127.0.0.1", "128.185.0.4"}; active->account.balance = 731;
+    active->worldNextUpdate = active->date + 300;
     storage.save(*active, content);
     const auto first = bytes(liveRoot/"Agent.state0"), second = bytes(liveRoot/"Agent.state1");
     const NewSessionFactory forbidden = [&](ScriptCancellation)->SessionState { ++calls; throw std::runtime_error("Restore called the factory"); };
@@ -182,6 +183,41 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
                         fs::last_write_time(liveRoot / "Agent.state1") == secondModified,
                     "Restore preparation changed the active world, called the factory or wrote a save");
         };
+
+        const auto checkLogin = [&](const ContentSet &selected, bool replacement) {
+            auto candidate = prepareSession(storage, selected, profile, forbidden, {}, nullptr, reader);
+            const auto before = *candidate.state();
+            GameSession loggedIn;
+            loggedIn.publishLogin(candidate, selected);
+            auto after = *loggedIn.state();
+            const auto cursor = after.worldNextUpdate;
+            after.worldNextUpdate = before.worldNextUpdate;
+            const std::array<ScriptValue, 4> facts{replacement, std::int64_t(before.worldNextUpdate),
+                std::int64_t(cursor), after.sameWorld(before)};
+            scenario.invoke("check_login_cursor", facts);
+            verifyReadOnly();
+        };
+        checkLogin(content, false);
+        const auto retainedCursor = ContentSet::load({base, root / "retained-login-cursor"}, &data);
+        checkLogin(retainedCursor, true);
+
+        const auto invalidCursor = ContentSet::load({base, root / "invalid-login-cursor"}, &data);
+        auto rejectedLogin = prepareSession(storage, invalidCursor, profile, forbidden, {}, nullptr, reader);
+        const auto before = *rejectedLogin.state();
+        bool refusedCursor = false;
+        try {
+            session.publishLogin(rejectedLogin, invalidCursor);
+        } catch (const std::runtime_error &error) {
+            refusedCursor = std::string_view(error.what()) == "Invalid Login world cursor";
+        }
+        const std::array<ScriptValue, 2> rejection{refusedCursor,
+            rejectedLogin.state() && rejectedLogin.state()->sameWorld(before)};
+        scenario.invoke("check_failed_login_cursor", rejection);
+        GameSession resumed;
+        resumed.publish(rejectedLogin, invalidCursor);
+        const std::array<ScriptValue, 1> direct{resumed.state()->sameWorld(before)};
+        scenario.invoke("check_direct_restore_cursor", direct);
+        verifyReadOnly();
 
         const auto reordered = ContentSet::load({base, root / "reordered-restore"}, &data);
         auto alternate = prepareSession(storage, reordered, profile, forbidden, {}, nullptr, reader);

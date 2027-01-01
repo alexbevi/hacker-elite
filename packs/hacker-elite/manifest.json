@@ -1151,6 +1151,13 @@
         "heap_bytes": 8388608
       }
     },
+    "session.login-world-cursor": {
+      "script": "src/game/session/login_world_cursor.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["integer", "integer"], "result": "integer"}
+      }
+    },
     "session.clock": {
       "script": "src/game/session/clock.lua",
       "exports": {

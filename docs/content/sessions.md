@@ -3263,10 +3263,18 @@ boundary. Keep these inputs independent of the current writer.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery.
-After publishing a restored profile, Login starts a fresh live world-update
-cursor at zero. The default rule can admit a sweep on the first unpaused update
-at the saved date. Later sweeps require the game date to be strictly later than
-the new cursor. The saved date, RNG and event order carry through Login.
+Before Login publishes a restored profile, the stateless
+[hacker-elite:session.login-world-cursor](../../packs/hacker-elite/src/game/session/login_world_cursor.lua)
+rule calls `select(date, saved_cursor) -> integer`. It has no game host
+operations. Its unsigned 32-bit result becomes the live cursor only after
+successful publication. A failed rule or invalid result leaves the
+preparation and save intact.
+
+The default selects zero. The world can sweep at the saved date on the first
+unpaused update. Later sweeps require the game date to be strictly later than
+the live cursor. The recorded cursor stays in storage and is used for direct
+restore and quickload. Login carries through the saved date, RNG and event
+order.
 Checkpoint preparation and quickload continue from the recorded cursor. The [retail comparison](../evidence/session-start-date.md#checking-the-first-world-update-after-reopen)
 maps the native constructor and update gate.
 

@@ -1106,9 +1106,18 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     return publishOpening(opening, content, std::move(cancellation), nullptr);
 }
 SessionOpenResult GameSession::publishLogin(SessionOpening &opening, const ContentSet &content) {
+    const auto *candidate = opening.state();
+    if (!candidate || opening._origin != SessionOrigin::Restored || content.sha256() != opening._gameplayFingerprint)
+        return publish(opening, content);
+
+    const std::array<ScriptValue, 2> facts{std::int64_t(candidate->date), std::int64_t(candidate->worldNextUpdate)};
+    const auto rule = content.activate("hacker-elite:session.login-world-cursor");
+    const auto cursor = std::get<std::int64_t>(rule->invoke("select", facts));
+    if (cursor < 0 || cursor > UINT32_MAX)
+        throw std::runtime_error("Invalid Login world cursor");
+
     const auto result = publish(opening, content);
-    if (result.origin == SessionOrigin::Restored)
-        _state->worldNextUpdate = 0;
+    _state->worldNextUpdate = static_cast<std::uint32_t>(cursor);
     return result;
 }
 SessionOpenResult GameSession::recoverQuicksave(SessionOpening &opening, const TerminalSessionOpening &terminal,
