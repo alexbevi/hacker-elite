@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include "financial_world_fixture.h"
 #include "game/bank_robbery_admission.h"
 #include "game/bank_robbery_outcome.h"
@@ -104,18 +105,25 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, const
             renamed->pack->name = "copied-robbery";
         }
         const auto queue = *seed.worldSchedule;
-        if (fixture == "legacy-save") {
-            for (auto &queued : seed.worldSchedule->events) {
-                auto captured = bankRobberyEventData(queued);
-                if (!captured) continue;
-                queued.kind = WorldEventKind::BankRobbery;
-                queued.robbery = std::move(captured);
-                queued.pack.reset();
-            }
-        }
-
         SessionStorage storage(home);
-        storage.save(seed, fixture == "renamed-save" ? rules : defaults);
+        const auto slot = storage.save(seed, fixture == "renamed-save" ? rules : defaults).slot;
+        if (fixture == "legacy-save") {
+            const auto path = home / ("Agent.state" + std::to_string(slot));
+            const auto saved = Detail::readFile(path, 4 * 1024 * 1024);
+            auto body = nlohmann::json::parse(saved.begin() + 8, saved.end() - 4);
+            for (auto &row : body.at("state").at("world_schedule").at("events")) {
+                if (row.at("kind") != "pack-stateless") continue;
+                const auto &pack = row.at("pack");
+                if (pack.at("owner") != "hacker-elite" || pack.at("name") != "bank-robbery") continue;
+                auto payload = nlohmann::json::parse(pack.at("payload").get<std::string>());
+                row["kind"] = "bank-robbery";
+                row["robbery"] = std::move(payload);
+                row.erase("pack");
+            }
+            Test::writeSessionWireFrame(path, body);
+            const auto inspected = storage.load(profile, defaults);
+            require(inspected && inspected->state.sameWorld(seed), "Legacy robbery inspection changed the queue or world");
+        }
         const auto disk = files(home);
         const auto *active = &rules;
         auto game = std::make_unique<GameSession>();

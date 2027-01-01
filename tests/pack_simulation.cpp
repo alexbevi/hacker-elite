@@ -195,8 +195,6 @@ int main(int argc, char *argv[]) {
                         event.exchange = gatewayExchangeOrder(event);
                     if (isHardwareEvent(kind))
                         event.hardware = hardwareEventOrder(event);
-                    if (kind == WorldEventKind::BankRobbery)
-                        event.robbery = bankRobberyEventData(event);
                     if (kind == WorldEventKind::PlotScene)
                         event.legacyPlot = event.plotScene();
                     event.kind = kind;

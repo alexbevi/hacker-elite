@@ -20,7 +20,6 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::ArrestWarning: return arrestWarningEventName;
     case WorldEventKind::ShotByFeds: return shootingEventName;
     case WorldEventKind::ShotByFedsWarning: return shootingWarningEventName;
-    case WorldEventKind::BankRobbery: return bankRobberyEventName;
     case WorldEventKind::HardwareWarning: return hardwareWarningEventName;
     case WorldEventKind::HardwareInstall: return hardwareInstallEventName;
     }
@@ -41,8 +40,6 @@ void upgradeLegacyWorldSchedule(WorldSchedule &schedule) {
             payload = exchangeJson(*event.exchange).dump();
         else if (event.hardware)
             payload = hardwareJson(*event.hardware).dump();
-        else if (event.robbery)
-            payload = robberyJson(*event.robbery).dump();
         else if (event.legacyPlot)
             payload = plotSceneJson(*event.legacyPlot).dump();
         else if (event.seizure || event.legal)
@@ -61,13 +58,11 @@ void validateLegacyWorldEvent(const WorldEvent &event) {
     const auto kind = event.kind;
     require(kind != WorldEventKind::Pack && !event.pack && !worldEventKindName(kind).empty() &&
             event.date && event.sequence);
-    require((kind == WorldEventKind::BankRobbery) == event.robbery.has_value());
     require((kind == WorldEventKind::PlotScene) == event.legacyPlot.has_value());
     require((kind == WorldEventKind::GatewayExchange) == event.exchange.has_value());
     require((kind == WorldEventKind::NpcMissionAttempt) == event.agent.has_value());
     require(isHardwareEvent(kind) == event.hardware.has_value());
     validateWorldEventAttachments(event);
-    if (event.robbery) event.robbery->validate();
     if (event.legacyPlot) require(event.legacyPlot->act && event.legacyPlot->scene);
     if (event.exchange) event.exchange->validate();
     if (event.hardware) event.hardware->validate();
@@ -170,7 +165,6 @@ Json scheduleJson(const WorldSchedule &schedule) {
         if (event.agent) item["agent"] = *event.agent;
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
         if (event.legal) item["legal"] = legalJson(*event.legal, isArrestEvent(event) || isArrestWarningEvent(event));
-        if (event.robbery) item["robbery"] = robberyJson(*event.robbery);
         if (event.hardware) item["hardware"] = hardwareJson(*event.hardware);
         if (event.exchange) item["exchange"] = exchangeJson(*event.exchange);
         if (event.legacyPlot) item["plot"] = plotSceneJson(*event.legacyPlot);
@@ -244,30 +238,34 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 fields(item, {"kind", "date", "sequence"});
                 return retiredPackEvent(item, kind);
             }
+            if (kind == bankRobberyEventName) {
+                require(version >= 51);
+                fields(item, {"kind", "date", "sequence", "robbery"});
+                return retiredPackEvent(item, kind, robberyJson(robberyValue(item.at("robbery"))).dump());
+            }
             const bool seizure = kind == gatewaySeizureEventName || kind == gatewaySeizureWarningEventName;
             const bool arrest = kind == arrestEventName || kind == arrestWarningEventName;
             const bool shooting = kind == shootingEventName || kind == shootingWarningEventName;
             const bool legal = arrest || shooting;
-            const bool robbery = kind == bankRobberyEventName;
             const bool hardware = kind == hardwareWarningEventName || kind == hardwareInstallEventName;
             const bool plot = kind == plotSceneEventName;
             const bool exchange = kind == gatewayExchangeEventName;
             const bool npcAttempt = kind == npcAttemptEventName;
             fields(item, {"kind", "date", "sequence"}, version >= 28 && npcAttempt ? "agent" : nullptr,
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
-                version >= 51 && robbery ? "robbery" : nullptr, version >= 64 && hardware ? "hardware" : nullptr,
+                version >= 64 && hardware ? "hardware" : nullptr,
                 version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest,
                     WorldEventKind::NpcMissionAttempt,
                     WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
-                    WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning, WorldEventKind::BankRobbery,
+                    WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning,
                     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall,
                     WorldEventKind::PlotScene, WorldEventKind::GatewayExchange})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (!npcAttempt || version >= 28) &&
-                    (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
+                    (!seizure || version >= 36) && (!legal || version >= 46) &&
                     (!hardware || version >= 64) && (!plot || version >= 98) && (!exchange || version >= 119) &&
                     item.at("sequence").is_number_unsigned());
             const auto scene = plot ? std::optional(plotSceneValue(item.at("plot"))) : std::nullopt;
@@ -277,7 +275,6 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     *parsed == WorldEventKind::GatewaySeizureWarning)) : std::nullopt,
                 legal ? std::optional(legalValue(item.at("legal"), version, arrest,
                     *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
-                robbery ? std::optional(robberyValue(item.at("robbery"))) : std::nullopt,
                 hardware ? std::optional(hardwareValue(item.at("hardware"), version)) : std::nullopt, scene,
                 exchange ? std::optional(exchangeValue(item.at("exchange"), version)) : std::nullopt};
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256);

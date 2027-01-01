@@ -53,7 +53,7 @@ void validateText(std::string_view value, std::size_t maximum) {
 }
 void validatePackEvent(const WorldEvent &event) {
     require(event.kind == WorldEventKind::Pack && event.pack && event.date && event.sequence);
-    require(!event.agent && !event.robbery && !event.legacyPlot && !event.exchange && !event.hardware);
+    require(!event.agent && !event.legacyPlot && !event.exchange && !event.hardware);
     require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
     validateWorldEventAttachments(event);
     if (event.seizure || event.legal) {
@@ -180,12 +180,11 @@ HardwareOrder hardwareEventOrder(const WorldEvent &event) {
 }
 
 bool isBankRobberyEvent(const WorldEvent &event) {
-    return event.kind == WorldEventKind::BankRobbery || isStatelessPackEvent(event, baseOwner, bankRobberyEventName);
+    return isStatelessPackEvent(event, baseOwner, bankRobberyEventName);
 }
 
 std::optional<BankRobberyEventData> bankRobberyEventData(const WorldEvent &event) {
     if (!isBankRobberyEvent(event)) return std::nullopt;
-    if (event.robbery) return event.robbery;
     const auto &payload = event.pack.value().payload;
     require(payload.size() <= packPayloadLimit(event));
     return SessionRecordCodec::robberyValue(SessionRecordCodec::packPayloadValue(payload));
@@ -459,8 +458,7 @@ void WorldSchedule::validate() const {
 std::int64_t LegalEventRequests::create(WorldEvent value) {
     require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||
         value.kind == WorldEventKind::Arrest || value.kind == WorldEventKind::ShotByFeds));
-    require(value.date && !value.pack && !value.agent && !value.robbery &&
-            !value.legacyPlot && !value.exchange && !value.hardware);
+    require(value.date && !value.pack && !value.agent && !value.legacyPlot && !value.exchange && !value.hardware);
     validateWorldEventAttachments(value);
     value.sequence = 0;
     _events.push_back({std::move(value)});

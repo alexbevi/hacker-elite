@@ -7,6 +7,7 @@ local scenarios = {
   {name = "repeated", fixture = "repeated", uplink = 310, obituary = 11},
   {name = "later-unsupported", fixture = "later", reject = true},
   {name = "custom", pack = "custom", uplink = 167, neuromancer = -19},
+  {name = "legacy-save-custom", pack = "custom", fixture = "legacy-save", uplink = 174, neuromancer = -22},
   {name = "selected", pack = "selected", uplink = 183, neuromancer = -14},
   {name = "no-ratings", pack = "no-ratings", uplink = 160},
   {name = "rating-retry", pack = "rating-retry", reject = true, instruction_limit = true,

@@ -12,7 +12,7 @@ inline WorldEventKind legacyFixtureEventKind(const WorldEvent &event) {
     for (const auto kind : {WorldEventKind::LoanInterest,
                            WorldEventKind::NpcMissionAttempt,
                            WorldEventKind::GatewayExchange, WorldEventKind::HardwareWarning,
-                           WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
+                           WorldEventKind::HardwareInstall, WorldEventKind::PlotScene,
                            WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
                            WorldEventKind::ArrestWarning, WorldEventKind::Arrest,
                            WorldEventKind::ShotByFedsWarning, WorldEventKind::ShotByFeds}) {

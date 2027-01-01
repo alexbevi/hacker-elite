@@ -19,7 +19,7 @@ class ContentSet;
 
 enum class WorldEventKind { LoanInterest,
                             NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
-                            Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery, HardwareWarning, HardwareInstall,
+                            Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, HardwareWarning, HardwareInstall,
                             PlotScene, GatewayExchange, Pack };
 std::string_view worldEventKindName(WorldEventKind kind);
 struct GatewaySeizureEventData {
@@ -80,7 +80,6 @@ struct WorldEvent {
     std::optional<std::string> agent{};
     std::optional<GatewaySeizureEventData> seizure{};
     std::optional<PersonLegalEventData> legal{};
-    std::optional<BankRobberyEventData> robbery{};
     std::optional<HardwareOrder> hardware{};
     std::optional<PlotScene> legacyPlot{};
     std::optional<GatewayExchange> exchange{};

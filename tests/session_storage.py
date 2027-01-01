@@ -1495,6 +1495,7 @@ class SessionStorage(unittest.TestCase):
         events = [dict(kind='bank-robbery', date=state['date']+5, sequence=2, robbery=payload),
                   dict(kind='bank-robbery', date=state['date']+5, sequence=3, robbery=empty),
                   dict(kind='loan-interest', date=state['date']+100, sequence=1)]
+        body['version'] = 51
         state['world_schedule'] = dict(next_sequence=4, mission_due_enabled=False, events=events)
         self.write(0, 17, body)
         loaded = self.invoke(packs=packs, readonly=True)
@@ -1536,18 +1537,30 @@ class SessionStorage(unittest.TestCase):
             self.write(0, 17, invalid)
             self.invoke(packs=packs, error='invalid-fields', readonly=True)
         original = self.write(0, 17, body).read_bytes()
+        canonical = copy.deepcopy(body)
+        canonical['version'] = 148
+        packed_events = [
+            {
+                'kind': 'pack-stateless', 'date': event['date'], 'sequence': event['sequence'],
+                'pack': {'owner': 'hacker-elite', 'name': 'bank-robbery',
+                         'payload': json.dumps(event['robbery'], ensure_ascii=False, separators=(',', ':'), sort_keys=True)},
+            }
+            for event in events[:2]
+        ] + events[2:]
+        canonical['state']['world_schedule']['events'] = packed_events
         for generation, selection in [(18, packs), (19, [BASE])]:
             saved = self.invoke('--save-current', generation-1, packs=selection)
             self.assertEqual(saved['robbery_events'], events[:2])
             self.assertEqual(saved['random_state'], loaded['random_state'])
             self.assertEqual(saved['date'], loaded['date'])
             wire = json.loads((self.profiles / f'Agent.state{saved["storage"]["slot"]}').read_bytes()[8:-4])
-            self.assertEqual(wire, {**body, 'state': {**state, 'generation': generation}})
+            self.assertEqual(wire, {**canonical, 'state': {**canonical['state'], 'generation': generation}})
             before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}
             self.assertEqual(self.invoke(packs=selection, readonly=True), saved)
             self.assertEqual({p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}, before)
             if generation == 18: self.assertEqual((self.profiles / 'Agent.state0').read_bytes(), original)
-        invalid = copy.deepcopy(wire); invalid['state']['world_schedule']['events'][0]['robbery']['attempt_date'] = 0
+        invalid = copy.deepcopy(wire)
+        invalid['state']['world_schedule']['events'][0]['pack']['payload'] = json.dumps({**payload, 'attempt_date': 0})
         (self.profiles / 'Agent.state0').write_bytes(records.record(invalid))
         self.invoke(packs=packs, error='invalid-fields', readonly=True)
 

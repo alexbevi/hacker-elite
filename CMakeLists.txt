@@ -432,7 +432,7 @@ if(BUILD_TESTING)
     set_tests_properties(bank-robbery-outcome-contract PROPERTIES TIMEOUT 300)
 
     add_executable(bank-robbery-dispatch-contract tests/bank_robbery_dispatch.cpp)
-    target_link_libraries(bank-robbery-dispatch-contract PRIVATE hacker-elite-session)
+    target_link_libraries(bank-robbery-dispatch-contract PRIVATE hacker-elite-session miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets bank-robbery-dispatch-contract)
     add_test(NAME bank-robbery-dispatch-contract COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/bank_robbery_dispatch.py" "$<TARGET_FILE:bank-robbery-dispatch-contract>"

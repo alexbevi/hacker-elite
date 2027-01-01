@@ -1026,9 +1026,9 @@ See [saved event payloads](#saved-bank-robbery-events) and the
 
 ### Saved bank robbery events
 
-Body 51 introduced typed `bank-robbery` rows with a `robbery` object. Opening
-moves those rows to stateless pack events while preserving the run date and
-sequence. The packed JSON retains `source_bank`, `source_account`,
+Body 51 introduced typed `bank-robbery` rows with a `robbery` object. The save
+reader converts those rows to stateless pack events while preserving the run
+date and sequence. The packed JSON retains `source_bank`, `source_account`,
 `destination_bank`, `destination_account`, `amount` and `attempt_date`.
 The four strings retain the [query's raw-key bounds](#selected-bank-robbery-evidence).
 amount is signed-int32, including zero and negative attempts. attempt_date is a
@@ -1036,11 +1036,12 @@ nonzero uint32 independent of the event's existing nonzero uint32 run date.
 No ordering or two-minute relation is imposed on captured dates. Historical
 missing banks, empty keys and failed settlement attempts remain representable.
 
-WorldSchedule owns BankRobberyEventData, which embeds the same validated
-BankTransferSubmission used by the selected query. It grants no account authority.
-The payload is required only for bank-robbery and rejects on every other kind;
-agent, seizure and legal payloads reject on robbery events. These events share
-the existing 256-event bound, sequence cursor and equal-date insertion order.
+The pack event carries a validated payload. The adapter reads it as
+`BankRobberyEventData` with the same `BankTransferSubmission` used by the
+selected query. It grants no account authority.
+The historical `robbery` field is accepted only for `bank-robbery`.
+Rows with agent, seizure or legal attachments are rejected. These events
+share the queue's bounds, sequence cursor and equal-date insertion order.
 Multiple attempts retain separate entries even when their payloads are equal.
 Payloads, physical queue order and both dates participate in complete-world
 comparison and normal two-slot saves.

@@ -38,14 +38,18 @@ inline void convertToLegacyRecurringRows(nlohmann::json &body, std::initializer_
     }
 }
 
-inline void writeLegacyRecurringRows(const std::filesystem::path &path, std::span<const std::uint8_t> record,
-                                     std::initializer_list<std::string_view> names) {
-    auto body = nlohmann::json::parse(record.begin() + 8, record.end() - 4);
-    convertToLegacyRecurringRows(body, names);
+inline void writeSessionWireFrame(const std::filesystem::path &path, const nlohmann::json &body) {
     const auto bytes = wireTextFrame(body.dump());
     std::ofstream output(path, std::ios::binary);
     output.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
     output.close();
-    if (!output) throw std::runtime_error("Cannot write historical recurring fixture");
+    if (!output) throw std::runtime_error("Cannot write session record fixture");
+}
+
+inline void writeLegacyRecurringRows(const std::filesystem::path &path, std::span<const std::uint8_t> record,
+                                     std::initializer_list<std::string_view> names) {
+    auto body = nlohmann::json::parse(record.begin() + 8, record.end() - 4);
+    convertToLegacyRecurringRows(body, names);
+    writeSessionWireFrame(path, body);
 }
 }
