@@ -111,8 +111,7 @@ void useLegacyScheduleRows(SessionState &state, bool keepNpcEvents = false) {
     }
     for (auto &event : state.worldSchedule->events) {
         const auto kind = Test::legacyFixtureEventKind(event);
-        if (kind != WorldEventKind::LoanInterest &&
-            !isGatewaySeizureKind(kind) && !isPersonLegalEvent(event))
+        if (!isGatewaySeizureKind(kind) && !isPersonLegalEvent(event))
             continue;
         event.kind = kind;
         event.pack.reset();
@@ -134,7 +133,7 @@ void legalNewsRecords(SessionState state, const ContentSet &content) {
     encoded = encodeSessionRecord(state, content);
     body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
     const auto restored = decodeSessionRecord(encoded, state.profile, content);
-    require(body["version"] == 62 && restored.sameWorld(state) && encodeSessionRecord(restored, content) == encoded,
+    require(body["version"] == 148 && restored.sameWorld(state) && encodeSessionRecord(restored, content) == encoded,
             "Legal payloads or raw/recipe/null news changed during round trip");
     auto packed = restored;
     upgradeLegacyWorldSchedule(*packed.worldSchedule);
@@ -155,9 +154,9 @@ void legalNewsRecords(SessionState state, const ContentSet &content) {
     require(queue.detachDue(events[0].date).empty(), "Legal warning ran at its exact date instead of strictly afterward");
     require(queue.detachDue(events[0].date + 1).size() == 2, "Equal-date legal warnings were not detached together");
     const auto originalQueue = queue;
-    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::GatewaySeizure, WorldEventKind::ShotByFeds}) {
+    for (const auto name : {loanInterestEventName, gatewaySeizureEventName, shootingEventName}) {
         bool failed = false;
-        try { queue.insertLegal(worldEventKindName(kind), state.date, *events[0].legal); } catch (...) { failed = true; }
+        try { queue.insertLegal(name, state.date, *events[0].legal); } catch (...) { failed = true; }
         require(failed && queue == originalQueue, "Invalid legal insertion changed the queue or sequence");
     }
     auto changed = state; changed.worldSchedule->events[0].legal->reason = state.missions.at(0).details;
@@ -227,6 +226,7 @@ void legalNewsRecords(SessionState state, const ContentSet &content) {
     old["state"].erase("news"); reject(old);
     auto &oldEvents = old["state"]["world_schedule"]["events"];
     oldEvents.erase(oldEvents.begin(), oldEvents.end() - 1);
+    Test::convertToLegacyRecurringRows(old, {"loan-interest"});
     require(!decodeSessionRecord(wireFrame(old), state.profile, content).news,
             "An older record acquired fabricated news history");
     for (const auto &address : std::vector<Json>{nullptr, "", "unresolved-host"}) {
@@ -1643,11 +1643,11 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
 void scheduleRecords(SessionState state, const ContentSet &content) {
     {
         using namespace SessionRecordCodec;
-        const std::array retired{std::pair{"mission-generation", 11u}, std::pair{"offer-expiry", 12u},
-                                 std::pair{"security-reset", 19u},
-                                 std::pair{"npc-dispatch", 28u}, std::pair{"mission-due-check", 48u},
-                                 std::pair{"recent-hack-check", 81u}, std::pair{"membership-fee", 82u},
-                                 std::pair{"company-growth", 84u}};
+        const std::pair<std::string_view, unsigned> retired[]{
+            {loanInterestEventName, 11}, {"mission-generation", 11}, {"offer-expiry", 12},
+            {"security-reset", 19}, {"npc-dispatch", 28}, {"mission-due-check", 48},
+            {"recent-hack-check", 81}, {"membership-fee", 82}, {"company-growth", 84},
+        };
         const auto row = [](std::string_view name, unsigned sequence) {
             return Json{{"kind", name}, {"date", 100u}, {"sequence", sequence}};
         };
@@ -1703,7 +1703,6 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.worldSchedule.emplace();
     state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
-    useLegacyScheduleRows(state);
     state.worldSchedule->insertPack(*state.loanInterestNext + 604800, Test::basePackEvent("offer-expiry"));
     const auto bytes = encodeSessionRecord(state, content);
     const auto canonical = Json::parse(bytes.begin() + 8, bytes.end() - 4);
@@ -1711,10 +1710,10 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     auto body = canonical;
-    Test::convertToLegacyRecurringRows(body, {"offer-expiry"});
+    Test::convertToLegacyRecurringRows(body, {"loan-interest", "offer-expiry"});
     body["version"] = 62;
     require(encodeSessionRecord(decodeSessionRecord(wireFrame(body), state.profile, content), content) == bytes,
-            "Legacy offer expiry did not resave in the pack format");
+            "Legacy interest and offer expiry did not resave in the pack format");
     const auto reject = [&](const Json &changed) {
         rejects([&] { decodeSessionRecord(wireFrame(changed), state.profile, content); }, SessionRecordCode::InvalidFields);
     };
@@ -1760,7 +1759,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
                     resetState.worldSchedule,
             "The pack reset or its queue order did not round trip");
     auto oldReset = resetBody;
-    Test::convertToLegacyRecurringRows(oldReset, {"offer-expiry", "security-reset"});
+    Test::convertToLegacyRecurringRows(oldReset, {"loan-interest", "offer-expiry", "security-reset"});
     legacyRatings(oldReset);
     stripCriminalStorage(oldReset);
     oldReset["state"].erase("initialized_world");
@@ -1784,7 +1783,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     repeated["state"]["world_schedule"]["events"].push_back(expiry);
     auto legacyRepeated = repeated;
     legacyRepeated["version"] = 62;
-    Test::convertToLegacyRecurringRows(legacyRepeated, {"offer-expiry"});
+    Test::convertToLegacyRecurringRows(legacyRepeated, {"loan-interest", "offer-expiry"});
     const auto repeatedExpiry = decodeSessionRecord(wireFrame(legacyRepeated), state.profile, content);
     require(encodeSessionRecord(repeatedExpiry, content) == wireFrame(repeated),
             "Same-date housekeeping events with separate sequences changed on record round trip");
@@ -1796,7 +1795,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     ++*shifted.loanInterestNext;
     const auto shiftedBytes = encodeSessionRecord(shifted, content);
     auto shiftedLegacy = Json::parse(shiftedBytes.begin() + 8, shiftedBytes.end() - 4);
-    Test::convertToLegacyRecurringRows(shiftedLegacy, {"offer-expiry"});
+    Test::convertToLegacyRecurringRows(shiftedLegacy, {"loan-interest", "offer-expiry"});
     shiftedLegacy["version"] = 62;
     require(decodeSessionRecord(wireFrame(shiftedLegacy), state.profile, content).worldSchedule == shiftedQueue,
             "Decoding a historical shifted head changed its queue order");
@@ -1806,11 +1805,11 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     require(insertedBody["version"] == 148 &&
                 decodeSessionRecord(insertedBytes, state.profile, content).sameWorld(shifted) &&
                 Test::matchesScheduledEvent("security-reset")(shiftedQueue.events[0]) &&
-                shiftedQueue.events[1].kind == WorldEventKind::LoanInterest &&
+                isLoanInterestEvent(shiftedQueue.events[1]) &&
                 Test::matchesScheduledEvent("offer-expiry")(shiftedQueue.events[2]),
             "Inserting ahead of a shifted deadline changed the saved order");
     auto earlierVersion = insertedBody;
-    Test::convertToLegacyRecurringRows(earlierVersion, {"offer-expiry", "security-reset"});
+    Test::convertToLegacyRecurringRows(earlierVersion, {"loan-interest", "offer-expiry", "security-reset"});
     earlierVersion["version"] = 138;
     require(decodeSessionRecord(wireFrame(earlierVersion), state.profile, content).sameWorld(shifted),
             "The historical shifted queue changed during migration");
@@ -1830,9 +1829,15 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     plot.setCampaignProgramVersion("revelation", 0.2f);
     plot.worldSchedule->retainPlotScene(*state.loanInterestNext, 1, 2);
     const auto plotBytes = encodeSessionRecord(plot, content);
-    const auto plotBody = Json::parse(plotBytes.begin() + 8, plotBytes.end() - 4);
+    const auto canonicalPlot = Json::parse(plotBytes.begin() + 8, plotBytes.end() - 4);
+    auto plotBody = canonicalPlot;
+    plotBody["version"] = 95;
+    auto &plotFacts = plotBody["state"];
+    plotFacts["plot_revelation_version"] = plotFacts.at("campaign_programs").at("revelation");
+    plotFacts.erase("campaign_programs");
+    Test::convertToLegacyRecurringRows(plotBody, {"loan-interest"});
     const auto reopenedPlot = decodeSessionRecord(plotBytes, state.profile, content);
-    require(plotBody["version"] == 95 && !reopenedPlot.campaignProgramVersion("faith") && !reopenedPlot.campaignState.get(baseCampaignOwner, campaignFactionKey) &&
+    require(decodeSessionRecord(wireFrame(plotBody), state.profile, content).sameWorld(plot) && !reopenedPlot.campaignProgramVersion("faith") && !reopenedPlot.campaignState.get(baseCampaignOwner, campaignFactionKey) &&
                 !reopenedPlot.plotPhase && reopenedPlot.sameWorld(plot) &&
                 encodeSessionRecord(reopenedPlot, content) == plotBytes,
             "Plot state or an equal-date event changed on record round trip");
@@ -1845,17 +1850,18 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
             "The legacy report unlock did not restore one entry and the original rows");
     const auto reportBytes = encodeSessionRecord(restoredReport, content);
     const auto report = Json::parse(reportBytes.begin() + 8, reportBytes.end() - 4);
-    require(report["version"] == 127 && !report["state"].contains("plot_versions_published") &&
+    require(report["version"] == 148 && !report["state"].contains("plot_versions_published") &&
                 decodeSessionRecord(reportBytes, state.profile, content).sameWorld(restoredReport),
             "The saved report did not replace its legacy unlock with explicit rows");
     auto legacyRepeat = report;
     legacyRepeat["version"] = 131;
+    Test::convertToLegacyRecurringRows(legacyRepeat, {"loan-interest"});
     legacyRepeat["state"]["campaign_version_report_extra_entries"] = 1;
     const auto repeatedReport = decodeSessionRecord(wireFrame(legacyRepeat), state.profile, content);
     const auto repeatedReportBytes = encodeSessionRecord(repeatedReport, content);
     const auto repeatedReportBody = Json::parse(repeatedReportBytes.begin() + 8, repeatedReportBytes.end() - 4);
     require(repeatedReport.campaignVersionReportEntries() == 2 &&
-                repeatedReportBody["version"] == 127 &&
+                repeatedReportBody["version"] == 148 &&
                 !repeatedReportBody["state"].contains("campaign_version_report_extra_entries") &&
                 repeatedReportBody["state"]["campaign_state"]["hacker-elite"][campaignVersionReportEntriesKey] == 2 &&
                 decodeSessionRecord(repeatedReportBytes, state.profile, content).sameWorld(repeatedReport),
@@ -1865,6 +1871,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     reject(oldRepeat);
     auto conflictingRepeat = repeatedReportBody;
     conflictingRepeat["version"] = 131;
+    Test::convertToLegacyRecurringRows(conflictingRepeat, {"loan-interest"});
     conflictingRepeat["state"]["campaign_version_report_extra_entries"] = 2;
     reject(conflictingRepeat);
     auto overflowRepeat = legacyRepeat;
@@ -1886,6 +1893,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
         auto historical = plotBody;
         historical["version"] = version;
         historical["state"]["world_schedule"] = current.at("state").at("world_schedule");
+        Test::convertToLegacyRecurringRows(historical, {"loan-interest"});
         Test::convertToLegacyPlotSceneRows(historical);
         return historical;
     };
@@ -1897,12 +1905,20 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
         const auto bytes = encodeSessionRecord(multiple, content);
         const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
         auto reopened = decodeSessionRecord(bytes, state.profile, content);
-        require(body["version"] == (runnable ? 148 : 114) && reopened.sameWorld(multiple) &&
+        require(body["version"] == 148 && reopened.sameWorld(multiple) &&
                     encodeSessionRecord(reopened, content) == bytes,
                 "Multiple campaign deadlines or insertion identities failed to round trip");
         reopened.worldSchedule->selectPlotScenes([](PlotScene) { return false; });
         require(reopened.worldSchedule->pendingPlots == dormant, "Scene re-selection changed retained deadlines");
         auto invalid = body;
+        if (!runnable) {
+            invalid = plotBody;
+            invalid["state"]["world_schedule"] = body.at("state").at("world_schedule");
+            Test::convertToLegacyRecurringRows(invalid, {"loan-interest"});
+            invalid["version"] = 114;
+            require(decodeSessionRecord(wireFrame(invalid), state.profile, content).sameWorld(multiple),
+                    "Legacy retained scenes lost their queue position");
+        }
         if (runnable) {
             invalid = historicalSceneBody(body, 114);
             const auto decoded = decodeSessionRecord(wireFrame(invalid), state.profile, content);
@@ -1971,9 +1987,13 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
         const auto bytes = encodeSessionRecord(faction, content);
         const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
         auto reloaded = decodeSessionRecord(bytes, state.profile, content);
-        require(body["version"] == 108 && reloaded.sameWorld(faction) && encodeSessionRecord(reloaded, content) == bytes,
+        require(body["version"] == 148 && reloaded.sameWorld(faction) && encodeSessionRecord(reloaded, content) == bytes,
                 "Campaign version lost its exact binary32 value or changed the saved schedule");
-        forgedPlot = body;
+        forgedPlot = plotBody;
+        forgedPlot["state"]["plot_faith_version"] = faith;
+        forgedPlot["version"] = 108;
+        require(decodeSessionRecord(wireFrame(forgedPlot), state.profile, content).sameWorld(faction),
+                "Legacy Faith version changed its binary32 value");
         forgedPlot["version"] = 107;
         reject(forgedPlot);
     }
@@ -1983,7 +2003,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
         const auto bytes = encodeSessionRecord(faction, content);
         const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
         const auto reloaded = decodeSessionRecord(bytes, state.profile, content);
-        require(body["version"] == 125 && !body["state"].contains("plot_faction") &&
+        require(body["version"] == 148 && !body["state"].contains("plot_faction") &&
                     body["state"]["campaign_state"]["hacker-elite"]["faction"] == side &&
                     reloaded.sameWorld(faction) && encodeSessionRecord(reloaded, content) == bytes,
                 "Pack-owned faction or schedule changed on record round trip");
@@ -2001,7 +2021,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
         const auto bytes = encodeSessionRecord(active, content);
         const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
         const auto reloaded = decodeSessionRecord(bytes, state.profile, content);
-        require(body["version"] == 111 && body["state"]["plot_phase"] == Json{{"act", phase.act}, {"scene", phase.scene}} &&
+        require(body["version"] == 148 && body["state"]["plot_phase"] == Json{{"act", phase.act}, {"scene", phase.scene}} &&
                     reloaded.sameWorld(active) && encodeSessionRecord(reloaded, content) == bytes,
                 "Campaign phase or scheduled scene changed on record round trip");
     }
@@ -2045,11 +2065,11 @@ void missionDueRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.worldSchedule.emplace();
     state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
-    useLegacyScheduleRows(state);
     const auto unknownBytes = encodeSessionRecord(state, content);
     const auto unknown = Json::parse(unknownBytes.begin() + 8, unknownBytes.end() - 4);
     require(!unknown["state"]["world_schedule"].contains("mission_due_enabled"), "Unknown phase acquired a flag");
     auto old = unknown; old["version"] = 47;
+    Test::convertToLegacyRecurringRows(old, {"loan-interest"});
     require(decodeSessionRecord(wireFrame(old), state.profile, content).sameWorld(state),
         "Body-47 decode invented a daily phase");
     auto disabled = state; disabled.worldSchedule->missionDueEnabled = false;
@@ -2493,7 +2513,7 @@ void traceObjectives(SessionState state,const ContentSet &content) {
     auto offer=SessionMissionOffer{mission,state.date,mission.description,7,9};offer.mission.id=2;
     state.missionBoard=SessionMissionBoard{3,{offer}};
     Test::addNpcWorld(state);
-    useLegacyScheduleRows(state);
+    state.worldSchedule.reset();
     state.financial.reset();
     mission.traceReceiver = std::string(63, 'x');
     state.missionBoard->offers.front().mission.traceReceiver = "Captured Élodie";
@@ -2585,7 +2605,7 @@ void traceObjectives(SessionState state,const ContentSet &content) {
 void frameUserRecords(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
-    useLegacyScheduleRows(state);
+    state.worldSchedule.reset();
     state.generation = 1;
     auto &mission = state.missions.front();
     mission.type = 5;
@@ -2624,7 +2644,7 @@ void frameUserRecords(SessionState state, const ContentSet &content) {
 void allDeletionCategories(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
-    useLegacyScheduleRows(state);
+    state.worldSchedule.reset();
     state.generation=1;
     auto &mission=state.missions.front();
     mission.type=2;mission.data=mission.displayFile="ALL";mission.target=Test::companyInternal;
@@ -2675,7 +2695,7 @@ void allDeletionCategories(SessionState state, const ContentSet &content) {
 void allFileTheftObjectives(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
-    useLegacyScheduleRows(state);
+    state.worldSchedule.reset();
     state.generation = 1;
     auto &mission = state.missions.front();
     mission.type = 1; mission.data = mission.displayFile = "ALL"; mission.target = Test::companyInternal;
@@ -2769,7 +2789,7 @@ void allFileTheftObjectives(SessionState state, const ContentSet &content) {
 void fineObjectives(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
-    useLegacyScheduleRows(state);
+    state.worldSchedule.reset();
     state.generation=1;
     const auto original=encodeSessionRecord(state,content);
     auto legacy=Json::parse(original.begin()+8,original.end()-4);legacy["version"]=46;
@@ -2830,7 +2850,7 @@ void fineObjectives(SessionState state, const ContentSet &content) {
 void accountChangeObjectives(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
-    useLegacyScheduleRows(state);
+    state.worldSchedule.reset();
     state.generation = 1;
     const auto original = encodeSessionRecord(state, content);
     auto legacy = Json::parse(original.begin() + 8, original.end() - 4);
@@ -2962,22 +2982,29 @@ void progressRecords(SessionState state, const ContentSet &content) {
     }
     const auto bytes = encodeSessionRecord(state, content);
     body = Json::parse(bytes.begin()+8, bytes.end()-4);
+    auto legacyProgress = body;
+    legacyProgress["version"] = 62;
+    Test::convertToLegacyRecurringRows(legacyProgress, {"loan-interest"});
+    legacyProgress["state"]["progress"].erase("completed_objectives");
+    legacyProgress["state"]["progress"]["special_missions"] = INT32_MIN;
+    require(decodeSessionRecord(wireFrame(legacyProgress), state.profile, content).sameWorld(state),
+            "Legacy progress mask changed when decoding a historical interest row");
     for (const auto key : {"lives_ruined", "systems_destroyed", "special_missions"}) {
         for (const auto &value : std::vector<Json>{nullptr, false, 1.0, "0", Json::array(), Json::object(),
                 std::int64_t(INT32_MIN)-1, std::int64_t(INT32_MAX)+1}) {
-            bad = body; bad["state"]["progress"][key] = value; reject(bad);
+            bad = legacyProgress; bad["state"]["progress"][key] = value; reject(bad);
         }
-        bad = body; bad["state"]["progress"].erase(key); reject(bad);
+        bad = legacyProgress; bad["state"]["progress"].erase(key); reject(bad);
     }
     bad = body; bad["state"]["progress"]["extra"] = 1; reject(bad);
-    bad = body; bad["version"] = 36; legacyRatings(bad); reject(bad);
+    bad = legacyProgress; bad["version"] = 36; legacyRatings(bad); reject(bad);
 
     auto extended = state;
     extended.progress->completedObjectives.insert(UINT32_MAX);
     require(!extended.sameWorld(state), "Extended objective escaped complete-world comparison");
     const auto namedBytes = encodeSessionRecord(extended, content);
     auto named = Json::parse(namedBytes.begin() + 8, namedBytes.end() - 4);
-    require(named["version"] == 128 &&
+    require(named["version"] == 148 &&
                 named["state"]["progress"]["completed_objectives"] == Json::array({31u, UINT32_MAX}) &&
                 decodeSessionRecord(namedBytes, state.profile, content).sameWorld(extended),
             "Extended completion did not preserve both the old high bit and the new objective");
@@ -2986,6 +3013,7 @@ void progressRecords(SessionState state, const ContentSet &content) {
     reject(bad);
     bad = named;
     bad["version"] = 127;
+    Test::convertToLegacyRecurringRows(bad, {"loan-interest"});
     reject(bad);
 }
 void linuxRandomRecords(SessionState state, const ContentSet &content) {
@@ -3093,7 +3121,7 @@ void seizureRecords(SessionState state, const ContentSet &content) {
     state.validate(content);
     const auto encoded = encodeSessionRecord(state, content);
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 62 && decodeSessionRecord(encoded, state.profile, content).sameWorld(state),
+    require(body["version"] == 148 && decodeSessionRecord(encoded, state.profile, content).sameWorld(state),
         "Seizure payloads, ordering or terminal snapshot changed on reload");
     const auto &events = state.worldSchedule->events;
     require(events[0].kind == WorldEventKind::GatewaySeizureWarning && events[0].sequence == 3 &&
@@ -3102,7 +3130,7 @@ void seizureRecords(SessionState state, const ContentSet &content) {
     auto queue = *state.worldSchedule;
     const auto originalQueue = queue;
     bool rejected = false;
-    try { queue.insertSeizure(WorldEventKind::LoanInterest, state.date, *events[1].seizure); }
+    try { queue.insertSeizure(WorldEventKind::Pack, state.date, *events[1].seizure); }
     catch (const std::exception &) { rejected = true; }
     require(rejected && queue == originalQueue, "Invalid seizure insertion consumed sequence or changed the queue");
     auto absentDate = body; absentDate["state"]["world_schedule"]["events"][0]["seizure"].erase("wrapped_date");
@@ -3371,10 +3399,16 @@ void actorRecords(SessionState state, const ContentSet &content) {
     campaign.findPerson(7)->ratings.uplink = 0;
     campaign.plotAgents.emplace("station-manager", 7);
     const auto campaignBytes = encodeSessionRecord(campaign, content);
-    const auto campaignBody = Json::parse(campaignBytes.begin() + 8, campaignBytes.end() - 4);
+    auto campaignBody = Json::parse(campaignBytes.begin() + 8, campaignBytes.end() - 4);
+    Test::convertToLegacyRecurringRows(campaignBody, {"loan-interest"});
+    campaignBody["version"] = 99;
+    auto &campaignFacts = campaignBody["state"];
+    campaignFacts["plot_revelation_version"] = campaignFacts.at("campaign_programs").at("revelation");
+    campaignFacts.erase("campaign_programs");
     const auto reopenedCampaign = decodeSessionRecord(campaignBytes, state.profile, content);
-    require(campaignBody["version"] == 99 && reopenedCampaign.sameWorld(campaign) &&
-                encodeSessionRecord(reopenedCampaign, content) == campaignBytes,
+    require(reopenedCampaign.sameWorld(campaign) &&
+                encodeSessionRecord(reopenedCampaign, content) == campaignBytes &&
+                decodeSessionRecord(wireFrame(campaignBody), state.profile, content).sameWorld(campaign),
             "Campaign role or Person identity changed on record round trip");
     for (const auto &[path, value] : std::initializer_list<std::pair<const char *, Json>>{
              {"/version", 98u},
@@ -3391,9 +3425,12 @@ void actorRecords(SessionState state, const ContentSet &content) {
     campaign.plotAgents.clear();
     campaign.plotPersonNames.emplace("station-manager", "Original name");
     const auto namedBytes = encodeSessionRecord(campaign, content);
-    const auto namedBody = Json::parse(namedBytes.begin() + 8, namedBytes.end() - 4);
+    auto namedBody = Json::parse(namedBytes.begin() + 8, namedBytes.end() - 4);
+    Test::convertToLegacyRecurringRows(namedBody, {"loan-interest"});
+    namedBody["version"] = 137;
     const auto reopenedName = decodeSessionRecord(namedBytes, state.profile, content);
-    require(namedBody["version"] == 137 && reopenedName.sameWorld(campaign) &&
+    require(reopenedName.sameWorld(campaign) &&
+                decodeSessionRecord(wireFrame(namedBody), state.profile, content).sameWorld(campaign) &&
                 reopenedName.plotPersonNames == campaign.plotPersonNames &&
                 encodeSessionRecord(reopenedName, content) == namedBytes,
             "A campaign name without an Agent binding did not survive reopening");
@@ -3460,6 +3497,7 @@ void actorRecords(SessionState state, const ContentSet &content) {
     auto collision = body;
     collision["state"]["company_world"]["companies"][0]["mailbox"] = state.population->people[0].name; reject(collision);
     auto older = body; older["version"] = 31; legacyRatings(older); older["state"].erase("actor_world");
+    Test::convertToLegacyRecurringRows(older, {"loan-interest"});
     auto expected = state; expected.actorWorld.reset();
     require(decodeSessionRecord(wireFrame(older), state.profile, content).sameWorld(expected),
             "Body-31 decoding inferred an actor order or changed accepted facts");
@@ -3594,7 +3632,7 @@ void npcRecords(SessionState state, const ContentSet &content) {
         {"public_details", body["state"]["npc_world"]["people"][0]["missions"][0]["details"]},
         {"minimum_rating", 0}, {"accept_rating", -1}}); reject(forged);
     auto legacy = body;
-    Test::convertToLegacyRecurringRows(legacy, {"npc-dispatch"});
+    Test::convertToLegacyRecurringRows(legacy, {"loan-interest", "npc-dispatch"});
     auto body28 = legacy;
     body28["version"] = 28;
     legacyRatings(body28);
@@ -3622,7 +3660,7 @@ void npcRecords(SessionState state, const ContentSet &content) {
         require(restored.sameWorld(stopped)&&encodeSessionRecord(restored,content)==bytes,
                 "Body-56 shutdown kind, raw target or offline fact changed during decoding");
         auto wire=Json::parse(bytes.begin()+8,bytes.end()-4);
-        Test::convertToLegacyRecurringRows(wire, {"npc-dispatch"});
+        Test::convertToLegacyRecurringRows(wire, {"loan-interest", "npc-dispatch"});
         Test::convertToLegacyNpcAttemptRows(wire);
         wire["version"]=55;reject(wire);
         wire["version"]=56;
@@ -3670,7 +3708,6 @@ void bankRobberyRecords(SessionState state, const ContentSet &content) {
     state.loanInterestNext = state.date + 100;
     state.worldSchedule = WorldSchedule{};
     state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent("loan-interest"));
-    useLegacyScheduleRows(state);
     const auto before = state;
     BankRobberyEventData payload{{{"Captured retired bank", "0012"}, {"", "+012"}, INT32_MIN}, UINT32_MAX};
     queueBankRobberyAttempt(*state.worldSchedule, state.date + 5, payload);

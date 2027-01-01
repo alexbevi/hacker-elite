@@ -401,8 +401,9 @@ void pairedInterest(const IcuData &data, const ContentSet &content, const fs::pa
                     next = std::make_unique<ContentSet>(ContentSet::load({base, root / provider}, &data));
                 const auto &rules = next ? *next : content;
                 const auto inspected = storage.load(fixture.profile, rules);
-                require(inspected && inspected->state.loanInterestNext == saved.loanInterestNext,
-                        "Read-only inspection lost the first interest deadline");
+                require(inspected && inspected->state.loanInterestNext == saved.loanInterestNext &&
+                            inspected->state.worldSchedule == saved.worldSchedule,
+                        "Read-only inspection changed the canonical interest queue");
                 auto opened = prepareSession(storage, rules, fixture.profile, {});
                 fixture.session.publish(opened, rules);
                 replacement = std::move(next);

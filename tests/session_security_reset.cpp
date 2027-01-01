@@ -1427,12 +1427,6 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
                     !after.progress&&!after.news,"Body-18 decode fabricated later gateway, progress or news facts");
                 require(std::ranges::none_of(after.worldSchedule->events,[](const auto &e){return isStatelessPackEvent(e, "hacker-elite", "security-reset");}),
                         "Body-18 decode executed a reset rule");
-                for (auto &event : after.worldSchedule->events) {
-                    if (event.kind != WorldEventKind::LoanInterest)
-                        continue;
-                    event.pack = PackEvent{"hacker-elite", std::string(worldEventKindName(event.kind)), "", true};
-                    event.kind = WorldEventKind::Pack;
-                }
                 after.worldSchedule->insertPack(after.date+28800, Test::basePackEvent("security-reset"));
                 after.worldSchedule->missionDueEnabled=true;
                 after.worldSchedule->insertPack(after.date+86400, Test::basePackEvent("mission-due-check"));

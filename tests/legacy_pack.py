@@ -60,7 +60,7 @@ def run(root, contract, probe, data, base):
     state["progress"]["completed_objectives"] = []
     for event in state["world_schedule"]["events"]:
         kind = event["kind"]
-        if kind in {"security-reset", "mission-due-check", "offer-expiry"}:
+        if kind in {"loan-interest", "security-reset", "mission-due-check", "offer-expiry"}:
             event["kind"] = "pack-stateless"
             event["pack"] = {"owner": "hacker-elite", "name": kind, "payload": ""}
     assert json.loads(saved["Agent.state1"][0][8:-4]) == expected

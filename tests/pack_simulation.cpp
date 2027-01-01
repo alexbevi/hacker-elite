@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "scheduled_event_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -182,18 +181,7 @@ int main(int argc, char *argv[]) {
             checkOpeningEvents(*session.state(), home / "opening_seeder_order.lua", mode);
             return 0;
         }
-        if (mode == "new") {
-            auto &state = *session.state();
-            state.bootComplete = true;
-            if (packs.size() == 1) {
-                for (auto &event : state.worldSchedule->events) {
-                    const auto kind = Test::legacyFixtureEventKind(event);
-                    if (kind == WorldEventKind::Pack) continue;
-                    event.kind = kind;
-                    event.pack.reset();
-                }
-            }
-        }
+        if (mode == "new") session.state()->bootComplete = true;
         else if (mode != "save") advance(session, mode);
         if (mode != "reject" && !rejectsLater(mode)) session.save(storage, content);
         return 0;

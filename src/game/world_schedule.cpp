@@ -105,7 +105,7 @@ bool isStatelessPackEvent(const WorldEvent &event, std::string_view owner, std::
 }
 
 bool isLoanInterestEvent(const WorldEvent &event) {
-    return event.kind == WorldEventKind::LoanInterest || isStatelessPackEvent(event, baseOwner, loanInterestEventName);
+    return isStatelessPackEvent(event, baseOwner, loanInterestEventName);
 }
 
 bool isArrestWarningEvent(const WorldEvent &event) {

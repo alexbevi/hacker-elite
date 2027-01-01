@@ -17,8 +17,7 @@
 namespace HackerElite {
 class ContentSet;
 
-enum class WorldEventKind { LoanInterest,
-                            GatewaySeizure, GatewaySeizureWarning,
+enum class WorldEventKind { GatewaySeizure, GatewaySeizureWarning,
                             Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning,
                             Pack };
 std::string_view worldEventKindName(WorldEventKind kind);

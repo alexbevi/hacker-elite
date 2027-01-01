@@ -102,8 +102,8 @@ def restart(root):
                 continue
             assert pack["payload"] == ""
             assert pack["name"] in (
-                "mission-generation", "offer-expiry", "security-reset", "npc-dispatch", "mission-due-check",
-                "recent-hack-check", "membership-fee", "company-growth",
+                "loan-interest", "mission-generation", "offer-expiry", "security-reset", "npc-dispatch",
+                "mission-due-check", "recent-hack-check", "membership-fee", "company-growth",
             )
             event["kind"] = pack["name"]
         original["version"] = 146

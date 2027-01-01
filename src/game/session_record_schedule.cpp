@@ -9,7 +9,6 @@ namespace HackerElite {
 std::string_view worldEventKindName(WorldEventKind kind) {
     switch (kind) {
     case WorldEventKind::Pack: return "pack";
-    case WorldEventKind::LoanInterest: return loanInterestEventName;
     case WorldEventKind::GatewaySeizure: return gatewaySeizureEventName;
     case WorldEventKind::GatewaySeizureWarning: return gatewaySeizureWarningEventName;
     case WorldEventKind::Arrest: return arrestEventName;
@@ -53,6 +52,7 @@ struct LegacyRecurringRow {
     unsigned version;
 };
 constexpr LegacyRecurringRow legacyRecurringRows[]{
+    {loanInterestEventName, 11},
     {"mission-generation", 11},
     {"offer-expiry", 12},
     {"security-reset", 19},
@@ -242,8 +242,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             fields(item, {"kind", "date", "sequence"},
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr);
             std::optional<WorldEventKind> parsed;
-            for (const auto candidate : {WorldEventKind::LoanInterest,
-                    WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
+            for (const auto candidate : {WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
                     WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
