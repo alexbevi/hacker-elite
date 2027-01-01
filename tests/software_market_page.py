@@ -276,13 +276,17 @@ end}
             'return {placement = function() return "invalid" end}', encoding="utf-8"
         )
         motion_manifest = json.loads((reload_panel / "moved.json").read_text(encoding="utf-8"))
-        for name, parameters in (("motion", "400, 12, -8"), ("bad-motion", "0, 12, -8")):
+        for name, parameters, landing in (
+            ("motion", "400, 12, -8", 'host.landing_edge("top"); '),
+            ("legacy-motion", "400, 12, -8", ""),
+            ("bad-motion", "0, 12, -8", ""),
+        ):
             motion_manifest["views"]["motion"] = {
                 "script": name + ".lua", "replaces": "hacker-elite:security-bypass-motion",
             }
             write_json(reload_panel / (name + ".json"), motion_manifest)
             (reload_panel / (name + ".lua")).write_text(
-                f'return {{motion = function(kind) assert(kind == 1); host.motion({parameters}); return nil end}}',
+                f'return {{motion = function(kind) assert(kind == 1); host.motion({parameters}); {landing}return nil end}}',
                 encoding="utf-8",
             )
         shutil.copyfile(reload_panel / "moved.json", reload_panel / "manifest.json")

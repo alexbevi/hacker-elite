@@ -542,6 +542,8 @@ local function motion_reload()
   local main = "sbypass_main " .. task
   local pack = "bypass-window-motion"
   local destination = host.bounds(proxy, "x")
+  local top = host.bounds(proxy, "y")
+  local bottom = top + host.bounds(proxy, "h") - host.bounds(main, "h")
   local function x() return host.bounds(main, "x") end
   local function reselect()
     task_button(task, "main")
@@ -573,7 +575,7 @@ local function motion_reload()
   host.tick(500)
   assert(x() > midway and x() < destination, "Reload sped up the existing move")
   host.tick(300)
-  assert(x() == destination, "The original move missed its destination")
+  assert(x() == destination and host.bounds(main, "y") == bottom, "Reload changed the original landing edge")
 
   reselect()
   assert(x() == 132 and host.bounds(main, "y") == 322, "Replacement pickup offset was ignored")
@@ -581,7 +583,7 @@ local function motion_reload()
   host.tick(200)
   assert(x() == 132 + (destination - 132) // 2, "Replacement duration did not reach its midpoint")
   host.tick(200)
-  assert(x() == destination, "Replacement duration did not land at its deadline")
+  assert(x() == destination and host.bounds(main, "y") == top, "Replacement motion missed its landing edge")
 
   local accepted = host.control(main)
   host.select_manifest(pack, "bad-motion")
@@ -592,6 +594,14 @@ local function motion_reload()
   host.dismiss()
   reselect()
   assert(x() == 132 and host.bounds(main, "y") == 322, "Rejected reload replaced the accepted pickup offset")
+
+  host.select_manifest(pack, "legacy-motion")
+  host.point_at(main)
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "")
+  begin_move()
+  host.tick(400)
+  assert(x() == destination and host.bounds(main, "y") == bottom, "Legacy motion lost its bottom alignment")
   return nil
 end
 

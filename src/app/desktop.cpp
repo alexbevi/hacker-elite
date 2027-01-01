@@ -9,7 +9,6 @@
 #include "app/decypher_panel.h"
 #include "app/ip_lookup_input.h"
 #include "app/task_panel.h"
-#include "app/security_bypass_panel.h"
 #include "app/progress_tool_panel.h"
 #include "app/view_arguments.h"
 #include "app/view_audio.h"
@@ -32,6 +31,7 @@
 namespace HackerElite {
 namespace {
 constexpr std::string_view bankCustomerMenu = "bank.customer-menu";
+constexpr std::string_view securityBypassService = "security-bypass";
 
 class DialSiteError : public std::runtime_error {
 public:
@@ -7092,8 +7092,38 @@ CanvasTaskWindow::Document trackerReport(GameSession &session, TaskHandle task) 
 
 void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target) {
     if (!_shared->resources) throw std::logic_error("Security bypass needs mounted graphics");
-    auto model = securityBypassPanel(*_session, task, _buttons, [this] { return bool(analysisPane()); },
-                                     taskWindowActions(task));
+    static constexpr std::array<std::string_view, 3> actions{"select", "pause", "close"};
+    const auto state = [session = _session, task]() -> const SecurityBypassState & {
+        const auto *current = session->securityBypass(task);
+        if (!current) throw std::logic_error("Security Bypass task is unavailable");
+        return *current;
+    };
+    CanvasTaskWindow::AnchoredPanel model{
+        .service = {securityBypassService, "security-bypass.control"},
+        .current = [session = _session, task] { return session->securityBypass(task) != nullptr; },
+        .signal = [state] { return state().effective; },
+        .actions = actions,
+        .variant = [state] { return state().kind; },
+        .facts = [this, task, state] {
+            static constexpr std::array<std::string_view, 3> phases{"idle", "active", "paused"};
+            return CanvasTaskWindow::AnchoredPanel::Facts{
+                phases.at(static_cast<std::size_t>(state().phase)), _session->tasks()->selected() == task,
+                _session->state()->speed, bool(analysisPane()),
+            };
+        },
+        .placementView = "hacker-elite:security-bypass-placement",
+        .motionView = "hacker-elite:security-bypass-motion",
+        .captionOperation = "program_name",
+        .captionArgument = "program",
+        .diagnosticName = "Security Bypass",
+        .action = [session = _session, task, route = taskWindowActions(task)](
+                      const ContentSet &content, std::string_view action) {
+            if (!session->tasks()->active()) return;
+            if (action == "select") route(content, TaskWindowAction::Select);
+            else if (action == "pause") session->toggleSecurityBypass(task);
+            else if (action == "close") route(content, TaskWindowAction::Close);
+        },
+    };
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(std::make_unique<CanvasTaskWindow>(
         *_renderer, *_shared, _buttons, _messages, task, now, std::move(target),

@@ -63,24 +63,23 @@ public:
         std::function<CommandResult(CommandSource, const Engine::ViewCommand &)> command;
         std::string_view unavailableEvent;
     };
-    class PanelLayout {
-    public:
-        using Controls = std::span<const std::shared_ptr<Button>>;
-        virtual ~PanelLayout() = default;
-        virtual void bind(const ContentSet &content, std::string_view target, std::string_view locale,
-                          std::vector<ScriptValue> &args, std::vector<ScriptHostFunction> &hosts) = 0;
-        virtual const MessageArguments &captionArguments() const = 0;
-        virtual void place(Controls controls) = 0;
-        virtual void update(const ContentSet &content, Controls controls, std::uint32_t now) = 0;
-        virtual void anchor(SDL_Rect target, std::uint32_t now) = 0;
-        virtual bool visible() const = 0;
-    };
     struct AnchoredPanel {
+        struct Facts {
+            std::string_view phase;
+            bool selected;
+            unsigned speed;
+            bool contextVisible;
+            bool operator==(const Facts &) const = default;
+        };
         TaskWindowService service;
         std::function<bool()> current;
         std::function<bool()> signal;
         std::span<const std::string_view> actions;
-        std::function<std::unique_ptr<PanelLayout>(const ContentSet &, const PanelLayout *)> layout;
+        std::function<std::int32_t()> variant;
+        std::function<Facts()> facts;
+        std::string_view placementView, motionView;
+        std::string_view captionOperation, captionArgument;
+        std::string_view diagnosticName;
         std::function<void(const ContentSet &, std::string_view)> action;
     };
     using Model = std::variant<Rows, Document, std::shared_ptr<Editor>, Status, Interactive, AnchoredPanel>;
@@ -109,6 +108,7 @@ public:
     void raise() override;
 
 private:
+    class PanelLayout;
     struct Field {
         std::shared_ptr<Button> control;
         std::unique_ptr<LoginInput> input;

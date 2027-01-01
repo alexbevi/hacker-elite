@@ -3,6 +3,7 @@
 #include "app/task_panel.h"
 #include "app/view_arguments.h"
 #include "app/view_audio.h"
+#include "ui/panel_motion.h"
 #include "ui/render_state.h"
 #include "content/view_action.h"
 #include "engine/state_key.h"
@@ -52,6 +53,156 @@ public:
 
 private:
     CanvasTaskWindow *_window;
+};
+
+class CanvasTaskWindow::PanelLayout {
+public:
+    using Controls = std::span<const std::shared_ptr<Button>>;
+
+    PanelLayout(const AnchoredPanel &model, const ButtonManager &buttons, const ContentSet &content,
+                const PanelLayout *previous)
+        : _model(model), _buttons(buttons), _facts(model.facts()) {
+        if (previous) {
+            _facts.contextVisible = previous->_facts.contextVisible;
+            _origin = previous->_origin;
+            _movement = previous->_movement;
+        }
+        _placement = readPlacement(content);
+        _motion = readMotion(content);
+    }
+
+    void bind(const ContentSet &content, std::string_view target, std::string_view locale,
+              std::vector<ScriptValue> &args, std::vector<ScriptHostFunction> &hosts) {
+        using enum ScriptKind;
+        args.emplace_back(std::int64_t(_model.variant()));
+        hosts.push_back({std::string(_model.captionOperation), {String}, Nil,
+            [this, &content, target, locale](auto values) -> ScriptValue {
+                if (!_caption.empty()) throw std::runtime_error("Duplicate panel caption argument");
+                _caption.emplace(_model.captionArgument, content.viewText(
+                    target, locale, ViewArguments::string(values[0])).message.text);
+                return {};
+            }});
+    }
+
+    const MessageArguments &captionArguments() const {
+        if (_caption.empty()) throw std::runtime_error("Missing panel caption argument");
+        return _caption;
+    }
+
+    void place(Controls controls) {
+        const auto base = controls.front()->bounds;
+        if (!_origin) _origin = SDL_Point{base.x, base.y};
+        _offsets.reserve(controls.size());
+        for (const auto &control : controls) {
+            const auto bounds = control->bounds;
+            _offsets.push_back({bounds.x - base.x, bounds.y - base.y, bounds.w, bounds.h});
+        }
+        position(controls);
+    }
+
+    bool visible() const { return _placement != Placement::Hidden; }
+
+    void anchor(SDL_Rect target, std::uint32_t now) {
+        const auto dy = _motion.alignBottom ? std::int64_t(target.h) - _offsets.front().h : 0;
+        const auto destination = offsetPanelPoint({target.x, target.y}, 0, dy);
+        _movement.emplace(*_origin, destination, now, _motion.duration, PanelMotion::Sampling::IntegerOffset);
+    }
+
+    void update(const ContentSet &content, Controls controls, std::uint32_t now) {
+        const auto current = _model.facts();
+        if (_placementFailed) {
+            _facts = current;
+            return;
+        }
+        if (_facts != current) {
+            _facts = current;
+            try {
+                _placement = readPlacement(content);
+            } catch (...) {
+                _placementFailed = true;
+                throw;
+            }
+        }
+        if (visible()) {
+            if (_movement) {
+                _origin = _movement->position(now);
+                if (_movement->finished(now)) _movement.reset();
+            }
+            if (_placement == Placement::Follow) {
+                if (const auto pointer = _buttons.pointerPosition()) {
+                    _origin = offsetPanelPoint(*pointer, _motion.pickupOffset.x, _motion.pickupOffset.y);
+                    _movement.reset();
+                }
+            }
+        }
+        position(controls);
+    }
+
+private:
+    enum class Placement { Hidden, Fixed, Follow };
+    struct Motion {
+        std::uint32_t duration;
+        SDL_Point pickupOffset;
+        bool alignBottom = true;
+    };
+
+    Motion readMotion(const ContentSet &content) const {
+        using enum ScriptKind;
+        using ViewArguments::number;
+        std::optional<Motion> motion;
+        std::optional<bool> alignBottom;
+        auto policy = content.activateView(_model.motionView, {
+            {"motion", {Integer, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+                if (motion) throw std::runtime_error("Duplicate panel motion settings");
+                motion = Motion{std::uint32_t(number(args[0], 1, 60000)),
+                                {number(args[1], -1024, 1024), number(args[2], -768, 768)}};
+                return {};
+            }},
+            {"landing_edge", {String}, Nil, [&](auto args) -> ScriptValue {
+                const auto &edge = ViewArguments::string(args[0]);
+                if (alignBottom.has_value() || (edge != "top" && edge != "bottom"))
+                    throw std::runtime_error("Invalid panel landing edge");
+                alignBottom = edge == "bottom";
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 1> args{std::int64_t(_model.variant())};
+        if (!std::holds_alternative<std::monostate>(policy->invoke("motion", args)) || !motion)
+            throw std::runtime_error("Incomplete panel motion settings");
+        motion->alignBottom = alignBottom.value_or(true);
+        return *motion;
+    }
+
+    Placement readPlacement(const ContentSet &content) const {
+        auto policy = content.activateView(_model.placementView);
+        const std::array<ScriptValue, 4> args{
+            std::string(_facts.phase), _facts.selected, std::int64_t(_facts.speed), _facts.contextVisible,
+        };
+        const auto choice = std::get<std::string>(policy->invoke("placement", args));
+        if (choice == "hidden") return Placement::Hidden;
+        if (choice == "fixed") return Placement::Fixed;
+        if (choice == "follow") return Placement::Follow;
+        throw std::runtime_error("Invalid " + std::string(_model.diagnosticName) + " placement");
+    }
+
+    void position(Controls controls) const {
+        for (std::size_t index = 0; index < _offsets.size(); ++index) {
+            const auto &offset = _offsets[index];
+            const auto origin = offsetPanelPoint(*_origin, offset.x, offset.y);
+            controls[index]->bounds = visible() ? SDL_Rect{origin.x, origin.y, offset.w, offset.h} : SDL_Rect{-1, -1, 0, 0};
+        }
+    }
+
+    const AnchoredPanel &_model;
+    const ButtonManager &_buttons;
+    AnchoredPanel::Facts _facts;
+    Motion _motion{};
+    Placement _placement = Placement::Hidden;
+    bool _placementFailed = false;
+    MessageArguments _caption;
+    std::vector<SDL_Rect> _offsets;
+    std::optional<SDL_Point> _origin;
+    std::optional<PanelMotion> _movement;
 };
 
 CanvasTaskWindow::CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
@@ -226,7 +377,7 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
     ButtonManager::Replacement replacement(_buttons, _page.controls);
     Page next;
     next.state = std::move(state);
-    if (panel) next.panel = panel->layout(source, _page.panel.get());
+    if (panel) next.panel = std::make_unique<PanelLayout>(*panel, _buttons, source, _page.panel.get());
     ViewCanvas::Bind bind;
     if (status()) {
         auto &live = next.live.emplace();
