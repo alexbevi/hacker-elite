@@ -54,6 +54,20 @@ inline void convertToLegacyNpcAttemptRows(nlohmann::json &body) {
     if (!found) throw std::runtime_error("Missing NPC attempt in saved fixture");
 }
 
+inline void convertToLegacyPlotSceneRows(nlohmann::json &body) {
+    bool found = false;
+    for (auto &row : body.at("state").at("world_schedule").at("events")) {
+        if (row.at("kind") != "pack-stateless" || row.at("pack").at("owner") != "hacker-elite" ||
+            row.at("pack").at("name") != "plot-scene")
+            continue;
+        row["plot"] = nlohmann::json::parse(row.at("pack").at("payload").get<std::string>());
+        row["kind"] = "plot-scene";
+        row.erase("pack");
+        found = true;
+    }
+    if (!found) throw std::runtime_error("Missing plot scene in saved fixture");
+}
+
 inline void writeSessionWireFrame(const std::filesystem::path &path, const nlohmann::json &body) {
     const auto bytes = wireTextFrame(body.dump());
     std::ofstream output(path, std::ios::binary);

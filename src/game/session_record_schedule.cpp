@@ -10,7 +10,6 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     switch (kind) {
     case WorldEventKind::Pack: return "pack";
     case WorldEventKind::LoanInterest: return loanInterestEventName;
-    case WorldEventKind::PlotScene: return plotSceneEventName;
     case WorldEventKind::GatewaySeizure: return gatewaySeizureEventName;
     case WorldEventKind::GatewaySeizureWarning: return gatewaySeizureWarningEventName;
     case WorldEventKind::Arrest: return arrestEventName;
@@ -30,15 +29,11 @@ void upgradeLegacyWorldSchedule(WorldSchedule &schedule) {
     for (auto &event : upgraded) {
         if (event.kind == WorldEventKind::Pack) continue;
         validateLegacyWorldEvent(event);
-        std::string payload;
-        if (event.legacyPlot)
-            payload = plotSceneJson(*event.legacyPlot).dump();
-        else if (event.seizure || event.legal)
-            payload = attachedEventPayload;
+        const auto payload = event.seizure || event.legal ? attachedEventPayload : std::string_view{};
         event = WorldEvent{.kind = WorldEventKind::Pack, .date = event.date, .sequence = event.sequence,
             .seizure = std::move(event.seizure), .legal = std::move(event.legal),
             .pack = PackEvent{std::string(basePackId), std::string(worldEventKindName(event.kind)),
-                              std::move(payload), true}};
+                              std::string(payload), true}};
     }
     schedule.events.swap(upgraded);
 }
@@ -49,9 +44,7 @@ void validateLegacyWorldEvent(const WorldEvent &event) {
     const auto kind = event.kind;
     require(kind != WorldEventKind::Pack && !event.pack && !worldEventKindName(kind).empty() &&
             event.date && event.sequence);
-    require((kind == WorldEventKind::PlotScene) == event.legacyPlot.has_value());
     validateWorldEventAttachments(event);
-    if (event.legacyPlot) require(event.legacyPlot->act && event.legacyPlot->scene);
 }
 
 namespace {
@@ -147,7 +140,6 @@ Json scheduleJson(const WorldSchedule &schedule) {
         }
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
         if (event.legal) item["legal"] = legalJson(*event.legal, isArrestEvent(event) || isArrestWarningEvent(event));
-        if (event.legacyPlot) item["plot"] = plotSceneJson(*event.legacyPlot);
         events.push_back(std::move(item));
     }
     Json result{{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
@@ -238,31 +230,30 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 fields(item, {"kind", "date", "sequence", "hardware"});
                 return retiredPackEvent(item, kind, hardwareJson(hardwareValue(item.at("hardware"), version)).dump());
             }
+            if (kind == plotSceneEventName) {
+                require(version >= 98);
+                fields(item, {"kind", "date", "sequence", "plot"});
+                return retiredPackEvent(item, kind, plotSceneJson(plotSceneValue(item.at("plot"))).dump());
+            }
             const bool seizure = kind == gatewaySeizureEventName || kind == gatewaySeizureWarningEventName;
             const bool arrest = kind == arrestEventName || kind == arrestWarningEventName;
             const bool shooting = kind == shootingEventName || kind == shootingWarningEventName;
             const bool legal = arrest || shooting;
-            const bool plot = kind == plotSceneEventName;
             fields(item, {"kind", "date", "sequence"},
-                version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
-                version >= 98 && plot ? "plot" : nullptr);
+                version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest,
                     WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
-                    WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning,
-                    WorldEventKind::PlotScene})
+                    WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (!seizure || version >= 36) && (!legal || version >= 46) &&
-                    (!plot || version >= 98) &&
                     item.at("sequence").is_number_unsigned());
-            const auto scene = plot ? std::optional(plotSceneValue(item.at("plot"))) : std::nullopt;
             return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
                 seizure ? std::optional(seizureValue(item.at("seizure"), version,
                     *parsed == WorldEventKind::GatewaySeizureWarning)) : std::nullopt,
                 legal ? std::optional(legalValue(item.at("legal"), version, arrest,
-                    *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
-                scene};
+                    *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt};
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256);
     if (version >= packRecordVersion && value.contains("records")) {
         const auto &records = value.at("records");
@@ -316,12 +307,9 @@ unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value) {
         return statelessEventRecordVersion;
     if (!schedule.records.empty()) return packRecordVersion;
     unsigned version = baseRecordVersion;
-    const auto runnableScenes = std::ranges::count(schedule.events, WorldEventKind::PlotScene, &WorldEvent::kind);
-    if (runnableScenes || std::ranges::any_of(schedule.pendingPlots,
-            [](const auto &scene) { return scene.act != 1 || scene.scene != 2; }))
+    if (std::ranges::any_of(schedule.pendingPlots, [](const auto &scene) { return scene.act != 1 || scene.scene != 2; }))
         version = 98;
-    if (schedule.pendingPlots.size() > 1 || runnableScenes > 1) version = 114;
-    if (!schedule.pendingPlots.empty() && runnableScenes > 0) version = 120;
+    if (schedule.pendingPlots.size() > 1) version = 114;
     if (!schedule.hasLegacyEventOrder()) version = 138;
     return version;
 }

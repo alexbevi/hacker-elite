@@ -53,7 +53,6 @@ void validateText(std::string_view value, std::size_t maximum) {
 }
 void validatePackEvent(const WorldEvent &event) {
     require(event.kind == WorldEventKind::Pack && event.pack && event.date && event.sequence);
-    require(!event.legacyPlot);
     require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
     validateWorldEventAttachments(event);
     if (event.seizure || event.legal) {
@@ -140,7 +139,7 @@ bool isGatewaySeizureEvent(const WorldEvent &event) {
 }
 
 bool isPlotSceneEvent(const WorldEvent &event) {
-    return event.kind == WorldEventKind::PlotScene || isStatelessPackEvent(event, baseOwner, plotSceneEventName);
+    return isStatelessPackEvent(event, baseOwner, plotSceneEventName);
 }
 
 PackEvent plotScenePackEvent(PlotScene scene) {
@@ -149,7 +148,6 @@ PackEvent plotScenePackEvent(PlotScene scene) {
 
 std::optional<PlotScene> WorldEvent::plotScene() const {
     if (!isPlotSceneEvent(*this)) return std::nullopt;
-    if (legacyPlot) return legacyPlot;
     const auto &payload = pack.value().payload;
     require(payload.size() <= packPayloadLimit(*this));
     return SessionRecordCodec::plotSceneValue(SessionRecordCodec::packPayloadValue(payload));
@@ -454,7 +452,7 @@ void WorldSchedule::validate() const {
 std::int64_t LegalEventRequests::create(WorldEvent value) {
     require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||
         value.kind == WorldEventKind::Arrest || value.kind == WorldEventKind::ShotByFeds));
-    require(value.date && !value.pack && !value.legacyPlot);
+    require(value.date && !value.pack);
     validateWorldEventAttachments(value);
     value.sequence = 0;
     _events.push_back({std::move(value)});

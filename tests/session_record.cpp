@@ -1882,15 +1882,12 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
                 full.campaignState.owners().at("hacker-elite").size() == 67 &&
                 decodeSessionRecord(encodeSessionRecord(full, content), state.profile, content).sameWorld(full),
             "A full campaign namespace lost values while importing a report");
-    const auto legacySceneRows = [](SessionState value) {
-        for (auto &event : value.worldSchedule->events) {
-            const auto scene = event.plotScene();
-            if (!scene) continue;
-            event.kind = WorldEventKind::PlotScene;
-            event.legacyPlot = scene;
-            event.pack.reset();
-        }
-        return value;
+    const auto historicalSceneBody = [&](const Json &current, unsigned version) {
+        auto historical = plotBody;
+        historical["version"] = version;
+        historical["state"]["world_schedule"] = current.at("state").at("world_schedule");
+        Test::convertToLegacyPlotSceneRows(historical);
+        return historical;
     };
     auto multiple = plot;
     multiple.worldSchedule->insertPlotScene(*state.loanInterestNext, {2, 3});
@@ -1907,15 +1904,10 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
         require(reopened.worldSchedule->pendingPlots == dormant, "Scene re-selection changed retained deadlines");
         auto invalid = body;
         if (runnable) {
-            const auto legacy = legacySceneRows(multiple);
-            const auto legacyBytes = encodeSessionRecord(legacy, content);
-            invalid = Json::parse(legacyBytes.begin() + 8, legacyBytes.end() - 4);
-            auto decoded = decodeSessionRecord(legacyBytes, state.profile, content);
-            require(invalid["version"] == 114 && decoded.sameWorld(legacy), "Legacy multiple scenes failed to decode");
-            auto expected = multiple;
-            upgradeLegacyWorldSchedule(*expected.worldSchedule);
-            upgradeLegacyWorldSchedule(*decoded.worldSchedule);
-            require(decoded.sameWorld(expected), "Legacy scene migration changed the runnable queue");
+            invalid = historicalSceneBody(body, 114);
+            const auto decoded = decodeSessionRecord(wireFrame(invalid), state.profile, content);
+            require(decoded.sameWorld(multiple) && encodeSessionRecord(decoded, content) == bytes,
+                    "Legacy scene migration changed the runnable queue");
         }
         invalid["version"] = 113;
         reject(invalid);
@@ -1954,11 +1946,8 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     require(mixedBody["version"] == 148 && reopenedMixed.sameWorld(mixed) &&
                 encodeSessionRecord(reopenedMixed, content) == mixedBytes,
             "Mixing retained and runnable campaign deadlines changed them across reopening");
-    const auto legacyMixed = legacySceneRows(mixed);
-    const auto legacyMixedBytes = encodeSessionRecord(legacyMixed, content);
-    auto legacyMixedBody = Json::parse(legacyMixedBytes.begin() + 8, legacyMixedBytes.end() - 4);
-    require(legacyMixedBody["version"] == 120 &&
-                decodeSessionRecord(legacyMixedBytes, state.profile, content).sameWorld(legacyMixed),
+    auto legacyMixedBody = historicalSceneBody(mixedBody, 120);
+    require(decodeSessionRecord(wireFrame(legacyMixedBody), state.profile, content).sameWorld(mixed),
             "Legacy mixed campaign queue failed to decode");
     legacyMixedBody["version"] = 119;
     reject(legacyMixedBody);
@@ -2034,12 +2023,13 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     const auto runnableBody = Json::parse(runnableBytes.begin() + 8, runnableBytes.end() - 4);
     require(runnableBody["version"] == 148 && decodeSessionRecord(runnableBytes, state.profile, content).sameWorld(runnable),
             "Runnable plot event was not retained in its original queue position");
-    const auto legacyRunnable = legacySceneRows(runnable);
-    const auto legacyBytes = encodeSessionRecord(legacyRunnable, content);
-    forgedPlot = Json::parse(legacyBytes.begin() + 8, legacyBytes.end() - 4);
-    require(forgedPlot["version"] == 98 &&
-                decodeSessionRecord(legacyBytes, state.profile, content).sameWorld(legacyRunnable),
+    forgedPlot = historicalSceneBody(runnableBody, 98);
+    require(decodeSessionRecord(wireFrame(forgedPlot), state.profile, content).sameWorld(runnable),
             "Legacy runnable scene failed to decode");
+    auto invalidScene = forgedPlot;
+    for (auto &row : invalidScene["state"]["world_schedule"]["events"])
+        if (row["kind"] == "plot-scene") row["plot"]["scene"] = 0;
+    reject(invalidScene);
     forgedPlot["version"] = 97;
     reject(forgedPlot);
     forgedPlot = runnableBody;

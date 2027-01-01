@@ -96,7 +96,11 @@ def restart(root):
             if event["kind"] != "pack-stateless":
                 continue
             pack = event.pop("pack")
-            assert pack["owner"] == "hacker-elite" and pack["payload"] == ""
+            assert pack["owner"] == "hacker-elite"
+            if pack["name"] == "plot-scene":
+                event.update(kind="plot-scene", plot=json.loads(pack["payload"]))
+                continue
+            assert pack["payload"] == ""
             assert pack["name"] in (
                 "mission-generation", "offer-expiry", "security-reset", "npc-dispatch", "mission-due-check",
                 "recent-hack-check", "membership-fee", "company-growth",

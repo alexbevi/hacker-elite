@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include "npc_trace_fixture.h"
 #include "game/game_date.h"
 #include "game/game_session.h"
@@ -666,6 +667,11 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                     state.worldSchedule->events[1].date == deadline,
                 "Fast clock did not shift the real scene head");
         running.save(sceneStorage, selected);
+        const auto savedScene = sceneStorage.load(sceneProfile, selected);
+        require(savedScene.has_value(), "Missing campaign checkpoint");
+        auto historical = nlohmann::json::parse(savedScene->record.begin() + 8, savedScene->record.end() - 4);
+        Test::convertToLegacyPlotSceneRows(historical);
+        Test::writeSessionWireFrame(sceneHome / ("Agent.state" + std::to_string(savedScene->slot)), historical);
         const auto savedFiles = snapshot(sceneHome);
         auto resumed = prepareSession(sceneStorage, selected, sceneProfile, {});
         require(resumed.state()->sameWorld(state) && snapshot(sceneHome) == savedFiles,

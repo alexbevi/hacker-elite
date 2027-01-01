@@ -301,7 +301,9 @@ Bodies 98 through 113 can store any single positive act/scene pair as a
 runnable event or in `pending_plot`. Body 114 supports multiple runnable
 `plot-scene` events or multiple retained entries in `pending_plots`, ordered
 by date and insertion sequence. Body 120 can store retained and runnable
-scenes in the same schedule. Runnable scenes now save as body 148 pack events.
+scenes in the same schedule. The reader decodes historical runnable scenes
+directly into pack events with their original act, scene and queue position.
+The next save writes these events in the body 148 pack format.
 Body 151 preserves retained scenes whose equal-date order differs from their
 insertion sequence. Earlier bodies keep their existing date and sequence checks.
 
