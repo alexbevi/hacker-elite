@@ -193,13 +193,10 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     std::exception_ptr childFailure;
     std::vector<std::size_t> people, computerOrder, companyOrder;
     const auto targetOrder = [&](const auto &rows, auto nameOf) {
-        std::vector<std::string_view> names;
-        names.reserve(rows.size());
-        for (const auto &row : rows) names.push_back(std::invoke(nameOf, row));
         try {
             return selectPackNameOrder(content,
                 {"hacker-elite:missions.target-order", "mission-target-order-v1", "name_compare"},
-                names, cancellation);
+                rows, nameOf, cancellation);
         } catch (...) {
             childFailure = std::current_exception();
             throw;

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
 #include "game/company_world.h"
+#include "game/computer_activity.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "game/world_limits.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -18,6 +20,22 @@ void require(bool ok, const char *why) { if (!ok) throw std::runtime_error(why);
 Json wire(const SessionState &state, const ContentSet &content) {
     const auto bytes = encodeSessionRecord(state, content);
     return Json::parse(bytes.begin()+8, bytes.end()-4).at("state");
+}
+
+void verifyOrderedSweep(const fs::path &root, const ContentSet &content, SessionState state, std::string_view address) {
+    const auto seed = state.randomSeed;
+    applyComputerActivity(content, state);
+    const auto *computer = state.findComputer(address);
+    require(computer && computer->logs, "Missing sweep log bank");
+    const auto &logs = computer->logs->entries();
+    const auto source = Detail::readFile(root / "world_name_order.lua", maxScriptSourceBytes);
+    using enum ScriptKind;
+    ScriptProgram scenario(std::string(source.begin(), source.end()), "world_name_order.lua", {
+        {"log_count", {}, Integer, [&](auto) { return std::int64_t(logs.size()); }},
+        {"last_log_source", {}, String, [&](auto) { return logs.back().visible.value().source; }},
+        {"same_rng", {}, Boolean, [&](auto) { return state.randomSeed == seed; }},
+    });
+    (void)scenario.invoke("verify");
 }
 enum class Factory { Internal, Mainframe, Lan };
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool inspect, Factory factory) {
@@ -102,6 +120,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
             require(isolated.sameWorld(state), "Internal factory changed another domain, clock, grant or mission");
             const auto saved = encodeSessionRecord(result.state, *selected);
             require(decodeSessionRecord(saved, profile, *selected).sameWorld(result.state), "Internal factory candidate failed to round trip");
+            if (test.value("ordered_sweep", false))
+                verifyOrderedSweep(root, *selected, decodeSessionRecord(saved, profile, *selected), result.address);
             const auto restored = decodeSessionRecord(encodeSessionRecord(state, content), profile, *selected);
             require(create(*selected, restored, name, source, token).state.sameWorld(result.state),
                 "Saved input changed internal factory state or RNG");

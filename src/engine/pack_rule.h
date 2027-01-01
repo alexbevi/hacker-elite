@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <vector>
 
 namespace HackerElite {
@@ -36,6 +37,17 @@ struct PackNameOrder {
 };
 std::vector<std::size_t> selectPackNameOrder(const ContentSet &content, PackNameOrder policy,
                                           std::span<const std::string_view> names, const ScriptCancellation &cancellation);
+template<class Row, class NameOf>
+std::vector<std::size_t> selectPackNameOrder(const ContentSet &content, PackNameOrder policy,
+                                          const std::vector<Row> &rows, NameOf nameOf, const ScriptCancellation &cancellation) {
+    using Name = std::invoke_result_t<NameOf, const Row &>;
+    static_assert(std::is_lvalue_reference_v<Name> || std::is_same_v<Name, std::string_view>,
+                  "Name projection must borrow from the captured rows");
+    std::vector<std::string_view> names;
+    names.reserve(rows.size());
+    for (const auto &row : rows) names.push_back(std::invoke(nameOf, row));
+    return selectPackNameOrder(content, policy, names, cancellation);
+}
 ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
                                      const ResolvedBehavior &handler, const char *unavailable,
                                      std::function<ScriptValue(std::string_view)> apply);

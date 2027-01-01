@@ -20,7 +20,7 @@
 #include "game/company_world.h"
 #include "game/computer_activity.h"
 #include "game/plot.h"
-#include "game/world_name_index.h"
+#include "native_name_order_fixture.h"
 #include "game/initialized_computers.h"
 #include "game/high_security.h"
 #include "game/mission_board.h"

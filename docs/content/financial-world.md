@@ -536,9 +536,9 @@ discard the entire candidate and RNG without a default fallback.
 A record provider with `financial-record-bank-index-v1` can use
 `financial_index_host(index: integer) -> string` during full new-game population
 and when the person factory creates a person or agent, including from scheduled
-NPC dispatch. The host walks the raw computer-name tree in preorder and keeps
-the computers that own a captured bank. Each name occurrence resolves to its
-first address, so same-name banks can produce repeated addresses within
+NPC dispatch. The host keeps captured banks in the [world name order](world.md#world-name-order).
+Each computer-name occurrence resolves to its first registered address,
+so same-name banks can produce repeated addresses within
 `financial_count()` positions. `financial_host(index)` enumerates distinct
 addresses in bank declaration order. All indices are zero-based.
 

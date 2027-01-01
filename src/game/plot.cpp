@@ -46,11 +46,8 @@ constexpr std::string_view programTarget = "hacker-elite:world.plot-program";
 template <class Rows, class Name>
 std::vector<std::size_t> plotTargetOrder(const ContentSet &content, const Rows &rows, Name name,
                                          const ScriptCancellation &cancellation) {
-    std::vector<std::string_view> names;
-    names.reserve(rows.size());
-    for (const auto &row : rows) names.push_back(std::invoke(name, row));
     return selectPackNameOrder(content,
-        {"hacker-elite:world.plot-target-order", "plot-target-order-v1", "name_compare"}, names, cancellation);
+        {"hacker-elite:world.plot-target-order", "plot-target-order-v1", "name_compare"}, rows, name, cancellation);
 }
 
 std::int64_t legacyTracePhase(const PlotSecurityContext &context) {

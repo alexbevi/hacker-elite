@@ -464,7 +464,8 @@ The bundled rule uses `computer-activity-key-order-v1` and the shared
 locations added earlier in the sweep. Each returns a sequence of one-based
 storage indices as unsigned 16-bit little-endian values. Equal keys use
 reverse storage order. Lua builds the native preorder and passes storage
-indices to the checked operations. The compatibility traversal names still work.
+indices to the checked operations. Compatibility traversal uses the same
+[world name order](#world-name-order) as the factories.
 
 The bundled rule scales 31-bit portable draws for the file and log gates,
 file suffix and size, and source location. A file gate runs only when the
@@ -959,14 +960,26 @@ runtime parity remain open.
 #### Generated computer log sources
 
 The default Internal Services, central-mainframe, generated LAN and mounted LAN
-rules draw background log sources from `location_index_address`. C++ reconstructs
-the tree from candidate host insertion order using raw addresses. The full cohort
+rules draw background log sources from `location_index_address`. The
+[world name order](#world-name-order) reconstructs the tree from candidate
+host insertion order using raw addresses. The full cohort
 includes locations without computers, unlisted dial-up locations and the new
 computer's location. The default Lua rule scales the log count and source-slot
 draws. The same [constructor conversion](../evidence/ordinary-missions.md#scaled-constructor-file-and-log-draws)
 applies to file types, suffixes, encryption and compression. Runtime v375
 records the index query.
 [Native constructor calls and traversal](../evidence/ordinary-missions.md#constructor-log-source-order)
+
+<a id="world-name-order"></a>
+
+Factories and compatibility sweeps use
+[`hacker-elite:world.name-order`](../../packs/hacker-elite/src/game/world/name_order.lua)
+for their name-index positions. The `plot-target-order-v1` and
+`mission-target-order-v1` providers share the same Lua implementation.
+This behavior requires `world-name-order-v1` and exports stateless
+`run(count) -> nil`. `name_compare(left, right)` compares saved keys
+bytewise by one-based index, and `visit(index)` must emit every captured
+index once. The default visits the insertion tree in root-left-right order.
 
 ### Selected public-bank creation
 

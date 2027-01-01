@@ -7,7 +7,7 @@
 #include "game/actor_ratings.h"
 #include "game/actor_connections.h"
 #include "game/world_population.h"
-#include "game/world_name_index.h"
+#include "engine/pack_rule.h"
 #include "game/academic_record.h"
 #include "game/social_security_record.h"
 #include "game/criminal_record.h"
@@ -585,6 +585,12 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
     std::string serverAddress;
     // The outer VM reports a rejected host callback as a runtime failure.
     std::optional<ScriptFailure> childFailure;
+    const auto worldNameOrder = [&](const auto &rows, auto nameOf) {
+        try {
+            return selectPackNameOrder(content,
+                {"hacker-elite:world.name-order", "world-name-order-v1", "name_compare"}, rows, nameOf, cancellation);
+        } catch (const ScriptError &error) { childFailure = error.reason; throw; }
+    };
     const auto createRatings = [&](const ActorRatingCreation &creation) {
         try { return createActorRatings(content, creation, cancellation); }
         catch (const ScriptError &error) { childFailure = error.reason; throw; }
@@ -883,9 +889,8 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         declarations.push_back({"person_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue {
             active();
             const auto &order = candidate.actorWorld->order;
-            if (plotPeople.size() != order.size()) plotPeople = namePreorder(order.size(), [&](std::size_t index) {
-                return candidate.actorFacts(order[index])->name;
-            });
+            if (plotPeople.size() != order.size())
+                plotPeople = worldNameOrder(order, [&](const auto &actor) { return candidate.actorFacts(actor)->name; });
             return std::int64_t(plotPeople.size());
         }});
         declarations.push_back({"person_name", {ScriptKind::Integer}, ScriptKind::String, [&, personAt](auto a) -> ScriptValue {
@@ -999,9 +1004,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 const auto &locations = candidate.hosts;
                 const auto position = integer(a[0], 1, std::int32_t(locations.size())) - 1;
                 if (locationOrder.size() != locations.size())
-                    locationOrder = namePreorder(locations.size(), [&](auto index) -> std::string_view {
-                        return locations[index].address;
-                    });
+                    locationOrder = worldNameOrder(locations, &SessionHost::address);
                 return locations[locationOrder[position]].address;
             }});
         declarations.push_back({"world_date", {}, ScriptKind::Integer,
@@ -1681,13 +1684,13 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                 writing();
                 if (banks.size() != candidate.financial->banks.size()) {
                     const auto &computers = world.computers;
-                    const auto order = namePreorder(computers.size(), [&](std::size_t index) { return std::string_view(computers[index].name); });
+                    const auto order = worldNameOrder(computers, &SessionComputer::name);
                     std::map<std::string_view, std::string_view> firstByName;
+                    for (const auto &computer : computers) firstByName.try_emplace(computer.name, computer.address);
                     banks.clear();
                     for (const auto index : order) {
-                        const auto &computer = computers[index];
-                        const auto first = firstByName.try_emplace(computer.name, computer.address).first;
-                        if (candidate.findFinancialBank(first->second)) banks.emplace_back(first->second);
+                        const auto address = firstByName.at(computers[index].name);
+                        if (candidate.findFinancialBank(address)) banks.emplace_back(address);
                     }
                     require(banks.size() == candidate.financial->banks.size(), "Financial bank index is incomplete");
                 }
@@ -1700,9 +1703,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         declarations.push_back({"company_index", {ScriptKind::Integer}, ScriptKind::Integer,
             [&, order = std::vector<std::size_t>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
                 writing();
-                if (order.empty()) order = namePreorder(world.companies.size(), [&](std::size_t index) {
-                    return world.companies[index].nativeName();
-                });
+                if (order.empty()) order = worldNameOrder(world.companies, &SessionCompany::nativeName);
                 const auto index = integer(a[0], 0);
                 require(std::size_t(index) < order.size(), "Financial company index is out of range");
                 return std::int64_t(order[index]);

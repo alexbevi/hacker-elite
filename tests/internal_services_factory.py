@@ -21,6 +21,7 @@ def fixtures(root, base):
             local locations = host.location_count()
             assert(host.location_address(locations - 1) == "10.20.30.41")
             assert(host.location_address(locations) == "77.8.9.10")
+            assert(host.location_index_address(1) == "77.8.9.10")
             assert(not host.file("77.8.9.10","too-big",1,4,0,0,1.0,0))
             assert(host.file("77.8.9.10","custom",2,3,4,2,2.5,9))
             host.log("77.8.9.10",host.world_date(),"custom-source"," ",0,1,"org.example.internal:background")
@@ -53,6 +54,29 @@ def fixtures(root, base):
             declaration['exports']['create']['arguments'] = ['boolean']
         manifest['behaviors'] = {'factory':declaration}
         manifest['replacements'] = {'hacker-elite:world.internal-services':'factory'}
+        if name == 'custom':
+            manifest['requires'] += ['world-name-order-v1', 'computer-activity-v1']
+            for target, name_in_pack in (('world.name-order', 'order'), ('world.computer-activity', 'activity')):
+                rule = dict(model['behaviors'][target], script=f'scripts/{name_in_pack}.lua')
+                rule.pop('imports', None)
+                manifest['behaviors'][name_in_pack] = rule
+                manifest['replacements']['hacker-elite:' + target] = name_in_pack
+            (folder/'scripts/order.lua').write_text('''
+return {run = function(count)
+    for index = count, 1, -1 do host.visit(index) end
+    return nil
+end}
+''', encoding='utf-8')
+            (folder/'scripts/activity.lua').write_text('''
+return {update = function(computers, locations)
+    assert(computers == 3 and locations > computers)
+    assert(host.has_files(1) and not host.has_files(computers))
+    assert(host.add_log(1, 1, "org.example.internal:background"))
+    return nil
+end}
+''', encoding='utf-8')
+            scenario = Path(__file__).parent / 'lua/scenarios/world_name_order.lua'
+            (root/'world_name_order.lua').write_text(scenario.read_text(encoding='utf-8'), encoding='utf-8')
         write_json(folder/'manifest.json', manifest)
         write_json(folder/'locales/en.json', {'format_version':1,'locale':'en','messages':{'background':'Custom background'}})
         source = default.replace('data/wordlist.txt','data/custom-words.txt') if name=='words' else 'return {internal_services=function(company) '+bodies[name]+' end}'
@@ -118,7 +142,8 @@ if __name__=='__main__':
         cases.append(dict(seed=12345,occupied=occupied))
         cases += [dict(reject=True,**{flag:True}) for flag in ['duplicate','full','cancelled','cancel_mask','missing_mask','bad_mask','throw_mask','water','missing_words','empty_words','unknown_company']]
         cases += [dict(reject=True,company=name) for name in ['A'*38,'é€']]
-        cases += [dict(provider=p,missing_mask=p=='custom') for p in ['custom','words','error','late','existing','existing-write','no-bank','double','wrong-kind','wrong-owner','resource','world','budget','heap','module','feature','signature']]
+        cases += [dict(provider='custom', missing_mask=True, ordered_sweep=True)]
+        cases += [dict(provider=p) for p in ['words','error','late','existing','existing-write','no-bank','double','wrong-kind','wrong-owner','resource','world','budget','heap','module','feature','signature']]
         cases[0]['save']=True
         write_json(root/'cases.json',cases)
         result=subprocess.run([str(binary),str(data),str(base),str(root)],text=True,capture_output=True,timeout=240)

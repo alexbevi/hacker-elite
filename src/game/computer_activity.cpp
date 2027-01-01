@@ -4,7 +4,7 @@
 #include "game/plot.h"
 #include "game/session_random.h"
 #include "game/session_state.h"
-#include "game/world_name_index.h"
+#include "engine/pack_rule.h"
 #include <algorithm>
 #include <array>
 #include <limits>
@@ -171,10 +171,14 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
         result._observations.push_back({computer.name, computer.address, host, computer.running, hasFiles(state.hosts[host]),
                                         computer.revelationVersion, computer.revelationDate});
     }
-    const auto makeLegacyOrder = [&] {
-        return namePreorder(computers.size(), [&](auto i) -> std::string_view { return computers[i].name; });
+    std::optional<ScriptFailure> orderFailure;
+    const auto legacyOrder = [&](const auto &rows, auto nameOf) {
+        try {
+            return selectPackNameOrder(content,
+                {"hacker-elite:world.name-order", "world-name-order-v1", "name_compare"}, rows, nameOf, cancellation);
+        } catch (const ScriptError &error) { orderFailure = error.reason; throw; }
     };
-    auto order = selectsOrder ? std::vector<std::size_t>{} : makeLegacyOrder();
+    std::vector<std::size_t> order;
     std::vector<Update> updates;
     updates.reserve(computers.size());
     for (std::size_t i = 0; i < computers.size(); ++i)
@@ -217,6 +221,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
         }
     };
     try {
+        if (!selectsOrder) order = legacyOrder(computers, &SessionComputer::name);
         std::vector<ScriptHostFunction> hosts{
             {"running", {Integer}, Boolean, [&](auto a) -> ScriptValue { return computers[entry(a[0]).computer].running; }},
             {"has_files", {Integer}, Boolean, [&](auto a) -> ScriptValue {
@@ -268,7 +273,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
             const auto traversal = selectsLogOrder ? std::string_view(std::get<std::string>(a.back())) : "address-preorder";
             if (traversal == "address-preorder") {
                 if (addressOrder.size() != hosts.size())
-                    addressOrder = namePreorder(hosts.size(), [&](auto i) -> std::string_view { return hosts[i].address; });
+                    addressOrder = legacyOrder(hosts, &SessionHost::address);
                 location = addressOrder[location];
             } else {
                 require(traversal == "storage", "Unknown activity log source traversal");
@@ -295,7 +300,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
                 auto i = index(a[0], updates.size());
                 const auto &traversal = std::get<std::string>(a[1]);
                 if (traversal == "name-preorder") {
-                    if (order.empty()) order = makeLegacyOrder();
+                    if (order.empty()) order = legacyOrder(computers, &SessionComputer::name);
                     i = order[i];
                 } else {
                     require(traversal == "storage", "Unknown computer activity traversal");
@@ -424,7 +429,7 @@ ComputerActivity prepareComputerActivity(const ContentSet &content, const Sessio
         if (selectsOrder && visits.size() != updates.size())
             throw ScriptError(ScriptFailure::Runtime, "Computer activity omitted a computer visit");
     } catch (const ScriptError &error) {
-        throw ScriptError(error.reason, "Computer activity failed: " + selected.provider);
+        throw ScriptError(orderFailure.value_or(error.reason), "Computer activity failed: " + selected.provider);
     }
     result._randomSeed = random.state();
     if (result._shutdownWorld) {
