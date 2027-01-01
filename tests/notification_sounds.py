@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check fixed notification cues, publication and shared audio execution."""
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -10,10 +11,23 @@ from pathlib import Path
 from catalog_fixture import catalog_fixture, message, write_json
 from desktop import fixtures as desktop_fixtures
 from effect_voices import wav
+from view_fixture import view_pack
 
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/desktop_sound_order.lua", root / "desktop_sound_order.lua")
+    for variant, source in (
+        ("sound-order", """
+return {order = function(gateway_layout)
+  local order = "notifications desktop tasks remote-page launcher dialler"
+  return gateway_layout and order or order .. " expanded-map"
+end}
+"""),
+        ("bad-sound-order", 'return {order = function() return "tasks desktop" end}'),
+    ):
+        pack = view_pack(root, "0.1.0", "arrival-" + variant, "desktop-sound-order")
+        (pack / "layout.lua").write_text(source, encoding="utf-8")
     for key in ["newmail", "custom"]:
         (root / f"sounds/{key}.wav").write_bytes(wav(struct.pack("<h", 16384) * 66150, bits=16))
     target = root / "arrival-bad-mission"

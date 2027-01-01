@@ -663,6 +663,7 @@
     "desktop-navigation-notice": {"script": "src/app/desktop/navigation_notice.lua"},
     "desktop-frame-policies": {"script": "src/app/desktop/frame_policies.lua"},
     "desktop-frame": {"script": "src/app/desktop/frame.lua"},
+    "desktop-sound-order": {"script": "src/app/desktop/sound_order.lua"},
     "desktop-frame-activity": {"script": "src/app/desktop/frame_activity.lua"},
     "world-worker-eligibility": {"script": "src/app/world_worker_eligibility.lua"},
     "desktop-layers": {"script": "src/app/desktop/layers.lua"},

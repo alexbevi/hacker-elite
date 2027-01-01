@@ -2620,6 +2620,20 @@ Replacing the pane or ending the session drops that source. If the redraw view
 fails, the host retires it, reports the failure once and restores the bundled
 timeout and save redraw rules.
 
+### Desktop cue collection
+
+The [desktop sound order](../../packs/hacker-elite/src/app/desktop/sound_order.lua)
+exports `order(gateway_layout)` and returns a whitespace-separated source list.
+Include `desktop`, `tasks`, `remote-page`, `notifications`, `launcher`,
+`expanded-map` and `dialler` once each. When `gateway_layout` is true, the
+view can omit `expanded-map` to defer its queued cues. The bundled order
+uses the list above and defers the map while the gateway layout is open.
+
+The host resolves both orders at startup and on layer reload. Each selected
+source drains in its own queue order. Commands from a retired Desktop are
+never played. Invalid startup orders use the bundled order. A rejected layer
+reload keeps the last accepted orders and pending cues.
+
 ### Desktop layer order
 
 The [Desktop layers view](../../packs/hacker-elite/src/app/desktop/layers.lua)

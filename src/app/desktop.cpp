@@ -5596,6 +5596,7 @@ Desktop::FramePolicies Desktop::selectFramePolicies(const ContentSet &content, b
     policies.services = activate(selected->services, "update", serviceUpdateHosts());
     policies.frame = activate(selected->frame, "update", frameUpdateHosts());
     policies.redrawSources = selectFrameActivity(content);
+    policies.soundOrders = selectSoundOrders(content, !validate);
     return policies;
 }
 
@@ -6261,30 +6262,58 @@ bool Desktop::takeLogoffRequest() {
 }
 std::optional<std::string> Desktop::takeError() { return std::exchange(_error, {}); }
 bool Desktop::takeDiagnosticFailure() { return std::exchange(_diagnosticFailure, false); }
+Desktop::SoundOrders Desktop::selectSoundOrders(const ContentSet &content, bool recover) {
+    static constexpr auto append = [](std::vector<SoundCommand> &out, std::vector<SoundCommand> &&commands) {
+        out.insert(out.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
+        commands.clear();
+    };
+    static constexpr SoundSource map = [](Desktop &d, std::vector<SoundCommand> &out) {
+        if (d._expanded) append(out, d._expanded->takeSoundCommands());
+    };
+    static constexpr DesktopOperation<SoundSource> sources[]{
+        {"desktop", [](Desktop &d, auto &out) { append(out, d._sounds.take()); }},
+        {"tasks", [](Desktop &d, auto &out) { append(out, std::move(d._taskSounds)); }},
+        {"remote-page", [](Desktop &d, auto &out) { append(out, d._remotePage.takeSoundCommands()); }},
+        {"notifications", [](Desktop &d, auto &out) {
+            if (d._notifications && d.live()) append(out, d._notifications->takeSoundCommands());
+        }},
+        {"launcher", [](Desktop &d, auto &out) {
+            if (d._software) append(out, d._software->takeSoundCommands());
+        }},
+        {"expanded-map", map},
+        {"dialler", [](Desktop &d, auto &out) {
+            if (d._dialler) append(out, d._dialler->takeSoundCommands());
+        }},
+    };
+    constexpr auto target = "hacker-elite:desktop-sound-order";
+    SoundOrders orders;
+    try {
+        auto view = content.activateView(target);
+        for (const bool layout : {false, true}) {
+            const std::array<ScriptValue, 1> args{layout};
+            auto order = desktopSelection(std::get<std::string>(view->invoke("order", args)), sources);
+            const bool defersMap = layout && order.size() + 1 == std::size(sources) &&
+                                   std::ranges::find(order, map) == order.end();
+            if (order.size() != std::size(sources) && !defersMap)
+                throw std::runtime_error("Desktop sound order omitted active sources");
+            orders[layout] = std::move(order);
+        }
+    } catch (const std::exception &error) {
+        if (!recover) throw std::runtime_error(std::string(target) + ": " + error.what());
+        record(target, "Invalid Desktop sound order; using recovery order");
+        orders[0].clear();
+        for (const auto &source : sources) orders[0].push_back(source.action);
+        orders[1] = orders[0];
+        std::erase(orders[1], map);
+    }
+    return orders;
+}
+
 std::vector<SoundCommand> Desktop::takeSoundCommands() {
-    auto result = _sounds.take();
-    result.insert(result.end(), std::make_move_iterator(_taskSounds.begin()),
-                  std::make_move_iterator(_taskSounds.end()));
-    _taskSounds.clear();
-    auto remoteSounds = _remotePage.takeSoundCommands();
-    result.insert(result.end(), std::make_move_iterator(remoteSounds.begin()), std::make_move_iterator(remoteSounds.end()));
-    if (_notifications && live()) {
-        auto commands = _notifications->takeSoundCommands();
-        result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
-    }
-    if (_software) {
-        auto commands = _software->takeSoundCommands();
-        result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
-    }
-    if (_expanded && !_layout) {
-        auto map = _expanded->takeSoundCommands();
-        result.insert(result.end(), std::make_move_iterator(map.begin()), std::make_move_iterator(map.end()));
-    }
-    if (_dialler) {
-        auto commands = _dialler->takeSoundCommands();
-        result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
-    }
-    return live() ? std::move(result) : std::vector<SoundCommand>{};
+    std::vector<SoundCommand> commands;
+    for (const auto source : _framePolicies.soundOrders[bool(_layout)])
+        source(*this, commands);
+    return live() ? std::move(commands) : std::vector<SoundCommand>{};
 }
 Desktop::FrameActivity Desktop::frameActivity() const {
     if (!live()) return {};

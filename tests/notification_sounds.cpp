@@ -2,6 +2,7 @@
 #include "app/view_tooltip.h"
 #include "app/hud_notifications.h"
 #include "app/frontend.h"
+#include "desktop_input.h"
 #include "gateway_boot_fixture.h"
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
@@ -246,6 +247,30 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         h.start();
         token->store(true);
         cues(h.takeSoundCommands(), 0);
+    }
+    const auto soundOrder = Detail::readFile(root / "desktop_sound_order.lua", maxScriptSourceBytes);
+    for (const std::string_view variant : {"", "sound-order", "bad-sound-order"}) {
+        auto shared = sharedData(variant);
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        std::uint32_t now = 0;
+        Test::Scenario::DesktopInput input{renderer.get(), window.get(), &desktop, now, {}};
+        auto hosts = input.bindings(shared->assets->theme, root, "");
+        hosts.push_back({"take_dialog_cues", {}, ScriptKind::String, [&](auto) -> ScriptValue {
+            std::string names;
+            for (const auto &command : desktop.takeSoundCommands()) {
+                const auto *cue = std::get_if<PlaySound>(&command);
+                if (!cue || (cue->resource != "sounds/close.wav" && cue->resource != "sounds/newmail.wav")) continue;
+                if (!names.empty()) names += "\n";
+                names += cue->resource;
+            }
+            return names;
+        }});
+        ScriptProgram scenario(std::string(soundOrder.begin(), soundOrder.end()), "desktop_sound_order.lua", std::move(hosts));
+        const std::array<ScriptValue, 2> args{variant == "sound-order", variant == "bad-sound-order"};
+        scenario.invoke("run", args);
     }
     {
         auto shared = sharedData();

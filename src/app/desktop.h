@@ -843,9 +843,13 @@ private:
     std::unique_ptr<ScriptProgram> _tutorialPaneView;
     std::optional<std::pair<std::array<std::string, 3>, TutorialPane>> _tutorialPaneResult;
     using AnimationSource = bool (*)(const Desktop &);
+    using SoundSource = void (*)(Desktop &, std::vector<SoundCommand> &);
+    using SoundOrders = std::array<std::vector<SoundSource>, 2>;
+    SoundOrders selectSoundOrders(const ContentSet &content, bool recover);
     struct FramePolicies {
         std::unique_ptr<ScriptProgram> frame, presentation, services, remotePriority;
         std::vector<AnimationSource> redrawSources;
+        SoundOrders soundOrders;
     };
     std::vector<ScriptHostFunction> presentationUpdateHosts(bool probe = false);
     std::vector<ScriptHostFunction> serviceUpdateHosts();
