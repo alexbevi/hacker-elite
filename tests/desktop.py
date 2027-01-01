@@ -367,6 +367,26 @@ end
 return {update = update}
 """, encoding="utf-8")
     write_json(pack / "manifest.json", manifest)
+    del manifest["views"]["update"]
+    manifest["views"]["refresh"] = {
+        "script": "refresh.lua", "replaces": "hacker-elite:desktop-local-form-refresh",
+    }
+    (pack / "refresh.lua").write_text("""
+return {phase = function(kind, operation, snapshot)
+    if operation == "pane-action-rules:history" then
+        assert(kind == "registered" and snapshot == "")
+        return ""
+    elseif operation == "pane-action-rules:report" then
+        assert(kind == "registered" and snapshot == "")
+        return "before-layout"
+    elseif operation == "hacker-elite:mail-composer" then
+        assert(kind == "composer" and snapshot == "mail-draft")
+        return "after-layout"
+    end
+    return "after-remote"
+end}
+""", encoding="utf-8")
+    write_json(pack / "refresh-policy.json", manifest)
 
 
 def gateway_dialog_fixtures(root, base):
@@ -1317,6 +1337,9 @@ if __name__ == "__main__":
                 subprocess.run([*action, "--case", "local_pack_toolbar"], cwd=temp, check=True, timeout=120)
                 local_refresh_fixture(Path(temp))
                 subprocess.run([*action, "--case", "pane_refresh_identity"], cwd=temp, check=True, timeout=120)
+                pack = Path(temp) / "pane-action-rules"
+                (pack / "manifest.json").write_bytes((pack / "refresh-policy.json").read_bytes())
+                subprocess.run([*action, "--case", "pane_refresh_policy"], cwd=temp, check=True, timeout=120)
                 subprocess.run([*args, tests / "fixtures/view-packs", tests / "lua/scenarios/desktop_panes.lua"],
                                cwd=temp, check=True, timeout=120)
                 header_reload_fixture(Path(temp))

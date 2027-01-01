@@ -508,6 +508,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             return callRetainedView("normalize", args);
         }});
     }
+    if (test.target == "hacker-elite:desktop-local-form-refresh") {
+        hosts.push_back({"local_form_phase", {String, String, String}, String, [&](Args args) {
+            return callRetainedView("phase", args);
+        }});
+    }
     if (test.target == "hacker-elite:lan-preview") {
         hosts.insert(hosts.end(), {
             {"expect_viewport", {String, Boolean, Integer, Integer, Integer}, Nil, cues.expect()},

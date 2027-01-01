@@ -79,6 +79,7 @@ public:
     ~LocalFormPane() override;
     void setEventTime(std::uint32_t now);
     std::string_view kind() const;
+    std::string_view updatePhase() const { return _updatePhase; }
     void update(std::uint32_t now, bool animateButtons = true);
     bool event(const SDL_Event &event);
     void synchronizeInput();
@@ -153,6 +154,7 @@ private:
     std::uint32_t _now;
     std::unique_ptr<ViewForm> _view;
     std::unique_ptr<MailDraftEditor> _editor;
+    std::string_view _updatePhase;
     std::optional<PlaySound> _closeSound;
     std::optional<std::string> _error;
     std::weak_ptr<Button> _dialog;

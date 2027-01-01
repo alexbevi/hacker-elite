@@ -2844,6 +2844,15 @@ snapshot ID is also empty for forms composed without a snapshot.
 `update_local_form()` refreshes the active form, including its timers and
 registered controls. Native code guards the form's lifetime.
 
+The [local form refresh policy](../../packs/hacker-elite/src/app/desktop/local_form_refresh.lua)
+receives `phase(kind, operation, snapshot)` when a form opens or reloads.
+It returns `before-layout`, `after-layout`, `after-layout-running`,
+`after-remote`, or an empty string to defer automatic updates. The default
+desktop update view reads the accepted placement through
+`local_form_update_phase()`. A pack can replace the refresh policy for
+one form without replacing the desktop frame. An invalid phase rejects the
+candidate form before it replaces the open pane.
+
 The default refreshes Finance and inspection before `gateway_layout`, and
 Connection Analysis, notification readers, Compose and Memory after it.
 Then it updates `links`, `public_form`, `remote`, `lan`, and `bank_account`,
@@ -2851,7 +2860,7 @@ with LAN and remote ordered by `remote_first`. Registered forms run last.
 Finance, Memory, Links and bank account refreshes wait while the game is
 paused. Other presentation timers keep using the frame clock.
 
-Reading any of the three local form facts or calling `update_local_form()`
+Reading any local form fact or calling `update_local_form()`
 gives the replacement responsibility for scheduling registered forms in that
 pass. Desktop refreshes registered forms after a replacement that uses none of
 these operations. The `finance`, `inspection` (including the gateway layout and

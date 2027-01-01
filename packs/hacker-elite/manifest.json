@@ -671,6 +671,7 @@
     "desktop-layers": {"script": "src/app/desktop/layers.lua"},
     "tutorial-halo": {"script": "src/ui/tasks/tutorial_halo.lua"},
     "desktop-update": {"script": "src/app/desktop/update.lua"},
+    "desktop-local-form-refresh": {"script": "src/app/desktop/local_form_refresh.lua"},
     "desktop-task-view-attachment": {"script": "src/app/desktop/task_view_attachment.lua"},
     "desktop-cpu-request": {"script": "src/app/desktop/cpu_request.lua"},
     "desktop-cpu-service": {"script": "src/app/desktop/cpu_service.lua"},

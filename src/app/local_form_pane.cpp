@@ -14,6 +14,19 @@
 
 namespace HackerElite {
 namespace {
+std::string_view selectUpdatePhase(const ContentSet &content, std::string_view kind, std::string_view operation,
+                                   std::string_view snapshot) {
+    static constexpr std::array<std::string_view, 5> phases{
+        "before-layout", "after-layout", "after-layout-running", "after-remote", "",
+    };
+    const auto policy = content.activateView("hacker-elite:desktop-local-form-refresh");
+    const std::array<ScriptValue, 3> args{std::string(kind), std::string(operation), std::string(snapshot)};
+    const auto result = policy->invoke("phase", args);
+    const auto phase = std::ranges::find(phases, ViewArguments::string(result));
+    if (phase == phases.end()) throw std::runtime_error("Invalid local form refresh phase");
+    return *phase;
+}
+
 std::span<const GatewayPoint> slots(const GatewayDefinition &definition, std::string_view kind) {
     if (kind == "cpu") return definition.cpus;
     if (kind == "memory") return definition.memory;
@@ -425,6 +438,7 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
         auto [view, editor] = composeDraft(content, *draft, now);
         _view = std::move(view);
         _editor = std::move(editor);
+        _updatePhase = selectUpdatePhase(content, kind(), _operation, snapshot());
         return;
     }
     const auto *notification = std::get_if<Notification>(&source);
@@ -443,6 +457,7 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
     _view = compose(content, ratings(), _closeSound, now, _accounts.get(), _files.get(), _connection.get(), _document.get(),
                     notification ? notification->candidate : nullptr);
     if (_accounts) _accounts->selectPresentationPolicies(content);
+    _updatePhase = selectUpdatePhase(content, kind(), _operation, snapshot());
     if (!_current()) throw std::runtime_error("Local form cancelled during preparation");
 }
 
@@ -724,6 +739,7 @@ void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     if (_accounts && !_accounts->balances.empty())
         accounts->refresh(*next, *accounts->session.state(), now, false, _current);
     if (accounts) accounts->selectPresentationPolicies(content);
+    const auto updatePhase = selectUpdatePhase(content, kind(), _operation, next->model().snapshot);
     if (!_current()) throw std::runtime_error("Local form cancelled during reload");
 
     if (editor) editor->retainReveals(*_editor);
@@ -733,6 +749,7 @@ void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     _files = std::move(files);
     _connection = std::move(connection);
     _document = std::move(document);
+    _updatePhase = updatePhase;
     _closeSound = std::move(cue);
     _now = now;
     _failed = false;

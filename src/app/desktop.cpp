@@ -5447,6 +5447,7 @@ std::vector<ScriptHostFunction> Desktop::presentationUpdateHosts(bool probe) {
         {"active_local_form", {}, String, localFormFact(&LocalFormPane::kind)},
         {"local_form_operation", {}, String, localFormFact(&LocalFormPane::operation)},
         {"local_form_snapshot", {}, String, localFormFact(&LocalFormPane::snapshot)},
+        {"local_form_update_phase", {}, String, localFormFact(&LocalFormPane::updatePhase)},
         {"update_local_form", {}, Nil, update([this](auto) {
             _localFormScheduledByView = true;
             updateLocalForm();

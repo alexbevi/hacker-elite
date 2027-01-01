@@ -1,11 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local refresh_while_paused = {
-  ["connection-analysis"] = true,
-  notification = true,
-  composer = true,
-}
-
 local function update(running, expanded, layout, remote_first)
   host.hud()
   if expanded then
@@ -14,12 +8,12 @@ local function update(running, expanded, layout, remote_first)
     host.compact_map()
   end
   host.launcher()
-  local form = host.active_local_form()
-  if form == "inspection" or form == "finance" then
+  local phase = host.local_form_update_phase()
+  if phase == "before-layout" then
     host.update_local_form()
   end
   host.gateway_layout()
-  if refresh_while_paused[form] or (running and form == "memory") then
+  if phase == "after-layout" or (running and phase == "after-layout-running") then
     host.update_local_form()
   end
   if running then
@@ -34,7 +28,7 @@ local function update(running, expanded, layout, remote_first)
     host.remote()
   end
   host.bank_account()
-  if form == "registered" then
+  if phase == "after-remote" then
     host.update_local_form()
   end
   return "updated"

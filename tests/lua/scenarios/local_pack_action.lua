@@ -6,6 +6,7 @@ local function cases()
   host.scenario("local_pack_action", "en", "local-form", "pane-action-rules", "", 12345, false)
   host.scenario("local_pack_toolbar", "en", "local-form", "", "pane-action-rules", 12345, false)
   host.scenario("pane_refresh_identity", "en", "local-form", "", "pane-action-rules", 12345, false)
+  host.scenario("pane_refresh_policy", "en", "local-form", "", "pane-action-rules", 12345, false)
   return nil
 end
 
@@ -148,8 +149,24 @@ local function run_refresh()
 end
 
 local function run(name)
-  if name == "pane_refresh_identity" then
+  if name == "pane_refresh_identity" or name == "pane_refresh_policy" then
     run_refresh()
+    if name == "pane_refresh_policy" then
+      click("hud_sendmail")
+      click("hud_pack_history")
+      local caption = host.control("timed_caption")
+      host.write_lua_source("refresh", 'return {phase = function() return "unknown" end}')
+      host.key("F5", false)
+      local diagnostic = host.diagnostic()
+      assert(host.control("timed_caption") == caption and host.contains(diagnostic, "Invalid local form refresh phase"), diagnostic)
+      if host.modal() then host.dismiss() end
+      host.write_lua_source("refresh", 'return {phase = function() return "before-layout" end}')
+      host.key("F5", false)
+      diagnostic = host.diagnostic()
+      assert(host.control("timed_caption") ~= caption and diagnostic == "", diagnostic)
+      host.tick(1000)
+      assert(host.caption("timed_caption") == "Requested report", "The reloaded pane kept its old refresh phase")
+    end
     return nil
   end
   if name == "local_pack_toolbar" then
