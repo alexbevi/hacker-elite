@@ -3,6 +3,7 @@
 local scenarios = {
   {name = "clear", uplink = 310},
   {name = "caught", fixture = "receipt", uplink = 310, obituary = 9},
+  {name = "ending-failure", pack = "ending-failure", fixture = "receipt", reject = true},
   {name = "repeated", fixture = "repeated", uplink = 310, obituary = 11},
   {name = "later-unsupported", fixture = "later", reject = true},
   {name = "custom", pack = "custom", uplink = 167, neuromancer = -19},

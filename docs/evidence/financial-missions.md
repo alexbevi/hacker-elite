@@ -1161,7 +1161,8 @@ The selected bank.robbery-outcome parent owns receipt-result decisions,
 ordered clear rating effects and reason identity. C++ applies selected query,
 rating, balance and obituary mechanisms in a private state, defers source lookup, preserves exact
 raw account keys and captures original evidence from each financial owner.
-C++ owns the zero speed and future terminal handoff. The default catalog key is
+The pack stages the pause through a checked host operation. C++ handles the
+terminal handoff. The default catalog key is
 hacker-elite:bank.robbery.disavowed.reason. The stateless host API,
 availability distinctions, custom choices and private failure semantics are
 standalone adaptations defined in the [canonical contract](../content/financial-world.md#selected-bank-robbery-outcomes).

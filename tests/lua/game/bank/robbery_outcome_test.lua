@@ -20,7 +20,9 @@ end
 
 local function caught_without_ratings()
   host.stub_text("query", "caught")
-  host.expect_string("caught", "hacker-elite:bank.robbery.disavowed.reason")
+  host.expect_string("capture_obituary", "hacker-elite:bank.robbery.disavowed.reason")
+  host.expect_call("pause_session")
+  host.expect_call("complete_caught")
   host.resolve()
   return nil
 end

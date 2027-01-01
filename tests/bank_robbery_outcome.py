@@ -93,6 +93,7 @@ if __name__ == '__main__':
             manifest = json.loads((custom/'manifest.json').read_text())
             if name == 'feature':
                 manifest['requires'].remove('pack-robbery-outcome-rule-v1')
+                manifest['requires'].remove('robbery-ending-effects-v1')
                 manifest['requires'].remove('robbery-rating-effects-v1')
                 manifest['requires'].remove('bank-robbery-outcome-v1')
             elif name == 'schema': manifest['behaviors']['replacement0']['state_schema'] = 1
@@ -122,6 +123,7 @@ if __name__ == '__main__':
             end
             return nil end}'''})
         assert check([{}], ['clear'], custom)[0]['scores'] == [777,888]
+        capture = 'host.capture_obituary("hacker-elite:bank.robbery.disavowed.reason")'
         for name, body in {
             'late': 'host.clear(150,0);error("outcome-private-error")',
             'twice': 'host.clear(150,0);host.unsupported()', 'missing': '',
@@ -133,6 +135,10 @@ if __name__ == '__main__':
             'mixed-rating': 'host.rating_delta("uplink",7);host.clear(150,0)',
             'rating-before-unsupported': 'host.rating_delta("uplink",7);host.unsupported()',
             'rating-after-clear': 'host.complete_clear();host.rating_delta("uplink",7)',
+            'pause-without-obituary': 'host.pause_session();host.complete_caught()',
+            'ending-without-pause': f'{capture};host.complete_caught()',
+            'duplicate-obituary': f'{capture};{capture};host.pause_session();host.complete_caught()',
+            'mixed-ending': f'{capture};host.complete_clear()',
             'bad-reason': 'host.caught("org.missing:reason")',
             'wrong-signature': 'host.caught("hacker-elite:session.mail.welcome.subject")',
             'budget': 'while true do end',

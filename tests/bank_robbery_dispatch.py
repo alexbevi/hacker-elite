@@ -34,6 +34,15 @@ if __name__ == '__main__':
              end}
              """),
             ('unsupported','bank.robbery-outcome','return {resolve=function()host.unsupported();return nil end}'),
+            ('ending-failure','bank.robbery-outcome', '''
+             return {resolve=function()
+               assert(host.query() == "caught")
+               host.capture_obituary("hacker-elite:bank.robbery.disavowed.reason")
+               host.pause_session()
+               host.complete_caught()
+               error("dispatch-private-error")
+             end}
+             '''),
             ('failure','bank.robbery-outcome','return {resolve=function()if host.amount()==2 then error("dispatch-private-error") end host.clear(150,0);return nil end}'),
             ('skipped-event','events.bank-robbery',
              'return {accepts=function() return true end, dispatch=function() return nil end}'),
@@ -116,6 +125,7 @@ end}
                     manifest['behaviors']['rating'] = rating
                     manifest['replacements']['hacker-elite:world.rating-change'] = 'rating'
                 if name == 'selected-caught':
+                    manifest['requires'].remove('robbery-ending-effects-v1')
                     effect = 'host.caught("dispatch-selected:reason")'
                     write_json(path / 'locales/en.json', {
                         'format_version': 1, 'locale': 'en', 'messages': {

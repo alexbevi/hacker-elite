@@ -491,6 +491,7 @@
   "revelation-launch-v1": ["behaviors-v1"],
   "revelation-release-fact-v1": ["behaviors-v1"],
   "robbery-outcome-selector-v1": ["behaviors-v1"],
+  "robbery-ending-effects-v1": ["bank-robbery-outcome-v1"],
   "robbery-rating-effects-v1": ["bank-robbery-outcome-v1"],
   "saved-agent-alias-v1": ["plot-agent-name-snapshot-v1"],
   "saved-agent-home-v1": ["plot-agent-name-snapshot-v1", "campaign-agent-home-effects-v1"],

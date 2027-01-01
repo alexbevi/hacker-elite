@@ -924,7 +924,10 @@ the candidate. All hosts are resolution-only, including reads.
 | rating_delta(field: string, delta: integer) -> nil | With `robbery-rating-effects-v1`, stage a signed-int32 delta for `uplink` or `neuromancer`. |
 | complete_clear() -> nil | With `robbery-rating-effects-v1`, select clear with the staged effects in call order. An empty list is valid. |
 | clear(uplink: integer, neuromancer: integer) -> nil | Compatibility operation that stages both score deltas in Uplink then Neuromancer order and selects clear. |
-| caught(reason_id: string) -> nil | Select caught with a producer-authorized catalog key accepting date and computer string arguments. |
+| capture_obituary(reason_id: string) -> nil | With `robbery-ending-effects-v1`, stage an obituary with a producer-authorized catalog key accepting date and computer string arguments. |
+| pause_session() -> nil | With `robbery-ending-effects-v1`, stage a pause after capturing the obituary. |
+| complete_caught() -> nil | With `robbery-ending-effects-v1`, select caught after both effects. |
+| caught(reason_id: string) -> nil | Compatibility operation that runs the [Lua ending flow](../../packs/hacker-elite/src/game/bank/robbery_outcome.lua) through `bank.robbery-legacy-ending` with the caller's reason key. |
 | unsupported() -> nil | Select an unchanged result without child effects. |
 
 Exactly one outcome must be selected. Each rating field may be staged once,
@@ -935,14 +938,15 @@ Player. Each call sees the preceding candidate's ratings and notices. The
 default outcome rule asks the receipt query and stages Uplink +150 followed by
 Neuromancer +0 when clear. Either matching receipt selects caught.
 
-For caught, C++ resolves the source computer only after selection and captures
-current canonical obituary facts through selected Player balance and obituary
-rules. It stamps the chosen key with this producer and supplies the processing
-date's long text and source computer name. The default English key is
-hacker-elite:bank.robbery.disavowed.reason. Existing demo/warez flags are
-preserved; current facts replace old report statistics. The candidate's speed
-becomes zero. Queue consumption, durable publication and terminal UI remain
-caller responsibilities.
+For caught, the bundled rule captures the obituary, pauses the session and
+completes the result in that order. Capture resolves the source computer and
+reads current facts through the selected Player balance and obituary rules.
+It stamps the key with the outcome producer and supplies the processing date's
+long text and source computer name. The bundled key is
+`hacker-elite:bank.robbery.disavowed.reason`. The report refreshes current
+statistics and preserves existing demo/warez flags. An ending's effects may
+run only once and cannot be mixed with rating changes. The queue owner handles
+consumption, durable publication and terminal UI.
 
 Known missing banks/accounts supply missing evidence; unknown financial history
 supplies unavailable evidence. Account lookup compares the captured string with

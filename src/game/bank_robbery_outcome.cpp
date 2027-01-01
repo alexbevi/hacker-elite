@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/bank_robbery_outcome.h"
+#include "engine/pack_rule.h"
 #include "game/game_date_text.h"
 #include "game/obituary.h"
 #include "game/rating_change.h"
@@ -46,11 +47,13 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
             exports.size() == 1 && entry != exports.end() && entry->second.arguments.empty() && entry->second.result == ScriptKind::Nil);
         std::optional<BankRobberyOutcome> choice, observed;
         std::vector<RatingEffect> ratings;
-        std::string reason;
-        std::exception_ptr queryError;
+        std::optional<SessionObituary> obituary;
+        bool paused = false;
+        std::exception_ptr childError;
         const auto choose = [&](BankRobberyOutcome value) {
             active();
-            check(!choice && (value == BankRobberyOutcome::Clear || ratings.empty()));
+            check(!choice && (value == BankRobberyOutcome::Clear || ratings.empty()) &&
+                  (value == BankRobberyOutcome::Caught || !obituary));
             choice = value;
         };
         const auto integer = [&](const ScriptValue &value) {
@@ -60,13 +63,45 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
             active(); const auto side = std::get<std::int64_t>(value); check(side == 0 || side == 1);
             return side == 0 ? event.transfer.source : event.transfer.destination;
         };
+        using enum ScriptKind;
+        const std::vector<ScriptHostFunction> endingEffects{
+            {"capture_obituary", {String}, Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
+                active();
+                check(!choice && ratings.empty() && !obituary);
+                const auto *source = state.findComputer(event.transfer.source.bank);
+                check(source != nullptr);
+                try {
+                    SessionText text{std::string(target), std::get<std::string>(args[0]),
+                        {{"date", formatGameDate(content.catalogs(), "en", GameDate(state.date)).longText.message.text},
+                         {"computer", source->name}}};
+                    obituary = captureObituary(content, state, std::move(text), cancellation);
+                } catch (...) {
+                    failed = true;
+                    childError = std::current_exception();
+                    throw;
+                }
+                return {};
+            }},
+            {"pause_session", {}, Nil, [&](auto) -> ScriptValue {
+                active();
+                check(!choice && obituary && !paused);
+                paused = true;
+                return {};
+            }},
+            {"complete_caught", {}, Nil, [&](auto) -> ScriptValue {
+                active();
+                check(paused);
+                choose(BankRobberyOutcome::Caught);
+                return {};
+            }},
+        };
         std::vector<ScriptHostFunction> hosts{
             {"query", {}, ScriptKind::String, [&](std::span<const ScriptValue>) -> ScriptValue {
                 active();
                 if (!observed) try {
                     observed = evaluateBankRobbery(content, event.transfer,
                         [&](const auto &reference) { return evidence(state, reference); }, cancellation);
-                } catch (...) { failed = true; queryError = std::current_exception(); throw; }
+                } catch (...) { failed = true; childError = std::current_exception(); throw; }
                 switch (*observed) {
                 case BankRobberyOutcome::Caught: return std::string("caught");
                 case BankRobberyOutcome::Clear: return std::string("clear");
@@ -93,17 +128,30 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
                 }},
             {"caught", {ScriptKind::String}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> a) -> ScriptValue {
-                    choose(BankRobberyOutcome::Caught); reason = std::get<std::string>(a[0]); return {};
+                    active();
+                    check(!choice && !obituary && ratings.empty());
+                    try {
+                        invokeCheckedPackEffect(content, "hacker-elite:bank.robbery-legacy-ending",
+                                                "robbery-ending-effects-v1", endingEffects, cancellation, a);
+                    } catch (...) {
+                        failed = true;
+                        if (!childError) childError = std::current_exception();
+                        throw;
+                    }
+                    check(choice == BankRobberyOutcome::Caught);
+                    return {};
                 }},
             {"unsupported", {}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue>) -> ScriptValue { choose(BankRobberyOutcome::Unsupported); return {}; }}
         };
+        if (selected.requirements.contains("robbery-ending-effects-v1"))
+            hosts.insert(hosts.end(), endingEffects.begin(), endingEffects.end());
         if (selected.requirements.contains("robbery-rating-effects-v1")) {
             hosts.push_back({"rating_delta", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> args) -> ScriptValue {
                     active();
                     const auto &field = std::get<std::string>(args[0]);
-                    check(!choice && (field == "uplink" || field == "neuromancer"));
+                    check(!choice && !obituary && (field == "uplink" || field == "neuromancer"));
                     const auto score = field == "uplink" ? RatingScore::Uplink : RatingScore::Neuromancer;
                     check(std::ranges::find(ratings, score, &RatingEffect::score) == ratings.end());
                     ratings.push_back({score, integer(args[1])});
@@ -116,21 +164,14 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
         auto instance = content.activate(target, std::move(hosts), cancellation);
         running = true;
         try { (void)instance->invoke("resolve", {}, cancellation); }
-        catch (...) { if (queryError) std::rethrow_exception(queryError); throw; }
-        running = false; if (queryError) std::rethrow_exception(queryError);
+        catch (...) { if (childError) std::rethrow_exception(childError); throw; }
+        running = false; if (childError) std::rethrow_exception(childError);
         stopped(); check(!failed && choice.has_value());
         auto after = state;
-        if (*choice == BankRobberyOutcome::Clear) {
-            for (const auto &rating : ratings)
-                after = prepareRatingChange(content, after, PlayerActor{}, rating.score, rating.delta, cancellation);
-        } else if (*choice == BankRobberyOutcome::Caught) {
-            const auto *source = state.findComputer(event.transfer.source.bank); check(source != nullptr);
-            SessionText text{std::string(target), std::move(reason),
-                {{"date", formatGameDate(content.catalogs(), "en", GameDate(state.date)).longText.message.text},
-                 {"computer", source->name}}};
-            after.obituary = captureObituary(content, state, std::move(text), cancellation);
-            after.speed = 0;
-        }
+        for (const auto &rating : ratings)
+            after = prepareRatingChange(content, after, PlayerActor{}, rating.score, rating.delta, cancellation);
+        if (obituary) after.obituary = std::move(obituary);
+        if (paused) after.speed = 0;
         stopped(); after.validate(content); return {std::move(after), *choice};
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Bank robbery outcome failed: " + selected.provider);

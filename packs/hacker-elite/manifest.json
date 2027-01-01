@@ -366,6 +366,7 @@
     "bank-robbery-admission-v1",
     "bank-robbery-outcome-v1",
     "robbery-rating-effects-v1",
+    "robbery-ending-effects-v1",
     "pack-robbery-outcome-rule-v1",
     "robbery-outcome-selector-v1",
     "all-theft-generation-v1",
@@ -5295,6 +5296,13 @@
       "state_schema": null,
       "exports": {
         "select": {"function": "select", "arguments": [], "result": "nil"}
+      }
+    },
+    "bank.robbery-legacy-ending": {
+      "script": "src/game/bank/robbery_outcome.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["string"], "result": "nil"}
       }
     },
     "bank.robbery-outcome": {

@@ -1,9 +1,16 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local function finish_caught(reason)
+    host.capture_obituary(reason)
+    host.pause_session()
+    host.complete_caught()
+    return nil
+end
+
 local function resolve()
     local result = host.query()
     if result == "caught" then
-        host.caught("hacker-elite:bank.robbery.disavowed.reason")
+        finish_caught("hacker-elite:bank.robbery.disavowed.reason")
     elseif result == "clear" then
         host.rating_delta("uplink", 150)
         host.rating_delta("neuromancer", 0)
@@ -14,4 +21,4 @@ local function resolve()
     return nil
 end
 
-return {resolve = resolve}
+return {resolve = resolve, run = finish_caught}
