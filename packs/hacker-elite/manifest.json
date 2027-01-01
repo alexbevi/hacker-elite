@@ -3331,6 +3331,13 @@
       "state_schema": null,
       "limits": {"heap_bytes": 8388608, "instructions": 500000, "host_calls": 32768}
     },
+    "world.actor-account-legacy-charge": {
+      "script": "src/game/world/actor_account_legacy_charge.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["boolean", "boolean"], "result": "nil"}
+      }
+    },
     "world.actor-account-legacy-flow": {
       "script": "src/game/world/actor_account_legacy_flow.lua",
       "imports": ["actor_account_effects"],

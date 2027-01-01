@@ -616,9 +616,14 @@ checked inbox operation stamps the recipient and dispatch date.
 
 Providers using only `membership-fee-v1` retain
 `host.notice(index, fee, sender, subject, body)` and the combined
-`host.charge(index, fee, receipt, sender, subject, body)`. They use the fixed
-Uplink Corporation sender identity and the `fee` body argument. The combined
-operation debits when a current account exists and then delivers the notice.
+`host.charge(index, fee, receipt, sender, subject, body)`. Both call the
+stateless [legacy charge policy](../../packs/hacker-elite/src/game/world/actor_account_legacy_charge.lua)
+`world.actor-account-legacy-charge` with `run(charging, has_account) -> nil`.
+The policy can stage `host.debit()` for a charge with a current account and
+`host.notice(identity, argument)` for the captured recipient, keys and amount.
+The default debits first when eligible, then sends the notice as Uplink
+Corporation with the `fee` body argument. The host validates ownership and
+accepts at most one debit and one notice for the recipient per collection.
 
 The [actor-account settlement](sessions.md#event-actor-account-effects)
 uses the selected Player balance-change and overdraft path for the Player

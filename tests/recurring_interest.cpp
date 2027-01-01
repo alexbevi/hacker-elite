@@ -470,6 +470,10 @@ void checkNpcDebitReplay(CatalogLoginData &shared, const fs::path &base, const f
             const auto &messages = result->findPerson(7)->incomingMail->messages;
             return std::get<std::int64_t>(messages.at(noticeCount + std::get<std::int64_t>(args[0])).body.arguments.at("fee"));
         }},
+        {"notice_sender", {Integer}, String, [&](auto args) {
+            const auto &messages = result->findPerson(7)->incomingMail->messages;
+            return messages.at(noticeCount + std::get<std::int64_t>(args[0])).sender;
+        }},
         {"deadline", {Integer}, Integer, [&](auto args) {
             return std::int64_t(result->worldSchedule->events.at(std::get<std::int64_t>(args[0])).date);
         }},

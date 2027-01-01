@@ -13,6 +13,7 @@ local function cases()
   end
   host.test("opening_eligibility", "hacker-elite:world.membership-fee-opening", "")
   host.test("npc_debit", "hacker-elite:world.actor-account-debit", "")
+  host.test("legacy_charge", "hacker-elite:world.actor-account-legacy-charge", "")
   return nil
 end
 
@@ -68,6 +69,17 @@ local function npc_debit()
   return nil
 end
 
+local function legacy_charge()
+  host.expect_call("debit")
+  host.expect_strings("notice", identity, "fee")
+  host.run(true, true)
+  host.expect_strings("notice", identity, "fee")
+  host.run(true, false)
+  host.expect_strings("notice", identity, "fee")
+  host.run(false, false)
+  return nil
+end
+
 return {
   cases = cases,
   positive_ranks = positive_ranks,
@@ -75,4 +87,5 @@ return {
   cadence = cadence,
   opening_eligibility = opening_eligibility,
   npc_debit = npc_debit,
+  legacy_charge = legacy_charge,
 }

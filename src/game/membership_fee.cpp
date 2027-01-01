@@ -10,8 +10,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view legacySender = "Uplink Corporation";
-
 void require(bool value) {
     if (!value) throw std::runtime_error("Invalid actor account effect or recipient");
 }
@@ -185,6 +183,13 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
         settled[i].notified = true;
         _effects.push_back({actors[i], std::move(notice)});
     };
+    const auto sendNotice = [&](std::size_t i, std::string identity, std::span<const ScriptValue> keys,
+                                const std::string &argument, std::int64_t value) {
+        require(mailReplyArgument(argument));
+        auto body = message(keys[2]);
+        body.arguments.emplace(argument, value);
+        notify(i, {std::move(identity), message(keys[0]), message(keys[1]), std::move(body)});
+    };
 
     std::vector<ScriptHostFunction> hosts{
         {"rank", {Integer}, Integer, [&](auto args) -> ScriptValue {
@@ -235,38 +240,61 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
             return {};
         }});
     }
+    struct LegacyRequest {
+        std::size_t actor;
+        std::int32_t fee;
+        std::span<const ScriptValue> keys;
+        std::optional<SessionText> receipt;
+        std::string rawReceipt;
+    };
+    const LegacyRequest *legacyRequest = nullptr;
+    std::unique_ptr<BehaviorInstance> legacyCharge;
+    const auto runLegacyCharge = [&](const LegacyRequest &request) {
+        if (!legacyCharge) {
+            constexpr auto policy = "hacker-elite:world.actor-account-legacy-charge";
+            require(!content.behavior(policy).declaration.stateSchema);
+            legacyCharge = content.activate(policy, {
+                {"debit", {}, Nil, [&](auto) -> ScriptValue {
+                    require(legacyRequest && legacyRequest->receipt);
+                    debit(legacyRequest->actor, legacyRequest->fee, *legacyRequest->receipt, legacyRequest->rawReceipt);
+                    return {};
+                }},
+                {"notice", {String, String}, Nil, [&](auto args) -> ScriptValue {
+                    require(legacyRequest);
+                    sendNotice(legacyRequest->actor, std::get<std::string>(args[0]), legacyRequest->keys,
+                               std::get<std::string>(args[1]), legacyRequest->fee);
+                    return {};
+                }},
+            }, cancellation);
+        }
+        const bool charging = request.receipt.has_value();
+        const std::array<ScriptValue, 2> facts{charging, charging && hasAccount(request.actor)};
+        legacyRequest = &request;
+        (void)legacyCharge->invoke("run", facts, cancellation);
+        legacyRequest = nullptr;
+    };
     if (!selected.requirements.contains("membership-fee-v1") ||
         selected.requirements.contains("membership-fee-notice-v1")) {
         hosts.push_back({"send_notice", {Integer, String, String, String, String, String, Integer}, Nil,
             [&](auto args) -> ScriptValue {
-                const auto i = index(args[0]);
-                const auto &argument = std::get<std::string>(args[5]);
-                require(mailReplyArgument(argument));
-                auto body = message(args[4]);
-                body.arguments.emplace(argument, std::get<std::int64_t>(args[6]));
-                notify(i, {std::get<std::string>(args[1]), message(args[2]), message(args[3]), std::move(body)});
+                sendNotice(index(args[0]), std::get<std::string>(args[1]), args.subspan(2, 3),
+                           std::get<std::string>(args[5]), std::get<std::int64_t>(args[6]));
                 return {};
             }});
     } else {
-        const auto legacyNotice = [&](std::int32_t fee, std::span<const ScriptValue> keys) {
-            auto body = message(keys[2]);
-            body.arguments.emplace("fee", std::int64_t(fee));
-            return MailResponse{std::string(legacySender), message(keys[0]), message(keys[1]), std::move(body)};
-        };
         hosts.push_back({"notice", {Integer, Integer, String, String, String}, Nil,
-            [&, legacyNotice](auto args) -> ScriptValue {
-                notify(index(args[0]), legacyNotice(feeAmount(args[1]), args.subspan(2)));
+            [&](auto args) -> ScriptValue {
+                runLegacyCharge({index(args[0]), feeAmount(args[1]), args.subspan(2), {}, {}});
                 return {};
             }});
         hosts.push_back({"charge", {Integer, Integer, String, String, String, String}, Nil,
-            [&, legacyNotice](auto args) -> ScriptValue {
+            [&](auto args) -> ScriptValue {
                 const auto i = index(args[0]);
                 require(!settled[i].debited && !settled[i].notified);
                 const auto fee = feeAmount(args[1]);
-                const auto receipt = message(args[2]);
+                auto receipt = message(args[2]);
                 auto rawReceipt = content.lookupOwnerDefaultText(target, receipt.key);
-                if (hasAccount(i)) debit(i, fee, receipt, std::move(rawReceipt));
-                notify(i, legacyNotice(fee, args.subspan(3)));
+                runLegacyCharge({i, fee, args.subspan(3), std::move(receipt), std::move(rawReceipt)});
                 return {};
             }});
     }

@@ -119,6 +119,15 @@ return {
             "body": body,
         }})
         replacement(root / "membership-compat", model, fee_rule(legacy_charge(300), cadence=0))
+        folder = root / "membership-legacy-charge"
+        manifest = gameplay_pack(folder)
+        manifest["id"] = "org.example.membership-legacy-charge"
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        target = "world.actor-account-legacy-charge"
+        manifest["behaviors"] = {"charge": dict(model["behaviors"][target], script="scripts/flow.lua")}
+        manifest["replacements"] = {f"hacker-elite:{target}": "charge"}
+        write_json(folder / "manifest.json", manifest)
+        shutil.copyfile(font.with_name("membership-legacy-charge.lua"), folder / "scripts/flow.lua")
         replacement(root / "membership-name-order", model,
                     fee_rule(legacy_charge(300), cadence=0, setup='host.actor_order("name-preorder")'),
                     chooses_order=True)
