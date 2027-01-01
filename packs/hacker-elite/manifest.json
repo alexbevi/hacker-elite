@@ -572,6 +572,7 @@
     "disconnect-notice": {"script": "src/app/disconnect_notice.lua"},
     "rejected-dial": {"script": "src/app/rejected_dial.lua"},
     "desktop-entry": {"script": "src/app/desktop/entry.lua"},
+    "desktop-entry-reason": {"script": "src/app/desktop/entry_reason.lua"},
     "desktop-reload": {"script": "src/app/desktop/reload.lua"},
     "hud-reload-visibility": {"script": "src/app/desktop/hud_reload_visibility.lua"},
     "hud-reload-registration": {"script": "src/app/desktop/hud_reload_registration.lua"},

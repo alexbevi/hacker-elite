@@ -3,6 +3,7 @@
 local function cases()
   host.test("entry_forms", "hacker-elite:desktop-entry", "")
   host.test("recovery", "hacker-elite:desktop-entry", "")
+  host.test("entry_reason", "hacker-elite:desktop-entry-reason", "")
   return nil
 end
 
@@ -19,4 +20,13 @@ local function recovery()
   return nil
 end
 
-return { cases = cases, entry_forms = entry_forms, recovery = recovery }
+local function entry_reason()
+  assert(host.decision_three_flags(false, false, false) == "booted")
+  assert(host.decision_three_flags(true, false, false) == "restored")
+  assert(host.decision_three_flags(true, true, false) == "gateway-exchanged")
+  assert(host.decision_three_flags(true, false, true) == "gateway-recovered")
+  assert(host.decision_three_flags(true, true, true) == "gateway-exchanged")
+  return nil
+end
+
+return { cases = cases, entry_forms = entry_forms, recovery = recovery, entry_reason = entry_reason }

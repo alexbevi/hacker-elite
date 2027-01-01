@@ -6,10 +6,10 @@ local function cases()
 end
 
 local function boot_progress_selects_the_destination()
-  assert(host.session_destination(false, false, false) == "boot")
-  assert(host.session_destination(false, true, false) == "boot")
-  assert(host.session_destination(true, true, false) == "desktop")
-  assert(host.session_destination(true, true, true) == "desktop")
+  assert(host.decision_three_flags(false, false, false) == "boot")
+  assert(host.decision_three_flags(false, true, false) == "boot")
+  assert(host.decision_three_flags(true, true, false) == "desktop")
+  assert(host.decision_three_flags(true, true, true) == "desktop")
   return nil
 end
 

@@ -3832,13 +3832,18 @@ Saved terminal sessions use the [report route](#saved-report).
 ### Gateway dialogs
 
 
+The [entry reason policy](../../packs/hacker-elite/src/app/desktop/entry_reason.lua)
+receives `handle(restored, exchanged, recovered)` with three booleans from the
+prepared session. Without host operations it selects a reason of at most 128
+bytes. The default selects `booted` for boot completion, then prefers
+`gateway-exchanged`, `gateway-recovered` and `restored` in that order.
 The [Desktop entry policy](../../packs/hacker-elite/src/app/desktop/entry.lua)
-receives `handle(reason)` with `booted`, `restored`, `gateway-exchanged`,
-or `gateway-recovered`. It returns a registered form operation with no data
+receives `handle(reason)` and returns a registered form operation with no data
 source or parent. The default picks `gateway.boot` (Started),
 `gateway.restore` (Login), or `gateway.upgrade` (exchange and recovery).
 A recovery provider may also call `host.reconnect(address)` once. The host
-checks the public server destination in the live world after publication.
+authorizes that call from the prepared recovery facts and checks the public
+server destination in the live world after publication.
 The policy receives no profile or credential data.
 
 Started opens `gateway.setup`. Login and Setup lead to saved Links.

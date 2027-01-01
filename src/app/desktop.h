@@ -48,7 +48,15 @@ class Desktop {
 public:
     // Borrowed only until the next remote-page replacement; C++ tools resolve it anew.
     HighSecurityPage *currentCypher();
-    enum class Entry { Booted, Restored, GatewayExchanged, GatewayRecovered };
+    struct Entry {
+        bool restored = false;
+        bool gatewayExchanged = false;
+        bool gatewayRecovered = false;
+
+        static const Entry Booted;
+        static const Entry Restored;
+        static const Entry GatewayExchanged;
+    };
     static Entry restoredEntry(const SessionOpening &opening);
     // Shared services, renderer and stable session outlive this owner. Preparation
     // can draw the candidate's first frame without changing the active boot.

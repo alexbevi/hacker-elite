@@ -357,10 +357,13 @@ struct Desktop::PaneNavigation {
     }
 };
 
+const Desktop::Entry Desktop::Entry::Booted{};
+const Desktop::Entry Desktop::Entry::Restored{.restored = true};
+const Desktop::Entry Desktop::Entry::GatewayExchanged{.restored = true, .gatewayExchanged = true};
+
 Desktop::Entry Desktop::restoredEntry(const SessionOpening &opening) {
-    if (opening.gatewayExchanged()) return Entry::GatewayExchanged;
-    if (opening.gatewayRecovered()) return Entry::GatewayRecovered;
-    return Entry::Restored;
+    return {.restored = true, .gatewayExchanged = opening.gatewayExchanged(),
+            .gatewayRecovered = opening.gatewayRecovered()};
 }
 Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
                  const SessionState &initial, std::uint32_t now, Entry entry, TaskClock taskClock,
@@ -516,19 +519,18 @@ void Desktop::dispatch(const NavigationRequest &navigation, std::uint32_t now) {
 void Desktop::handleAction(Entry entry, FailureRoute &) {
     if (!_candidate)
         throw std::logic_error("Desktop entry requires a candidate");
-    std::string reason;
-    switch (entry) {
-    case Entry::Booted: reason = "booted"; break;
-    case Entry::Restored: reason = "restored"; break;
-    case Entry::GatewayExchanged: reason = "gateway-exchanged"; break;
-    case Entry::GatewayRecovered: reason = "gateway-recovered"; break;
-    }
+    const auto &content = *_shared->content;
+    const std::array<ScriptValue, 3> facts{entry.restored, entry.gatewayExchanged, entry.gatewayRecovered};
+    const auto policy = content.activateView("hacker-elite:desktop-entry-reason");
+    auto reason = std::get<std::string>(policy->invoke("handle", facts));
+    if (reason.empty() || reason.size() > 128 || reason.find('\0') != reason.npos)
+        throw std::runtime_error("Invalid Desktop entry reason");
     std::optional<std::string> reconnect;
     const std::array<ScriptValue, 1> args{std::move(reason)};
-    const auto operation = _shared->content->invokeView("hacker-elite:desktop-entry", "handle", args, {
+    const auto operation = content.invokeView("hacker-elite:desktop-entry", "handle", args, {
         {"reconnect", {ScriptKind::String}, ScriptKind::Nil, [&](std::span<const ScriptValue> values) -> ScriptValue {
             const auto &address = std::get<std::string>(values.front());
-            if (entry != Entry::GatewayRecovered || reconnect || address.empty() || address.size() > 128)
+            if (!entry.gatewayRecovered || reconnect || address.empty() || address.size() > 128)
                 throw std::runtime_error("Invalid desktop recovery connection request");
             reconnect = address;
             return {};

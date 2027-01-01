@@ -9,6 +9,8 @@ local function cases()
     end
     host.scenario("preview", "en", "", "", "upgrade", 12345, false)
     host.scenario("broken", "en", "broken-upgrade", "", "", 12345, false)
+    host.scenario("recovery-login", "en", "entry-reason", "", "", 12345, false)
+    host.scenario("exchange-reconnect", "en", "entry-reason", "", "", 12345, false)
     return nil
 end
 
@@ -55,11 +57,11 @@ local function preview()
     host.key("Keypad Enter", false)
 end
 
-local function check_failed_restore(disk)
+local function check_failed_restore(disk, expected_error)
     local login = "okbutton 0 0 " .. gateway
     local old, world = host.control(login), host.record()
     local error = host.reopen_error()
-    assert(host.contains(error, "Rejected layout"), error)
+    assert(host.contains(error, expected_error), error)
     assert(host.control(login) == old and not host.exists("partial"))
     assert(host.disk() == disk and host.record() == world)
     click(login)
@@ -74,7 +76,7 @@ end
 local function run(name)
     host.set("speed", 1)
     host.set("selfDestructed", 1)
-    if name == "exchange" then
+    if name == "exchange" or name == "exchange-reconnect" then
         host.ready_exchange("Gateway ALPHA       ", 1, 24, 0, 15000)
     elseif name == "refused" then
         host.private_site("128.185.0.8", public, false)
@@ -82,11 +84,20 @@ local function run(name)
     host.save()
     local disk = host.disk()
     if name == "broken" then
-        check_failed_restore(disk)
+        check_failed_restore(disk, "Rejected layout")
+        return nil
+    elseif name == "exchange-reconnect" then
+        check_failed_restore(disk, "Invalid desktop recovery connection request")
         return nil
     end
 
     host.reopen()
+    if name == "recovery-login" then
+        assert(host.exists("okbutton 0 0 " .. gateway) and not host.exists(ok))
+        check_route(false)
+        assert(host.disk() == disk)
+        return nil
+    end
     local connected = name == "recovery" or name == "preview"
     check_route(connected)
     local epoch = host.fact("access")

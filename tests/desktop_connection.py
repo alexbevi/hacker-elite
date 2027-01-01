@@ -228,10 +228,12 @@ end}
     ])
 
 
-def upgrade_fixtures(root):
+def upgrade_fixtures(root, tests):
     reload_fixture(root, "upgrade")
     broken = shutil.copytree(root / "upgrade", root / "broken-upgrade")
     shutil.copyfile(broken / "invalid.json", broken / "manifest.json")
+    replacement = view_pack(root, "0.1.0", "entry-reason", "desktop-entry-reason")
+    shutil.copyfile(tests / "fixtures/desktop-entry-reason.lua", replacement / "layout.lua")
 
 
 if __name__ == "__main__":
@@ -263,7 +265,7 @@ if __name__ == "__main__":
             raise RuntimeError(result.stderr)
         subprocess.run([runner, root, data, base, font, tests / "fixtures/view-packs",
                         tests / "lua/scenarios/arrival.lua"], cwd=root, check=True, timeout=120)
-        upgrade_fixtures(root)
+        upgrade_fixtures(root, tests)
         registration_fixture(root)
         for name in ("about", "server-menu", "membership"):
             reload_fixture(root, name)
