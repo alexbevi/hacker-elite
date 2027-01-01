@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "game/world_name_index.h"
 #include "game/mission_generation.h"
 #include "engine/legacy_recurring_event.h"
 #include "engine/pack_rule.h"
@@ -193,6 +192,19 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
     std::optional<SessionNews> news;
     std::exception_ptr childFailure;
     std::vector<std::size_t> people, computerOrder, companyOrder;
+    const auto targetOrder = [&](const auto &rows, auto nameOf) {
+        std::vector<std::string_view> names;
+        names.reserve(rows.size());
+        for (const auto &row : rows) names.push_back(std::invoke(nameOf, row));
+        try {
+            return selectPackNameOrder(content,
+                {"hacker-elite:missions.target-order", "mission-target-order-v1", "name_compare"},
+                names, cancellation);
+        } catch (...) {
+            childFailure = std::current_exception();
+            throw;
+        }
+    };
     const auto active = [&] {
         stopped();
         require(invoking, "Mission generation hosts require an active attempt");
@@ -947,8 +959,8 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
             [&](std::span<const ScriptValue>) -> ScriptValue {
                 active();
                 if (candidate.actorWorld && candidate.npcWorld && people.size() != candidate.actorWorld->order.size())
-                    people = namePreorder(candidate.actorWorld->order.size(), [&](std::size_t index) {
-                        return candidate.actorFacts(candidate.actorWorld->order[index])->name;
+                    people = targetOrder(candidate.actorWorld->order, [&](const auto &actor) {
+                        return candidate.actorFacts(actor)->name;
                     });
                 return std::int64_t(people.size());
             }});
@@ -1016,9 +1028,7 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
         const auto &companies = candidate.companyWorld->companies;
         if (indexedCompanyCount == companies.size()) return;
 
-        companyOrder = namePreorder(companies.size(), [&](std::size_t position) {
-            return companies[position].nativeName();
-        });
+        companyOrder = targetOrder(companies, &SessionCompany::nativeName);
         if (nativeCompanyIndex) {
             // Equal tree keys occupy separate slots and resolve to the first registration.
             std::map<std::string_view, std::size_t> firstByName;
@@ -1057,8 +1067,8 @@ static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &c
                 require(candidate.companyWorld.has_value(), "Unknown computer index");
                 const auto &computers = candidate.companyWorld->computers;
                 if (computerOrder.size() != computers.size())
-                    computerOrder = namePreorder(computers.size(), [&](std::size_t index) -> std::string_view {
-                        return computers[index].name;
+                    computerOrder = targetOrder(computers, [](const SessionComputer &entry) -> std::string_view {
+                        return entry.name;
                     });
                 const auto position = integer(a[0], 1, std::int32_t(computerOrder.size()));
                 const auto result = std::int32_t(computerOrder[position - 1] + 1);

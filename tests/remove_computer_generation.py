@@ -20,6 +20,8 @@ def pack(root, base, name, rules):
     manifest['behaviors'],manifest['replacements']={},{}
     for i,(target,feature,source) in enumerate(rules):
         key='rule'+str(i);declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']=f'scripts/{key}.lua'
+        if target == 'missions.target-order':
+            declaration.pop('imports')
         manifest['requires'].append(feature);manifest['behaviors'][key]=declaration
         manifest['replacements']['hacker-elite:'+target]=key
         (folder/declaration['script']).write_text(source)
@@ -72,6 +74,22 @@ def fixtures(root, base):
     resource_fixtures(root,'native')
 
 
+def check_target_order(binary, data, base, root):
+    scenario = Path(__file__).parent / 'lua/scenarios/mission_target_order.lua'
+    pack(root, base, 'target-order', [
+        ('missions.generate', 'mission-generation-v25', scenario.read_text()),
+        ('missions.target-order', 'mission-target-order-v1', '''
+return {run = function(count)
+    for index = count, 1, -1 do host.visit(index) end
+    return nil
+end}
+'''),
+    ])
+    result = subprocess.run([binary, data, base, root, '--target-order'],
+                            capture_output=True, text=True, timeout=90)
+    assert result.returncode == 0, result.stderr
+
+
 def compare(case,value):
     if case.get('error'):
         assert 'error' in value,(case,value)
@@ -108,6 +126,7 @@ if __name__=='__main__':
     binary,data,base=[Path(value).resolve() for value in sys.argv[1:]]
     with tempfile.TemporaryDirectory(prefix='he remove generation é ') as directory:
         root=Path(directory);fixtures(root,base)
+        check_target_order(binary, data, base, root)
         birth_seed=next(seed for seed in range(1,1000) if 60<=ConstructorRandom(seed).draw(0,2**31-1)*100//2**31<70)
         cases=[dict(seed=seed,rank=rank,initial=initial) for seed in [1,3,12345,24680,0xdeadbeef,0xffffffff]
                for rank in [6,7,10] for initial in [False,True]]

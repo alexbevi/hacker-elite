@@ -132,6 +132,22 @@ void matrix(const fs::path &data,const fs::path &base,const fs::path &root){
     }
     std::ofstream(root/"observed.json")<<outputs.dump();
 }
+void targetOrder(const fs::path &data, const fs::path &base, const fs::path &root) {
+    phase = "mission target order from a saved world";
+    IcuData icu(data);
+    const auto normal = ContentSet::load({base}, &icu);
+    const auto replaced = ContentSet::load({base, root / "target-order"}, &icu);
+    OnboardingProfile profile{{"Agent", "remove-generation-private"}, {3, true},
+        OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(normal)};
+    auto state = createSession(normal, profile, {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                               SessionRandom(12345));
+    Test::addNpcTraceWorld(state);
+    state.validate(normal);
+    const auto saved = encodeSessionRecord(state, normal);
+    MissionGeneration rule(replaced);
+    (void)rule.generate(decodeSessionRecord(saved, profile, replaced));
+}
+
 void live(const fs::path &data,const fs::path &base,const fs::path &root,std::string_view mode){
     const bool restore = mode.starts_with("--restore");
     const bool collision = mode == "--offline-collision" || mode == "--restore-collision";
@@ -664,6 +680,8 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
 } // namespace
 int main(int argc,char **argv){
     try{if(argc<4||argc>5)return 2;if(argc==4)matrix(argv[1],argv[2],argv[3]);
+        else if(std::string_view(argv[4]) == "--target-order")
+            targetOrder(argv[1], argv[2], argv[3]);
         else if(std::string_view(argv[4]).starts_with("--user") || std::string_view(argv[4]).starts_with("--frame-"))
             personMission(argv[1],argv[2],argv[3],argv[4]);
         else live(argv[1],argv[2],argv[3],argv[4]);return 0;}

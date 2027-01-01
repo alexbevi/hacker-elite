@@ -398,11 +398,10 @@ for recurring attempts.
 `mission-generation-v23` retains the v22 bindings and adds the read-only
 `company_index(position: integer) -> integer` host to ordinary and starter
 attempts. It maps a one-based company-name preorder position to the canonical
-company index used by company queries and factories. The name tree is rebuilt
-from saved insertion order. The default draws from the full index and repeats
-after hitting a zero-type company, Player, Government, Uplink, Sample Company,
-ARC, Arunmor or Darwin Research Associates. Employers and fallback owners use
-the same draw.
+company index used by company queries and factories. The default draws from
+the full index and repeats after hitting a zero-type company, Player,
+Government, Uplink, Sample Company, ARC, Arunmor or Darwin Research Associates.
+Employers and fallback owners use the same draw.
 
 Version 25 adds `company_index_count() -> integer` for the extent of the
 registered company tree and uses that extent for `company_index` positions.
@@ -414,6 +413,17 @@ all saved owners. Earlier feature versions retain their original bindings.
 [Native selection path](../evidence/ordinary-missions.md#ms3-initial-supported-offers).
 
 Type-20 fines use separate rules. See [fine assignment, payment and expiry](fines-and-investigations.md).
+
+### Target index order
+
+Company, computer and actor index hosts invoke the selected
+[`missions.target-order` rule](../../packs/hacker-elite/src/game/missions/target_order.lua)
+on the saved insertion order of the relevant collection. It requires
+`mission-target-order-v1` and a stateless `run(count) -> nil` export.
+`host.name_compare(left, right)` compares saved names bytewise.
+`host.visit(index)` must emit each one-based input index once. The default
+rebuilds the retail name preorder, including equal keys. The company host
+applies its versioned first-registration lookup to the resulting indices.
 
 ## Opening starter missions
 
