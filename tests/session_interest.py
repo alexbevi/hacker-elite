@@ -158,7 +158,24 @@ def fixtures(root, base):
         'if host.fact("fine-phase-unknown") then host.seed_event("mission-due-check", "", 0) end',
         "late-registration-failure": 'host.seed_event("security-reset", "", host.date()); '
         'error("reject after seeding")',
+        "late-application-failure": 'host.seed_event("security-reset", "", host.date())',
     }, named=True)
+    directory = root / "late-application-failure"
+    path = directory / "manifest.json"
+    pack = json.loads(path.read_text())
+    target = "world.opening-queue-application"
+    pack["requires"].append("opening-queue-application-v1")
+    pack["behaviors"]["application"] = dict(manifest["behaviors"][target], script="scripts/application.lua")
+    pack["replacements"][f"hacker-elite:{target}"] = "application"
+    write_json(path, pack)
+    (directory / "scripts/application.lua").write_text("""
+return {run = function(count, needs_deadlines)
+    assert(count == 1 and not needs_deadlines)
+    host.apply_request(1)
+    host.apply_request(1)
+    return nil
+end}
+""", encoding="utf-8")
     seed_interest = 'host.seed_event("loan-interest", "", host.interest_deadline()); '
     registration_packs("world.schedule", ("world-schedule-stateless-v10",), {
         "phase-without-deadline": seed_interest + 'host.initialize_mission_due_phase(true, 0)',

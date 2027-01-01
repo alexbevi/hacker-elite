@@ -7,7 +7,7 @@ local function assert_schedule(expiry_delay)
   assert(host.disabled_phase(), "Selected registration enabled the fine-check phase")
 end
 
-local function run()
+local function run(failure_reason)
   host.prepare_new()
   assert_schedule(90)
 
@@ -21,7 +21,9 @@ local function run()
   assert_schedule(120)
   assert(host.disk_unchanged(), "Reopening a known phase wrote the save")
 
-  assert(host.reopen(false) ~= "", "A late error accepted staged opening events")
+  local failure = host.reopen(false)
+  assert(failure ~= "", "A late error accepted staged opening events")
+  assert(host.contains(failure, failure_reason), failure)
   assert_schedule(120)
   assert(host.disk_unchanged(), "Failed registration changed the save")
   return nil

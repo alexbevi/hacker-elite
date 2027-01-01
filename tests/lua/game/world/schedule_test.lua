@@ -11,6 +11,7 @@ local function cases()
   host.test("legacy_completion", "hacker-elite:world.legacy-opening-completion", "")
   host.test("legacy_deadlines", "hacker-elite:world.legacy-opening-deadline", "")
   host.test("legacy_requests", "hacker-elite:world.legacy-opening-requests", "")
+  host.test("queue_application", "hacker-elite:world.opening-queue-application", "")
   host.test("capabilities", "hacker-elite:world.opening-capabilities", "")
   return nil
 end
@@ -105,6 +106,17 @@ local function legacy_requests()
   host.expect_integer("resolve_deadline", 2)
   host.expect_integer("apply_request", 2)
   host.run(2)
+  return nil
+end
+
+local function queue_application()
+  host.fresh_invocations()
+  host.expect_integer("apply_request", 1)
+  host.expect_integer("apply_request", 2)
+  host.run(2, false)
+
+  host.expect_call("apply_legacy_requests")
+  host.run(2, true)
   return nil
 end
 
@@ -205,5 +217,6 @@ return {
   legacy_completion = legacy_completion,
   legacy_deadlines = legacy_deadlines,
   legacy_requests = legacy_requests,
+  queue_application = queue_application,
   capabilities = capabilities,
 }

@@ -94,7 +94,7 @@ void armCaught(GameSession &session, const ContentSet &content) {
     session.state()->date += 3;
 }
 void selectedRegistration(const ContentSet &selected, const ContentSet &rejected, const fs::path &root,
-                          Fixture &fixture, const SessionState &seed) {
+                          Fixture &fixture, const SessionState &seed, std::string_view failureReason) {
     const SessionStorage storage(fixture.home);
     auto input = seed;
     std::optional<SessionState> candidate;
@@ -121,6 +121,9 @@ void selectedRegistration(const ContentSet &selected, const ContentSet &rejected
                 return error.what();
             }
         }},
+        {"contains", {String, String}, Boolean, [](auto args) {
+            return std::get<std::string>(args[0]).find(std::get<std::string>(args[1])) != std::string::npos;
+        }},
         {"disk_unchanged", {}, Boolean, [&](auto) { return disk(fixture.home) == files; }},
         {"date", {}, Integer, [&](auto) { return std::int64_t(candidate->date); }},
         {"disabled_phase", {}, Boolean, [&](auto) { return candidate->worldSchedule->missionDueEnabled == false; }},
@@ -133,7 +136,8 @@ void selectedRegistration(const ContentSet &selected, const ContentSet &rejected
             return events;
         }},
     });
-    scenario.invoke("run");
+    const std::array<ScriptValue, 1> facts{std::string(failureReason)};
+    scenario.invoke("run", facts);
 }
 
 void registration(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
@@ -248,18 +252,21 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
 
     for (const auto &[acceptedPack, rejectedPack] : {
              std::pair{"selected-registration", "late-registration-failure"},
+             std::pair{"selected-registration", "late-application-failure"},
              std::pair{"compatibility-registration", "compatibility-registration-failure"},
              std::pair{"opening-capability-selection", "opening-capability-conflict"},
              std::pair{"opening-capability-legacy-only", "opening-capability-conflict"},
              std::pair{"legacy-deadline-selection", "legacy-deadline-rejected"},
              std::pair{"legacy-eligibility-selection", "legacy-eligibility-rejected"}}) {
-        Fixture namedFixture(content, root / (std::string(acceptedPack) + "-profile"));
+        Fixture namedFixture(content, root / (std::string(acceptedPack) + "-" + rejectedPack + "-profile"));
         auto unknownSchedule = *namedFixture.session.state();
         unknownSchedule.worldSchedule.reset();
         unknownSchedule.loanInterestNext = unknownSchedule.date;
         const auto selected = ContentSet::load({base, root / acceptedPack}, &data);
         const auto rejected = ContentSet::load({base, root / rejectedPack}, &data);
-        selectedRegistration(selected, rejected, root, namedFixture, unknownSchedule);
+        const auto failureReason = std::string_view(rejectedPack) == "late-application-failure"
+            ? "Opening requests must apply in registration order" : "";
+        selectedRegistration(selected, rejected, root, namedFixture, unknownSchedule, failureReason);
     }
 
     fixture.due();

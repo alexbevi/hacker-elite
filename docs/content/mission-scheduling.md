@@ -211,6 +211,15 @@ The stateless provider requires `legacy-opening-completion-v1` and exports
 `run() -> nil`. The bundled provider and V11 schedule invoke the same Lua
 completion module with the same checked operations.
 
+When staged requests exist, both completion paths invoke
+[`world.opening-queue-application`](../../packs/hacker-elite/src/game/world/opening_queue_application.lua).
+The stateless rule requires `opening-queue-application-v1` and exports
+`run(count: integer, needs_deadlines: boolean) -> nil`. The bundled rule calls
+`host.apply_request(index)` in one-based registration order when the dates are
+prepared. For requests missing dates it calls `host.apply_legacy_requests()`
+once to run the legacy request flow below. The host rejects duplicate, missing
+or out-of-order applications before publishing the queue.
+
 `world-schedule-seed-selection-v1` adds
 `host.company_growth_seed_allowed(rule)`. Bare names resolve in Hacker
 Elite. Qualified names may use Hacker Elite or the selected schedule

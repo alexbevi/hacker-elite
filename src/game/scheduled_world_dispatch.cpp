@@ -963,10 +963,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
     };
     const auto applyRequests = [&] {
         preparing = false;
-        if (std::ranges::all_of(requests, [](const OpeningRequest &request) { return request.date.has_value(); })) {
-            for (auto &request : requests) applyRequest(request);
-            return;
-        }
+        if (requests.empty()) return;
 
         const auto index = [&](const ScriptValue &value) {
             const auto position = std::get<std::int64_t>(value);
@@ -975,24 +972,37 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             return std::size_t(position - 1);
         };
         std::size_t applied = 0;
-        const std::array<ScriptValue, 1> arguments{std::int64_t(requests.size())};
-        invokeCheckedPackEffect(content, "hacker-elite:world.legacy-opening-requests", "legacy-opening-requests-v1", {
-            {"resolve_deadline", {Integer}, Nil, [&](auto args) -> ScriptValue {
-                auto &request = requests[index(args[0])];
-                if (!legacy || request.date) throw std::runtime_error("Opening deadline is already resolved");
-                request.date = legacy->deadline(request.event.name, newWorld, cancellation).value_or(0);
-                return {};
-            }},
-            {"apply_request", {Integer}, Nil, [&](auto args) -> ScriptValue {
-                const auto position = index(args[0]);
-                if (position != applied)
-                    throw std::runtime_error("Opening requests must apply in registration order");
-                applyRequest(requests[position]);
-                ++applied;
+        const auto count = std::int64_t(requests.size());
+        const ScriptHostFunction apply{"apply_request", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto position = index(args[0]);
+            if (position != applied)
+                throw std::runtime_error("Opening requests must apply in registration order");
+            applyRequest(requests[position]);
+            ++applied;
+            return {};
+        }};
+        const bool needsDeadlines = std::ranges::any_of(requests, [](const auto &request) { return !request.date; });
+        const std::array<ScriptValue, 2> arguments{count, needsDeadlines};
+        invokeCheckedPackEffect(content, "hacker-elite:world.opening-queue-application", "opening-queue-application-v1", {
+            apply,
+            {"apply_legacy_requests", {}, Nil, [&](auto) -> ScriptValue {
+                if (!needsDeadlines || applied)
+                    throw std::runtime_error("Legacy opening request application is unavailable");
+                const std::array<ScriptValue, 1> legacyArguments{count};
+                invokeCheckedPackEffect(content, "hacker-elite:world.legacy-opening-requests", "legacy-opening-requests-v1", {
+                    {"resolve_deadline", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                        auto &request = requests[index(args[0])];
+                        if (!legacy || request.date) throw std::runtime_error("Opening deadline is already resolved");
+                        request.date = legacy->deadline(request.event.name, newWorld, cancellation).value_or(0);
+                        return {};
+                    }},
+                    apply,
+                }, cancellation, legacyArguments);
+                if (applied != requests.size()) throw std::runtime_error("Legacy opening flow omitted requests");
                 return {};
             }},
         }, cancellation, arguments);
-        if (applied != requests.size()) throw std::runtime_error("Legacy opening flow omitted requests");
+        if (applied != requests.size()) throw std::runtime_error("Opening queue flow omitted requests");
     };
     const auto admitScenes = [&] { selectPlotSceneDispatch(content, queue, cancellation); };
     const auto prepareSimulations = [&] { preparePackSimulations(content, queue, state.date, cancellation); };
