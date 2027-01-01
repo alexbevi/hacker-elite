@@ -257,6 +257,7 @@
     "company-growth-legacy-rules-v1",
     "company-growth-indices-v1",
     "company-growth-traversal-v1",
+    "fixed-notice-recovery-v1",
     "legacy-company-growth-flow-v1",
     "pack-company-stock-effects-v1",
     "pack-company-stock-effects-v2",
@@ -3948,6 +3949,14 @@
       "script": "src/initialized_computers.lua",
       "exports": {
         "recover": { "function": "recover_introversion", "arguments": [], "result": "string" }
+      },
+      "limits": { "heap_bytes": 1048576, "instructions": 100000, "host_calls": 16 },
+      "state_schema": null
+    },
+    "world.fixed-notice-recovery": {
+      "script": "src/game/world/fixed_notice_recovery.lua",
+      "exports": {
+        "run": { "function": "run", "arguments": [], "result": "nil" }
       },
       "limits": { "heap_bytes": 1048576, "instructions": 100000, "host_calls": 16 },
       "state_schema": null

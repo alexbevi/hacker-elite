@@ -2,6 +2,7 @@
 """Initialized facts, independent native password vectors and replacement isolation."""
 import copy
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -42,6 +43,36 @@ return nil end}"""),
         manifest['replacements']['hacker-elite:' + target] = name
         (folder / declaration['script']).write_text(source)
     write_json(folder / 'manifest.json', manifest)
+    for name, calls in (
+        ("notice-priority", 'host.recover_notice("sjgames-notice"); host.recover_notice("ocp-notice")'),
+        ("notice-duplicate", 'host.recover_notice("sjgames-notice"); host.recover_notice("sjgames-notice")'),
+        ("notice-foreign", 'host.recover_notice("uplink-test")'),
+    ):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["dependencies"] = {"hacker-elite": model["version"]}
+        pack["requires"].append("fixed-notice-recovery-v1")
+        pack["behaviors"] = {
+            "flow": dict(model["behaviors"]["world.fixed-notice-recovery"], script="scripts/flow.lua"),
+            "query": dict(model["behaviors"]["world.fixed-notices"], script="scripts/query.lua"),
+        }
+        pack["replacements"] = {
+            "hacker-elite:world.fixed-notice-recovery": "flow",
+            "hacker-elite:world.fixed-notices": "query",
+        }
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/flow.lua").write_text(
+            f"return {{run = function() {calls}; return nil end}}\n", encoding="utf-8")
+        (folder / "scripts/query.lua").write_text("""
+local function recover_notice(role)
+    local address = "265.125.767.1"
+    assert(role == "ocp-notice" or role == "sjgames-notice")
+    return host.existing_site(address, "OCP remote monitoring system", "OCP") and address or ""
+end
+return {recover_notice = recover_notice}
+""", encoding="utf-8")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/fixed_notice_recovery.lua",
+                    root / "fixed_notice_recovery.lua")
     default = behavior_script(base, "world.initialized-computers").read_text()
     custom = """local function f(new_world)
  host.company("Lua Company", "", "", 7, 3, -2, 4, false)

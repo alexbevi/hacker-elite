@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/initialized_computers.h"
 #include "content/content_set.h"
+#include "engine/pack_rule.h"
 #include "game/access_codes.h"
 #include "game/academic_record.h"
 #include "game/company_stock.h"
@@ -640,6 +641,7 @@ void recoverFixedNoticeRoles(const ContentSet &content, SessionState &candidate,
         return;
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:world.fixed-notices";
+    constexpr auto plan = "hacker-elite:world.fixed-notice-recovery";
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto recover = exports.find("recover");
@@ -654,27 +656,48 @@ void recoverFixedNoticeRoles(const ContentSet &content, SessionState &candidate,
             return nullptr;
         return computer;
     };
+    const auto noticeRole = [&](const ScriptValue &value) {
+        const auto role = initializedComputerRole(string(value));
+        require(role && std::ranges::find(fixedNoticeRoles, *role) != fixedNoticeRoles.end(),
+                "Unknown fixed notice role");
+        return *role;
+    };
     bool invoking = false;
+    const ScriptHostFunction existingSite{"existing_site", {String, String, String}, Boolean,
+        [&](auto args) -> ScriptValue {
+            require(invoking, "Fixed notice query outside recovery");
+            const auto *computer = available(string(args[0]));
+            return computer && computer->name == string(args[1]) && computer->company == string(args[2]);
+        }};
+    std::unique_ptr<BehaviorInstance> rule;
+    std::set<InitializedComputerRole> attempted;
+    const auto failure = [&] {
+        return "Fixed notice recovery failed: " + content.behavior(plan).provider + " / " + selected.provider;
+    };
     try {
-        auto rule = content.activate(target, {{"existing_site", {String, String, String}, Boolean,
-            [&](std::span<const ScriptValue> args) -> ScriptValue {
-                require(invoking, "Fixed notice query outside recovery");
-                const auto *computer = available(string(args[0]));
-                return computer && computer->name == string(args[1]) && computer->company == string(args[2]);
-            }}}, cancellation);
-        invoking = true;
-        for (const auto role : fixedNoticeRoles) {
-            if (roles.contains(role)) continue;
-            const std::array<ScriptValue, 1> args{std::string(initializedComputerRoleName(role))};
-            const auto address = std::get<std::string>(rule->invoke("recover", args, cancellation));
-            if (address.empty()) continue;
-            require(available(address), "Fixed notice must use an existing unassigned type-0 computer");
-            roles.emplace(role, address);
-        }
+        invokeCheckedPackEffect(content, plan, "fixed-notice-recovery-v1", {
+            {"role_missing", {String}, Boolean, [&](auto args) {
+                return !roles.contains(noticeRole(args[0]));
+            }},
+            {"recover_notice", {String}, Nil, [&](auto args) -> ScriptValue {
+                const auto role = noticeRole(args[0]);
+                require(!roles.contains(role) && attempted.insert(role).second,
+                        "Fixed notice recovery requires a missing unvisited role");
+                if (!rule) rule = content.activate(target, {existingSite}, cancellation);
+                invoking = true;
+                const auto address = std::get<std::string>(rule->invoke("recover", args, cancellation));
+                invoking = false;
+                if (!address.empty()) {
+                    require(available(address), "Fixed notice must use an existing unassigned type-0 computer");
+                    roles.emplace(role, address);
+                }
+                return {};
+            }},
+        }, cancellation);
         if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Fixed notice recovery cancelled");
     } catch (const ScriptError &error) {
-        throw ScriptError(error.reason, "Fixed notice recovery failed: " + selected.provider);
-    } catch (...) { throw std::runtime_error("Fixed notice recovery failed: " + selected.provider); }
+        throw ScriptError(error.reason, failure());
+    } catch (...) { throw std::runtime_error(failure()); }
     candidate.initializedWorld->roles.swap(roles);
 }
 void recoverIntroversionRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {

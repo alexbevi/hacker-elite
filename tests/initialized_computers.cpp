@@ -274,6 +274,61 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     auto retained = prepareSession(storage, changed, profile, {}, {}, &noReads);
     require(encodeSessionRecord(*retained.state(), changed) == accepted,
             "Known opening reran a changed initializer or changed canonical state");
+
+    phase = "saved fixed notice recovery";
+    {
+        constexpr auto address = "265.125.767.1";
+        auto legacy = *game.state();
+        auto host = *legacy.findHost(Test::companyPublic);
+        host.address = address;
+        host.files.reset();
+        host.targetable = false;
+        legacy.hosts.push_back(std::move(host));
+        SessionComputer notice{address, "OCP remote monitoring system", "OCP", {0, 0, 0, {}}, 0, true, true, {}};
+        notice.logs.emplace();
+        legacy.companyWorld->computers.push_back(std::move(notice));
+        legacy.generation = 0;
+        checkpoint(root / "notice-recovery", profile);
+        const SessionStorage saves(root / "notice-recovery");
+        saves.save(legacy, content);
+        const auto archived = saves.load(profile, content)->record;
+
+        std::string role;
+        bool sameState = false;
+        bool saved = false;
+        const auto script = bytes(root / "fixed_notice_recovery.lua");
+        using enum ScriptKind;
+        ScriptProgram scenario(std::string(script.begin(), script.end()), "fixed notice recovery", {
+            {"restore", {String}, Boolean, [&](auto args) {
+                const auto &name = std::get<std::string>(args[0]);
+                std::optional<ContentSet> replacement;
+                if (name != "default") replacement.emplace(selected(name));
+                const auto &rules = replacement ? *replacement : content;
+                role.clear();
+                sameState = false;
+                bool prepared = false;
+                try {
+                    auto restored = prepareSession(saves, rules, profile, {}, {}, &noReads);
+                    auto after = *restored.state();
+                    if (const auto claim = after.initializedWorld->role(address)) {
+                        role = initializedComputerRoleName(*claim);
+                        after.initializedWorld->roles.erase(*claim);
+                    }
+                    sameState = encodeSessionRecord(after, rules) == archived;
+                    prepared = true;
+                } catch (const std::exception &) {
+                    // The Lua case checks failure and verifies the checkpoint below.
+                }
+                saved = saves.load(profile, rules)->record == archived;
+                return prepared;
+            }},
+            {"role", {}, String, [&](auto) { return role; }},
+            {"same_state", {}, Boolean, [&](auto) { return sameState; }},
+            {"same_save", {}, Boolean, [&](auto) { return saved; }},
+        });
+        scenario.invoke("run");
+    }
+
     checkpoint(root / "opening-failed", profile); const SessionStorage failed(root / "opening-failed");
     older.generation = 0; failed.save(older, content); const auto beforeFailure = failed.load(profile, content)->record;
     rejects([&] { prepareSession(failed, selected("late-error"), profile, {}, {}, &openingSource); });

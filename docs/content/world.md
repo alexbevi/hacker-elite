@@ -803,8 +803,15 @@ The ordinary officer phase fills the company's director and administrator.
 [Native constructor and draw order](../evidence/initialized-computers.md#remaining-fixed-site-births)
 
 The opening assigns `ocp-notice`, `sjgames-notice` and `uplink-credits` when
-it creates their computers. On restore, the selected stateless
-`world.fixed-notices.recover(role: string) -> string` queries each missing role.
+it creates their computers. On restore, the
+[notice recovery flow](../../packs/hacker-elite/src/game/world/fixed_notice_recovery.lua)
+requires `fixed-notice-recovery-v1` and exports stateless `run() -> nil`.
+It queries `host.role_missing(role)` and chooses which missing roles to
+try and in what order with `host.recover_notice(role)`. The host rejects
+unknown, captured or repeated recovery requests. The default tries OCP,
+Steve Jackson Games and Uplink credits in that order.
+Each attempt calls the selected stateless
+`world.fixed-notices.recover(role: string) -> string`.
 The default checks the address, raw computer name and company through the
 read-only `existing_site` host. A nonempty result must name a distinct existing
 type-0 computer without a role, layout, record database or financial bank.
