@@ -30,6 +30,7 @@ def fixtures(root, base):
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/world_queue.lua", root / "world_queue.lua")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/recurring_clock.lua", root / "recurring_clock.lua")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/plot_scene_selection.lua", root / "plot_scene_selection.lua")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/plot_scene_dormant.lua", root / "plot_scene_dormant.lua")
     model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     scene_source = Path(__file__).parent / "lua/scenarios/plot_target_order_rule.lua"
     for name, visit in (
@@ -79,6 +80,28 @@ end
         (folder / "scripts/placement.lua").write_text(
             f"return {{run = function(count)\n{body}\nreturn nil end}}", encoding="utf-8",
         )
+
+    folder = root / "dormant-admission"
+    manifest = gameplay_pack(folder)
+    manifest["id"] = "org.example.dormant-admission"
+    manifest["dependencies"] = {"hacker-elite": model["version"]}
+    manifest["requires"].extend(["pack-plot-admission-policy-v2", "pack-plot-admission-policy-v1",
+                                 "plot-scene-admission-v1"])
+    selector = "world.plot-admission-policy"
+    exports = {name: dict(operation) for name, operation in model["behaviors"][selector]["exports"].items()}
+    exports["select_for_runner"].pop("optional")
+    manifest["behaviors"] = {"selector": dict(model["behaviors"][selector], script="scripts/flow.lua", exports=exports)}
+    manifest["replacements"] = {f"hacker-elite:{selector}": "selector"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / "scripts/flow.lua").write_text("""
+return {
+    select = function() error("Expected runner availability") end,
+    select_for_runner = function(requests_filter, runner_available)
+        assert(not requests_filter and not runner_available)
+        return "hacker-elite:world.plot-admit-all"
+    end,
+}
+""", encoding="utf-8")
 
     sources = {
         "custom": "return {advance=function(speed,elapsed) if elapsed<=10 then return nil end; host.step(7,false,false); return nil end}",
@@ -451,7 +474,8 @@ end}}
         selector = "world.plot-admission-policy"
         rule = "world.plot-scene-admission"
         manifest["behaviors"] = {
-            "selector": dict(model["behaviors"][selector], script="scripts/flow.lua"),
+            "selector": dict(model["behaviors"][selector], script="scripts/flow.lua",
+                             exports={"select": model["behaviors"][selector]["exports"]["select"]}),
             "observatory": dict(model["behaviors"][rule], script="scripts/admission.lua"),
         }
         manifest["replacements"] = {f"hacker-elite:{selector}": "selector"}

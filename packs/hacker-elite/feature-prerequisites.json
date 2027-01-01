@@ -362,6 +362,7 @@
   "pack-opening-events-v1": ["behaviors-v1"],
   "pack-person-legal-rule-v1": ["behaviors-v1", "person-legal-v1"],
   "pack-plot-admission-policy-v1": ["behaviors-v1"],
+  "pack-plot-admission-policy-v2": ["pack-plot-admission-policy-v1", "plot-scene-admission-v1"],
   "plot-scene-reconciliation-v1": ["plot-scene-admission-v1"],
   "pack-plot-scene-rule-v1": ["plot-scene-effects-v1", "world-event-handlers-v1"],
   "pack-recent-hack-effects-v1": ["pack-event-cadence-v1", "recent-hacks-v1"],

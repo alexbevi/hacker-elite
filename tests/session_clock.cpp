@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "lua_json_scenario.h"
 #include "scheduled_event_fixture.h"
 #include "session_record_frame.h"
 #include "npc_trace_fixture.h"
@@ -683,24 +684,42 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                     defaultQueue.events == expectedEvents && snapshot(sceneHome) == savedFiles,
                 "The default selection lost the admitted scene or failed to retain the unrelated deadline");
         if (std::string_view(variant) == "scene") {
-            const std::vector retained{PlotSceneEvent{deadline + 1, 1, 1, 2},
-                                       PlotSceneEvent{deadline + 890, 3, 9, 1}};
-            std::erase_if(expectedEvents, [](const auto &event) { return event.plotScene().has_value(); });
-            for (const auto *folder : {"without-scenes", "without-scene-event"}) {
-                const auto withoutScenes = ContentSet::load({root / folder}, &data);
+            nlohmann::json snapshots{
+                {"saved_queue", SessionRecordCodec::scheduleJson(*state.worldSchedule)},
+                {"deadline", deadline},
+            };
+            for (const std::string_view folder : {"without-scenes", "dormant-admission"}) {
+                const bool replacement = folder == "dormant-admission";
+                std::vector packs{root / (replacement ? "without-scene-event" : folder)};
+                if (replacement) packs.push_back(root / folder);
+                const auto withoutScenes = ContentSet::load(packs, &data);
                 auto dormant = prepareSession(sceneStorage, withoutScenes, sceneProfile, {});
-                require(dormant.state()->worldSchedule->events == expectedEvents &&
-                            dormant.state()->worldSchedule->pendingPlots == retained &&
-                            dormant.state()->worldSchedule->nextSequence == state.worldSchedule->nextSequence,
-                        "Restoring without a scene handler lost a saved scene or reordered ordinary events");
+                auto &facts = snapshots[std::string(folder)];
+                facts["restored_queue"] = SessionRecordCodec::scheduleJson(*dormant.state()->worldSchedule);
                 GameSession waiting;
                 waiting.publish(dormant, withoutScenes);
                 auto update = waiting.prepareWorldUpdate();
                 waiting.commitSecurity(update);
-                require(waiting.state()->worldSchedule->pendingPlots == retained &&
-                            waiting.state()->plotPhase == state.plotPhase && snapshot(sceneHome) == savedFiles,
-                        "A due scene executed or was lost while its handler was unavailable");
+                facts["updated_queue"] = SessionRecordCodec::scheduleJson(*waiting.state()->worldSchedule);
+                facts["phase_unchanged"] = waiting.state()->plotPhase == state.plotPhase;
+                facts["save_unchanged"] = snapshot(sceneHome) == savedFiles;
             }
+            const auto invalid = ContentSet::load({root / "without-scene-event", root / "dormant-admission",
+                                                   root / "force-retained-placement"}, &data);
+            auto rejectedQueue = *savedScene->state.worldSchedule;
+            const auto beforeRejection = rejectedQueue;
+            bool rejected = false;
+            try {
+                selectPlotSceneDispatch(invalid, rejectedQueue);
+            } catch (const std::exception &failure) {
+                require(std::string_view(failure.what()).find("Invalid plot scene placement") != std::string_view::npos,
+                        "Unexpected dormant placement failure");
+                rejected = true;
+            }
+            snapshots["forced_rejected"] = rejected;
+            snapshots["rejected_queue_unchanged"] = rejectedQueue == beforeRejection;
+            snapshots["rejected_save_unchanged"] = snapshot(sceneHome) == savedFiles;
+            Test::checkJsonScenario(root / "plot_scene_dormant.lua", snapshots);
         }
         running.publish(resumed, selected);
         const auto beforeScene = *running.state();

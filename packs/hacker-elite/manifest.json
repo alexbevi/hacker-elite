@@ -455,6 +455,7 @@
     "campaign-agent-home-effects-v1",
     "plot-scene-admission-v1",
     "pack-plot-admission-policy-v1",
+    "pack-plot-admission-policy-v2",
     "plot-scene-reconciliation-v1",
     "plot-reply-v22",
     "plot-reply-scope-v1",
@@ -6087,7 +6088,8 @@
     "world.plot-admission-policy": {
       "script": "src/game/campaign/plot_admission_policy.lua",
       "exports": {
-        "select": {"function": "select", "arguments": ["boolean"], "result": "string"}
+        "select": {"function": "select", "arguments": ["boolean"], "result": "string"},
+        "select_for_runner": {"function": "select_for_runner", "arguments": ["boolean", "boolean"], "result": "string", "optional": true}
       },
       "state_schema": null
     },

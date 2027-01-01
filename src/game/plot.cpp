@@ -482,64 +482,40 @@ std::unique_ptr<BehaviorInstance> activateLegacyDeliveryClaim(const ContentSet &
     return content.activate(target, {literalMatchHost([] {})}, cancellation);
 }
 
-std::string selectAdmissionRule(const ContentSet &content, bool requestsFilter, const ScriptCancellation &cancellation) {
-    if (!content.providers().contains(admissionSelector))
+std::optional<std::string> selectAdmissionRule(const ContentSet &content, bool runnerAvailable, bool requestsFilter,
+                                                const ScriptCancellation &cancellation) {
+    if (!content.providers().contains(admissionSelector)) {
+        if (!runnerAvailable) return std::nullopt;
         return std::string(requestsFilter ? legacyAdmissionTarget : "admit-all");
+    }
 
     const auto selected = content.behavior(admissionSelector);
+    const bool modern = selected.requirements.contains("pack-plot-admission-policy-v2");
+    if (!modern && !runnerAvailable) return std::nullopt;
     const auto &exports = selected.declaration.exports;
+    const auto entry = modern ? "select_for_runner" : "select";
+    const auto operation = exports.find(entry);
     using enum ScriptKind;
+    const auto signature = modern ? std::vector{Boolean, Boolean} : std::vector{Boolean};
     require(selected.requirements.contains("pack-plot-admission-policy-v1") && !selected.declaration.stateSchema &&
-            exports.size() == 1 && exports.contains("select") &&
-            exports.at("select").arguments == std::vector{Boolean} && exports.at("select").result == String,
-            "Plot admission policy requires stateless select(requests_filter) -> string");
+            exports.size() == (modern ? 2u : 1u) && operation != exports.end() &&
+            operation->second.arguments == signature && operation->second.result == String,
+            "Invalid plot admission policy contract");
 
     auto policy = content.activate(admissionSelector, {}, cancellation);
-    const std::array<ScriptValue, 1> args{requestsFilter};
-    auto choice = std::get<std::string>(policy->invoke("select", args, cancellation));
+    const std::array<ScriptValue, 2> args{requestsFilter, runnerAvailable};
+    const auto facts = std::span(args).first(signature.size());
+    auto choice = std::get<std::string>(policy->invoke(entry, facts, cancellation));
     if (choice == "admit-all" || choice == "defer-all") {
         const auto target = choice == "admit-all" ? "hacker-elite:world.plot-admit-all" : "hacker-elite:world.plot-defer-all";
         return content.providers().contains(target) ? target : choice;
     }
     return requirePackBehavior(choice, "hacker-elite", selected.provider, "Unavailable plot admission rule");
 }
-}
-void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule, const ScriptCancellation &cancellation) {
-    if (schedule.pendingPlots.empty() && std::ranges::none_of(schedule.events, isPlotSceneEvent)) return;
-    const auto &providers = content.providers();
-    if (!providers.contains(plotSceneTarget) || !providers.contains(plotSceneEventTarget)) {
-        schedule.selectPlotScenes([](PlotScene) { return false; });
-        return;
-    }
-    const auto &requirements = content.behavior(plotSceneTarget).requirements;
-    if (plotSceneVersion(requirements) == 0) {
-        schedule.selectPlotScenes([](PlotScene) { return false; });
-        return;
-    }
 
-    const auto target = selectAdmissionRule(content, requirements.contains("plot-scene-admission-v1"), cancellation);
-    if (target == "admit-all" || target == "defer-all") {
-        schedule.selectPlotScenes([runnable = target == "admit-all"](PlotScene) { return runnable; });
-        return;
-    }
-    applyPlotSceneAdmission(content, schedule, target, cancellation);
-}
-
-void applyPlotSceneAdmission(const ContentSet &content, WorldSchedule &schedule, std::string_view target,
-                             const ScriptCancellation &cancellation) {
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
+void reconcilePlotScenePlacement(const ContentSet &content, WorldSchedule &schedule, bool runnerAvailable,
+                                 const std::function<bool(PlotScene)> &admits, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
-    require(selected.requirements.contains("plot-scene-admission-v1") && !selected.declaration.stateSchema &&
-            exports.size() == 1 && exports.contains("admits") &&
-            exports.at("admits").arguments == std::vector{Integer, Integer} && exports.at("admits").result == Boolean,
-            "Plot scene admission requires stateless admits(act, scene) -> boolean");
-    auto rule = content.activate(target, {}, cancellation);
-    const auto admits = [&](PlotScene scene) {
-        const std::array<ScriptValue, 2> args{std::int64_t(scene.act), std::int64_t(scene.scene)};
-        return std::get<bool>(rule->invoke("admits", args, cancellation));
-    };
-
     struct Placement {
         PlotScene scene;
         std::optional<bool> admission, runnable;
@@ -561,7 +537,7 @@ void applyPlotSceneAdmission(const ContentSet &content, WorldSchedule &schedule,
         return placements[static_cast<std::size_t>(index - 1)];
     };
     const auto admitted = [&](Placement &entry) {
-        if (!entry.admission) entry.admission = admits(entry.scene);
+        if (!entry.admission) entry.admission = runnerAvailable && admits(entry.scene);
         return *entry.admission;
     };
     constexpr auto flow = "hacker-elite:world.plot-scene-reconciliation";
@@ -588,6 +564,50 @@ void applyPlotSceneAdmission(const ContentSet &content, WorldSchedule &schedule,
         return *placements[indices.at({scene.act, scene.scene})].runnable;
     });
 }
+void applySelectedPlotAdmission(const ContentSet &content, WorldSchedule &schedule, std::string_view target,
+                                bool runnerAvailable, const ScriptCancellation &cancellation) {
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    using enum ScriptKind;
+    require(selected.requirements.contains("plot-scene-admission-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && exports.contains("admits") &&
+            exports.at("admits").arguments == std::vector{Integer, Integer} && exports.at("admits").result == Boolean,
+            "Plot scene admission requires stateless admits(act, scene) -> boolean");
+    auto rule = runnerAvailable ? content.activate(target, {}, cancellation) : nullptr;
+    const auto admits = [&](PlotScene scene) {
+        const std::array<ScriptValue, 2> args{std::int64_t(scene.act), std::int64_t(scene.scene)};
+        return std::get<bool>(rule->invoke("admits", args, cancellation));
+    };
+    reconcilePlotScenePlacement(content, schedule, runnerAvailable, admits, cancellation);
+}
+}
+
+void selectPlotSceneDispatch(const ContentSet &content, WorldSchedule &schedule, const ScriptCancellation &cancellation) {
+    if (schedule.pendingPlots.empty() && std::ranges::none_of(schedule.events, isPlotSceneEvent)) return;
+    const auto &providers = content.providers();
+    bool available = false;
+    bool requestsFilter = false;
+    if (providers.contains(plotSceneTarget) && providers.contains(plotSceneEventTarget)) {
+        const auto requirements = content.behavior(plotSceneTarget).requirements;
+        available = plotSceneVersion(requirements) != 0;
+        requestsFilter = available && requirements.contains("plot-scene-admission-v1");
+    }
+    const auto target = selectAdmissionRule(content, available, requestsFilter, cancellation);
+    if (!target) {
+        schedule.selectPlotScenes([](PlotScene) { return false; });
+    } else if (*target == "admit-all" || *target == "defer-all") {
+        reconcilePlotScenePlacement(content, schedule, available,
+                                    [runnable = *target == "admit-all"](PlotScene) { return runnable; }, cancellation);
+    } else {
+        applySelectedPlotAdmission(content, schedule, *target, available, cancellation);
+    }
+}
+
+void applyPlotSceneAdmission(const ContentSet &content, WorldSchedule &schedule, std::string_view target,
+                             const ScriptCancellation &cancellation) {
+    applySelectedPlotAdmission(content, schedule, target, true, cancellation);
+}
+
 namespace {
 struct PlotDeliveryClaim {
     const SessionDraft &draft;

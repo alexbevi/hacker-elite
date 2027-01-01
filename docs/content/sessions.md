@@ -316,12 +316,15 @@ retained. Promoting a scene places it in the active queue with its original act,
 scene, date and sequence. Runnable and retained scenes share one reserved slot.
 Each additional scene counts toward ordinary event capacity.
 
-When a versioned scene runner is available, the
-[admission selector](../../packs/hacker-elite/src/game/campaign/plot_admission_policy.lua)
+The [admission selector](../../packs/hacker-elite/src/game/campaign/plot_admission_policy.lua)
 `hacker-elite:world.plot-admission-policy` uses the stateless, host-free
-`select(requests_filter) -> string` export from `pack-plot-admission-policy-v1`.
-The argument reports whether the scene runner declares `plot-scene-admission-v1`.
-Return a behavior ID owned by Hacker Elite or the selected policy provider.
+`select_for_runner(requests_filter, runner_available) -> string` export from
+`pack-plot-admission-policy-v2`. The first argument reports whether the available
+runner declares `plot-scene-admission-v1`. Availability requires both a
+supported runner and an event handler. Return a behavior ID owned by Hacker
+Elite or the selected policy provider. Older selectors use
+`select(requests_filter) -> string` under `pack-plot-admission-policy-v1` when
+the runner is available and retain all scenes on the compatibility path otherwise.
 The selected rule must declare `plot-scene-admission-v1` and export the
 stateless, host-free `admits(act, scene) -> boolean`. The host resolves the
 rule once per reconciliation and caches the admission for each queried scene.
@@ -336,11 +339,14 @@ Each scene gets one `host.place(index, runnable)` decision, shared by all
 queued occurrences. A replacement can keep an admitted scene retained. The
 host rejects promotion without approval and applies a complete set of
 decisions to the private queue with the original deadlines and sequences.
+When the runner is unavailable, the modern selector still runs and the
+reconciliation sees false approval for every scene.
 The bundled flow follows the selected admission rule for every scene. Older
 base packs without this flow apply the admission result directly.
 
-The default selector uses `hacker-elite:world.plot-scene-admission` when requested
-and `hacker-elite:world.plot-admit-all` otherwise. Older selectors can still
+The default selector uses `hacker-elite:world.plot-defer-all` while the runner is
+unavailable. With a runner, it selects `hacker-elite:world.plot-scene-admission`
+when requested and `hacker-elite:world.plot-admit-all` otherwise. Older selectors can still
 return `admit-all` or `defer-all`. With the current base pack those aliases
 resolve to `hacker-elite:world.plot-admit-all` and `hacker-elite:world.plot-defer-all`.
 Older base packs retain their historical admission choices. The

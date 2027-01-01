@@ -11,6 +11,9 @@ end
 local function selector_chooses_rule()
   assert(host.select(true) == "hacker-elite:world.plot-scene-admission")
   assert(host.select(false) == "hacker-elite:world.plot-admit-all")
+  assert(host.select_for_runner(true, true) == "hacker-elite:world.plot-scene-admission")
+  assert(host.select_for_runner(false, true) == "hacker-elite:world.plot-admit-all")
+  assert(host.select_for_runner(false, false) == "hacker-elite:world.plot-defer-all")
   return nil
 end
 
