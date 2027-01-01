@@ -5,9 +5,11 @@
 #include <memory>
 
 namespace HackerElite {
+class ContentSet;
+
 class SessionAutosave {
 public:
-    explicit SessionAutosave(std::shared_ptr<const std::atomic_bool> cancellation = {});
+    explicit SessionAutosave(const ContentSet &content, std::shared_ptr<const std::atomic_bool> cancellation = {});
     SessionAutosave(const SessionAutosave &) = delete;
     SessionAutosave &operator=(const SessionAutosave &) = delete;
     // Begin after session publication. Preparation time never consumes the interval.
@@ -20,6 +22,7 @@ public:
 
 private:
     std::shared_ptr<const std::atomic_bool> _cancellation;
+    const std::uint32_t _intervalSeconds;
     std::uint32_t _lastAttempt = 0;
     bool _started = false, _stopped = false;
 };

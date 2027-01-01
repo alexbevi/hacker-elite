@@ -62,6 +62,7 @@
     "opening-public-route-v1",
     "opening-menu-update-v1",
     "session-clock-v3",
+    "session-autosave-interval-v1",
     "security-device-toggle-v1",
     "file-defrag-v1",
     "ip-addressing-flow-v1",
@@ -1202,6 +1203,13 @@
       "state_schema": null,
       "exports": {
         "select": {"function": "select", "arguments": ["integer", "integer"], "result": "integer"}
+      }
+    },
+    "session.autosave-interval": {
+      "script": "src/game/session/autosave_interval.lua",
+      "state_schema": null,
+      "exports": {
+        "interval": { "function": "interval", "arguments": [], "result": "integer" }
       }
     },
     "session.clock": {

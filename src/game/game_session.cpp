@@ -1077,7 +1077,7 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
              static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(runtimeStarted - started).count()),
              static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(actorElapsed).count()));
     auto clock = std::make_unique<SessionClock>(content, cancellation);
-    auto autosave = std::make_unique<SessionAutosave>(cancellation);
+    auto autosave = std::make_unique<SessionAutosave>(content, cancellation);
     auto linkPolicy = std::make_unique<WorldLinkPolicy>(content, cancellation);
     auto tasks = std::make_shared<TaskRegistry>(content, cancellation);
     auto authentication = std::make_unique<WorldAuthentication>(content, cancellation,

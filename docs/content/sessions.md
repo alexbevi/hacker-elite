@@ -2887,10 +2887,18 @@ The frontend logs the storage stage and safe cause, then defers the
 [pack-selected notice](runtime.md#session-save-feedback) until the current
 modal closes. See [error references](../DEBUG_LOGGING.md#error-references-and-operation-traces).
 
+During session preparation, the stateless [autosave interval rule](../../packs/hacker-elite/src/game/session/autosave_interval.lua)
+`hacker-elite:session.autosave-interval` requires `session-autosave-interval-v1`
+and exports `interval() -> integer`. Return the number of whole seconds
+between clock readings, from 1 to 2,147,483. The default interval is 61,
+matching the native check for a difference greater than 60. A rejected
+declaration discards the session candidate. The accepted interval is held
+for the session and resolved again when reopening a save.
+
 Autosave starts after session publication, including during pause and unfinished
-boot. The timer waits until the elapsed whole seconds are greater than 60 and
-rebases on completion of each attempt, including failures. A pending job prevents
-another dispatch. The event loop checks for completion without waiting on disk.
+boot. The timer rebases on completion of each attempt, including failures.
+A pending job prevents another dispatch. The event loop checks for completion
+without waiting on disk.
 
 Frontend captures the draft and session snapshot. The worker validates, encodes
 and publishes it through the normal generation-checked two-slot transaction.
@@ -2900,8 +2908,8 @@ state and defer their notice if a dialog is already open.
 
 Close, logoff, boot completion and terminal saves collect a pending autosave
 before writing the newer state. These explicit boundaries can wait for storage.
-Session replacement collects the job before changing profiles. There is no save
-format or content API change. See [native cadence](../evidence/session-autosave.md#native-and-source-evidence).
+Session replacement collects the job before changing profiles. The interval is
+transient. See [native cadence](../evidence/session-autosave.md#native-and-source-evidence).
 
 ## Quicksaves
 

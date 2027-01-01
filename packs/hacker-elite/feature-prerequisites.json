@@ -503,6 +503,7 @@
   "security-reset-effects-v1": ["security-reset-v3"],
   "security-reset-rule-selector-v1": ["behaviors-v1"],
   "security-reset-v3": ["behaviors-v1"],
+  "session-autosave-interval-v1": ["behaviors-v1"],
   "session-clock-v3": ["behaviors-v1"],
   "session-finalization-v1": ["behaviors-v1"],
   "session-initialize-v6": ["behaviors-v1"],

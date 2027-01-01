@@ -26,10 +26,11 @@ void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
-template <class F> void rejects(F f) {
+template <class F> void rejects(F f, std::string_view expected = {}) {
     try {
         f();
-    } catch (const std::exception &) {
+    } catch (const std::exception &error) {
+        if (std::string_view(error.what()).find(expected) == std::string_view::npos) throw;
         return;
     }
     throw std::runtime_error("Expected rejection");
@@ -137,7 +138,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(!frontend.autosavePending(), "Autosave did not finish");
     };
     {
-        SessionAutosave timer;
+        const auto [shared, profiles] = sharedData();
+        SessionAutosave timer(*shared->content);
         require(!timer.due(999999), "Unpublished autosave ran");
         timer.start(1999);
         timer.start(50000);
@@ -146,12 +148,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         timer.attempted(64250);
         require(!timer.due(124999) && timer.due(125000),
                 "Attempt completion did not consume I/O time or failed-write interval");
-        SessionAutosave wrapped;
+        SessionAutosave wrapped(*shared->content);
         const std::uint32_t at = UINT32_MAX - 500;
         wrapped.start(at);
         require(!wrapped.due(at + 60000) && wrapped.due(at + 60205), "Autosave tick wrap lost whole-second phase");
         auto token = std::make_shared<std::atomic_bool>(false);
-        SessionAutosave canceled(token);
+        SessionAutosave canceled(*shared->content, token);
         canceled.start(0);
         token->store(true);
         rejects([&] { canceled.due(61000); });
@@ -160,9 +162,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         canceled.start(200000);
         require(!canceled.running() && !canceled.due(300000), "Stopped scheduler restarted after cancellation");
     }
-    for (const std::string variant : {"default", "replacement", "invalid"}) {
-        auto [shared, profiles] = sharedData("autosave-wake-" + variant);
+    {
+        auto [shared, profiles] = sharedData("autosave-interval-invalid");
         const auto profile = put(*shared);
+        const auto saved = snapshot(profiles);
+        rejects([&] { (void)prepareSession(*shared->sessions, *shared->content, profile, {}); },
+                "Autosave interval exceeds the supported tick range");
+        require(snapshot(profiles) == saved, "Rejected interval changed the saved profile");
+    }
+    for (const std::string variant : {"default", "replacement", "invalid", "cadence"}) {
+        auto [shared, profiles] = sharedData(variant == "cadence" ? "" : "autosave-wake-" + variant);
+        const auto profile = put(*shared);
+        if (variant == "cadence") {
+            shared->content = std::make_unique<const ContentSet>(
+                ContentSet::load({base, root / "autosave-interval-fast"}, &shared->data));
+        }
         std::promise<void> release;
         const auto mayWrite = release.get_future();
         Frontend frontend(*window, *renderer, *shared, 0,
@@ -173,7 +187,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             });
         const auto entered = open(frontend);
         require(frontend.desktop(), "Paused autosave wake fixture did not restore Desktop");
-        frontend.update(entered + 59000);
+        if (variant != "cadence") frontend.update(entered + 59000);
         frontend.audioOutput().stopEffects();
 
         bool released = false;
@@ -197,14 +211,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             {"wake_delay", {}, Integer, [&](auto) {
                 return std::int64_t(frontend.waitTimeout(entered + 62000).value_or(0));
             }},
-            {"dispatch_save", {}, Nil, [&](auto) -> ScriptValue {
-                frontend.update(entered + 62000);
+            {"advance_to", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                frontend.update(entered + static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
                 frontend.audioOutput().stopEffects();
                 return {};
             }},
-            {"complete_save", {}, Nil, [&](auto) -> ScriptValue {
+            {"complete_save", {Integer}, Nil, [&](auto args) -> ScriptValue {
                 allowWrite();
-                collect(frontend, entered + 62001);
+                collect(frontend, entered + static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
                 return {};
             }},
         });

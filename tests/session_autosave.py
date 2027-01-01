@@ -74,6 +74,21 @@ return { handle = function(exit_failed)
     error("Discard staged feedback")
 end }
 """, encoding="utf-8")
+    for name, interval in (("autosave-interval-fast", 3), ("autosave-interval-invalid", 0)):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": "0.1.0"}
+        manifest["requires"].append("session-autosave-interval-v1")
+        manifest["behaviors"] = {
+            "interval": {"script": "scripts/interval.lua", "state_schema": None, "exports": {
+                "interval": {"function": "interval", "arguments": [], "result": "integer"},
+            }},
+        }
+        manifest["replacements"] = {"hacker-elite:session.autosave-interval": "interval"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/interval.lua").write_text(
+            f"return {{interval = function() return {interval} end}}", encoding="utf-8")
+
     for name in ["feature", "target"]:
         target = root / ("autosave-retired-" + name)
         manifest = gameplay_pack(target)
