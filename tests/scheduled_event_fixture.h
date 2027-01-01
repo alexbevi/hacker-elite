@@ -11,7 +11,7 @@ inline PackEvent basePackEvent(std::string_view name, std::string payload = {}) 
 inline WorldEventKind legacyFixtureEventKind(const WorldEvent &event) {
     for (const auto kind : {WorldEventKind::LoanInterest,
                            WorldEventKind::NpcMissionAttempt,
-                           WorldEventKind::GatewayExchange, WorldEventKind::HardwareWarning,
+                           WorldEventKind::HardwareWarning,
                            WorldEventKind::HardwareInstall, WorldEventKind::PlotScene,
                            WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
                            WorldEventKind::ArrestWarning, WorldEventKind::Arrest,

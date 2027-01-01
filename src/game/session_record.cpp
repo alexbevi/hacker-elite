@@ -1956,19 +1956,11 @@ unsigned gatewayRecordVersion(const SessionState &value) {
             return event.hardware && event.hardware->kind == HardwareKind::Security;
         })) version = 117;
     if (value.gateway.selfDestructed) version = 118;
-    if (value.gateway.readyExchange || (value.worldSchedule &&
-            std::ranges::find(value.worldSchedule->events, WorldEventKind::GatewayExchange,
-                &WorldEvent::kind) != value.worldSchedule->events.end())) version = 119;
+    if (value.gateway.readyExchange) version = 119;
     if (!validUtf8(value.gateway.definition) ||
-        (value.gateway.readyExchange && !validUtf8(value.gateway.readyExchange->definition)) ||
-        (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
-            return event.exchange && !validUtf8(event.exchange->definition);
-        })))
+        (value.gateway.readyExchange && !validUtf8(value.gateway.readyExchange->definition)))
         version = gatewayNameBytesVersion;
-    if (value.gateway.snapshot || (value.gateway.readyExchange && value.gateway.readyExchange->snapshot) ||
-        (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
-            return event.exchange && event.exchange->snapshot;
-        })))
+    if (value.gateway.snapshot || (value.gateway.readyExchange && value.gateway.readyExchange->snapshot))
         version = gatewaySnapshotVersion;
     return version;
 }

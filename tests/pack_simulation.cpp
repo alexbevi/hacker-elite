@@ -191,8 +191,6 @@ int main(int argc, char *argv[]) {
                     if (kind == WorldEventKind::Pack) continue;
                     if (kind == WorldEventKind::NpcMissionAttempt)
                         event.agent = std::string(npcAttemptInvestigator(event));
-                    if (kind == WorldEventKind::GatewayExchange)
-                        event.exchange = gatewayExchangeOrder(event);
                     if (isHardwareEvent(kind))
                         event.hardware = hardwareEventOrder(event);
                     if (kind == WorldEventKind::PlotScene)

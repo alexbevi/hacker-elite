@@ -3851,6 +3851,30 @@ void gatewaySnapshotRecords(SessionState state, const ContentSet &content) {
     verifyVersion(144);
     combined.campaignState = state.campaignState;
     verifyVersion(140);
+
+    auto order = GatewayExchange{definition.name, std::uint32_t(definition.cpus.size()),
+        std::uint32_t(definition.memory.size() * 8), std::uint32_t(definition.security.size()), definition.cost};
+    auto rawName = order;
+    rawName.definition = "Legacy model \xe9";
+    auto withSnapshot = order;
+    withSnapshot.snapshot = definition;
+    for (const auto &[saved, version] : {std::pair{order, 119u}, std::pair{rawName, 145u},
+                                        std::pair{withSnapshot, 146u}}) {
+        using namespace SessionRecordCodec;
+        const auto payload = exchangeJson(saved);
+        const Json row{{"kind", "gateway-exchange"}, {"date", 100u}, {"sequence", 2u}, {"exchange", payload}};
+        const Json legacy{{"next_sequence", 3u}, {"events", Json::array({row})}};
+        const auto migrated = scheduleValue(legacy, version);
+        const auto &entry = migrated.events.front();
+        require(entry.date == 100 && entry.sequence == 2 && migrated.nextSequence == 3 &&
+                    isStatelessPackEvent(entry, "hacker-elite", "gateway-exchange") &&
+                    gatewayExchangeOrder(entry) == saved && scheduleRecordVersion(migrated) == 148,
+                "Legacy gateway conversion changed the order, date, sequence or snapshot");
+        rejects([&] { scheduleValue(legacy, version - 1); }, SessionRecordCode::InvalidFields);
+        auto malformed = legacy;
+        malformed["events"][0]["pack"] = Json::object();
+        rejects([&] { scheduleValue(malformed, version); }, SessionRecordCode::InvalidFields);
+    }
 }
 
 void campaignStateRecords(SessionState state, const ContentSet &content) {

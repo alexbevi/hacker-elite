@@ -871,7 +871,7 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:gateway-catalogue-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(gateway-catalogue-contract PROPERTIES TIMEOUT 120)
     add_executable(gateway-catalogue-page-contract tests/gateway_catalogue_page.cpp)
-    target_link_libraries(gateway-catalogue-page-contract PRIVATE hacker-elite-frontend)
+    target_link_libraries(gateway-catalogue-page-contract PRIVATE hacker-elite-frontend miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets gateway-catalogue-page-contract)
     add_test(NAME gateway-catalogue-page-contract
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway_catalogue_page.py"

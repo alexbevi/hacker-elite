@@ -2,6 +2,7 @@
 #include "app/desktop.h"
 #include "desktop_input.h"
 #include "inspection_scenario.h"
+#include "session_record_frame.h"
 #include "game/session_creation.h"
 #include "game/gateway_catalogue.h"
 #include "game/gateway_exchange.h"
@@ -34,6 +35,22 @@ Files diskSnapshot(const std::filesystem::path &root) {
             result[entry.path().lexically_relative(root)] = {Detail::readFile(entry.path(), 4 * 1024 * 1024),
                                                              entry.last_write_time()};
     return result;
+}
+
+void writeLegacyExchange(const std::filesystem::path &home, const StoredSession &saved) {
+    auto body = nlohmann::json::parse(saved.record.begin() + 8, saved.record.end() - 4);
+    auto &events = body.at("state").at("world_schedule").at("events");
+    const auto row = std::ranges::find_if(events, [](const auto &event) {
+        if (event.at("kind") != "pack-stateless") return false;
+        const auto &pack = event.at("pack");
+        return pack.at("owner") == "hacker-elite" && pack.at("name") == "gateway-exchange";
+    });
+    require(row != events.end(), "Missing gateway exchange in saved fixture");
+    auto order = nlohmann::json::parse(row->at("pack").at("payload").get<std::string>());
+    (*row)["kind"] = "gateway-exchange";
+    (*row)["exchange"] = std::move(order);
+    row->erase("pack");
+    Test::writeSessionWireFrame(home / ("Agent.state" + std::to_string(saved.slot)), body);
 }
 
 void runDeliveryScenario(const std::filesystem::path &root, const std::filesystem::path &base,
@@ -716,16 +733,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(pendingGatewayExchange(decodeSessionRecord(largeRecord, profile, *shared->content)) == large,
                     "Maximum supported gateway memory snapshot did not round-trip");
 
-            auto legacy = stored->state;
-            auto &legacyOrder = *std::ranges::find(legacy.worldSchedule->events, sequence, &WorldEvent::sequence);
-            legacyOrder.kind = WorldEventKind::GatewayExchange;
-            legacyOrder.exchange = destination;
-            legacyOrder.pack.reset();
-            shared->sessions->save(legacy, *shared->content);
+            writeLegacyExchange(home, *stored);
             const auto selected = shared->sessions->load(profile, *shared->content);
-            require(selected && selected->state.generation == legacy.generation &&
-                        selected->state.worldSchedule == legacy.worldSchedule,
-                    "Storage did not select the typed gateway order");
+            require(selected && selected->state.generation == stored->state.generation &&
+                        selected->state.sameWorld(stored->state),
+                    "Inspecting the typed gateway order changed the saved queue or world");
 
             auto replacement = authoredBytes;
             replacement.replace(replacement.find("19000"), 5, "29000");
@@ -763,7 +775,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         };
         sweep(deadline);
         require(pendingGatewayExchange(world) && world.gateway == oldGateway, "Exchange became ready at equality");
-        if (dynamic) reopened.save(*shared->sessions, *shared->content);
+        if (dynamic) {
+            reopened.save(*shared->sessions, *shared->content);
+            const auto checkpoint = shared->sessions->load(profile, *shared->content);
+            require(checkpoint && checkpoint->state.sameWorld(world), "Missing gateway delivery checkpoint");
+            writeLegacyExchange(home, *checkpoint);
+        }
         if (retryDelivery) {
             world.date = deadline + 1;
             world.worldNextUpdate = 0;

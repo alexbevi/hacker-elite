@@ -3364,7 +3364,7 @@ legacy-encoded gateway model key in the installed gateway, a pending exchange
 or a ready transfer. Their existing `definition` field stores a UTF-8 string
 or an array of 1–127 unsigned bytes. An array must contain no NUL and must
 represent a name that is invalid UTF-8. A legacy key in any of those locations
-selects body 145. Older records use their existing string form. Resource lookup
+requires at least body 145. Older records use their existing string form. Resource lookup
 uses the original bytes, including padding. [Gateway exchange](services.md#gateway-exchanges)
 owns installation and presentation.
 
@@ -3425,8 +3425,9 @@ report unlock](#publishing-the-program-version-report). Body 122 retains the
 visit](#campaign-site-visits). Body 120 supports [campaign queues
 with retained and runnable deadlines](#campaign-scene-queue). Body 119 retains
 the selected gateway definition, capacity and value in a scheduled exchange or
-ready transfer. Opening converts the typed scheduled exchange to a pack event
-with the same order, date and sequence.
+ready transfer. The save reader converts typed scheduled exchanges to stateless
+pack events with the same order, date and sequence. Subsequent saves use the
+body-148 event format.
 [Gateway exchange](services.md#gateway-exchanges) owns the transition between
 these phases and the login-time install. Body 118 preserves the
 `gateway.self_destructed` flag. Body 117 adds the security
