@@ -259,7 +259,7 @@ private:
     void handleAction(const BankNavigation &navigation, FailureRoute &failure);
     void handleAction(const FinanceAccountAction &action, FailureRoute &failure);
     void requireRemoteComputer(FailureRoute &failure);
-    void stageAuthenticationCue(std::string_view method, std::string_view site);
+    void stageAuthenticationCue(const ContentSet &views, std::string_view method, std::string_view site);
     void prepareRemoteLogin(const AgentRegistration &credentials);
     void prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu, const RemoteView &view);
     void preparePasswordSubmission(std::string_view attempt);

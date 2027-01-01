@@ -35,6 +35,7 @@ local function cases(synthetic)
         add("connection-direct", "signin")
         add("connection-cancel")
         add("welcome-reload", "", "greeting")
+        add("userid-reload", "", "userid-reload")
         add("welcome-missing", "shop")
         add("form-failure")
         add("menu-reload", "", "shortcuts")
@@ -412,6 +413,28 @@ local function list_routes(denied, epoch, disk)
     same_access()
 end
 
+local function reload_userid(world, disk)
+    reload("invalid")
+    local field = host.control(account)
+    assert(not host.modal() and host.caption(account) == "" and host.caption(code) == "")
+    input("admin", "rosebud")
+    click("useridscreen_proceed")
+    reject("Unsupported UserID landing", account, field)
+    assert(host.caption(account) == "admin" and host.caption(code) == "rosebud")
+    assert(host.principal() == "" and not host.tracing() and host.record() == world and host.disk() == disk)
+    assert(host.sounds(replacement_cue, -1) == 0)
+
+    reload("routes")
+    assert(not host.modal() and host.caption(account) == "" and host.caption(code) == "")
+    input("admin", "rosebud")
+    click("useridscreen_proceed")
+    assert(host.exists("fileserverscreen_file 0") and not host.exists(account))
+    assert(host.principal() == "admin" and host.tracing() and host.disk() == disk)
+    assert(host.sounds(replacement_cue, 40) == 1)
+    assert(host.diagnostic() == "")
+    return nil
+end
+
 local function run(name)
     local disk = dial(name)
     if host.contains(name, "connection-") then
@@ -429,6 +452,7 @@ local function run(name)
     local replacement = name:sub(1, #"authentication-") == "authentication-"
     local feedback = replacement and replacement_cue or cue
     credentials(name, feedback)
+    if name == "userid-reload" then return reload_userid(world, disk) end
     click("useridscreen_proceed")
     if name == "userid-files" then
         assert(host.principal() == "admin" and host.tracing() and host.sounds(cue, 25) == 1)

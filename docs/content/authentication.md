@@ -2996,6 +2996,9 @@ The [UserID landing policy](../../packs/hacker-elite/src/app/userid_landing.lua)
 receives `handle(site, ...)` after credentials have prepared a grant. The
 remaining arguments are the destination IDs available for that site. The
 policy returns one offered ID and receives no credentials or grant details.
+UserID submission uses the form’s accepted view selection for both the
+landing and the authentication cue. Reload the form with F5 to change
+those policies for the next submission.
 
 | Site | Default destination | Other offered destination |
 | --- | --- | --- |

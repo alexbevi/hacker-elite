@@ -93,7 +93,7 @@ bool supportsFeature(std::string_view feature) {
            std::ranges::find(missionGenerationFeatures, feature) != missionGenerationFeatures.end();
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1442";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1443";
 constexpr PackLoadContract gamePackContract{
     supportsFeature,
     scriptRuntimeContract,

@@ -1061,10 +1061,10 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
     }
     throw std::logic_error("Unsupported public service navigation");
 }
-void Desktop::stageAuthenticationCue(std::string_view method, std::string_view site) {
+void Desktop::stageAuthenticationCue(const ContentSet &views, std::string_view method, std::string_view site) {
     const std::array<ScriptValue, 2> args{std::string(method), std::string(site)};
-    const auto result = _shared->content->invokeView("hacker-elite:authentication-audio", "handle", args,
-                                                    {ViewAudio::play(_sounds)});
+    const auto result = views.invokeView("hacker-elite:authentication-audio", "handle", args,
+                                         {ViewAudio::play(_sounds)});
     if (!result.empty())
         throw std::runtime_error("Authentication audio must return an empty string");
 }
@@ -1118,7 +1118,7 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
     const auto offered = std::span(args).subspan(2);
     if (std::ranges::find(offered, ScriptValue{std::string(destination)}) == offered.end())
         throw std::runtime_error("Unsupported Password landing for " + std::string(site.key));
-    stageAuthenticationCue("password", site.key);
+    stageAuthenticationCue(*_shared->content, "password", site.key);
 
     if (destination == "logs") {
         installLogs(&*authentication, nullptr, operation);
@@ -1472,13 +1472,15 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
             site.kind == Destination::CompanyInternal)
             args.emplace_back(std::string("files"));
     }
-    const auto landing = _shared->content->invokeView("hacker-elite:userid-landing", "handle", args, {});
+    const auto *accepted = selectedView(menu->routeName());
+    const auto &views = accepted ? *accepted : *_shared->content;
+    const auto landing = views.invokeView("hacker-elite:userid-landing", "handle", args, {});
     const auto offered = std::span(args).subspan(1);
     if (std::ranges::find(offered, ScriptValue{landing}) == offered.end())
         throw std::runtime_error("Unsupported UserID landing for " + std::string(site.key));
     if (landing == "files" && !_session->permitsRemote(*authentication, RemoteOperation::ListFiles))
         throw std::runtime_error("File server admission was denied");
-    stageAuthenticationCue("userid", site.key);
+    stageAuthenticationCue(views, "userid", site.key);
 
     if (landing == "files") {
         installFiles({&*authentication});

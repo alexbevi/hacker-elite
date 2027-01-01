@@ -276,6 +276,19 @@ return {{open = empty, handle = empty, compose = compose}}
             end
             return {{open = empty, compose = empty, handle = handle}}
             ''', encoding="utf-8")
+        reload_pack = root / "userid-reload"
+        reload_pack.mkdir()
+        manifest = json.loads((root / "userid-files/manifest.json").read_text())
+        manifest["id"] = reload_pack.name
+        manifest["views"] = {"cue": {"script": "cue.lua"}}
+        write_json(reload_pack / "manifest.json", manifest)
+        manifest["views"]["cue"]["replaces"] = "hacker-elite:authentication-audio"
+        for variant, provider in (("invalid", "userid-incompatible"), ("routes", "userid-files")):
+            script = variant + ".lua"
+            shutil.copyfile(root / provider / "layout.lua", reload_pack / script)
+            manifest["views"]["landing"] = {"script": script, "replaces": "hacker-elite:userid-landing"}
+            write_json(reload_pack / f"{variant}.json", manifest)
+        shutil.copyfile(root / "authentication-cue/layout.lua", reload_pack / "cue.lua")
         for name, operation in (("menu-route-choice", "test.menu.shortcuts"), ("menu-route-mismatch", "company.menu")):
             route = view_pack(root, model["version"], name, "remote-menu-route")
             (route / "layout.lua").write_text(f"""
