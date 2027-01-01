@@ -381,7 +381,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         open(desktop);
         using enum ScriptKind;
         using Test::Scenario::Args;
+        Test::Scenario::Snapshots<std::vector<std::uint8_t>> records;
         scenario(replacement ? "reload_routing" : "reload", desktop, *shared, 1001, {
+            {"record", {}, Integer, [&](Args) { return records.capture(encodeSessionRecord(model, *shared->content)); }},
             {"edit", {String}, Nil, [&](Args a) -> ScriptValue {
                 const auto source = root / (Test::Scenario::leaf(Test::Scenario::text(a[0])) + ".lua");
                 fs::copy_file(source, pack / "src/ui/widgets/software_launcher.lua",

@@ -24,6 +24,7 @@ end
 
 local function compose(state, count)
   local available = inventory.available(count)
+  if host.restore_path then host.restore_path(true) end
   host.menu(1)
   for i = 1, #categories do
     local category = categories[i]

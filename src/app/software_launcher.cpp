@@ -33,13 +33,14 @@ SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, Bu
                                    std::string_view route, ScriptCancellation cancellation, Launch launch,
                                    std::shared_ptr<const ContentSet> retainedContent)
     : SoftwareLauncher(renderer, std::move(source), buttons, messages, session, now, std::move(cancellation),
-                       std::move(launch), Composition::Open, route, std::move(retainedContent)) {}
+                       std::move(launch), route, std::move(retainedContent)) {
+    invoke("", nullptr, ViewMenu::Event::Outside);
+}
 
 SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons,
                                    MessageBox &messages, GameSession &session, std::uint32_t now,
-                                   ScriptCancellation cancellation, Launch launch, Composition composition,
-                                   std::string_view route, std::shared_ptr<const ContentSet> retainedContent,
-                                   const FileBank *initialBank)
+                                   ScriptCancellation cancellation, Launch launch, std::string_view route,
+                                   std::shared_ptr<const ContentSet> retainedContent)
     : _renderer(renderer), _buttons(buttons), _messages(messages), _session(session), _revision(session.revision()),
       _locale(source.locale), _now(now), _cancellation(std::move(cancellation)), _launch(std::move(launch)),
       _canonicalVersion(source.data, "en", "{version,number,::.0 rounding-mode-half-even group-off}",
@@ -54,14 +55,13 @@ SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, ViewSource source, Bu
     if (!session.state()) throw std::runtime_error("Software requires a live session");
     _agent = session.state()->profile.registration.name;
     if (!live()) throw std::runtime_error("Software requires a booted session");
-    invoke("", nullptr, ViewMenu::Event::Outside, composition, initialBank);
 }
 
 std::unique_ptr<SoftwareLauncher> SoftwareLauncher::prepareForGateway(const CatalogLoginData &shared,
                                                                      const FileBank &bank, std::uint32_t now) const {
     auto next = std::unique_ptr<SoftwareLauncher>(new SoftwareLauncher(_renderer, ViewSource(shared, _form->content),
-        _buttons, _messages, _session, now, _cancellation, _launch, Composition::Restore, _form->operation,
-        _retainedContent, &bank));
+        _buttons, _messages, _session, now, _cancellation, _launch, _form->operation, _retainedContent));
+    next->invoke("", nullptr, ViewMenu::Event::Outside, Composition::Restore, &bank);
     next->draw();
     return next;
 }
@@ -74,18 +74,22 @@ void SoftwareLauncher::reload(std::unique_ptr<SoftwareLauncher> &active, ViewSou
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(buttons, previous.registrations());
     auto next = std::unique_ptr<SoftwareLauncher>(new SoftwareLauncher(previous._renderer, std::move(source), buttons,
-        previous._messages, previous._session, now, previous._cancellation, previous._launch, Composition::Restore,
-        previous._form->operation));
-    next->_menu.restorePath(previous._menu, [&](const auto &action, const auto &row, auto event) {
-        next->invoke(action, &row, event, Composition::Restore);
-    });
+        previous._messages, previous._session, now, previous._cancellation, previous._launch,
+        previous._form->operation, {}));
+    std::optional<bool> restorePath;
+    next->invoke("", nullptr, ViewMenu::Event::Outside, Composition::Restore, nullptr, &restorePath);
+    const bool keepPath = restorePath.value_or(true);
+    if (keepPath)
+        next->_menu.restorePath(previous._menu, [&](const auto &action, const auto &row, auto event) {
+            next->invoke(action, &row, event, Composition::Restore);
+        });
 
     const bool retarget = current && previous._menu.find(*current);
     const auto replacementCurrent = retarget ? next->_menu.correspondingControl(previous._menu, *current) : nullptr;
     auto currentId = replacementCurrent ? replacementCurrent->id() : std::string{};
     const auto replacementHighlight = highlighted ? next->_menu.correspondingControl(previous._menu, *highlighted)
                                                   : nullptr;
-    if (highlighted && previous._menu.find(*highlighted) && !replacementHighlight)
+    if (keepPath && highlighted && previous._menu.find(*highlighted) && !replacementHighlight)
         throw std::runtime_error("Cannot restore the highlighted software menu row");
     next->draw();
 
@@ -233,7 +237,7 @@ void SoftwareLauncher::launch(const ViewMenu::Row &row, std::optional<NoticeKeys
 }
 
 void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *row, ViewMenu::Event event,
-                              Composition composition, const FileBank *initialBank) {
+                              Composition composition, const FileBank *initialBank, std::optional<bool> *restorePath) {
     using enum ScriptKind;
     if (!_menu.registered()) throw std::runtime_error("Software registrations changed");
     _session.state()->validate(_form->content);
@@ -244,6 +248,12 @@ void SoftwareLauncher::invoke(const std::string &action, const ViewMenu::Row *ro
     std::unique_ptr<ScriptProgram> labelPolicy;
     auto host = batch.bindings();
     bindInventory(host, batch, bank, labelPolicy);
+    if (restorePath)
+        host.push_back({"restore_path", {Boolean}, Nil, [restorePath](Args args) -> ScriptValue {
+            if (restorePath->has_value()) throw std::runtime_error("Duplicate software menu restore choice");
+            *restorePath = std::get<bool>(args[0]);
+            return {};
+        }});
     bool launchRequested = false;
     std::optional<NoticeKeys> legacyNotice;
     std::vector<PlaySound> cues;

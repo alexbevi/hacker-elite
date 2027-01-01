@@ -584,7 +584,14 @@ end}
         'if #copies > 1 then error("Rejected version menu") end\n    if #copies > 1 then entries',
     )
     adjusted = original.replace('"hud_software ", 140,', '"hud_software ", 136,')
-    for name, script in [("adjusted", adjusted), ("edited", edited), ("rejected", rejected)]:
+    restore = "host.restore_path(true)"
+    assert adjusted.count(restore) == 1
+    root_only = adjusted.replace(restore, "host.restore_path(false)")
+    duplicate_restore = adjusted.replace(restore, "host.restore_path(false); host.restore_path(true)")
+    for name, script in (
+        ("adjusted", adjusted), ("edited", edited), ("rejected", rejected),
+        ("root-only", root_only), ("duplicate-restore", duplicate_restore),
+    ):
         (root / (name + ".lua")).write_text(script, encoding="utf-8")
     connection_fixtures(root, base)
     (root / "data").mkdir(exist_ok=True)

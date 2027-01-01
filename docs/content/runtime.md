@@ -3114,11 +3114,16 @@ If a requested launch returns unavailable, the selected view receives
 `program` and `version` as named arguments. A checked launch failure uses
 the menu's error path. Launch cues publish only when the task starts.
 
-During [development reload](#development-reload), the candidate rebuilds
-the open path at its settled positions through the new view's hover and timer
-actions. Keep category IDs stable. Program rows match by bound file identity,
-canonical title and rounded selection version. A repeated row for the same
-file prefers the original control ID.
+During [development reload](#development-reload), the root composition can
+call `host.restore_path(keep)` once. The bundled view passes true. A view
+can pass false to open at the root and drop submenu focus and timers. Earlier
+views that omit the call keep the open path.
+
+When retaining the path, the candidate rebuilds it at its settled positions
+through the new view's hover and timer actions. Keep category IDs stable.
+Program rows match by bound file identity, canonical title and rounded
+selection version. A repeated row for the same file prefers the original
+control ID.
 Publication retains the highlighted row and elapsed dwell time. Reconstruction
 drops its cues and cannot launch a task. An edit that cannot rebuild the open
 path leaves the accepted menu and provider in place.
