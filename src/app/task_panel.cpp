@@ -107,7 +107,7 @@ TaskPanel::Surface::Presentation TaskPanel::Surface::preparePanel(const ContentS
         },
     });
     if (presentation.view) view->restorePresentation(*presentation.view, tick, layout.keepPosition);
-    auto policy = std::make_unique<TaskProgressPolicy>(source, selectedProgram, layout.capabilities);
+    auto policy = std::make_unique<TaskProgressPolicy>(source, selectedProgram, kind, layout.capabilities);
     return {std::move(selectedProgram), std::move(view), std::move(policy), std::move(services), layout.diagnostic};
 }
 

@@ -65,7 +65,7 @@ private:
         presentation = preparePanel(source, tick, kind, {
             .capabilities = {
                 .extended = !useLanPolicy,
-                .legacyMotion = useLanPolicy ? std::optional(PanelMotion::Sampling::Absolute) : std::nullopt,
+                .motion = useLanPolicy,
                 .sound = useLanPolicy,
             },
             .canStart = !lan || lan == LanDiscoveryKind::Scan,

@@ -9,11 +9,13 @@ local lan = {
   captions = {"scanning", "links", "finished", "failed", "unavailable"},
   reveal = 0,
   updater = "hacker-elite:lan-tool-progress",
+  sampling = "absolute",
 }
 local decypher = {
   captions = {"working"},
   reveal = 50,
   updater = "hacker-elite:decypher-progress",
+  sampling = "float-rate",
 }
 
 local programs = {

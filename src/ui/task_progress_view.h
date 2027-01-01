@@ -24,7 +24,7 @@ class TaskProgressPolicy {
 public:
     struct Capabilities {
         bool extended = false;
-        std::optional<PanelMotion::Sampling> legacyMotion;
+        bool motion = false;
         bool sound = false;
     };
     struct Motion {
@@ -38,7 +38,8 @@ public:
         std::string caption;
     };
 
-    TaskProgressPolicy(const ContentSet &content, std::string_view program, Capabilities capabilities);
+    TaskProgressPolicy(const ContentSet &content, std::string_view program, std::string_view kind,
+                       Capabilities capabilities);
     Update prepare(std::span<const ScriptValue> args);
 
 private:

@@ -117,9 +117,13 @@ def task_panel_pack(root, base):
     follow_source = (base / model["view_modules"]["pointer_follow"]["script"]).read_text(encoding="utf-8")
     (panel / "follow.lua").write_text(follow_source.replace('host.follow("running", 3, 0)',
                                                            'host.follow("running", 160, 150)'), encoding="utf-8")
+    manifest["views"]["sampling"] = {
+        "script": "sampling.lua", "replaces": "hacker-elite:progress-panel-sampling",
+    }
+    (panel / "sampling.lua").write_text('return {select = function() return "absolute" end}\n', encoding="utf-8")
     write_json(panel / "manifest.json", manifest)
     policy = (base / model["views"]["decypher-progress"]["script"]).read_text(encoding="utf-8")
-    (panel / "progress.lua").write_text(policy.replace('host.move_with("float-rate", 1000)', 'host.move_with("absolute", 1250)'), encoding="utf-8")
+    (panel / "progress.lua").write_text(policy.replace('host.move_with("float-rate", 1000)', 'host.move_in(1250)'), encoding="utf-8")
     source = (base / model["views"][target]["script"]).read_text()
     (panel / "layout.lua").write_text(
         source.replace('control("title", 265,', 'control("title", 255,')
@@ -155,6 +159,12 @@ end }
         write_json(pack / (name + ".json"), manifest)
         (pack / (name + ".lua")).write_text(layout, encoding="utf-8")
     shutil.copyfile(pack / "moved.json", pack / "manifest.json")
+    invalid = json.loads((pack / "moved.json").read_text(encoding="utf-8"))
+    invalid["views"]["sampling"] = {
+        "script": "invalid-sampling.lua", "replaces": "hacker-elite:progress-panel-sampling",
+    }
+    (pack / "invalid-sampling.lua").write_text('return {select = function() return "unknown" end}\n', encoding="utf-8")
+    write_json(pack / "invalid-sampling.json", invalid)
     keep_open = json.loads((pack / "moved.json").read_text(encoding="utf-8"))
     input_view = model["views"]["progress-panel-input"]
     keep_open["views"]["input"] = dict(

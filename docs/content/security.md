@@ -1743,8 +1743,13 @@ For LAN tools and Decypher, `host.move_with(profile, ms)` stages one motion to
 the checked destination. Duration ranges from 0 to 10000 ms. The available
 profiles truncate the interpolated absolute position (`absolute`), sample a
 binary32 rate (`float-rate`), or truncate a rational displacement
-(`integer-offset`). Older policies can call `host.move_in(ms)` with the legacy
-profile for each tool. The shared sampler snaps to the destination at the deadline.
+(`integer-offset`). Older policies can call `host.move_in(ms)` with the profile
+selected by [`progress-panel-sampling`](../../packs/hacker-elite/src/ui/tasks/progress_panel_sampling.lua).
+Its `select(kind)` export returns one of those profiles. The bundled selector
+uses `absolute` for LAN tools and `float-rate` for Decypher. The host validates
+the selection at attachment and reload. A motion already in progress retains
+its profile and deadline. The shared sampler snaps to the destination at
+the deadline.
 
 The adapter preflights the policy result and any new caption before publishing
 work. Reload validates the replacement policy's entry point and retains the

@@ -6,7 +6,6 @@
 #include "profiles/onboarding_identity.h"
 #include "app/decypher_panel.h"
 #include "sdl_wide_main.h"
-#include "ui/panel_motion.h"
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -746,15 +745,14 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
         const auto sample = replacementPanel ? 101u : 100u;
         t.advance(sample);
         if (replacementPanel) {
-            const auto expected = [sample](int from, int to) {
-                return static_cast<int>(std::lerp(double(from), double(to), sample / 1250.0));
-            };
-            const PanelMotion legacy({launch.x, launch.y}, {130, 380}, 0, 1250, PanelMotion::Sampling::FloatRate);
-            const auto previous = legacy.position(sample);
-            require(previous.x != expected(launch.x, 130) || previous.y != expected(launch.y, 380),
-                    "Decypher fixture did not distinguish the replacement profile");
-            require(title->bounds.x == expected(launch.x, 130) && title->bounds.y == expected(launch.y, 380),
-                    "Decypher did not sample the replacement motion profile");
+            Test::InspectionScenario scenario(renderer, window, root, "decypher_panel_reload.lua");
+            using enum ScriptKind;
+            t.now = scenario("replacement_sampling", desktop, *f.shared, t.now, {
+                {"instance", {}, String, [&](auto) { return std::to_string(h.instance); }},
+                {"motion_start_x", {}, Integer, [&](auto) { return std::int64_t(launch.x); }},
+                {"motion_start_y", {}, Integer, [&](auto) { return std::int64_t(launch.y); }},
+                {"motion_elapsed", {}, Integer, [&](auto) { return std::int64_t(sample); }},
+            });
         }
         if (name == "early") {
             require(f.session.decypher(h)->phase == DecypherPhase::Finished &&

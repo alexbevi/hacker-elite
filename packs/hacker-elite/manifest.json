@@ -741,6 +741,7 @@
     "progress-panel-input": { "script": "src/ui/tasks/progress_panel_input.lua", "imports": ["progress_panel_definitions"] },
     "progress-panel-dispatch": { "script": "src/ui/tasks/progress_panel_dispatch.lua" },
     "progress-panel-services": { "script": "src/ui/tasks/progress_panel_services.lua" },
+    "progress-panel-sampling": { "script": "src/ui/tasks/progress_panel_sampling.lua", "imports": ["progress_panel_definitions"] },
     "progress-panel-policy-route": { "script": "src/ui/tasks/progress_panel_policy_route.lua", "imports": ["progress_panel_definitions"] },
     "lan-tool-progress": { "script": "src/ui/tasks/lan_tool_progress.lua" },
     "security-disable-progress": { "script": "src/ui/tasks/security_disable_progress.lua", "imports": ["extended_progress"] },

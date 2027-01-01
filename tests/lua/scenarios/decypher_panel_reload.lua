@@ -54,6 +54,19 @@ local function replace_follow()
   return nil
 end
 
+local function replacement_sampling()
+  local elapsed = host.motion_elapsed()
+  local function expected(from, to)
+    local offset = (to - from) * elapsed / 1250
+    return math.floor(from + offset), from + math.ceil(offset)
+  end
+  local x, prior_x = expected(host.motion_start_x(), 130)
+  local y, prior_y = expected(host.motion_start_y(), 380)
+  assert(x ~= prior_x or y ~= prior_y, "Decypher fixture must distinguish the selected sampler")
+  expect_position("decypher_title " .. host.instance(), x, y)
+  return nil
+end
+
 local function moving()
   local suffix = " " .. host.instance()
   local title = "decypher_title" .. suffix
@@ -106,13 +119,18 @@ local function rejected()
   local caption = host.caption(progress)
   local width = host.bounds(progress, "w")
 
-  host.select_manifest("decypher-panel-reload", "bad")
-  host.point_at(title)
-  host.key("F5", false)
-  assert(host.modal() and host.contains(host.diagnostic(), "fixture Decypher panel rejection"))
-  assert(host.same_work() and host.control(dismiss) == accepted and host.control("svb_priority 0") == cpu)
-  assert(host.caption(progress) == caption and host.bounds(progress, "w") == width)
-  host.dismiss()
+  for _, variant in ipairs({
+    {"bad", "fixture Decypher panel rejection"},
+    {"invalid-sampling", "Unknown panel movement sampling profile"},
+  }) do
+    host.select_manifest("decypher-panel-reload", variant[1])
+    host.point_at(title)
+    host.key("F5", false)
+    assert(host.modal() and host.contains(host.diagnostic(), variant[2]))
+    assert(host.same_work() and host.control(dismiss) == accepted and host.control("svb_priority 0") == cpu)
+    assert(host.caption(progress) == caption and host.bounds(progress, "w") == width)
+    host.dismiss()
+  end
   return nil
 end
 
@@ -202,4 +220,5 @@ return {
   dismissal = dismissal, selection_reaction = selection_reaction, default_reselection = default_reselection,
   following = following, replace_follow = replace_follow, moving = moving,
   approaching = approaching, landed = landed, rejected = rejected,
+  replacement_sampling = replacement_sampling,
 }

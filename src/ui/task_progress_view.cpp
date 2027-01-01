@@ -45,7 +45,8 @@ std::string selectProgressPanelProgram(const ContentSet &content, std::string_vi
     return program;
 }
 
-TaskProgressPolicy::TaskProgressPolicy(const ContentSet &content, std::string_view program, Capabilities capabilities) {
+TaskProgressPolicy::TaskProgressPolicy(const ContentSet &content, std::string_view program, std::string_view kind,
+                                       Capabilities capabilities) {
     constexpr std::string_view route = "hacker-elite:progress-panel-policy-route";
     const std::array<ScriptValue, 1> args{std::string(program)};
     const auto target = content.invokeView(route, "handle", args, {});
@@ -61,13 +62,17 @@ TaskProgressPolicy::TaskProgressPolicy(const ContentSet &content, std::string_vi
         return {};
     }});
     if (capabilities.sound) bindings.push_back(ViewAudio::cue("play", _staged.cue));
-    if (capabilities.legacyMotion) {
+    if (capabilities.motion) {
+        const std::array<ScriptValue, 1> tool{std::string(kind)};
+        const auto policy = content.activateView("hacker-elite:progress-panel-sampling");
+        const auto selected = policy->invoke("select", tool);
+        const auto sampling = PanelMotion::samplingProfile(string(selected));
         const auto move = [this](const ScriptValue &duration, PanelMotion::Sampling sampling) -> ScriptValue {
             if (_staged.motion) throw std::runtime_error("Progress movement duration was already supplied");
             _staged.motion = Motion{static_cast<std::uint32_t>(number(duration, 0, 10000)), sampling};
             return {};
         };
-        bindings.push_back({"move_in", {Integer}, Nil, [move, sampling = *capabilities.legacyMotion](auto args) {
+        bindings.push_back({"move_in", {Integer}, Nil, [move, sampling](auto args) {
             return move(args[0], sampling);
         }});
         bindings.push_back({"move_with", {String, Integer}, Nil, [move](auto args) {
