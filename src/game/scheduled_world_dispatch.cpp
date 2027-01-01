@@ -1200,6 +1200,16 @@ public:
             actions.push_back(prepareLegacyBinding());
         }
         actions.push_back(queueBinding());
+        if (handler.requirements.contains("pack-npc-dispatch-attempt-v1")) {
+            using enum ScriptKind;
+            actions.push_back({"queue_npc_attempt", {String}, Nil,
+                [this, provider = handler.provider](auto args) -> ScriptValue {
+                    const auto event = resolvePackBehavior(std::get<std::string>(args[0]), _event.pack.owner, provider);
+                    if (!event) throw std::runtime_error("Unavailable NPC attempt event");
+                    queueAttempt(*event);
+                    return {};
+                }});
+        }
         actions.push_back(completeBinding());
     }
 
@@ -1251,13 +1261,17 @@ private:
         return {"prepare_npc_dispatch", {}, ScriptKind::Boolean, [this](auto) { return prepare(legacyRule()); }};
     }
 
+    void queueAttempt(PackBehaviorId event) {
+        if (!_prepared || _attemptQueued) throw std::runtime_error("NPC attempt requires a fresh assignment");
+        const auto &security = _dispatch._security;
+        queueNpcDispatchAttempt(*security._content, _dispatch._after, _dispatch._schedule, *_prepared,
+                                security._cancellation, event);
+        _attemptQueued = true;
+    }
+
     ScriptHostFunction queueBinding() {
         return {"queue_npc_dispatch_attempt", {}, ScriptKind::Nil, [this](auto) -> ScriptValue {
-            if (!_prepared || _attemptQueued) throw std::runtime_error("NPC attempt requires a fresh assignment");
-            const auto &security = _dispatch._security;
-            queueNpcDispatchAttempt(*security._content, _dispatch._after, _dispatch._schedule, *_prepared,
-                                    security._cancellation);
-            _attemptQueued = true;
+            queueAttempt({basePackId, npcAttemptEventName});
             return {};
         }};
     }
@@ -1291,7 +1305,7 @@ public:
 
     void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
         using enum ScriptKind;
-        _investigator = npcAttemptInvestigator(_event);
+        _investigator = _event.pack.payload;
         if (_investigator.empty()) throw std::runtime_error("NPC attempt effect requires a saved investigator");
         if (handler.requirements.contains("pack-npc-attempt-effects-v1")) {
             actions.push_back(packRuleOperation("select_npc_attempt", Boolean, _event.pack.owner, handler,
@@ -1402,8 +1416,10 @@ WorldSchedule SessionSecurity::ScheduledDispatch::detachSchedule(SessionState &c
 
 void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) {
     const WorldDispatchTiming timing(event.pack.name);
-    const bool preserveNpcFailure = isNpcAttemptEvent(event) ||
-        isStatelessPackEvent(event, "hacker-elite", "npc-dispatch");
+    const auto preserveNpcFailure = [&] {
+        const auto effect = registeredEventEffect(*_security._content, event.pack);
+        return effect == npcAttemptEventName || effect == "npc-dispatch";
+    };
     try {
         evaluate(event);
     } catch (const ComputerDestructionNewsError &) {
@@ -1411,10 +1427,10 @@ void SessionSecurity::ScheduledDispatch::dispatchEvent(const WorldEvent &event) 
     } catch (const AllDeletionNewsError &) {
         throw;
     } catch (const ScriptError &error) {
-        if (preserveNpcFailure) throw;
+        if (preserveNpcFailure()) throw;
         throw ScriptError(error.reason, "Scheduled world event evaluation failed");
     } catch (...) {
-        if (preserveNpcFailure) throw;
+        if (preserveNpcFailure()) throw;
         throw std::runtime_error("Scheduled world event evaluation failed");
     }
 }

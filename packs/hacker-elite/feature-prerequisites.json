@@ -357,6 +357,7 @@
   "pack-mission-offer-effects-v3": ["pack-mission-offer-effects-v2"],
   "pack-npc-attempt-effects-v1": ["npc-mission-attempt-v1"],
   "pack-npc-dispatch-effects-v1": ["npc-mission-dispatch-v3", "pack-event-cadence-v1"],
+  "pack-npc-dispatch-attempt-v1": ["pack-npc-dispatch-effects-v1"],
   "pack-opening-events-v1": ["behaviors-v1"],
   "pack-person-legal-rule-v1": ["behaviors-v1", "person-legal-v1"],
   "pack-plot-admission-policy-v1": ["behaviors-v1"],

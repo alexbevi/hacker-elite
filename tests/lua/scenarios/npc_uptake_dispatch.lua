@@ -6,6 +6,7 @@ local function run()
     ["compat-bad-cadence"] = "NPC dispatch deadline failed: org.example.uptake-compat-bad-cadence:alternate.npc-dispatch",
     ["compat-flow-incomplete"] = "Incomplete legacy NPC dispatch",
     ["compat-flow-failed"] = "NPC dispatch effects evaluation failed",
+    ["invalid-attempt-event"] = "NPC mission dispatch failed: attempt-scheduling provider=hacker-elite:missions.npc-dispatch-flow",
   }
   for provider, expected in pairs(failures) do
     local failure = host.prepare(provider)
@@ -13,7 +14,8 @@ local function run()
     assert(host.world_unchanged() and host.save_unchanged(), provider .. " published a rejected update")
   end
 
-  assert(host.registered_equivalent(), "The registered uptake event changed the outcome or successor order")
+  local difference = host.registered_difference()
+  assert(difference == "", difference)
   assert(host.save_unchanged(), "The registered uptake event wrote the checkpoint")
   return nil
 end

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/npc_mission_dispatch.h"
 #include "engine/pack_rule.h"
+#include "engine/stateless_event.h"
 #include "game/access_log.h"
 #include "game/access_codes.h"
 #include "game/session_random.h"
@@ -449,7 +450,8 @@ NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, Sessio
 }
 
 void queueNpcDispatchAttempt(const ContentSet &content, const SessionState &candidate, WorldSchedule &schedule,
-                             const NpcDispatchObservation &observation, const ScriptCancellation &cancellation) {
+                             const NpcDispatchObservation &observation, const ScriptCancellation &cancellation,
+                             PackBehaviorId event) {
     const auto diagnostic = [&] {
         return "NPC mission dispatch failed: attempt-scheduling provider=" +
             content.behavior("hacker-elite:missions.npc-dispatch-flow").provider;
@@ -466,7 +468,10 @@ void queueNpcDispatchAttempt(const ContentSet &content, const SessionState &cand
         const auto owner = std::ranges::find(people, observation.investigator, &SessionNpcPerson::person);
         require(owner != people.end() &&
                 std::ranges::find(owner->missions, observation.mission, &SessionMission::id) != owner->missions.end());
-        schedule.insertPack(observation.attemptDate, {"hacker-elite", std::string(npcAttemptEventName), person->name, true});
+        PackEvent attempt{std::string(event.owner), std::string(event.name), person->name, true};
+        require(registeredEventEffect(content, attempt) == npcAttemptEventName);
+        validateStatelessEventPayload(content, statelessEventTarget(event.owner, event.name), attempt.payload, cancellation);
+        schedule.insertPack(observation.attemptDate, std::move(attempt));
         schedule.validate();
         stopped();
     } catch (const ScriptError &error) {

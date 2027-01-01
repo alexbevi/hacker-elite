@@ -60,6 +60,11 @@ host.pay(host.random(-7,-7),"hacker-elite:mail.payment.description");return nil 
             'events.npc-dispatch': ('pack-npc-dispatch-effects-v1',
                 named_handler.replace('org.example.uptake-custom', 'org.example.uptake-registered')),
         },
+        'invalid-attempt-event': {
+            'events.npc-dispatch': ('pack-npc-dispatch-effects-v1', named_handler.replace(
+                'org.example.uptake-custom:alternate.npc-dispatch', 'missions.npc-dispatch').replace(
+                'host.queue_npc_dispatch_attempt()', 'host.queue_npc_attempt("npc-dispatch")')),
+        },
         'handler-legacy': {'events.npc-dispatch': (None, '''return {
 accepts=function(p)return p=="" end,
 dispatch=function()host.apply();host.reschedule(host.next_deadline());return nil end}''')},
@@ -137,7 +142,7 @@ end}'''),
         for index, (target, (feature, code)) in enumerate(replacements.items()):
             if feature and feature not in pack['requires']:
                 pack['requires'].append(feature)
-            if (feature in {'npc-dispatch-effects-v1', 'legacy-npc-dispatch-flow-v1'}
+            if (feature in {'npc-dispatch-effects-v1', 'legacy-npc-dispatch-flow-v1', 'pack-npc-dispatch-effects-v1'}
                     and 'npc-mission-dispatch-v3' not in pack['requires']):
                 pack['requires'].append('npc-mission-dispatch-v3')
             if feature == 'pack-npc-dispatch-effects-v1':
@@ -153,10 +158,23 @@ end}'''),
             key = target if alternate else f'rule{index}'
             pack['behaviors'][key] = declaration
             if name == 'registered' and target == 'events.npc-dispatch':
-                pack['behaviors']['events.alternate-uptake'] = dict(declaration, event_effect='npc-dispatch')
+                attempt = copy.deepcopy(model['behaviors']['events.npc-attempt'])
+                attempt.pop('imports', None)
+                attempt['script'] = 'scripts/alternate-attempt.lua'
+                pack['behaviors']['events.alternate-attempt'] = attempt
+                (folder / attempt['script']).write_text('''return {
+accepts=function(payload) return payload ~= "" end,
+dispatch=function() host.apply(); return nil end}''', encoding='utf-8')
+                alternate_script = 'scripts/alternate-uptake.lua'
+                pack['behaviors']['events.alternate-uptake'] = dict(declaration, script=alternate_script,
+                                                                  event_effect='npc-dispatch')
+                (folder / alternate_script).write_text(code.replace('host.queue_npc_dispatch_attempt()',
+                    'host.queue_npc_attempt("alternate-attempt")'), encoding='utf-8')
             if not alternate:
                 pack['replacements']['hacker-elite:' + target] = key
             (folder / declaration['script']).write_text(code)
+        if name in {'registered', 'invalid-attempt-event'}:
+            pack['requires'].append('pack-npc-dispatch-attempt-v1')
         write_json(folder / 'manifest.json', pack)
     key = 'desktop.bank.account.balance.label'
     pack, _ = translation_fixture(root / 'translation', namespace='hacker-elite', locale='en',

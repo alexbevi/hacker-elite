@@ -308,6 +308,7 @@
     "npc-mission-dispatch-v3",
     "investigator-resolution-v1",
     "pack-npc-dispatch-effects-v1",
+    "pack-npc-dispatch-attempt-v1",
     "npc-dispatch-rule-selector-v1",
     "legacy-npc-dispatch-flow-v1",
     "account-change-mission-v1",

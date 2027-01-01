@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "content/content_set.h"
+#include "engine/pack_rule.h"
 #include "game/session_state.h"
 #include "game/company_world.h"
 #include <functional>
@@ -81,7 +82,8 @@ NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, Sessio
     const WorldSchedule &schedule, std::uint32_t notificationDate, const CompanyWorldSource &source,
     ScriptCancellation cancellation, std::string_view target = npcMissionDispatchTarget);
 void queueNpcDispatchAttempt(const ContentSet &content, const SessionState &candidate, WorldSchedule &schedule,
-                             const NpcDispatchObservation &observation, const ScriptCancellation &cancellation);
+                             const NpcDispatchObservation &observation, const ScriptCancellation &cancellation,
+                             PackBehaviorId event = {basePackId, npcAttemptEventName});
 
 struct NpcMissionDispatchCandidate {
     SessionState state;

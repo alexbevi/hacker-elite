@@ -8,6 +8,7 @@ end
 
 local function run()
   assert(host.same_replay("attempt-handler-legacy", false), "Legacy dispatch changed the saved named attempt")
+  assert(host.same_registered_replay(), "A registered event changed the saved attempt outcome")
   for _, provider in ipairs({
     "attempt-compat-original", "attempt-compat-immediate", "attempt-compat-staged",
     "attempt-compat-flow-replacement",

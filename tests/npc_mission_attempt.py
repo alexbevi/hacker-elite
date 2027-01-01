@@ -110,6 +110,7 @@ if __name__=="__main__":
             if name == 'attempt-handler-legacy':
                 pack['behaviors']['events.copied-attempt'] = dict(
                     pack['behaviors']['event'], event_effect='npc-attempt')
+                pack['behaviors']['events.unregistered-attempt'] = dict(pack['behaviors']['event'])
             pack['replacements'] = {f'hacker-elite:{event}': 'event'}
             if named or compatibility or 'npc-attempt-effects-v1' in pack['requires']:
                 pack['requires'].append('npc-mission-attempt-v1')

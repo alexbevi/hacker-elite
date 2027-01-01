@@ -501,7 +501,10 @@ void SessionState::validate(const ContentSet &content) const {
         bool hasMissionDueCheck = false;
         std::set<std::uint32_t> missionDeadlines;
         for (const auto &event : worldSchedule->events) {
-            if (const auto id = missionDeadlineAssignment(content, event)) {
+            const auto effect = registeredEventEffect(content, event.pack);
+            if (effect == assignmentExpiryEffect) {
+                const auto id = parseMissionAssignmentId(event.pack.payload);
+                require(id.has_value());
                 const auto mission = std::ranges::find(missions, *id, &SessionMission::id);
                 require(mission != missions.end() && mission->definition && missionDeadlines.insert(*id).second);
             }
@@ -525,9 +528,9 @@ void SessionState::validate(const ContentSet &content) const {
                 require(missionBoard.has_value());
             } else if (name == "npc-dispatch") {
                 require(npcWorld.has_value());
-            } else if (name == npcAttemptEventName) {
+            } else if (effect == npcAttemptEventName) {
                 require(npcWorld.has_value() && population.has_value());
-                const auto person = std::ranges::find(population->people, npcAttemptInvestigator(event), &SessionPerson::name);
+                const auto person = std::ranges::find(population->people, event.pack.payload, &SessionPerson::name);
                 require(person != population->people.end() && std::ranges::any_of(npcWorld->people,
                         [&](const auto &entry) { return entry.person == person->id; }));
             }

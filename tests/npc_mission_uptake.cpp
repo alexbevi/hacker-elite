@@ -382,7 +382,7 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                         const auto saved = storage.load(f.profile, content);
                         return saved && saved->record == checkpoint->record;
                     }},
-                    {"registered_equivalent", {}, Boolean, [&](auto) -> ScriptValue {
+                    {"registered_difference", {}, String, [&](auto) -> ScriptValue {
                         const auto selected = ContentSet::load({base, root.parent_path() / "registered"}, &data);
                         const auto prepare = [&](bool rename) {
                             GameSession replay;
@@ -398,15 +398,67 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                             return replay.prepareWorldUpdate().state();
                         };
                         const auto canonical = prepare(false);
-                        auto registered = prepare(true);
-                        std::size_t successors = 0;
-                        for (auto &event : registered.worldSchedule->events) {
-                            if (!isStatelessPackEvent(event, "org.example.uptake-registered", "alternate-uptake")) continue;
-                            event.pack.owner = "hacker-elite";
-                            event.pack.name = "npc-dispatch";
-                            ++successors;
+                        const auto registered = prepare(true);
+                        const auto normalize = [](SessionState &state, bool includeAttempts) {
+                            for (auto &event : state.worldSchedule->events) {
+                                if (event.pack.owner != "org.example.uptake-registered") continue;
+                                if (event.pack.name == "alternate-uptake") event.pack.name = "npc-dispatch";
+                                else if (includeAttempts && event.pack.name == "alternate-attempt")
+                                    event.pack.name = "npc-attempt";
+                                else continue;
+                                event.pack.owner = "hacker-elite";
+                            }
+                        };
+                        auto expected = registered;
+                        normalize(expected, true);
+                        const auto attempt = std::ranges::find_if(registered.worldSchedule->events, [](const auto &event) {
+                            return isStatelessPackEvent(event, "org.example.uptake-registered", "alternate-attempt");
+                        });
+                        if (attempt == registered.worldSchedule->events.end())
+                            return std::string("Uptake did not queue the registered attempt");
+                        if (!expected.sameWorld(canonical)) {
+                            const auto scheduleKeys = [](const WorldSchedule &schedule) {
+                                std::string keys;
+                                for (const auto &event : schedule.events)
+                                    keys += " " + event.pack.name + "@" + std::to_string(event.date) + "#" +
+                                        std::to_string(event.sequence);
+                                return keys;
+                            };
+                            if (expected.worldSchedule != canonical.worldSchedule)
+                                return "Changed queue after normalizing event names: " + scheduleKeys(*expected.worldSchedule) +
+                                    " compared with " + scheduleKeys(*canonical.worldSchedule);
+                            return std::string("Changing event names changed the uptake candidate outside the queue");
                         }
-                        return successors == dispatches && registered.sameWorld(canonical);
+                        if (gap != 0) {
+                            const auto restored = decodeSessionRecord(encodeSessionRecord(registered, selected),
+                                                                      f.profile, selected);
+                            return restored.sameWorld(registered) ? std::string{} : std::string("Attempt changed on decode");
+                        }
+                        const auto dispatchAttempt = [&](SessionState state, const char *directory) {
+                            normalize(state, false);
+                            const auto home = f.home.parent_path() / (std::string(name) + "-" + directory);
+                            fs::create_directories(home);
+                            auto registration = state.profile;
+                            registration.stage = OnboardingProfile::Stage::GatewaySelected;
+                            OnboardingProfiles profiles(home);
+                            require(profiles.create(registration).succeeded() && profiles.complete(registration).succeeded(),
+                                    "Cannot create attempt replay profile");
+                            state.generation = 0;
+                            const SessionStorage savedAttempt(home);
+                            savedAttempt.save(state, selected);
+                            auto restored = prepareSession(savedAttempt, selected, f.profile, {}, {}, nullptr, reader);
+                            GameSession replay;
+                            replay.publish(restored, selected);
+                            replay.state()->date = attempt->date + 1;
+                            replay.state()->worldNextUpdate = attempt->date;
+                            return replay.prepareWorldUpdate().state();
+                        };
+                        auto resumed = dispatchAttempt(registered, "registered-attempt");
+                        if (std::ranges::any_of(resumed.worldSchedule->events, [](const auto &event) {
+                                return isStatelessPackEvent(event, "org.example.uptake-registered", "alternate-attempt");
+                            })) return std::string("Reopened attempt did not run");
+                        return resumed.sameWorld(dispatchAttempt(canonical, "canonical-attempt")) ? std::string{}
+                            : std::string("Reopened NPC attempt produced a different world");
                     }},
                 });
                 replay.invoke("run");

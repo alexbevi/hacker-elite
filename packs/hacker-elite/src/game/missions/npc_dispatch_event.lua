@@ -8,7 +8,8 @@ end
 
 local function dispatch()
   local rule = "missions.npc-dispatch"
-  effects.dispatch(function() return host.select_npc_dispatch(rule) end)
+  effects.dispatch(function() return host.select_npc_dispatch(rule) end,
+    function() host.queue_npc_attempt("npc-attempt") end)
   host.reschedule(host.event_deadline(rule))
   return nil
 end

@@ -793,8 +793,9 @@ The [Lua event handler](../../packs/hacker-elite/src/game/missions/npc_attempt_e
 runs as `hacker-elite:events.npc-attempt`. The queue dispatches by pack and
 event name, with the investigator's saved name as the payload. The owning
 declaration registers `"event_effect": "npc-attempt"`, which replacement
-handlers inherit. The host requires the investigator from the canonical
-saved attempt before exposing this effect. Opening converts legacy typed
+handlers inherit. Other packs can register the same effect on their own
+stateless event. The host requires the investigator from the saved payload
+before exposing this effect. Opening converts legacy typed
 rows in place, preserving dates and insertion order.
 
 A handler declaring `pack-npc-attempt-effects-v1` and `npc-mission-attempt-v1`
@@ -1269,12 +1270,17 @@ Handlers declaring `pack-npc-dispatch-effects-v1`, `npc-mission-dispatch-v3` and
 The rule follows the [event cadence namespace rules](sessions.md#recurring-cadence).
 The selected stateless provider supplies investigator and mission selection to
 the uptake flow. The host operation reports whether it assigned a mission.
-After an assignment, the handler must call `host.queue_npc_dispatch_attempt()`
-exactly once. Every prepared dispatch then calls `host.complete_npc_dispatch()`,
-including when no offer is assigned.
+After an assignment, handlers declaring `pack-npc-dispatch-attempt-v1`
+call `host.queue_npc_attempt(event)` exactly once. The name follows the same
+namespace rules as the uptake rule and must register `"event_effect": "npc-attempt"`.
+The host supplies the assigned investigator's name and the prepared deadline.
+The target handler must accept the investigator payload before insertion.
+Older handlers call `host.queue_npc_dispatch_attempt()` to queue the original
+`hacker-elite:npc-attempt` event. Every prepared dispatch then calls
+`host.complete_npc_dispatch()`, including when no offer is assigned.
 
-The bundled handler uses `missions.npc-dispatch` for selection and
-`host.event_deadline(rule)` to requeue from the prior notification date.
+The bundled handler selects `missions.npc-dispatch`, queues `npc-attempt`,
+and uses `host.event_deadline(rule)` to requeue from the prior notification date.
 The live scheduler identifies uptake by pack and event name. The dispatch
 binding records the consumed event sequence and the deadline actually queued
 on its completed observation.

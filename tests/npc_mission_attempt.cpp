@@ -226,9 +226,17 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
         const auto saved = storage.load(p, content);
         return saved && saved->record == checkpoint->record;
     };
-    const auto replay = [&](const ContentSet &selected) {
+    const auto useAlternateEvent = [&](SessionState &state, std::string_view name) {
+        auto &events = state.worldSchedule->events;
+        const auto entry = std::ranges::find(events, savedAttempt->sequence, &WorldEvent::sequence);
+        require(entry != events.end(), "Missing saved investigator event");
+        entry->pack.owner = "org.example.flow";
+        entry->pack.name = name;
+    };
+    const auto replay = [&](const ContentSet &selected, std::string_view event = {}) {
         GameSession game;
         auto &state = openAtDeadline(game, selected);
+        if (!event.empty()) useAlternateEvent(state, event);
         auto update = game.prepareWorldUpdate();
         game.commitSecurity(update);
         require(saveUnchanged(), "Named attempt handler changed the checkpoint");
@@ -260,6 +268,10 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
             const auto &expected = std::get<bool>(args[1]) ? retained : reference;
             return replay(selected).sameWorld(expected);
         }},
+        {"same_registered_replay", {}, Boolean, [&](auto) {
+            const auto selected = ContentSet::load({base, root / "attempt-handler-legacy"}, &data);
+            return replay(selected, "copied-attempt").sameWorld(reference);
+        }},
         {"saved_mission", {Integer}, Integer, [&](auto args) -> ScriptValue {
             const auto slot = std::get<std::int64_t>(args[0]);
             require(slot > 0 && std::uint64_t(slot) <= savedMissions.size(), "Invalid saved mission slot");
@@ -286,13 +298,7 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
             const auto selected = ContentSet::load({base, root / provider}, &data);
             GameSession game;
             auto &state = openAtDeadline(game, selected);
-            if (std::get<bool>(args[1])) {
-                auto &events = state.worldSchedule->events;
-                const auto entry = std::ranges::find(events, savedAttempt->sequence, &WorldEvent::sequence);
-                require(entry != events.end(), "Missing saved investigator event");
-                entry->pack.owner = "org.example.flow";
-                entry->pack.name = "copied-attempt";
-            }
+            if (std::get<bool>(args[1])) useAlternateEvent(state, "unregistered-attempt");
             const auto before = encodeSessionRecord(state, selected);
             std::string diagnostic;
             try {

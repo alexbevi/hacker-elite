@@ -109,6 +109,7 @@ bool isGatewayExchangeEvent(const WorldEvent &event);
 GatewayExchange gatewayExchangeOrder(const WorldEvent &event);
 inline constexpr std::string_view npcAttemptEventName = "npc-attempt";
 bool isNpcAttemptEvent(const WorldEvent &event);
+std::string_view registeredEventEffect(const ContentSet &content, const PackEvent &event);
 std::string_view npcAttemptInvestigator(const WorldEvent &event);
 inline constexpr std::string_view missionDeadlineEventName = "mission-deadline";
 inline constexpr std::string_view assignmentExpiryEffect = "assignment-expiry";

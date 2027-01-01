@@ -97,6 +97,7 @@ void validatePackEvent(const WorldEvent &event) {
         validateText(event.pack.payload, packPayloadLimit(event));
     }
 }
+
 } // namespace
 
 void BankRobberyEventData::validate() const {
@@ -201,6 +202,12 @@ bool isNpcAttemptEvent(const WorldEvent &event) {
     return isStatelessPackEvent(event, baseOwner, npcAttemptEventName);
 }
 
+std::string_view registeredEventEffect(const ContentSet &content, const PackEvent &event) {
+    if (!event.stateless) return {};
+    const auto target = statelessEventTarget(event.owner, event.name);
+    return content.providers().contains(target) ? content.eventEffect(target) : std::string_view{};
+}
+
 std::string_view npcAttemptInvestigator(const WorldEvent &event) {
     if (!isNpcAttemptEvent(event)) return {};
     return event.pack.payload;
@@ -216,9 +223,7 @@ std::optional<std::uint32_t> parseMissionAssignmentId(std::string_view payload) 
 }
 
 bool isAssignmentDeadlineEvent(const ContentSet &content, const PackEvent &event) {
-    if (!event.stateless) return false;
-    const auto target = statelessEventTarget(event.owner, event.name);
-    return content.providers().contains(target) && content.eventEffect(target) == assignmentExpiryEffect;
+    return registeredEventEffect(content, event) == assignmentExpiryEffect;
 }
 
 std::optional<std::uint32_t> missionDeadlineAssignment(const ContentSet &content, const WorldEvent &event) {
