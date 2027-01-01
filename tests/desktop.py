@@ -659,6 +659,13 @@ return {open = empty, compose = empty, handle = handle}
     manifest["views"]["expanded"] = dict(map_view, script="expanded.lua", imports=["base_map"])
     write_json(map_forms / "registered.json", manifest)
 
+    compact = model["views"]["compact-map"]
+    (map_forms / "base_compact.lua").write_bytes((base / compact["script"]).read_bytes())
+    manifest["view_modules"]["base_compact"] = {"script": "base_compact.lua", "imports": compact["imports"]}
+    del manifest["views"]["expanded"]
+    manifest["views"]["compact"] = dict(compact, script="compact.lua", imports=["base_compact"])
+    write_json(map_forms / "compact.json", manifest)
+
     map_requests = view_pack(root, "0.1.0", "map-requests-development", "desktop-map-requests")
     (map_requests / "layout.lua").write_bytes((scripts / "map_requests.lua").read_bytes())
 

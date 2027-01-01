@@ -62,6 +62,7 @@ struct Pending {
 
 } // namespace
 struct CompactMap::State : std::enable_shared_from_this<State> {
+    std::shared_ptr<const ContentSet> retainedContent;
     GameEntry::Form form;
     std::string agent;
     std::uint64_t revision = 0;
@@ -212,7 +213,6 @@ CompactMap::CompactMap(SDL_Renderer &renderer, const ViewSource &source, ButtonM
     _state->sync(initial);
 }
 CompactMap::~CompactMap() { cancel(); }
-std::string_view CompactMap::routeName() const { return _state->form.operation; }
 void CompactMap::start() noexcept {
     if (!_state->stopped() && !_state->started) {
         _state->revision = _state->session->revision();
@@ -267,7 +267,8 @@ std::string CompactMap::connectionCaption(bool connected) const {
 void CompactMap::publishConnectionCaption(std::string caption) noexcept {
     _state->strip->caption = std::move(caption);
 }
-void CompactMap::reload(SDL_Renderer &renderer, const ViewSource &view, int screenWidth, std::uint32_t now) {
+void CompactMap::reload(SDL_Renderer &renderer, const ViewSource &view, int screenWidth, std::uint32_t now,
+                        std::string_view operation, std::shared_ptr<const ContentSet> retainedContent) {
     auto &old = *_state;
     const auto *model = old.currentModel();
     if (!model || old.pending)
@@ -280,7 +281,8 @@ void CompactMap::reload(SDL_Renderer &renderer, const ViewSource &view, int scre
         : std::vector<std::shared_ptr<Button>>(registered.begin(), registered.end());
     Replacement replacement(old.buttons, controls);
     CompactMap next(renderer, view, old.buttons, old.messages, *old.session, *model, screenWidth,
-                    old.form.operation, old.cancellation);
+                    operation, old.cancellation);
+    next._state->retainedContent = std::move(retainedContent);
     next.setAnimation(next._state->retainAnimationOnReload ? animation() : MapAnimation{0, now});
     next.setEventTime(now);
     next._state->routeView.prepare(next._state->form, model->gateway.upgrades, model->connected, model->route.size(),

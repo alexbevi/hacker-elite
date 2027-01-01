@@ -33,12 +33,12 @@ public:
 
 private:
     friend class Desktop;
-    std::string_view routeName() const;
     const std::optional<PlaySound> &transitionSound() const noexcept;
     std::vector<std::shared_ptr<Button>> registrations() const;
     MapAnimation animation() const noexcept;
     void setAnimation(MapAnimation value) noexcept;
-    void reload(SDL_Renderer &renderer, const ViewSource &view, int screenWidth, std::uint32_t now);
+    void reload(SDL_Renderer &renderer, const ViewSource &view, int screenWidth, std::uint32_t now,
+                std::string_view operation, std::shared_ptr<const ContentSet> retainedContent);
     void publishDisconnect(const SessionState &candidate, const std::function<void()> &publish);
     void clearDisconnectCaption() noexcept;
     std::string connectionCaption(bool connected) const;

@@ -66,8 +66,8 @@ std::string selectDesktopForm(const ContentSet &content, std::string_view policy
     return operation;
 }
 
-std::string selectExpandedMapForm(const ContentSet &content, const SessionState &state) {
-    return selectDesktopForm(content, "hacker-elite:desktop-map-form", "expanded",
+std::string selectDesktopMapForm(const ContentSet &content, std::string_view kind, const SessionState &state) {
+    return selectDesktopForm(content, "hacker-elite:desktop-map-form", kind,
                              state.connected ? "connected" : "disconnected");
 }
 
@@ -425,8 +425,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     const auto &fonts = shared.assets->fonts;
     _buttons.enableTooltips(shared.data, fonts, shared.locale, selectTooltipLayout(content, "desktop", 1024, 768),
                             !shared.localized && shared.locale == "en");
-    const auto mapOperation = selectDesktopForm(content, "hacker-elite:desktop-map-form", "compact",
-                                                initial.connected ? "connected" : "disconnected");
+    const auto mapOperation = selectDesktopMapForm(content, "compact", initial);
     _map = std::make_unique<CompactMap>(renderer, ViewSource(shared, content), _buttons, _messages, session,
                                         initial, 1024, mapOperation);
     _toolbar = std::make_unique<HudToolbar>(renderer, shared, _buttons, _messages, 768, now);
@@ -1959,7 +1958,7 @@ void Desktop::installMap(bool expanded, PaneHandoff handoff) {
         if (!_expanded) {
             const auto &world = *_session->state();
             const auto &routingContent = _paneRoute->form.content;
-            const auto operation = selectExpandedMapForm(routingContent, world);
+            const auto operation = selectDesktopMapForm(routingContent, "expanded", world);
             const auto *selected = selectedView(operation);
             const auto &content = selected ? *selected : routingContent;
             auto next = std::make_unique<ExpandedMap>(*_renderer, _shared->data, content, _shared->locale,
@@ -3472,9 +3471,10 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
         });
     }});
     offerHud(bool(_map), {CompactMap::snapshot, [&] { return ownsPress(*_map); }, [&] {
-        return publish(_map->routeName(), [&](const auto &candidate) {
-            _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now);
-        });
+        const auto candidate = reloadViews();
+        const auto operation = selectDesktopMapForm(*candidate, "compact", *_session->state());
+        _map->reload(*_renderer, ViewSource(*_shared, *candidate), 1024, _now, operation, candidate);
+        return true;
     }});
     offerContext(taskWindow ? taskWindow->layoutView() : std::string_view{},
                  {"task", [&] { return pressed(taskControl); }, [&] {
@@ -3499,7 +3499,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     offerContext(_expandedActive && _expanded ? _expanded->routeName() : std::string_view{},
                  {"expanded-map", [&] { return ownsPress(*_expanded); }, [&] {
         const auto candidate = reloadViews();
-        const auto operation = selectExpandedMapForm(*candidate, *_session->state());
+        const auto operation = selectDesktopMapForm(*candidate, "expanded", *_session->state());
         _expanded->reload(candidate, _shared->assets->theme, *_shared->resources, _now, operation);
         return true;
     }});
