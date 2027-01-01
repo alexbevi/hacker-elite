@@ -103,8 +103,10 @@ zero-based cohort index. `row(index, rank)` emits the standings and
 `draw(bound)` can consume one scaled session sample for an outside Player
 row. Rows must identify distinct actors and include the Player exactly once.
 The default orders the cohort by descending signed raw Uplink score. An equal
-score goes to the actor visited later in the native Person tree. Only the outside-top-ten Player row at Uplink rating 1 or 2
-uses a session random draw. The separate row presents the Player as active.
+score goes to the actor visited later in the selected
+[agent roster order](tasks.md#agent-roster-order). Only the outside-top-ten
+Player row at Uplink rating 1 or 2 uses a session random draw. The separate row
+presents the Player as active.
 
 The [game entry](runtime.md#game-entry) selects the view and requests
 `host.snapshot("rankings")`. The [host](../../src/app/remote_rows.cpp)

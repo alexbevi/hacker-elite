@@ -3046,7 +3046,7 @@ reading or settling any actor. Earlier rules without either feature receive
 name preorder automatically.
 
 Both legacy name-order paths use
-[`world.actor-account-traversal`](../../packs/hacker-elite/src/game/world/actor_account_traversal.lua).
+[`world.actor-account-traversal`](../../packs/hacker-elite/src/game/world/actor_name_traversal.lua).
 It requires `actor-account-traversal-v1` and exports stateless
 `run(actor_count) -> nil`. The Lua rule compares names by captured index
 with `host.actor_compare(first, second)` and passes every index to

@@ -22,8 +22,8 @@ local function browse(instance, mode, zebra_name)
 
     if mode == "agent-directory-projection" then
         assert(cell(0, 0) == "Zebra" and cell(0, 1) == "Unavailable")
-        assert(cell(1, 0) == "Agent" and cell(1, 1) == "Unavailable")
-        assert(cell(2, 0) == "Aardvark" and cell(2, 1) == "Speaker")
+        assert(cell(1, 0) == "Aardvark" and cell(1, 1) == "Speaker")
+        assert(cell(2, 0) == "Agent" and cell(2, 1) == "Unavailable")
         click(id("close"))
         assert(not host.exists(id("title")))
         return nil

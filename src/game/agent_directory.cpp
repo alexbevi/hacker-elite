@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/pack_rule.h"
 #include "game/game_session.h"
 #include "game/plot.h"
-#include "game/world_name_index.h"
 #include <algorithm>
 #include <array>
 #include <optional>
@@ -9,12 +9,24 @@
 
 namespace HackerElite {
 namespace {
-std::vector<AgentDirectoryRow> directoryRoster(const SessionState &world) {
+std::vector<std::size_t> agentRosterOrder(const ContentSet &content, const SessionState &state) {
+    const auto &actors = state.actorWorld->order;
+    std::vector<std::string_view> names;
+    names.reserve(actors.size());
+    for (const auto &actor : actors) {
+        const auto facts = state.actorFacts(actor);
+        if (!facts) throw std::runtime_error("Agent roster references an unknown actor");
+        names.push_back(facts->name);
+    }
+    return selectPackNameOrder(content,
+        {"hacker-elite:world.agent-roster-order", "agent-roster-order-v1", "actor_compare"}, names, {});
+}
+
+std::vector<AgentDirectoryRow> directoryRoster(const ContentSet &content, const SessionState &world) {
     std::vector<AgentDirectoryRow> rows;
     if (world.actorWorld) {
         const auto &actors = world.actorWorld->order;
-        const auto traversal = namePreorder(actors.size(), [&](std::size_t i) { return world.actorFacts(actors[i])->name; });
-        for (const auto i : traversal) {
+        for (const auto i : agentRosterOrder(content, world)) {
             const auto &actor = actors[i];
             if (std::holds_alternative<PlayerActor>(actor))
                 rows.push_back({world.profile.registration.name, {}});
@@ -39,7 +51,7 @@ std::vector<AgentDirectoryRow> projectDirectory(const ContentSet &content, const
         exports.at("project").arguments != std::vector{Integer, Integer} || exports.at("project").result != Nil)
         throw std::runtime_error("Agent Directory requires a stateless project(actor_count, file_count) rule");
 
-    const auto roster = directoryRoster(world);
+    const auto roster = directoryRoster(content, world);
     const auto &files = world.gateway.files.entries();
     std::vector<AgentDirectoryRow> rows;
     rows.reserve(roster.size());
@@ -102,12 +114,7 @@ AgentRankings prepareAgentRankings(const ContentSet &content, const SessionState
     std::vector<Entry> cohort;
     std::optional<std::int32_t> playerRank;
     const auto &actors = state.actorWorld->order;
-    const auto traversal = namePreorder(actors.size(), [&](std::size_t index) -> std::string_view {
-        const auto facts = state.actorFacts(actors[index]);
-        require(facts.has_value());
-        return facts->name;
-    });
-    for (const auto index : traversal) {
+    for (const auto index : agentRosterOrder(content, state)) {
         const auto &actor = actors[index];
         const auto facts = state.actorFacts(actor);
         require(facts.has_value());

@@ -561,12 +561,23 @@ The default Internal Services file bank supplies the reader and encrypted
 parts 0–3 and 5–9. The reader also recognizes part 4 if the gateway contains
 it. File access uses the existing administrator permission.
 
+### Agent roster order
+
+The Directory and [Rankings](services.md#agent-rankings) use
+`hacker-elite:world.agent-roster-order` with the `agent-roster-order-v1`
+capability. Its stateless `run(count) -> nil` export receives the number of
+actors in saved insertion order. `actor_compare(left, right)` compares their
+saved names bytewise using one-based indices. `visit(index)` must emit every
+actor once. The default provider reconstructs the Person tree's root-left-right
+order with equal names inserted on the left. The host forms the agent cohort
+from the returned order, leaving mailboxes and non-agents out of the cohort.
+
 ### Agent Directory projection
 
 The [selected Lua provider](../../packs/hacker-elite/src/game/world/agent_directory.lua)
-owns ordering, fragment matching and row visibility. C++ reads the saved actor
-tree in traversal order and supplies the file slots in bank order. A legacy
-session without actor history supplies just the Player.
+owns handle sorting, fragment matching and row visibility. The host supplies
+the cohort in [agent roster order](#agent-roster-order) and file slots in bank
+order. A legacy session without actor history supplies just the Player.
 
 `hacker-elite:world.agent-directory` requires `agent-directory-projection-v1`
 with a stateless `project(actor_count, file_count) -> nil` export. Host

@@ -18,6 +18,7 @@
     "actor-world-v1": ["behaviors-v1"],
     "agent-directory-projection-v1": ["behaviors-v1"],
     "agent-rankings-v1": ["behaviors-v1"],
+    "agent-roster-order-v1": ["behaviors-v1"],
     "all-deletion-generation-v1": ["behaviors-v1"],
     "all-deletion-news-v1": ["behaviors-v1"],
     "all-file-theft-v1": ["behaviors-v1"],
@@ -956,6 +957,7 @@
     "agent-directory-launch-v1",
     "task-startup-v1",
     "agent-directory-projection-v1",
+    "agent-roster-order-v1",
     "plot-scene-v41",
     "plot-scene-offline-delivery-v1",
     "plot-scene-faith-v1",
@@ -3870,7 +3872,7 @@
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 1027}
     },
     "world.actor-account-traversal": {
-      "script": "src/game/world/actor_account_traversal.lua",
+      "script": "src/game/world/actor_name_traversal.lua",
       "imports": ["name_tree"],
       "state_schema": null,
       "exports": {
@@ -6324,6 +6326,15 @@
         "instructions": 1000000,
         "host_calls": 65536
       }
+    },
+    "world.agent-roster-order": {
+      "script": "src/game/world/actor_name_traversal.lua",
+      "imports": ["name_tree"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["integer"], "result": "nil"}
+      },
+      "limits": {"heap_bytes": 8388608, "instructions": 250000, "host_calls": 16384}
     },
     "world.agent-directory": {
       "script": "src/game/world/agent_directory.lua",

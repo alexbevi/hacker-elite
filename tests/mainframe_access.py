@@ -59,7 +59,7 @@ def replacement(root, base, name, sources):
         if target == 'world.central-mainframe':
             manifest['requires'].append('computer-revelation-v1')
         declaration = copy.deepcopy(model['behaviors'][target])
-        if target == 'world.high-security-monitor':
+        if target in ('world.high-security-monitor', 'world.agent-roster-order'):
             declaration.pop('imports')
         declaration['script'] = f'scripts/{key}.lua'
         manifest['behaviors'][key] = declaration
@@ -90,11 +90,9 @@ if __name__ == '__main__':
                 replacement(root, base, name, rules)
             for name, body in (
                 ('agent-directory-projection', """
-local ordinal = {}
-for i = 1, count do ordinal[host.handle(i)] = i end
-host.row(ordinal.Zebra, "concealed")
-host.row(ordinal.Agent, "concealed")
-host.row(ordinal.Aardvark, "readable")
+for i = 1, count do
+  host.row(i, host.handle(i) == "Aardvark" and "readable" or "concealed")
+end
 """),
                 ('agent-directory-projection-player', """
 local player
@@ -105,10 +103,18 @@ host.row(player, "readable")
 """),
                 ('agent-directory-projection-incomplete', 'host.row(1, "concealed")'),
             ):
-                replacement(root, base, name, [
+                rules = [
                     ('world.agent-directory', 'agent-directory-projection-v1',
                      'return {project=function(count) ' + body + '; return nil end}'),
-                ])
+                ]
+                if name == 'agent-directory-projection':
+                    rules.append(('world.agent-roster-order', 'agent-roster-order-v1', """
+return {run = function(count)
+  for i = count, 1, -1 do host.visit(i) end
+  return nil
+end}
+"""))
+                replacement(root, base, name, rules)
             model = json.loads((base / 'manifest.json').read_text())
             for name, effect, selection in (
                 ('agent-directory-startup-skip', '', 'keep-previous'),
