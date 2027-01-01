@@ -848,6 +848,12 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                         desktop.messages().visible() && encodeSessionRecord(state, content) == beforeInterruptedOrder,
                     "Interrupted hardware order published a debit or delivery");
             click("msgbox_close");
+            click("hardware_market_cpu_308");
+            click("hardware_market_order");
+            require(desktop.takeError().has_value() && desktop.messages().visible() &&
+                        encodeSessionRecord(state, content) == beforeInterruptedOrder,
+                    "Incomplete hardware delivery published a debit or warning");
+            click("msgbox_close");
             click("hardware_market_scroll_up");
             require(!desktop.buttons().get("hardware_market_cpu_309"), "Scrolling up did not move one row");
         }
@@ -942,15 +948,17 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         if (!custom) state.account.balance = expected = 50000;
         const auto oldCpus = state.gateway.cpus;
         if (!custom) {
-            const auto legacy = ContentSet::load({base, root / "legacy-order"}, &shared->data);
-            auto candidate = state;
-            const auto outcome = prepareHardwareOrder(legacy, candidate, {HardwareKind::Cpu, 60, 1000},
-                                                      shared->resources->reader(), {});
-            const auto events = hardwareEvents(candidate);
-            require(outcome == HardwarePurchaseOutcome::Ordered && candidate.account.balance == expected - 1000 &&
-                        events.size() == 2 && events[0].date == state.date + warningDelay &&
-                        events[1].date == state.date + installDelay && events[0].sequence < events[1].sequence,
-                    "Legacy hardware order lost its debit, deadlines or delivery order");
+            for (const auto *pack : {"legacy-order", "hardware-required-driver"}) {
+                const auto legacy = ContentSet::load({base, root / pack}, &shared->data);
+                auto candidate = state;
+                const auto outcome = prepareHardwareOrder(legacy, candidate, {HardwareKind::Cpu, 60, 1000},
+                                                          shared->resources->reader(), {});
+                const auto events = hardwareEvents(candidate);
+                require(outcome == HardwarePurchaseOutcome::Ordered && candidate.account.balance == expected - 1000 &&
+                            events.size() == 2 && events[0].date == state.date + warningDelay &&
+                            events[1].date == state.date + installDelay && events[0].sequence < events[1].sequence,
+                        "Legacy hardware order lost its debit, deadlines or delivery order");
+            }
         }
         order("cpu", "hardware_market_cpu_60", custom ? 777 : 1000);
         if (!custom) {

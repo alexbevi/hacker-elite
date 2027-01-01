@@ -195,6 +195,7 @@
   "hardware-market-v1": ["behaviors-v1"],
   "hardware-market-v2": ["behaviors-v1"],
   "hardware-order-effects-v1": [["hardware-market-v1", "hardware-market-v2"]],
+  "hardware-order-scheduling-v1": ["hardware-order-effects-v1"],
   "hardware-warning-notice-v1": ["behaviors-v1"],
   "high-security-review-systems-v1": ["behaviors-v1", "high-security-v3"],
   "high-security-v3": ["behaviors-v1"],

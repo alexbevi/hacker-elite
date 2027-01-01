@@ -260,6 +260,7 @@ end}}
     manifest = gameplay_pack(custom)
     manifest["id"] = "org.example.hardware-market"
     manifest["requires"].extend(("hardware-market-v2", "hardware-order-effects-v1",
+                                 "hardware-order-scheduling-v1",
                                  "gateway-devices-v1", "gateway-revelation-v1",
                                  "faith-local-v1", "faith-target-v1", "software-launch-v1", "hardware-warning-notice-v1",
                                  "hardware-install-notice-v1", "revelation-clock-v1"))
@@ -312,9 +313,13 @@ end}}
     required["replacements"] = {"hacker-elite:hardware.market": "market"}
     write_json(required_driver / "manifest.json", required)
     source = behavior_script(base, "hardware.market").read_text(encoding="utf-8")
+    scheduling = "    schedule_delivery(date + 810 * 60, date + 840 * 60)"
+    legacy_schedule = "    host.schedule(date + 810 * 60, date + 840 * 60)"
+    assert source.count(scheduling) == 1
     assert source.count("host.require_driver_placement(false)") == 1
     (required_driver / "scripts/market.lua").write_text(
-        source.replace("host.require_driver_placement(false)", "host.require_driver_placement(true)"), encoding="utf-8")
+        source.replace(scheduling, legacy_schedule)
+        .replace("host.require_driver_placement(false)", "host.require_driver_placement(true)"), encoding="utf-8")
     legacy = root / "legacy-order"
     older = gameplay_pack(legacy)
     older["requires"].append("hardware-market-v2")
@@ -324,19 +329,25 @@ end}}
     write_json(legacy / "manifest.json", older)
     charge = '    host.charge_hardware_order("hacker-elite:hardware.market.charge")\n'
     assert stock_market.count(charge) == 1
-    (legacy / older["behaviors"]["market"]["script"]).write_text(stock_market.replace(charge, ""))
+    (legacy / older["behaviors"]["market"]["script"]).write_text(
+        stock_market.replace(charge, "").replace(scheduling, legacy_schedule))
 
     script = stock_market.replace("{60, 1000}", "{60, 777}")
-    script = script.replace("date + 810 * 60, date + 840 * 60", "date + 60, date + 90")
+    script = script.replace(scheduling,
+        '    if category == "cpu" and amount == 308 then\n'
+        '        host.queue_hardware_event("hardware-warning", date + 60)\n'
+        '        return "ordered"\n'
+        '    end\n'
+        '    schedule_delivery(date + 60, date + 90)')
     script = script.replace(
         "    return nil\nend\n\nlocal function order",
         '    for i = 301, 309 do host.offer("cpu", i, 100) end\n'
         "    return nil\nend\n\nlocal function order",
     )
-    ordered = '    return "ordered"'
+    ordered = '\n    return "ordered"'
     assert script.count(ordered) == 1
     script = script.replace(ordered,
-        '    if category == "cpu" and amount == 309 then error("Hardware order interrupted after scheduling") end\n' + ordered)
+        '\n    if category == "cpu" and amount == 309 then error("Hardware order interrupted after scheduling") end' + ordered)
     behavior_script(custom, "market").write_text(script)
     custom_catalog = custom / "locales/en.json"
     catalog = json.loads(custom_catalog.read_text())

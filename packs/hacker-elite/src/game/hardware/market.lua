@@ -1,3 +1,9 @@
+local function schedule_delivery(warning, install)
+    host.queue_hardware_event("hardware-warning", warning)
+    host.queue_hardware_event("hardware-install", install)
+    return nil
+end
+
 local function catalogue()
     for _, item in ipairs({{20, 250}, {60, 1000}, {80, 1300}, {100, 3000},
                            {120, 5000}, {150, 8000}, {200, 12000}}) do
@@ -31,7 +37,7 @@ local function order(category, amount, price, balance, memory, memory_limit, ban
         end
     end
     host.charge_hardware_order("hacker-elite:hardware.market.charge")
-    host.schedule(date + 810 * 60, date + 840 * 60)
+    schedule_delivery(date + 810 * 60, date + 840 * 60)
     return "ordered"
 end
 
@@ -70,4 +76,4 @@ local function deliver(category, amount, cpus, cpu_limit, memory, memory_limit, 
     return nil
 end
 
-return {catalogue = catalogue, order = order, deliver = deliver}
+return {catalogue = catalogue, order = order, deliver = deliver, schedule_delivery = schedule_delivery}

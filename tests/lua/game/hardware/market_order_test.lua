@@ -11,7 +11,8 @@ end
 local function accepted_order()
   local date = 100
   host.expect_string("charge_hardware_order", market .. ".charge")
-  host.expect_integers("schedule", date + 810 * 60, date + 840 * 60)
+  host.expect_string_integer("queue_hardware_event", "hardware-warning", date + 810 * 60)
+  host.expect_string_integer("queue_hardware_event", "hardware-install", date + 840 * 60)
   assert(host.order("cpu", 60, 1000, 1000, 16, 32, 4, date) == "ordered")
   return nil
 end

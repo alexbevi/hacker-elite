@@ -122,6 +122,7 @@
     "gateway-restore-v1",
     "hardware-market-v2",
     "hardware-order-effects-v1",
+    "hardware-order-scheduling-v1",
     "hardware-warning-notice-v1",
     "hardware-install-notice-v1",
     "hardware-delivery-effects-v1",
@@ -2613,6 +2614,13 @@
         "instructions": 200000,
         "host_calls": 512,
         "heap_bytes": 1048576
+      }
+    },
+    "hardware.order-legacy-scheduling": {
+      "script": "src/game/hardware/market.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "schedule_delivery", "arguments": ["integer", "integer"], "result": "nil"}
       }
     },
     "gateway.delivery-compatibility": {

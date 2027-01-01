@@ -177,9 +177,14 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
     require(candidate.worldSchedule && candidate.mail);
     const auto limits = capacity(resources, candidate.gateway);
     const auto balance = candidate.financial ? playerBalance(content, candidate, cancellation) : candidate.account.balance;
-    const bool scriptedEffects = content.behavior(hardwareMarketTarget).requirements.contains("hardware-order-effects-v1");
+    const auto selected = content.behavior(hardwareMarketTarget);
+    constexpr char schedulingFeature[] = "hardware-order-scheduling-v1";
+    const bool scriptedEffects = selected.requirements.contains("hardware-order-effects-v1");
+    const bool scriptedScheduling = selected.requirements.contains(schedulingFeature);
     bool running = false, charged = false;
-    std::optional<std::pair<std::uint32_t, std::uint32_t>> dates;
+    std::optional<std::pair<std::uint32_t, std::uint32_t>> legacyDates;
+    std::uint32_t lastDeadline = candidate.date;
+    unsigned queuedEvents = 0;
     std::exception_ptr effectFailure;
     const auto apply = [&](auto effect) -> ScriptValue {
         require(!effectFailure);
@@ -195,22 +200,41 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
         candidate = preparePlayerBalanceChange(content, candidate, -order.price, description, cancellation);
         charged = true;
     };
-    const auto queueDelivery = [&] {
-        auto &schedule = *candidate.worldSchedule;
-        auto payload = SessionRecordCodec::hardwareJson(order).dump();
-        schedule.insertPack(dates->first, {"hacker-elite", std::string(hardwareWarningEventName), payload, true});
-        schedule.insertPack(dates->second, {"hacker-elite", std::string(hardwareInstallEventName), std::move(payload), true});
+    const auto queueEvent = [&](std::span<const ScriptValue> args) -> ScriptValue {
+        const auto &event = std::get<std::string>(args[0]);
+        const auto deadline = natural(args[1]);
+        require(charged && deadline > lastDeadline);
+        require((queuedEvents == 0 && event == hardwareWarningEventName) ||
+                (queuedEvents == 1 && event == hardwareInstallEventName));
+        candidate.worldSchedule->insertPack(deadline,
+            {"hacker-elite", event, SessionRecordCodec::hardwareJson(order).dump(), true});
+        lastDeadline = deadline;
+        ++queuedEvents;
+        return {};
     };
-    std::vector<ScriptHostFunction> hosts{
-        {"schedule", {Kind::Integer, Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
-            require(running && !dates && (!scriptedEffects || charged));
+    const auto queueLegacyDelivery = [&] {
+        const std::array<ScriptValue, 2> arguments{std::int64_t(legacyDates->first), std::int64_t(legacyDates->second)};
+        invokeCheckedPackEffect(content, "hacker-elite:hardware.order-legacy-scheduling", schedulingFeature,
+            {{"queue_hardware_event", {Kind::String, Kind::Integer}, Kind::Nil, queueEvent}},
+            cancellation, arguments);
+        require(queuedEvents == 2);
+    };
+    std::vector<ScriptHostFunction> hosts;
+    if (scriptedScheduling) {
+        hosts.push_back({"queue_hardware_event", {Kind::String, Kind::Integer}, Kind::Nil, [&](auto args) {
+            require(running);
+            return apply([&] { queueEvent(args); });
+        }});
+    } else {
+        hosts.push_back({"schedule", {Kind::Integer, Kind::Integer}, Kind::Nil, [&](auto args) -> ScriptValue {
+            require(running && !legacyDates && (!scriptedEffects || charged));
             const auto warning = natural(args[0]);
             const auto install = natural(args[1]);
             require(candidate.date < warning && warning < install);
-            dates.emplace(warning, install);
-            return scriptedEffects ? apply(queueDelivery) : ScriptValue{};
-        }}
-    };
+            legacyDates.emplace(warning, install);
+            return scriptedEffects ? apply(queueLegacyDelivery) : ScriptValue{};
+        }});
+    }
     if (scriptedEffects) {
         hosts.push_back({"charge_hardware_order", {Kind::String}, Kind::Nil, [&](auto args) {
             require(running && !charged);
@@ -241,17 +265,19 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
         throw;
     }
     if (effectFailure) std::rethrow_exception(effectFailure);
-    require((outcome == "ordered") == dates.has_value());
-    if (scriptedEffects) require(charged == dates.has_value());
+    const bool ordered = outcome == "ordered";
+    require(queuedEvents == (ordered && scriptedEffects ? 2u : 0u));
+    if (!scriptedScheduling) require(legacyDates.has_value() == ordered);
+    if (scriptedEffects) require(charged == ordered);
     if (outcome == "credits") return HardwarePurchaseOutcome::Credits;
     if (outcome == "capacity") return HardwarePurchaseOutcome::Capacity;
     if (outcome == "security-slot") return HardwarePurchaseOutcome::SecuritySlot;
     if (outcome == "driver-space") return HardwarePurchaseOutcome::DriverSpace;
     if (outcome == "denied") return HardwarePurchaseOutcome::Denied;
-    require(dates.has_value());
+    require(ordered);
     if (!scriptedEffects) {
         charge(marketText("charge"));
-        queueDelivery();
+        queueLegacyDelivery();
     }
     candidate.validate(content);
     return HardwarePurchaseOutcome::Ordered;

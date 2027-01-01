@@ -325,15 +325,19 @@ Installation accepts a category-matching `cpu`, `memory` or `modem` action,
 or `refund`. A memory expansion must fit the current definition. Proximity is
 a signed 32-bit result. An older unknown observation stays unknown.
 
-With `hardware-order-effects-v1`, an accepted order calls
+With `hardware-order-scheduling-v1`, an accepted order calls
 `host.charge_hardware_order(description_key)` once with a qualified catalog
-key available to the provider. Then it calls `host.schedule(warning_date,
-install_date)` once and returns `ordered`. The host binds the debit and both
-events to the selected offer. It stages the warning first and publishes both
-events with the debit after validation. A refusal returns before staging
-effects. An error discards the entire candidate. Earlier providers call
-`schedule` to declare deadlines and the host applies the effects after they
-return `ordered`.
+key available to the provider. It then calls `host.queue_hardware_event(name,
+deadline)` for `hardware-warning` followed by `hardware-install` and returns
+`ordered`. The host checks the phase and deadline of each event and binds both
+to the selected offer. The debit and both events publish together. A refusal
+stages no effects. An error or incomplete order discards the entire candidate.
+
+Earlier providers call `host.schedule(warning_date, install_date)`. With
+`hardware-order-effects-v1`, they call it after charging. For older providers,
+the host applies the debit and delivery after they return `ordered`. Both paths
+use `hardware.order-legacy-scheduling` to translate the dates into the same
+Lua event sequence.
 
 The default rejects insufficient credit before capacity. It charges immediately
 and schedules a warning at +810 minutes and installation at +840 minutes.
