@@ -1247,22 +1247,23 @@ return {order = function(route)
 end}
 """, encoding="utf-8")
     write_json(manifest_path, manifest)
+    modules = {"desktop_input_order": scripts / "input_order.lua"}
     for name in ("early-input-development", "form-input-development", "post-input-development"):
-        pack = view_pack(root, "0.1.0", name, "desktop-early-input")
+        pack = view_pack(root, "0.1.0", name, "desktop-early-input", modules=modules)
         (pack / "layout.lua").write_bytes((scripts / "early_input.lua").read_bytes())
         manifest_path = pack / "manifest.json"
         manifest = json.loads(manifest_path.read_text())
         shared = "form_input_routes"
         (pack / f"{shared}.lua").write_bytes((scripts / f"{shared}.lua").read_bytes())
-        manifest["view_modules"] = {shared: {"script": f"{shared}.lua"}}
-        for part in ("form_input", "form_input_recovery", "fallback_input", "input_followup", "input_preparation"):
+        manifest["view_modules"][shared] = {"script": f"{shared}.lua"}
+        for part in ("form_input", "form_input_recovery", "fallback_input", "input_followup",
+                     "input_preparation", "input_order_policy"):
             script = f"{part}.lua"
             (pack / script).write_bytes((scripts / script).read_bytes())
             manifest["views"][part.replace("_", "-")] = {
                 "script": script, "replaces": f"hacker-elite:desktop-{part.replace('_', '-')}",
+                "imports": [shared if part in ("form_input", "form_input_recovery") else "desktop_input_order"],
             }
-            if part in ("form_input", "form_input_recovery"):
-                manifest["views"][part.replace("_", "-")]["imports"] = [shared]
         write_json(manifest_path, manifest)
 
 
@@ -1299,20 +1300,41 @@ end
 return {route = route}
 """, encoding="utf-8")
 
-    for name, order in (("fallback-controls-first", "controls form"), ("fallback-invalid", "form form")):
+    for name, order in (
+        ("fallback-controls-first", "controls form"),
+        ("fallback-invalid", "form form"),
+        ("fallback-recovery-controls-first", "form form"),
+    ):
         pack = view_pack(root, "0.1.0", name, "desktop-fallback-input")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
-        if name == "fallback-controls-first":
-            manifest_path = pack / "manifest.json"
-            manifest = json.loads(manifest_path.read_text())
+        manifest_path = pack / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        if name == "fallback-invalid":
+            for phase in ("preparation", "followup"):
+                script = f"{phase}.lua"
+                manifest["views"][phase] = {
+                    "script": script, "replaces": f"hacker-elite:desktop-input-{phase}",
+                }
+                (pack / script).write_text('return {order = function() return "" end}', encoding="utf-8")
+        else:
             manifest["views"]["form"] = {"script": "form.lua", "replaces": "hacker-elite:desktop-form-input"}
-            write_json(manifest_path, manifest)
+            if name == "fallback-recovery-controls-first":
+                manifest["views"]["recovery"] = {
+                    "script": "recovery.lua", "replaces": "hacker-elite:desktop-input-order-policy",
+                }
+                (pack / "recovery.lua").write_text("""
+return {order = function(phase)
+    assert(phase == "fallback")
+    return "controls form"
+end}
+""", encoding="utf-8")
             (pack / "form.lua").write_text("""
 return {route = function(owner, _, _, modal)
     assert(owner == "links" and not modal, "Form received an event claimed by the modal")
     return "form"
 end}
 """, encoding="utf-8")
+        write_json(manifest_path, manifest)
 
 
 def app_checks(app, root, data, base):

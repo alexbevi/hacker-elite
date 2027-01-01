@@ -206,39 +206,20 @@ std::vector<Action> desktopSelection(std::string names, const DesktopOperation<A
 }
 
 template<class Action, std::size_t Count>
-std::vector<Action> desktopOrder(const ContentSet &content, std::string_view target,
-                                 const DesktopOperation<Action> (&operations)[Count], std::span<const Action> legacyPrefix = {},
-                                 std::size_t legacyTail = 0) {
-    const auto view = content.activateView(target);
-    auto candidate = desktopSelection(std::get<std::string>(view->invoke("order", {})), operations);
-    auto prefix = candidate.begin();
-    for (const auto action : legacyPrefix) {
-        if (prefix != candidate.end() && *prefix == action)
-            ++prefix;
-        else if (std::ranges::find(candidate, action) == candidate.end())
-            prefix = candidate.insert(prefix, action) + 1;
-    }
-    if (legacyTail && candidate.size() == Count - legacyTail) {
-        const auto tail = std::span{operations}.last(legacyTail);
-        if (std::ranges::none_of(tail, [&](const auto &operation) {
-                return std::ranges::find(candidate, operation.action) != candidate.end();
-            })) {
-            for (const auto &operation : tail)
-                candidate.push_back(operation.action);
-        }
-    }
-    if (candidate.size() != Count)
+std::vector<Action> checkedDesktopOrder(std::vector<Action> order, const DesktopOperation<Action> (&)[Count]) {
+    if (order.size() != Count)
         throw std::runtime_error("Desktop order omitted operations");
-    return candidate;
+    return order;
 }
 
 template<class Action, std::size_t Count, class ReportRecovery>
 std::vector<Action> desktopOrderWithRecovery(const ContentSet &content, std::string_view target,
                                         const DesktopOperation<Action> (&operations)[Count],
-                                        bool recover, ReportRecovery reportRecovery,
-                                        std::span<const Action> legacyPrefix = {}, std::size_t legacyTail = 0) {
+                                        bool recover, ReportRecovery reportRecovery) {
     try {
-        return desktopOrder(content, target, operations, legacyPrefix, legacyTail);
+        const auto view = content.activateView(target);
+        return checkedDesktopOrder(desktopSelection(std::get<std::string>(view->invoke("order", {})), operations),
+                                   operations);
     } catch (const std::exception &error) {
         if (!recover) throw std::runtime_error(std::string(target) + ": " + error.what());
         reportRecovery();
@@ -247,6 +228,39 @@ std::vector<Action> desktopOrderWithRecovery(const ContentSet &content, std::str
         for (const auto &operation : operations)
             order.push_back(operation.action);
         return order;
+    }
+}
+
+template<class Action, std::size_t Count, class ReportRecovery>
+std::vector<Action> desktopInputOrder(const ContentSet &content, std::string_view target, std::string_view phase,
+                                     const DesktopOperation<Action> (&operations)[Count],
+                                     bool recover, ReportRecovery reportRecovery) {
+    constexpr auto policyTarget = "hacker-elite:desktop-input-order-policy";
+    try {
+        const auto view = content.activateView(target);
+        auto order = desktopSelection(std::get<std::string>(view->invoke("order", {})), operations);
+        if (order.size() == Count) return order;
+
+        const auto policy = content.activateView(policyTarget);
+        std::vector<ScriptValue> args{std::string(phase)};
+        args.reserve(order.size() + 1);
+        for (const auto action : order) {
+            const auto selected = std::ranges::find(operations, action, &DesktopOperation<Action>::action);
+            args.emplace_back(std::string(selected->name));
+        }
+        auto completed = std::get<std::string>(policy->invoke("complete", args));
+        return checkedDesktopOrder(desktopSelection(std::move(completed), operations), operations);
+    } catch (const std::exception &error) {
+        if (!recover) throw std::runtime_error(std::string(target) + ": " + error.what());
+        reportRecovery();
+    }
+    try {
+        const auto policy = content.activateView(policyTarget);
+        const std::array<ScriptValue, 1> args{std::string(phase)};
+        auto order = std::get<std::string>(policy->invoke("order", args));
+        return checkedDesktopOrder(desktopSelection(std::move(order), operations), operations);
+    } catch (const std::exception &error) {
+        throw std::runtime_error(std::string(policyTarget) + " (" + std::string(phase) + "): " + error.what());
     }
 }
 } // namespace
@@ -4780,7 +4794,7 @@ std::vector<Desktop::InputPreparation> Desktop::selectInputPreparation(const Con
         }},
     };
     constexpr auto target = "hacker-elite:desktop-input-preparation";
-    return desktopOrderWithRecovery(content, target, operations, recover, [&] {
+    return desktopInputOrder(content, target, "preparation", operations, recover, [&] {
         record(target, "Invalid Desktop input preparation order; using recovery order");
     });
 }
@@ -4996,13 +5010,9 @@ std::vector<Desktop::InputHandler> Desktop::selectEarlyInput(const ContentSet &c
         }},
     };
     constexpr auto target = "hacker-elite:desktop-early-input";
-    constexpr std::array<InputHandler, 8> legacyPrefix{
-        deliverDevelopmentShortcut, deliverSimulationInput, deliverSecondaryRelease, deliverCapturedPointer,
-        tracker, notification, launcher, memory,
-    };
-    auto order = desktopOrderWithRecovery(content, target, handlers, recover, [&] {
+    auto order = desktopInputOrder(content, target, "early", handlers, recover, [&] {
         record(target, "Invalid Desktop early input order; using recovery order");
-    }, std::span<const InputHandler>{legacyPrefix});
+    });
     const auto ordinary = std::ranges::find_if(order, [&](InputHandler handler) {
         return std::ranges::find(handlers, handler, &DesktopOperation<InputHandler>::action)->needsInputPreparation;
     });
@@ -5077,7 +5087,7 @@ std::vector<Desktop::InputHandler> Desktop::selectFallbackInput(const ContentSet
         }},
     };
     constexpr auto target = "hacker-elite:desktop-fallback-input";
-    return desktopOrderWithRecovery(content, target, handlers, recover, [&] {
+    return desktopInputOrder(content, target, "fallback", handlers, recover, [&] {
         record(target, "Invalid Desktop fallback input order; using recovery order");
     });
 }
@@ -5098,10 +5108,9 @@ std::vector<Desktop::InputFollowup> Desktop::selectInputFollowup(const ContentSe
         {"task-views", [](Desktop &d, const SDL_Event &, std::uint32_t now) { d.serviceTasks(now); }},
     };
     constexpr auto target = "hacker-elite:desktop-input-followup";
-    constexpr std::size_t legacyOperationCount = 2;
-    return desktopOrderWithRecovery(content, target, operations, recover, [&] {
+    return desktopInputOrder(content, target, "followup", operations, recover, [&] {
         record(target, "Invalid Desktop input follow-up order; using recovery order");
-    }, std::span<const InputFollowup>{}, std::size(operations) - legacyOperationCount);
+    });
 }
 
 void Desktop::consumeLanViewRequest() {

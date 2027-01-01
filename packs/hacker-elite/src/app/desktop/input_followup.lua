@@ -1,7 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local policy = (...).desktop_input_order
+
 local function order()
-  return "tutorial-pointer composer-focus consume-actions revelation-release report-errors task-views"
+  return policy.order("followup")
 end
 
 return {order = order}

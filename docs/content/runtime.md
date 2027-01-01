@@ -2098,9 +2098,17 @@ before publication. A failed reload keeps the last accepted policies.
 The [early input view](../../packs/hacker-elite/src/app/desktop/early_input.lua)
 exports `order()`. It returns a whitespace-separated list containing each
 handler ID in that module once. Desktop tries the handlers in that order
-until one accepts the event. For older lists, Desktop supplies omitted
+until one accepts the event. For older lists, the bundled Lua policy supplies omitted
 priority handlers and observers in their default positions before the
 ordinary handlers, preserving explicit placements.
+
+The [input order policy](../../packs/hacker-elite/src/app/desktop/input_order_policy.lua)
+receives `complete(phase, ...)` with the individual operation IDs for an
+incomplete order and `order(phase)` for startup recovery. Phases are
+`preparation`, `early`, `fallback` and `followup`. C++ validates the
+result against the phase's available operations.
+The bundled views and recovery policy share their defaults. If both startup
+orders fail validation, Desktop preparation fails and Frontend handles the error.
 
 [Layer reload](#desktop-layer-order) selects the preparation, early, fallback
 and follow-up orders, the early input services, and the routing policies for
@@ -2130,7 +2138,7 @@ resolves its current views and gives them the event timestamp. The task-window
 phases `decypher-panels`, `voice-analysers` and `file-tools` deliver preparation
 to windows registered for that phase, in registration order. File-tool windows
 refresh their task interaction state before input delivery. A missing or
-invalid startup order uses the native recovery order. A rejected reload keeps
+invalid startup order uses the Lua recovery policy. A rejected reload keeps
 the accepted order and the live views.
 
 File tools, IP Lookup and the remote page get the first opportunity to
@@ -2233,7 +2241,7 @@ supplies `order()` when Desktop opens. It orders delivery after the early
 handlers decline. The result lists `form` and `controls`
 once each. The default is `form controls`. A handler that declines leaves the
 event available to the next. An invalid startup order reports an error and
-uses the default order for recovery.
+asks the input order policy for recovery.
 
 The [form input view](../../packs/hacker-elite/src/app/desktop/form_input.lua)
 receives `route(owner, enter, running, modal, operation)` for an available
@@ -2269,9 +2277,8 @@ Delivery stops if a service retires Desktop. An early handler that accepts
 the event skips this phase.
 
 Custom orders list each operation once. An existing order containing only
-`tutorial-pointer` and `composer-focus` keeps its observer order and appends
-the four services in their default order. An invalid startup order reports
-an error and uses the recovery order. An invalid reload keeps the accepted
+`tutorial-pointer` and `composer-focus` keeps its observer order when the
+bundled Lua policy appends the four services. An invalid reload keeps the accepted
 input routes and service order.
 
 ### Frontend screen identity
