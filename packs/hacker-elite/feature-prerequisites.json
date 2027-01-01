@@ -9,6 +9,7 @@
   "actor-account-debit-v1": ["behaviors-v1"],
   "actor-account-order-v1": ["behaviors-v1"],
   "actor-account-indices-v1": ["behaviors-v1"],
+  "actor-account-split-debit-v1": ["actor-account-balance-v1", "actor-account-debit-v1"],
   "actor-account-traversal-v1": ["behaviors-v1"],
   "actor-connections-v1": ["behaviors-v1"],
   "actor-history-preservation-v1": ["behaviors-v1"],

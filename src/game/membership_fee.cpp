@@ -8,6 +8,7 @@
 #include "game/world_schedule.h"
 #include <algorithm>
 #include <array>
+#include <map>
 #include <memory>
 
 namespace HackerElite {
@@ -49,8 +50,8 @@ std::int32_t ownedBalance(const SessionState &state, PersonId person, const Fina
     return owned->balance;
 }
 
-std::unique_ptr<BehaviorInstance> activateNpcDebit(const ContentSet &content, ScriptCancellation cancellation) {
-    constexpr auto target = "hacker-elite:world.actor-account-debit";
+std::unique_ptr<BehaviorInstance> activateNpcDebit(const ContentSet &content, std::string_view target,
+                                                  ScriptCancellation cancellation) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto subtract = exports.find("subtract");
@@ -159,18 +160,26 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
         _effects.push_back({actors[i], BalanceWrite{account, before, static_cast<std::int32_t>(balance),
                                                     std::move(receipt)}});
     };
-    std::unique_ptr<BehaviorInstance> npcDebit;
-    const auto debit = [&](std::size_t i, std::int32_t fee, const SessionText &receipt, std::string rawReceipt) {
-        if (std::holds_alternative<PlayerActor>(actors[i])) {
-            claimDebit(i);
-            _effects.push_back({actors[i], PlayerDebit{fee, receipt}});
-            return;
-        }
-        writeBalance(i, std::move(rawReceipt), [&](std::int32_t before) {
-            if (!npcDebit) npcDebit = activateNpcDebit(content, cancellation);
+    const auto debitPlayer = [&](std::size_t i, std::int32_t fee, const SessionText &receipt) {
+        require(std::holds_alternative<PlayerActor>(actors[i]));
+        claimDebit(i);
+        _effects.push_back({actors[i], PlayerDebit{fee, receipt}});
+    };
+    std::map<std::string, std::unique_ptr<BehaviorInstance>, std::less<>> npcDebitRules;
+    const auto debitPerson = [&](std::string_view rule, std::size_t i, std::int32_t fee, std::string receipt) {
+        writeBalance(i, std::move(receipt), [&](std::int32_t before) {
+            auto provider = npcDebitRules.find(rule);
+            if (provider == npcDebitRules.end())
+                provider = npcDebitRules.emplace(std::string(rule), activateNpcDebit(content, rule, cancellation)).first;
             const std::array<ScriptValue, 2> args{std::int64_t(before), std::int64_t(fee)};
-            return std::get<std::int64_t>(npcDebit->invoke("subtract", args, cancellation));
+            return std::get<std::int64_t>(provider->second->invoke("subtract", args, cancellation));
         });
+    };
+    const auto legacyDebit = [&](std::size_t i, std::int32_t fee, const SessionText &receipt, std::string rawReceipt) {
+        if (std::holds_alternative<PlayerActor>(actors[i]))
+            debitPlayer(i, fee, receipt);
+        else
+            debitPerson("hacker-elite:world.actor-account-debit", i, fee, std::move(rawReceipt));
     };
     const auto notify = [&](std::size_t i, MailResponse notice) {
         require(!settled[i].notified);
@@ -194,14 +203,35 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
         {"has_account", {Integer}, Boolean, [&](auto args) -> ScriptValue {
             return hasAccount(index(args[0]));
         }},
-        {"debit", {Integer, Integer, String}, Nil, [&](auto args) -> ScriptValue {
+    };
+    if (selected.requirements.contains("actor-account-split-debit-v1")) {
+        hosts.push_back({"debit_player", {Integer, Integer, String}, Nil, [&](auto args) -> ScriptValue {
             const auto i = index(args[0]);
             const auto fee = feeAmount(args[1]);
             const auto receipt = message(args[2]);
-            debit(i, fee, receipt, content.lookupOwnerDefaultText(target, receipt.key));
+            (void)content.lookupOwnerDefaultText(target, receipt.key);
+            debitPlayer(i, fee, receipt);
             return {};
-        }}
-    };
+        }});
+        hosts.push_back({"debit_person", {String, Integer, Integer, String}, Nil, [&](auto args) -> ScriptValue {
+            const auto i = index(args[1]);
+            const auto fee = feeAmount(args[2]);
+            const auto owner = target.substr(0, target.find(':'));
+            const auto rule = requirePackBehavior(std::get<std::string>(args[0]), owner, selected.provider,
+                                                  "Unavailable actor account debit rule");
+            auto receipt = content.lookupOwnerDefaultText(target, std::get<std::string>(args[3]));
+            debitPerson(rule, i, fee, std::move(receipt));
+            return {};
+        }});
+    } else {
+        hosts.push_back({"debit", {Integer, Integer, String}, Nil, [&](auto args) -> ScriptValue {
+            const auto i = index(args[0]);
+            const auto fee = feeAmount(args[1]);
+            const auto receipt = message(args[2]);
+            legacyDebit(i, fee, receipt, content.lookupOwnerDefaultText(target, receipt.key));
+            return {};
+        }});
+    }
     if (selected.requirements.contains("actor-account-balance-v1")) {
         hosts.push_back({"is_player", {Integer}, Boolean, [&](auto args) -> ScriptValue {
             return std::holds_alternative<PlayerActor>(actors[index(args[0])]);
@@ -250,7 +280,7 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
             legacyCharge = content.activate(policy, {
                 {"debit", {}, Nil, [&](auto) -> ScriptValue {
                     require(legacyRequest && legacyRequest->receipt);
-                    debit(legacyRequest->actor, legacyRequest->fee, *legacyRequest->receipt, legacyRequest->rawReceipt);
+                    legacyDebit(legacyRequest->actor, legacyRequest->fee, *legacyRequest->receipt, legacyRequest->rawReceipt);
                     return {};
                 }},
                 {"notice", {String, String}, Nil, [&](auto args) -> ScriptValue {

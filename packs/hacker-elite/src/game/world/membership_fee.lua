@@ -13,7 +13,14 @@ local function next_deadline(date, initial)
 end
 
 local function collect_from(actor)
-  if host.has_account(actor) then host.debit(actor, fee, text .. "receipt") end
+  if host.has_account(actor) then
+    local receipt = text .. "receipt"
+    if host.is_player(actor) then
+      host.debit_player(actor, fee, receipt)
+    else
+      host.debit_person("world.actor-account-debit", actor, fee, receipt)
+    end
+  end
   host.send_notice(actor, sender, text .. "sender", text .. "subject", text .. "body", "fee", fee)
 end
 

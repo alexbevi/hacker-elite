@@ -11,7 +11,7 @@ local function run(due, sequence)
     assert(host.notice_fee(0) == 300 and host.notice_fee(1) == 300, provider)
     assert(host.deadline(0) == due + 30 * 86400 and host.deadline(1) == due + 30 * 86400, provider)
     assert(host.sequence(0) == sequence and host.sequence(1) == sequence + 1, provider)
-    assert(host.same_save(), provider)
+    assert(host.same_rng() and host.same_save(), provider)
   end
 
   for _, legacy in ipairs({false, true}) do

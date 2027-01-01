@@ -253,6 +253,7 @@
     "membership-fee-notice-v1",
     "actor-account-balance-v1",
     "actor-account-debit-v1",
+    "actor-account-split-debit-v1",
     "actor-account-indices-v1",
     "actor-account-traversal-v1",
     "pack-actor-account-effects-v1",

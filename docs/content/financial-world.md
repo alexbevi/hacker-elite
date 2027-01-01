@@ -609,9 +609,10 @@ to traverse the captured actors in native preorder. It sends a 300-credit notice
 actor with a positive rating and debits the actor if `host.has_account(index)`
 is true.
 
-The behavior can request one `host.debit(index, fee, receipt)` per actor.
-It requires a current account, a positive signed-32 fee and a qualified
-plain-text receipt key. The rule has no RNG host.
+The bundled rule uses the [explicit actor-account debit operations](sessions.md#event-actor-account-effects).
+It identifies the Player and selects the balance calculator for each NPC
+charge. A debit requires a current account, a positive signed-32 fee and a
+qualified plain-text receipt key. The rule has no RNG host.
 
 With `membership-fee-notice-v1`, Lua requests one
 `host.send_notice(index, identity, from, subject, body, argument, value)` per

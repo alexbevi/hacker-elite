@@ -3128,15 +3128,21 @@ person_balance(index: integer) -> integer
 set_person_balance(index: integer, balance: integer, receipt: string) -> nil
 ```
 
-Amount-based NPC charges use the selected
-[`world.actor-account-debit`](../../packs/hacker-elite/src/game/world/actor_account_debit.lua)
-rule. It requires `actor-account-debit-v1`, a null state schema and
-`subtract(balance: integer, fee: integer) -> integer`. The host activates it
-once per preparation when an NPC debit is first requested. The bundled rule
-subtracts with signed 32-bit wrapping. Both `debit` and the older combined
-`charge` use the same rule. Player debits use the selected overdraft rule.
+The bundled rule declares `actor-account-split-debit-v1` and uses
+`host.debit_player(index, amount, receipt)` for a Player charge or
+`host.debit_person(rule, index, amount, receipt)` for an NPC charge. The
+NPC operation reads the captured account balance and calls the named rule.
+The name uses the same pack scope as recurring cadence. Declare
+`actor-account-debit-v1` with a null state schema and
+`subtract(balance: integer, fee: integer) -> integer` on the selected
+calculator. Each calculator is activated on its first use in a preparation.
 
-Either NPC balance operation requires the owner of the selected account and
+The bundled [calculator](../../packs/hacker-elite/src/game/world/actor_account_debit.lua)
+`world.actor-account-debit` subtracts with signed 32-bit wrapping. Older
+`host.debit` and combined `host.charge` calls select this behavior for NPCs.
+Player debits use the selected overdraft rule.
+
+An NPC balance write requires the owner of the selected account and
 counts as the actor's one debit. Preparation captures the account and its
 original balance and stages a signed 32-bit replacement with a receipt.
 Application checks the selection and original balance again, then writes
