@@ -39,7 +39,7 @@ local function reload_view(instance, phase)
   host.select_manifest("software-tracker-reload", phase)
   host.key("F5", false)
   if phase == "rejected" then
-    assert(host.modal() and host.contains(host.diagnostic(), "fixture Tracker report reload"))
+    assert(host.modal() and host.contains(host.diagnostic(), "Duplicate canvas task report"))
     assert(host.control(body) == old_body and host.control(close) == old_close)
     host.dismiss()
   else

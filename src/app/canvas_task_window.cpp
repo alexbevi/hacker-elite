@@ -182,6 +182,37 @@ ViewCanvas::Caption CanvasTaskWindow::prepareStatus(Page &page, const ContentSet
     return page.canvas->prepareLiveCaption(*live.caption, text, RemoteTextStyle::CenteredCaption);
 }
 
+bool CanvasTaskWindow::publishReport(Page &page, const ContentSet &source, ReportPhase phase, int scroll) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    const auto &model = std::get<Document>(_model);
+    bool published = false;
+    model.observe(phase, [&](bool known, int count, std::vector<ScriptHostFunction> hosts,
+                             const Document::Arguments &arguments) {
+        if (published) throw std::logic_error("Duplicate canvas document observation");
+        std::optional<WrappedTextInput> document;
+        bool reset = false;
+        hosts.push_back({"format", {String, Integer}, String, [&](auto values) -> ScriptValue {
+            const auto index = number(values[1], 0, count);
+            return source.viewText(_target, _shared.locale, string(values[0]), arguments(index)).message.text;
+        }});
+        hosts.push_back({"report", {String, Boolean}, Nil, [&](auto values) -> ScriptValue {
+            if (document) throw std::runtime_error("Duplicate canvas task report");
+            document.emplace(string(values[0]), _shared.locale, !_shared.localized && _shared.locale == "en");
+            reset = std::get<bool>(values[1]);
+            return {};
+        }});
+        const std::array<ScriptValue, 4> args{page.state, "report", known, std::int64_t(count)};
+        auto state = source.invokeView(_target, "handle", args, std::move(hosts), model.limits);
+        if (!document) throw std::runtime_error("Missing canvas task report");
+        page.document->setText(std::move(*document));
+        page.document->scrollToLine(reset ? 0 : scroll);
+        page.state = std::move(state);
+        published = true;
+    });
+    return published;
+}
+
 void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std::uint32_t now) {
     using namespace ViewArguments;
     using enum ScriptKind;
@@ -319,11 +350,8 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
         const auto controls = next.document->registrations();
         next.controls.insert(next.controls.end(), controls.begin(), controls.end());
         for (const auto &button : next.controls) _buttons.bringToFront(button->id());
-        if (!_wake) {
-            const auto &report = std::get<Document>(_model).report;
-            if (auto presented = report(source, _target, next.state, *next.document, _page.document->scrollIndex(), ReportPhase::Reload))
-                next.state = std::move(*presented);
-        }
+        if (!_wake)
+            publishReport(next, source, ReportPhase::Reload, _page.document->scrollIndex());
     }
     if (const auto *model = interactive()) {
         if (model->observation) {
@@ -554,12 +582,9 @@ void CanvasTaskWindow::serviceUpdate(std::uint32_t now, bool blocked) {
 
     _page.canvas->update(now);
     if (!_page.document || (_wake && now - *_wake >= 0x80000000u)) return;
-    const auto &report = std::get<Document>(_model).report;
     const auto phase = _wake ? ReportPhase::Reveal : ReportPhase::Update;
-    if (auto state = report(content(), _target, _page.state, *_page.document, _page.document->scrollIndex(), phase)) {
-        _page.state = std::move(*state);
+    if (publishReport(_page, content(), phase, _page.document->scrollIndex()))
         _wake.reset();
-    }
 }
 
 void CanvasTaskWindow::draw() {

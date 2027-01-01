@@ -22,9 +22,11 @@ public:
 
     enum class ReportPhase { Reveal, Update, Reload };
     struct Document {
+        using Arguments = std::function<MessageArguments(int)>;
+        using Present = std::function<void(bool known, int count, std::vector<ScriptHostFunction>, const Arguments &)>;
         std::function<bool()> active;
-        std::function<std::optional<std::string>(const ContentSet &, std::string_view target, const std::string &state,
-            ScrollText &, int scroll, ReportPhase)> report;
+        std::function<void(ReportPhase, const Present &)> observe;
+        ScriptLimits limits;
     };
     class Editor {
     public:
@@ -155,6 +157,7 @@ private:
     std::optional<PendingCommand> respond(std::string_view event);
     void updateInteractive(const Interactive &model, bool blocked);
     bool documentView() const { return std::holds_alternative<Document>(_model); }
+    bool publishReport(Page &page, const ContentSet &source, ReportPhase phase, int scroll);
     bool editableView() const { return editor() != nullptr; }
     void dispatchInput(const std::string &action, bool blocked);
     void compose(const ContentSet &content, std::string state, std::uint32_t now);

@@ -310,10 +310,10 @@ world state and uses no additional save fields.
 
 The [selected Lua view](../../packs/hacker-elite/src/ui/tasks/revelation_tracker.lua)
 owns the layout, listening deadline, row filter and captions. The
-[report binding](../../src/app/revelation_tracker_report.cpp) supplies saved
+[snapshot binding](../../src/app/desktop.cpp) supplies saved
 site order, versions and dates. The
 [shared canvas task host](../../src/app/canvas_task_window.cpp) owns the wake
-timer, document controls and transactional reload. [F5 reload](runtime.md#development-reload)
+timer, document formatting, scrolling and transactional reload. [F5 reload](runtime.md#development-reload)
 retains the listening deadline and view state. After reveal it recomposes the
 last presented snapshot and keeps the scroll position within the new range.
 A report can explicitly reset scrolling.

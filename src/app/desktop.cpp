@@ -8,7 +8,6 @@
 #include "app/canvas_task_window.h"
 #include "app/decypher_panel.h"
 #include "app/ip_lookup_input.h"
-#include "app/revelation_tracker_report.h"
 #include "app/task_panel.h"
 #include "app/security_bypass_panel.h"
 #include "app/progress_tool_panel.h"
@@ -19,6 +18,8 @@
 #include "debug/log.h"
 #include "game/trace_tracker.h"
 #include "game/plot.h"
+#include "game/game_date.h"
+#include "game/world_limits.h"
 #include <charconv>
 #include <set>
 #include <sstream>
@@ -6778,6 +6779,41 @@ CanvasTaskWindow::Rows directoryRows(GameSession &session, TaskHandle task) {
         },
     };
 }
+
+CanvasTaskWindow::Document trackerReport(GameSession &session, TaskHandle task) {
+    using Phase = CanvasTaskWindow::ReportPhase;
+    using Snapshot = std::optional<std::vector<RevelationTrackerSite>>;
+    return {
+        [&session, task] { return session.revelationTracker(task); },
+        [&session, shown = Snapshot{}](Phase phase, const CanvasTaskWindow::Document::Present &present) mutable {
+            using enum ScriptKind;
+            auto next = phase == Phase::Reload ? Snapshot{} : sessionRevelationTrackerSites(*session.state());
+            if (phase == Phase::Update && next == shown) return;
+            const auto &sites = phase == Phase::Reload ? shown : next;
+            const int count = sites ? static_cast<int>(sites->size()) : 0;
+            const auto site = [&](const ScriptValue &index) -> const RevelationTrackerSite & {
+                return (*sites)[ViewArguments::number(index, 1, count) - 1];
+            };
+            present(sites.has_value(), count, {
+                {"version", {Integer}, Number, [&](auto args) -> ScriptValue { return double(site(args[0]).version); }},
+                {"dated", {Integer}, Boolean, [&](auto args) -> ScriptValue { return site(args[0]).date.has_value(); }},
+            }, [&](int index) {
+                MessageArguments named;
+                if (index == 0) return named;
+                const auto &entry = (*sites)[index - 1];
+                named.emplace("address", entry.address);
+                if (entry.date) {
+                    const auto fields = GameDate(*entry.date).fields();
+                    named.emplace("hour", std::to_string(fields.hour));
+                    named.emplace("minute", std::to_string(fields.minute));
+                }
+                return named;
+            });
+            if (phase != Phase::Reload) shown = std::move(next);
+        },
+        ScriptLimits{.hostCalls = 3 * maxWorldHosts + 8},
+    };
+}
 } // namespace
 
 void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target) {
@@ -6908,7 +6944,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
                         *desktop._renderer, *desktop._shared, desktop._buttons, desktop._messages, request.handle,
                         request.now, std::move(request.target),
                         accepted == desktop._viewSources.end() ? nullptr : accepted->second,
-                        revelationTrackerReport(*desktop._shared, *desktop._session, request.handle),
+                        trackerReport(*desktop._session, request.handle),
                         desktop.taskWindowActions(request.handle)));
                 }},
             taskPresenter<&Desktop::presentSecurityBypass, SecurityBypass>("security-bypass"),

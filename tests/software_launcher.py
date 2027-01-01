@@ -261,7 +261,7 @@ end}
         ("listening", reload_source),
         ("report", reload_source.replace('"button", 76, 124, 234', '"button", 84, 124, 226')),
         ("rejected", reload_source.replace('host.report(table.concat(lines, "\\n"), #lines == 1)',
-                                           'error("fixture Tracker report reload")')),
+                                           'host.report("Candidate report", true)\n  host.report("Duplicate report", false)')),
     ):
         reload_manifest["views"]["window"]["script"] = phase + ".lua"
         if phase == "listening":
