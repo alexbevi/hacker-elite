@@ -107,6 +107,11 @@ public:
     using SurfaceElement = std::variant<SDL_Rect, PanelBorder>;
     static void drawSurface(SDL_Renderer &renderer, const ImageTexture &image, SDL_Rect bounds,
                             SDL_Point imageOffset, std::span<const SurfaceElement> elements);
+    struct Halo {
+        float width;
+        SDL_FColor inner, outer;
+    };
+    static void drawHalos(SDL_Renderer &renderer, std::span<const SDL_Rect> targets, const Halo &style, float intensity);
     using PanelElement = std::variant<std::shared_ptr<const ImageTexture>, PanelBorder, RemoteText>;
     std::shared_ptr<const ImageTexture> panelBackground(SDL_Point size, Rgb first, Rgb last);
     void drawPanel(std::span<const PanelElement> elements, SDL_Point origin, const SDL_Rect &clip);

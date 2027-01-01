@@ -1186,6 +1186,7 @@
     "desktop-frame-activity": {"script": "src/app/desktop/frame_activity.lua"},
     "world-worker-eligibility": {"script": "src/app/world_worker_eligibility.lua"},
     "desktop-layers": {"script": "src/app/desktop/layers.lua"},
+    "tutorial-halo": {"script": "src/ui/tasks/tutorial_halo.lua"},
     "desktop-update": {"script": "src/app/desktop/update.lua"},
     "desktop-task-view-attachment": {"script": "src/app/desktop/task_view_attachment.lua"},
     "desktop-cpu-request": {"script": "src/app/desktop/cpu_request.lua"},

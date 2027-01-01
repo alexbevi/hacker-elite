@@ -408,6 +408,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         throw std::runtime_error("Desktop start did not prepare a remote page");
     _errorNoticePolicy = selectErrorNoticePolicy(content, true);
     _framePolicies = selectFramePolicies(content);
+    _tutorialHalo = selectTutorialHalo(content);
     try {
         prepareDrawLayers(content);
     } catch (const std::exception &) {
@@ -6221,11 +6222,7 @@ bool Desktop::animating() const {
 }
 std::vector<Desktop::DrawLayer> Desktop::selectDrawLayers(std::optional<std::string> names, bool complete) {
     static constexpr DesktopOperation<DrawLayer> layers[]{
-        {"button-flash", [](Desktop &d) {
-            std::vector<SDL_Rect> bounds;
-            for (auto *tutorial : d._taskWindows.ofType<TutorialDaemon>()) tutorial->appendHintBounds(bounds);
-            d._buttonFlash.draw(*d._renderer, bounds, d._now);
-        }},
+        {"button-flash", [](Desktop &d) { d.drawTutorialHints(); }},
         {"compact-map", [](Desktop &d) {
             if (d._drawLayerPolicy || !d._layout) d._map->draw();
         }},
@@ -6324,8 +6321,52 @@ Desktop::RequestOrders Desktop::selectRequestOrders(const ContentSet &content, b
             selectDesktopRequests(content, recover), selectMapRequests(content), std::move(lanView)};
 }
 
+Desktop::TutorialHalo Desktop::selectTutorialHalo(const ContentSet &content) {
+    using enum ScriptKind;
+    using ViewArguments::number;
+    std::optional<TutorialHalo> halo;
+    const auto view = content.activateView("hacker-elite:tutorial-halo", {
+        {"halo", {Integer, Integer, Integer, Number, Number, Number, Number, Number, Number, Number}, Nil,
+            [&](auto args) -> ScriptValue {
+                if (halo) throw std::runtime_error("Duplicate tutorial halo");
+                const auto channel = [](const ScriptValue &arg) {
+                    const auto value = std::get<double>(arg);
+                    if (!(value >= 0 && value <= 1)) throw std::runtime_error("Invalid tutorial halo color");
+                    return static_cast<float>(value);
+                };
+                const auto width = static_cast<float>(number(args[0], 1, 16));
+                const auto period = std::uint32_t(number(args[1], 2, 60000));
+                const auto peak = std::uint32_t(number(args[2], 1, period - 1));
+                const auto alpha = channel(args[3]);
+                halo = TutorialHalo{{width, {channel(args[4]), channel(args[5]), channel(args[6]), alpha},
+                                            {channel(args[7]), channel(args[8]), channel(args[9]), alpha}}, period, peak};
+                return {};
+            }},
+    });
+    if (!std::holds_alternative<std::monostate>(view->invoke("compose")) || !halo)
+        throw std::runtime_error("Incomplete tutorial halo");
+    return *halo;
+}
+
+void Desktop::drawTutorialHints() {
+    std::vector<SDL_Rect> bounds;
+    for (auto *tutorial : _taskWindows.ofType<TutorialDaemon>()) tutorial->appendHintBounds(bounds);
+    if (bounds.empty()) return;
+
+    const auto &halo = _tutorialHalo;
+    auto elapsed = _tutorialHaloStart ? _now - *_tutorialHaloStart : halo.period;
+    if (elapsed >= halo.period) {
+        _tutorialHaloStart = _now;
+        elapsed = 0;
+    }
+    const float phase = elapsed < halo.peak ? 1.f - float(halo.peak - elapsed) / float(halo.peak)
+        : 1.f - float(elapsed - halo.peak) / float(halo.period - halo.peak);
+    ViewCanvas::drawHalos(*_renderer, bounds, halo.style, phase);
+}
+
 void Desktop::reloadDesktopLayers(const ContentSet &content) {
     auto overlay = selectOverlayPolicy(content);
+    const auto halo = selectTutorialHalo(content);
     const auto policy = content.activateView("hacker-elite:desktop-reload-stacking");
     const std::array<ScriptValue, 3> facts{bool(_software), bool(_layout), _expandedActive};
     const auto order = selectOverlayPhases(std::get<std::string>(policy->invoke("order", facts)));
@@ -6335,6 +6376,7 @@ void Desktop::reloadDesktopLayers(const ContentSet &content) {
     for (const auto phase : order)
         raiseOverlays(overlay.phases[static_cast<std::size_t>(phase)]);
     prepareDrawLayers(content, drawLayerFacts());
+    _tutorialHalo = halo;
     _overlayPolicy = std::move(overlay);
     _taskStacking = {};
     controls.commit(ButtonManager::Replacement::Interaction::Retain);

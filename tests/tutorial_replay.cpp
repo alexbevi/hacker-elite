@@ -37,7 +37,7 @@ struct Sdl {
     ~Sdl() { SDL_Quit(); }
 };
 void taskRows(Test::Scenario::DesktopInput input, const fs::path &root, const Theme &theme, TaskRegistry &tasks,
-              std::string_view scenario = "run") {
+              std::string_view scenario = "run", const char *filename = "hud_cpu.lua") {
     using enum ScriptKind;
     using Test::Scenario::Args;
     using Test::Scenario::number;
@@ -66,8 +66,8 @@ void taskRows(Test::Scenario::DesktopInput input, const fs::path &root, const Th
         check(SDL_ReadSurfacePixel(frame.get(), number(a[0]), number(a[1]), &r, &g, &b, &alpha));
         return (std::int64_t(r) << 16) | (std::int64_t(g) << 8) | b;
     }});
-    const auto script = Detail::readFile(root / "hud_cpu.lua", maxScriptSourceBytes);
-    ScriptProgram suite(std::string(script.begin(), script.end()), "hud_cpu.lua", std::move(host));
+    const auto script = Detail::readFile(root / filename, maxScriptSourceBytes);
+    ScriptProgram suite(std::string(script.begin(), script.end()), filename, std::move(host));
     std::get<std::monostate>(suite.invoke(scenario, {}));
 }
 
@@ -472,7 +472,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (unsigned route = 0; route < 5; ++route) {
         const bool gateway = route == 1, custom = route >= 2;
         const bool checkDismissal = route >= 3, keepTutorial = route == 3;
-        auto [shared, home] = sharedData("en", custom, false, keepTutorial ? root / "retain-tutorial" : fs::path{});
+        const bool reloadHalo = route == 0 && retail.empty();
+        auto [shared, home] = sharedData("en", custom, reloadHalo, keepTutorial ? root / "retain-tutorial" : fs::path{});
         const auto profile = put(*shared);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -617,7 +618,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 require(samePixel(sampleHalo(desktop, original), background),
                         "Hint followed a replacement control with the same name");
             }
-            pointer(desktop, "hud_hardware", 6001);
+            auto reloadTime = 6000u;
+            if (reloadHalo) {
+                taskRows({renderer.get(), window.get(), &desktop, reloadTime, {}}, root, shared->assets->theme, *session.tasks(),
+                         "run", "tutorial_halo.lua");
+            }
+            pointer(desktop, "hud_hardware", reloadTime + 1);
             desktop.update(6100);
             require(samePixel(sampleHalo(desktop, original), background), "Hardware objective completion retained its hint");
             require(session.tutorial(handle)->lesson->id.ends_with("desktop.hardware.gateway"),

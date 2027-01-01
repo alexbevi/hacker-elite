@@ -179,6 +179,15 @@ current lesson, reveal in progress, and manually moved position carry over.
 The task and CPU row remain live. A failed candidate leaves the current view
 and its controls usable.
 
+The [halo view](../../packs/hacker-elite/src/ui/tasks/tutorial_halo.lua)
+exports `compose() -> nil`. It declares one `host.halo(width, period, peak,
+alpha, inner_r, inner_g, inner_b, outer_r, outer_g, outer_b)`. Width is 1–16
+pixels. Period is 2–60,000 ms and peak is strictly inside that period. Color
+and alpha channels are numbers from 0 to 1. The canvas interpolates the
+inner color from black to its peak and back during the shared pulse.
+**Shift+Alt+F5** applies the style with the Desktop layer reload. The current
+lesson, controls and pulse start carry over.
+
 ### Desktop pane observations
 
 The selected [pane view](../../packs/hacker-elite/src/app/desktop/tutorial_pane.lua)

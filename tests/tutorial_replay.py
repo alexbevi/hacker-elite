@@ -23,7 +23,7 @@ if __name__ == "__main__":
         resources = [variant, str(Path(directory).resolve(strict=True))]
     with tempfile.TemporaryDirectory(prefix="hacker élite tutorial replay ") as directory:
         root = Path(directory)
-        for script in ("hud_cpu.lua", "desktop_input.lua", "tutorial_window.lua"):
+        for script in ("hud_cpu.lua", "desktop_input.lua", "tutorial_window.lua", "tutorial_halo.lua"):
             shutil.copyfile(Path(__file__).parent / "lua/scenarios" / script, root / script)
         model = json.loads((base / "manifest.json").read_text())
         version = model["version"]
@@ -130,6 +130,14 @@ return {classify = classify}
                 )
             reload_fixture(root, "compact-cpu")
             cpu = root / "compact-cpu"
+            for name, width in (("blue-halo", 3), ("invalid-halo", 0)):
+                manifest = json.loads((cpu / "original.json").read_text())
+                script = f"{name}.lua"
+                manifest["views"]["halo"] = {"script": script, "replaces": "hacker-elite:tutorial-halo"}
+                write_json(cpu / f"{name}.json", manifest)
+                (cpu / script).write_text(
+                    f"return {{compose = function() host.halo({width}, 2000, 1000, 0.85, "
+                    "0.0, 0.0, 1.0, 0.0, 0.0, 0.0) return nil end}\n", encoding="utf-8")
             gradients = "src/ui/widgets/gradients.lua"
             replacement = json.loads((cpu / "replacement.json").read_text())
             replacement["views"]["gradients"] = {

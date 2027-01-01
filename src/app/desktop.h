@@ -10,7 +10,7 @@
 #include "app/bank_payment.h"
 #include "app/timed_remote_form.h"
 #include "app/voice_analysis_page.h"
-#include "ui/button_flash.h"
+#include "app/view_canvas.h"
 #include "app/compact_map.h"
 #include "ui/desktop_dialler.h"
 #include "app/expanded_map.h"
@@ -674,7 +674,14 @@ private:
     TaskStacking observeTaskStacking(TaskHandle selected) const;
     std::optional<TaskWindows::StackPlacement> selectTaskStacking(const ContentSet &content, const TaskStacking &facts) const;
     bool _attachTaskViews = false;
-    ButtonFlash _buttonFlash;
+    struct TutorialHalo {
+        ViewCanvas::Halo style;
+        std::uint32_t period, peak;
+    };
+    TutorialHalo _tutorialHalo{};
+    std::optional<std::uint32_t> _tutorialHaloStart;
+    static TutorialHalo selectTutorialHalo(const ContentSet &content);
+    void drawTutorialHints();
     class ActiveLocalPane {
     public:
         explicit operator bool() const { return bool(_pane); }

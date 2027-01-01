@@ -1152,6 +1152,34 @@ void ViewCanvas::drawSurface(SDL_Renderer &renderer, const ImageTexture &image, 
     }
 }
 
+void ViewCanvas::drawHalos(SDL_Renderer &renderer, std::span<const SDL_Rect> targets, const Halo &style, float intensity) {
+    const RenderState restore(renderer);
+    check(SDL_SetRenderDrawBlendMode(&renderer, SDL_BLENDMODE_BLEND));
+    const auto [red, green, blue, alpha] = style.inner;
+    const SDL_FColor inner{red * intensity, green * intensity, blue * intensity, alpha};
+    const auto &outer = style.outer;
+    const float width = style.width;
+    constexpr std::array indices{
+        4, 5, 1, 4, 1, 0, 6, 7, 2, 6, 2, 1, 8, 9, 3, 8, 3, 2,
+        10, 11, 0, 10, 0, 3, 4, 0, 11, 5, 6, 1, 7, 8, 2, 9, 10, 3,
+    };
+    for (const auto bounds : targets) {
+        if (bounds.w <= 0 || bounds.h <= 0) continue;
+        const float left = static_cast<float>(bounds.x), top = static_cast<float>(bounds.y);
+        const float right = left + bounds.w, bottom = top + bounds.h;
+        const std::array<SDL_Vertex, 12> vertices{{
+            {{left, top}, inner, {}}, {{right, top}, inner, {}},
+            {{right, bottom}, inner, {}}, {{left, bottom}, inner, {}},
+            {{left, top - width}, outer, {}}, {{right, top - width}, outer, {}},
+            {{right + width, top}, outer, {}}, {{right + width, bottom}, outer, {}},
+            {{right, bottom + width}, outer, {}}, {{left, bottom + width}, outer, {}},
+            {{left - width, bottom}, outer, {}}, {{left - width, top}, outer, {}},
+        }};
+        check(SDL_RenderGeometry(&renderer, nullptr, vertices.data(), static_cast<int>(vertices.size()), indices.data(),
+                                 static_cast<int>(indices.size())));
+    }
+}
+
 void ViewCanvas::drawPanel(std::span<const PanelElement> elements, SDL_Point origin, const SDL_Rect &clip) {
     for (const auto &element : elements) {
         if (const auto *texture = std::get_if<std::shared_ptr<const ImageTexture>>(&element)) {
