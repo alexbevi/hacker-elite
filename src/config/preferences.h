@@ -29,12 +29,16 @@ struct AudioPreferences {
     void validate() const;
     bool operator==(const AudioPreferences &) const = default;
 };
-struct WindowResolution { int width, height; };
-inline constexpr std::array windowResolutions{WindowResolution{800, 600}, WindowResolution{1024, 768},
-    WindowResolution{1280, 720}, WindowResolution{1280, 960}, WindowResolution{1600, 900}, WindowResolution{1920, 1080}};
+struct WindowResolution {
+    static constexpr int maximum = 4096;
+    int width, height;
+    bool valid() const { return width >= 1 && width <= maximum && height >= 1 && height <= maximum; }
+    bool operator==(const WindowResolution &) const = default;
+};
 inline constexpr std::array fontPointAdjustments{-1, 0, 1};
 struct OptionsPreferences {
-    unsigned resolution = 1, fontSize = 1;
+    WindowResolution resolution{1024, 768};
+    unsigned fontSize = 1;
     bool buttonAnimation = true, soundEnabled = true;
     void validate() const;
     bool operator==(const OptionsPreferences &) const = default;

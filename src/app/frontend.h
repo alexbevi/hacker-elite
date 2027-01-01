@@ -150,6 +150,7 @@ private:
     const ContentSet &loginViews() const;
     static constexpr auto settingsOperation = "login.options";
     std::unique_ptr<FormScreen> prepareMenu(ViewForm::Model model, const ContentSet &views);
+    std::unique_ptr<FormScreen> prepareOptions(const ContentSet &views, std::uint32_t now);
     void enterOptions(std::uint32_t now);
     void consumeOptions(const SDL_Event &event, std::uint32_t now);
     struct LoginFontChange {

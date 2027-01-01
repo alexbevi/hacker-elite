@@ -148,10 +148,36 @@ TerminalDestination selectTerminalDestination(const ContentSet &content, bool ma
     throw std::runtime_error("Invalid destination for saved terminal session");
 }
 
-std::vector<ScriptValue> preferenceSnapshot(const PreferenceValues &values) {
+std::vector<SDL_Point> resolutionPresets(const ContentSet &content, WindowResolution current) {
+    using enum ScriptKind;
+    std::vector<SDL_Point> presets;
+    auto policy = content.activateView("hacker-elite:options-resolutions", {
+        {"preset", {Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            const int width = ViewArguments::number(args[0], 1, WindowResolution::maximum);
+            const int height = ViewArguments::number(args[1], 1, WindowResolution::maximum);
+            if (presets.size() == 32 || std::ranges::any_of(presets, [&](SDL_Point size) {
+                    return size.x == width && size.y == height;
+                }))
+                throw std::runtime_error("Duplicate or excessive window presets");
+            presets.push_back({width, height});
+            return {};
+        }},
+    });
+    if (!std::holds_alternative<std::monostate>(policy->invoke("compose")) || presets.empty())
+        throw std::runtime_error("Expected a window preset list");
+    if (std::ranges::none_of(presets, [&](SDL_Point size) { return size.x == current.width && size.y == current.height; }))
+        presets.push_back({current.width, current.height});
+    return presets;
+}
+
+std::vector<ScriptValue> preferenceSnapshot(const PreferenceValues &values, std::span<const SDL_Point> presets) {
     const auto &options = values.options;
-    return {std::int64_t(options.resolution), std::int64_t(options.fontSize), options.buttonAnimation,
-            values.audio.musicEnabled, options.soundEnabled, std::int64_t(windowResolutions.size())};
+    const auto resolution = std::ranges::find_if(presets, [&](SDL_Point size) {
+        return size.x == options.resolution.width && size.y == options.resolution.height;
+    });
+    if (resolution == presets.end()) throw std::logic_error("Current resolution is missing from Options");
+    return {std::int64_t(resolution - presets.begin()), std::int64_t(options.fontSize), options.buttonAnimation,
+            values.audio.musicEnabled, options.soundEnabled, std::int64_t(presets.size())};
 }
 
 unsigned preset(const std::string &value, unsigned count) {
@@ -166,10 +192,12 @@ bool flag(const std::string &value) {
     throw std::runtime_error("Invalid preference flag");
 }
 
-void stagePreference(PreferenceValues &draft, const ViewCommand &command) {
+void stagePreference(PreferenceValues &draft, const ViewCommand &command, std::span<const SDL_Point> presets) {
     const auto &[name, value] = command;
-    if (name == "resolution") draft.options.resolution = preset(value, windowResolutions.size());
-    else if (name == "font-size") draft.options.fontSize = preset(value, fontPointAdjustments.size());
+    if (name == "resolution") {
+        const auto size = presets[preset(value, presets.size())];
+        draft.options.resolution = {size.x, size.y};
+    } else if (name == "font-size") draft.options.fontSize = preset(value, fontPointAdjustments.size());
     else if (name == "button-animation") draft.options.buttonAnimation = flag(value);
     else if (name == "music-enabled") draft.audio.musicEnabled = flag(value);
     else if (name == "sound-enabled") draft.options.soundEnabled = flag(value);
@@ -416,7 +444,7 @@ void Frontend::chooseStartup(std::uint32_t now) {
             settings = _shared->preferences->values();
         auto fonts = prepareLoginFonts(settings.options.fontSize, now);
         if (settings.options.resolution != _optionsPreferences.resolution) {
-            const auto [width, height] = windowResolutions[settings.options.resolution];
+            const auto [width, height] = settings.options.resolution;
             if (!SDL_SetWindowSize(_window, width, height))
                 throw std::runtime_error(SDL_GetError());
         }
@@ -595,9 +623,17 @@ bool Frontend::developmentInput(FormScreen &screen, const SDL_Event &event, std:
     try {
         auto &accepted = _menuViews[std::string(screen.form.operation())];
         auto candidate = prepareDevelopmentViews();
-        screen.reload(*candidate, now);
+        if (&screen == options()) {
+            auto next = prepareOptions(*candidate, screen.form.model().start);
+            next->form.update(now);
+            next->reloadInput = screen.reloadInput;
+            next->reloadInput.published();
+            _menu = std::move(next);
+        } else {
+            screen.reload(*candidate, now);
+            screen.reloadInput.published();
+        }
         accepted = std::move(candidate);
-        screen.reloadInput.published();
     } catch (const std::exception &) {
         showReloadFailure(screen.messages, now);
     }
@@ -612,16 +648,19 @@ std::unique_ptr<FormScreen> Frontend::prepareMenu(ViewForm::Model model, const C
 void Frontend::enterOptions(std::uint32_t now) {
     try {
         _preferenceDraft = {{}, _audioPreferences, _optionsPreferences};
-        ViewForm::Model model{settingsOperation, "", preferenceSnapshot(_preferenceDraft), {}, now};
-        for (auto [width, height] : windowResolutions)
-            model.points.push_back({width, height});
-        _menu = prepareMenu(std::move(model), menuViews(settingsOperation));
+        _menu = prepareOptions(menuViews(settingsOperation), now);
     } catch (const std::exception &error) {
         HE_DEBUG(1, Debug::Component::Ui, "Options could not open: %s", error.what());
         _login->controls.messages.showError(
             _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, "hacker-elite:options.open-failed"), now);
     }
+}
+std::unique_ptr<FormScreen> Frontend::prepareOptions(const ContentSet &views, std::uint32_t now) {
+    auto presets = resolutionPresets(views, _preferenceDraft.options.resolution);
+    ViewForm::Model model{settingsOperation, "", preferenceSnapshot(_preferenceDraft, presets), {}, now};
+    model.points = std::move(presets);
+    return prepareMenu(std::move(model), views);
 }
 Frontend::LoginFontChange Frontend::prepareLoginFonts(unsigned preset, std::uint32_t now) {
     const int adjustment = fontPointAdjustments[preset];
@@ -654,8 +693,9 @@ void Frontend::consumeOptions(const SDL_Event &event, std::uint32_t now) {
         }
         auto settings = _preferenceDraft;
         if (command->name != "apply" || !command->argument.empty()) {
-            stagePreference(settings, *command);
-            _menu->form.recompose(preferenceSnapshot(settings), now);
+            const auto &presets = _menu->form.model().points;
+            stagePreference(settings, *command, presets);
+            _menu->form.recompose(preferenceSnapshot(settings, presets), now);
             _preferenceDraft = settings;
             return;
         }
@@ -664,7 +704,7 @@ void Frontend::consumeOptions(const SDL_Event &event, std::uint32_t now) {
         auto fonts = prepareLoginFonts(settings.options.fontSize, now);
         if (!SDL_GetWindowSize(_window, &previousWidth, &previousHeight))
             throw std::runtime_error(SDL_GetError());
-        const auto [width, height] = windowResolutions[settings.options.resolution];
+        const auto [width, height] = settings.options.resolution;
         if (width != previousWidth || height != previousHeight) {
             if (!SDL_SetWindowSize(_window, width, height))
                 throw std::runtime_error(SDL_GetError());

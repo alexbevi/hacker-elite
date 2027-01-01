@@ -92,7 +92,37 @@ local function restart()
   return nil
 end
 
+local function custom_resolution()
+  local resolution = "options.resolution"
+  open()
+  assert(host.caption(resolution) == "1024 x 768")
+  host.click(resolution .. ".next")
+  assert(host.caption(resolution) == "1120 x 740")
+  host.watch(resolution)
+  host.edit_presets("invalid")
+  host.key("F5")
+  assert(host.modal() and host.retained(resolution) and host.caption(resolution) == "1120 x 740")
+  host.click("msgbox_close")
+  host.edit_presets("replacement")
+  host.key("F5")
+  assert(not host.modal() and host.caption(resolution) == "1120 x 740")
+  host.click(resolution .. ".next")
+  assert(host.caption(resolution) == "1400 x 820")
+  host.click(resolution .. ".next")
+  assert(host.caption(resolution) == "1120 x 740")
+  host.click("options.apply")
+  assert(not host.editing())
+  return nil
+end
+
+local function custom_restart()
+  open()
+  assert(host.caption("options.resolution") == "1120 x 740")
+  return nil
+end
+
 return {
   replacement = replacement, footer = footer, cancel = cancel, edit = edit,
   failed_write = failed_write, retry = retry, reapply = reapply, restart = restart,
+  custom_resolution = custom_resolution, custom_restart = custom_restart,
 }

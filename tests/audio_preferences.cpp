@@ -92,10 +92,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     unsigned serial = 0;
-    const auto sharedData = [&](const fs::path &config) {
+    const auto sharedData = [&](const fs::path &config, bool presetPack = false) {
         std::vector<std::string> args{"test",          "--login",    "macos",      utf8(root),
                                       utf8(data),      utf8(base),   "--profiles", utf8(root / "active"),
                                       "--preferences", utf8(config), "--pack",     utf8(root / "quiet-help")};
+        if (presetPack)
+            args.insert(args.end(), {"--pack", utf8(root / "window-presets"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
@@ -170,6 +172,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                     require(fs::remove(root / "settings/src/ui/screens/settings.lua"), "Missing fixture script");
                     return {};
                 }},
+                {"edit_presets", {String}, Nil, [&](Args args) -> ScriptValue {
+                    const auto &name = std::get<std::string>(args[0]);
+                    require(name == "invalid" || name == "replacement", "Unknown preset fixture");
+                    const auto folder = root / "window-presets";
+                    fs::copy_file(folder / (name + ".lua"), folder / "layout.lua", fs::copy_options::overwrite_existing);
+                    return {};
+                }},
             });
             std::get<std::monostate>(suite.invoke(entry));
         };
@@ -222,7 +231,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             scenario(front, "retry");
             const auto saved = prefs.values();
             require(!front.options() && !front.menuMusic().selection() && saved.firstTime == false &&
-                        saved.options == OptionsPreferences{2, 2, false, false} && !saved.audio.musicEnabled &&
+                        saved.options == OptionsPreferences{{1280, 720}, 2, false, false} && !saved.audio.musicEnabled &&
                         saved.audio.effectsVolume == 192 && !saved.audio.muted, "Apply did not publish all five settings");
             require(shared->assets->fonts.get(FontRole::Small).metrics().points == 8 &&
                         shared->assets->fonts.get(FontRole::Medium).metrics().points == 9 &&
@@ -256,7 +265,26 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         auto audio = prefs.values().audio;
         audio.effectsVolume = 64;
         prefs.setAudio(audio);
-        require(prefs.values().options == OptionsPreferences{2, 2, false, false}, "Audio-only write erased Options");
+        require(prefs.values().options == OptionsPreferences{{1280, 720}, 2, false, false}, "Audio-only write erased Options");
+
+        const auto customDirectory = config();
+        Preferences custom(customDirectory);
+        custom.setFirstTime(false);
+        {
+            auto shared = sharedData(customDirectory, true);
+            Frontend front(*window, *renderer, *shared, 0);
+            scenario(front, "custom_resolution");
+            checkSize(1120, 740);
+            require(custom.values().options.resolution == WindowResolution{1120, 740}, "Custom window size was not saved");
+        }
+        check(SDL_SetWindowSize(window.get(), 1024, 768));
+        {
+            auto shared = sharedData(customDirectory);
+            Frontend restarted(*window, *renderer, *shared, 0);
+            checkSize(1120, 740);
+            scenario(restarted, "custom_restart");
+        }
+        check(SDL_SetWindowSize(window.get(), 1024, 768));
     }
     {
         const auto directory = config(), path = directory / "preferences.json";

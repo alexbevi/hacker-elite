@@ -72,5 +72,5 @@ are covered in row 4. Standalone additions such as
 | 38 | Gateway/hardware purchasing | Done | Buy and install hardware, run supported drivers and order a replacement gateway. Packs can set refunds for failed installations. [Hardware upgrades](docs/content/services.md#hardware-upgrades), [gateway catalogue](docs/content/services.md#gateway-catalogue-recovery). |
 | 39 | Legal consequences and endings | Partial | Pay or default on fines, face supported seizures or escapes, and reach selected campaign endings and obituary screens. Other arrest paths and ending variants remain open. [Fines evidence](docs/evidence/fines.md), [ending contract](docs/content/sessions.md#selected-campaign-endings). |
 | 40 | Retail save import | Excluded | Import saves from the original Uplink. |
-| 41 | Options UI | Done | Set and apply resolution, font size, button animation, music and sound from Login. [Options evidence](docs/evidence/audio-settings.md#options-screen). |
+| 41 | Options UI | Done | Set and apply pack-defined resolutions, font size, button animation, music and sound from Login. [Options evidence](docs/evidence/audio-settings.md#options-screen). |
 | 42 | IRC | Excluded | Connect to IRC and use channels or chat. |

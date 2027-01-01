@@ -16,6 +16,7 @@ from initial_loading import dialler_images, scene_images
 from login_fixture import login_dataset, returning_agent_command
 from login_text_fixture import quiet_help
 from un05 import un05
+from view_fixture import view_pack
 
 DEFAULTS = {
     "music_volume": 192,
@@ -155,6 +156,14 @@ def fixtures(root):
     tests = Path(__file__).parent
     shutil.copyfile(tests / "lua/scenarios/options.lua", root / "options.lua")
     shutil.copytree(tests / "fixtures/view-packs/settings", root / "settings")
+    presets = view_pack(root, "0.1.0", "window-presets", "options-resolutions")
+    for filename, declarations in (
+        ("layout.lua", "host.preset(1024, 768); host.preset(1120, 740)"),
+        ("replacement.lua", "host.preset(1400, 820)"),
+        ("invalid.lua", "host.preset(1400, 820); host.preset(1400, 820)"),
+    ):
+        (presets / filename).write_text(
+            f"return {{compose = function() {declarations}; return nil end}}\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

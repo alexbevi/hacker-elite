@@ -104,11 +104,11 @@ Snapshot read(const fs::path &path) {
                     options.at("font_size") >= fontPointAdjustments.size() ||
                     !options.at("button_animation").is_boolean() || !options.at("sound_enabled").is_boolean())
                     fail(PreferenceCode::Invalid);
-                const auto resolution = std::ranges::find_if(windowResolutions, [&](WindowResolution preset) {
-                    return options.at("window_width") == preset.width && options.at("window_height") == preset.height;
-                });
-                if (resolution == windowResolutions.end()) fail(PreferenceCode::Invalid);
-                result.values.options = {static_cast<unsigned>(resolution - windowResolutions.begin()),
+                const auto dimension = [](const Json &value) {
+                    if (value < 1 || value > WindowResolution::maximum) fail(PreferenceCode::Invalid);
+                    return value.get<int>();
+                };
+                result.values.options = {{dimension(options.at("window_width")), dimension(options.at("window_height"))},
                     options.at("font_size").get<unsigned>(),
                     options.at("button_animation").get<bool>(), options.at("sound_enabled").get<bool>()};
                 result.explicitOptions = true;
@@ -197,8 +197,8 @@ void AudioPreferences::validate() const {
         throw std::invalid_argument("Audio volumes must be 0..256");
 }
 void OptionsPreferences::validate() const {
-    if (resolution >= windowResolutions.size() || fontSize >= fontPointAdjustments.size())
-        throw std::invalid_argument("Unknown window resolution or font size preset");
+    if (!resolution.valid() || fontSize >= fontPointAdjustments.size())
+        throw std::invalid_argument("Invalid window dimensions or font size preset");
 }
 PreferenceValues Preferences::values() const {
     try {
@@ -246,7 +246,7 @@ PreferenceWrite Preferences::update(std::optional<bool> firstTime, std::optional
                               {"muted", next.audio.muted},
                               {"music_enabled", next.audio.musicEnabled}};
         if (includeOptions) {
-            const auto [width, height] = windowResolutions[next.options.resolution];
+            const auto [width, height] = next.options.resolution;
             value["options"] = {{"window_width", width}, {"window_height", height}, {"font_size", next.options.fontSize},
                                 {"button_animation", next.options.buttonAnimation}, {"sound_enabled", next.options.soundEnabled}};
         }

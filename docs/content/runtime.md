@@ -669,7 +669,14 @@ Both `compose(state, "", true, 0, false, false, ...)` and
 | Window preset count | Integer | Read only |
 
 During composition, `host.coordinate(index, "x")` and `"y"` give the width
-and height of a window preset. Register at least one control and return
+and height of a window preset. The
+[preset view](../../packs/hacker-elite/src/app/frontend/window_resolutions.lua)
+`hacker-elite:options-resolutions` declares the order via
+`host.preset(width, height)` and returns nil from `compose()`. Declare one
+to 32 distinct sizes with dimensions from 1 through 4096. Preferences store
+width and height. Options appends the current draft size when the selected
+list omits it, including when a saved size came from another pack.
+Register at least one control and return
 `"form"`. On input, return the current state and optionally issue one
 `host.command(name, value)`. Use decimal indices or `"true"` and `"false"`.
 Each edit prepares a new form with the candidate values. A rejected command
@@ -677,7 +684,8 @@ or composition keeps the previous controls and draft.
 
 Send `cancel` or `apply` with an empty argument to discard or
 [save the draft](../evidence/audio-settings.md#options-screen). With
-[development reload](#development-reload), F5 preserves unsaved values.
+[development reload](#development-reload), F5 reloads both views and preserves
+unsaved values, including the selected dimensions when presets change order.
 Reopening Options uses the last accepted view and the active settings.
 See the [replacement](../../tests/fixtures/view-packs/settings/src/ui/screens/settings.lua)
 and [screen journey](../../tests/lua/scenarios/options.lua).
