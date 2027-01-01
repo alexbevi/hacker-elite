@@ -749,6 +749,7 @@
     "progress-tool-window": { "script": "src/ui/tasks/progress_tool.lua", "imports": ["progress_panel", "progress_panel_definitions"] },
     "tutorial-window": { "script": "src/ui/tasks/tutorial.lua" },
     "tutorial-body-anchors": {"script": "src/ui/tasks/tutorial_body_anchors.lua"},
+    "password-panel-display": { "script": "src/ui/tasks/password_panel_display.lua" },
     "password-panel": { "script": "src/ui/tasks/password_panel.lua" },
     "decypher-progress": { "script": "src/ui/tasks/decypher_progress.lua", "imports": ["extended_progress"] },
     "decypher-window": { "script": "src/ui/tasks/decypher.lua", "imports": ["progress_panel", "progress_panel_definitions"] },

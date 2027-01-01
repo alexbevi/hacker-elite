@@ -258,11 +258,20 @@ viewport and plays `done.wav` at quarter gain for each character lock.
   The adapter reuses the accepted layout while targeting and the grapheme count
   stay the same.
 
-Native presentation keeps the waiting caption on target and updates the cells
-on work. A partial multibyte grapheme displays a working ASCII glyph or `x`
-until the complete grapheme is available. The adapter supplies just the count for
-layout and prepares the cells, formatted Dictionary Hacker percentage, textures
-and cues before publishing a work change.
+The [display policy](../../packs/hacker-elite/src/ui/tasks/password_panel_display.lua)
+receives `select(phase, word_list, targeted)`. The host validates and caches
+every combination for the active tool at attachment and on F5. Phases are
+`attach`, `target`, `work`, `reload-waiting` and `reload-visible`. Return
+`waiting` to show the waiting label, `retain` on target or work to keep the
+current panel text, or `reflow` on `reload-visible` to lay out the existing
+cells again. A targeted panel can render `dictionary` progress for Dictionary
+Hacker or `guess` cells for Password Breaker. The bundled policy preserves
+the waiting caption on target and updates the cells on work.
+
+The policy receives no code or guess bytes. The adapter prepares the cells,
+formatted percentage, textures and cues before publishing a work change.
+A partial multibyte grapheme displays a working ASCII glyph or `x` until the
+complete grapheme is available.
 
 ## Dictionary Hacker
 

@@ -251,6 +251,20 @@ return {{open = empty, handle = empty, compose = compose}}
         write_json(reload_panel / (name + ".json"), reload_manifest)
         (reload_panel / (name + ".lua")).write_text(layout, encoding="utf-8")
     shutil.copyfile(reload_panel / "moved.json", reload_panel / "manifest.json")
+    for name, policy in (
+        ("hide-work", """return {select = function(phase, dictionary, targeted)
+          if phase == "work" then return "waiting" end
+          if dictionary and targeted then return "dictionary" end
+          if phase == "target" then return "retain" end
+          if phase == "reload-visible" then return "reflow" end
+          return "waiting"
+        end}"""),
+        ("bad-display", 'return {select = function() return "reflow" end}'),
+    ):
+        replacement = json.loads((reload_panel / "moved.json").read_text(encoding="utf-8"))
+        replacement["views"]["display"] = {"script": name + ".lua", "replaces": "hacker-elite:password-panel-display"}
+        (reload_panel / (name + ".lua")).write_text(policy, encoding="utf-8")
+        write_json(reload_panel / (name + ".json"), replacement)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/password_panel.lua", root / "password_panel.lua")
     if test_machine:
         for name, invalid in [("authentication-cue", False), ("authentication-bad-cue", True)]:

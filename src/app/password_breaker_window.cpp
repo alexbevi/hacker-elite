@@ -38,6 +38,32 @@ struct PanelLayout {
     RowLayout row{};
 };
 
+enum class PanelUpdate : std::size_t { Attach, Target, Work, ReloadWaiting, ReloadVisible };
+enum class PanelDisplay { Waiting, Retain, Reflow, Dictionary, Guess };
+constexpr std::array<std::string_view, 5> updateKinds{"attach", "target", "work", "reload-waiting", "reload-visible"};
+constexpr std::array<std::string_view, 5> displayKinds{"waiting", "retain", "reflow", "dictionary", "guess"};
+
+std::array<PanelDisplay, updateKinds.size() * 2> selectDisplays(const ContentSet &content, bool dictionary) {
+    auto policy = content.activateView("hacker-elite:password-panel-display");
+    std::array<PanelDisplay, updateKinds.size() * 2> modes{};
+    for (std::size_t i = 0; i < modes.size(); ++i) {
+        const bool targeted = i % 2 != 0;
+        const auto update = static_cast<PanelUpdate>(i / 2);
+        const std::array<ScriptValue, 3> facts{std::string(updateKinds[i / 2]), dictionary, targeted};
+        const auto choice = std::get<std::string>(policy->invoke("select", facts));
+        const auto found = std::ranges::find(displayKinds, choice);
+        if (found == displayKinds.end()) throw std::runtime_error("Unknown password panel display");
+        const auto display = static_cast<PanelDisplay>(found - displayKinds.begin());
+        if ((display == PanelDisplay::Dictionary && (!targeted || !dictionary)) ||
+            (display == PanelDisplay::Guess && (!targeted || dictionary)) ||
+            (display == PanelDisplay::Retain && update != PanelUpdate::Target && update != PanelUpdate::Work) ||
+            (display == PanelDisplay::Reflow && update != PanelUpdate::ReloadVisible))
+            throw std::runtime_error("Unavailable password panel display");
+        modes[i] = display;
+    }
+    return modes;
+}
+
 struct Cell {
     std::string text;
     int x, baseline;
@@ -76,6 +102,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
     Rgb top{}, bottom{}, outline{};
     std::optional<PlaySound> cue;
     std::optional<PanelLayout> layout;
+    std::array<PanelDisplay, updateKinds.size() * 2> displays{};
     State(SDL_Renderer &r, const CatalogLoginData &login, ButtonManager &b, MessageBox &m, GameSession &game,
           TaskHandle task, std::vector<SoundCommand> &audio, std::string view, TaskWindowActionHandler route,
           std::shared_ptr<const ContentSet> selection)
@@ -159,6 +186,14 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
             throw std::runtime_error("Password panel row exceeds the canvas");
         return next;
     }
+    PanelDisplay displayFor(const PasswordTaskChange &change, const State *previous) const {
+        PanelUpdate update = PanelUpdate::Attach;
+        if (previous) update = previous->displayingWaiting ? PanelUpdate::ReloadWaiting : PanelUpdate::ReloadVisible;
+        else if (change.phase == PasswordPresentationPhase::Work) update = PanelUpdate::Work;
+        else if (change.phase == PasswordPresentationPhase::Target) update = PanelUpdate::Target;
+        return displays[std::size_t(update) * 2 + std::size_t(change.snapshot.targeted)];
+    }
+
     std::unique_ptr<PasswordPresentationCommit> prepare(const PasswordTaskChange &change) override {
         return preparePanel(change);
     }
@@ -190,17 +225,18 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         check(SDL_SetRenderClipRect(&renderer, nullptr));
         if (!panel || controls[Body]->bounds.w != body.w || controls[Body]->bounds.h != body.h)
             next->panel = canvas->panelBackground({body.w, body.h}, top, bottom);
-        if (snapshot.targeted && dictionary) {
+        const auto display = displayFor(change, previous);
+        if (display == PanelDisplay::Dictionary) {
             const auto progress = content().viewText(
                 target, locale, progressKey,
                 {{"percent", static_cast<std::int64_t>(*snapshot.dictionaryPercent)}});
             next->caption = progress.message.text;
             next->cells.push_back(cell(next->caption, row.x, row.baseline, FontRole::Medium, nativeText(progress), row.labelWidth));
-        } else if (change.phase == PasswordPresentationPhase::Target) {
+        } else if (display == PanelDisplay::Retain) {
             next->waiting = displayingWaiting;
             next->cells = cells;
             next->caption = controls[Body]->caption;
-        } else if (previous && !previous->displayingWaiting) {
+        } else if (display == PanelDisplay::Reflow) {
             for (std::size_t i = 0; i < previous->cells.size(); ++i) {
                 const auto &shown = previous->cells[i];
                 const auto x = row.x + int(i % row.columns) * row.stepX;
@@ -210,7 +246,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
                 next->cells.push_back(cell(shown.text, x, baseline, shown.role, shown.legacy, row.cellWidth));
             }
             next->caption = previous->controls[Body]->caption;
-        } else if (!snapshot.targeted || previous) {
+        } else if (display == PanelDisplay::Waiting) {
             next->waiting = true;
             const bool legacy = nativeText(waiting);
             next->cells.push_back(cell(waiting.message.text, row.x, row.baseline, FontRole::Medium, legacy, row.labelWidth));
@@ -261,6 +297,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
 void PasswordBreakerWindow::State::compose() {
     auto &s = *this;
     const auto &content = s.content();
+    s.displays = selectDisplays(content, s.dictionary);
     s.viewState = content.invokeView(s.target, "open", {}, {});
     if (s.viewState.empty() || s.viewState.size() > 256) throw std::runtime_error("Invalid password panel state");
 
