@@ -667,6 +667,19 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
             t.now = scenario(phase, desktop, *f.shared, t.now, {
                 {"instance", {}, ScriptKind::String, [&](auto) { return std::to_string(h.instance); }},
                 {"selected", {}, ScriptKind::Boolean, [&](auto) { return f.session.tasks()->selected() == h; }},
+                {"deselect", {}, ScriptKind::Nil, [&](auto) -> ScriptValue {
+                    f.session.tasks()->deselect();
+                    return {};
+                }},
+                {"layer", {ScriptKind::String}, ScriptKind::Integer, [&](auto args) {
+                    const auto controls = desktop.buttons().drawing();
+                    const auto &id = Test::Scenario::text(args[0]);
+                    const auto found = std::ranges::find_if(controls, [&](const auto &control) {
+                        return control.button->id() == id;
+                    });
+                    require(found != controls.end(), "Missing panel stack control");
+                    return std::int64_t(found - controls.begin());
+                }},
                 {"pause", {ScriptKind::Boolean}, ScriptKind::Nil, [&](auto args) -> ScriptValue {
                     f.session.state()->speed = std::get<bool>(args[0]) ? 0 : 1;
                     return {};

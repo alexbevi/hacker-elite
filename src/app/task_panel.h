@@ -13,7 +13,19 @@ namespace HackerElite {
 class GameSession;
 
 struct PointerFollow {
-    std::optional<SDL_Point> running, paused;
+    struct Placement {
+        SDL_Point offset;
+        bool raise;
+    };
+    struct Mode {
+        std::optional<Placement> selected, unselected;
+    };
+    Mode running, paused;
+
+    const std::optional<Placement> &placement(bool advancing, bool selected) const {
+        const auto &mode = advancing ? running : paused;
+        return selected ? mode.selected : mode.unselected;
+    }
 };
 
 PointerFollow composePointerFollow(const ContentSet &content, std::string_view target);

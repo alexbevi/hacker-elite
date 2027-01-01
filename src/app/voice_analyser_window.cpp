@@ -507,16 +507,16 @@ void VoiceAnalyserWindow::update(std::uint32_t now, bool blocked) {
         if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
         if (s.chrome.canvas->updateCaption(*s.chrome.caption, now)) ++s.serial;
     }
-    const auto &follow = s.session.state()->speed ? s.chrome.follow.running : s.chrome.follow.paused;
-    if (!blocked && follow && s.session.voiceAnalyser(s.handle)->followMouse &&
-        s.session.tasks()->selected() == s.handle) {
+    const auto &follow = s.chrome.follow.placement(s.session.state()->speed != 0,
+                                                    s.session.tasks()->selected() == s.handle);
+    if (!blocked && follow && s.session.voiceAnalyser(s.handle)->followMouse) {
         if (const auto p = s.buttons.pointerPosition()) {
             if (s.serial == UINT64_MAX) throw std::runtime_error("Voice Analyser view identity is exhausted");
-            const auto origin = offsetPanelPoint(*p, follow->x, follow->y);
+            const auto origin = offsetPanelPoint(*p, follow->offset.x, follow->offset.y);
             Movement::place(s.chrome.controls(), s.chrome.offsets, origin);
             s.movement.reset();
             ++s.serial;
-            raise();
+            if (follow->raise) raise();
         }
     }
 }

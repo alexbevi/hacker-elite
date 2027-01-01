@@ -163,14 +163,14 @@ private:
             if (selected && onSelection.cancelMotion) movement.reset();
             if (selected && onSelection.raise) raiseControls();
             if (movement && movement->advance(presentation.view->controls(), now)) movement.reset();
-            const auto &offset = session.state()->speed ? follow.running : follow.paused;
-            if (!blocked && offset && session.tasks()->selected() == handle) {
+            const auto &placement = follow.placement(session.state()->speed != 0, session.tasks()->selected() == handle);
+            if (!blocked && placement) {
                 if (const auto p = buttons.pointerPosition()) {
-                    const auto origin = offsetPanelPoint(*p, offset->x, offset->y);
+                    const auto origin = offsetPanelPoint(*p, placement->offset.x, placement->offset.y);
                     Movement::place(presentation.view->controls(), offsets, origin);
                     movement.reset();
                     positioned = true;
-                    raiseControls();
+                    if (placement->raise) raiseControls();
                 }
             }
             presentation.view->advanceCaption(now);

@@ -841,14 +841,13 @@ pointer routing, and activation use the same published visibility. The bundled
 policy shows Play in ready. Playback commands still require a ready sample.
 
 The selected [pointer-follow view](../../packs/hacker-elite/src/ui/tasks/pointer_follow.lua)
-`hacker-elite:voice-analyser-pointer-follow` declares the offsets from the
-pointer through `follow(mode, dx, dy)`, once per `running` or `paused` mode.
-Its `compose()` returns `"pointer-follow"`. The shared binding validates
-offsets within ±1024 horizontally and ±768 vertically. A declared mode applies
-only to the selected Analyser with follow enabled, a known pointer and
-unblocked input. The bundled rule follows at positive game speed with
-offset (3, 0), before applying the individual control anchors. Reload
-validates the replacement before accepting its offsets.
+`hacker-elite:voice-analyser-pointer-follow` uses the
+[shared pointer-follow bindings](software.md#decypher-task-and-current-page-publication)
+to select offsets and stacking by speed and task selection. The Analyser
+applies the accepted profile while follow is enabled, the pointer is known
+and input is unblocked. The bundled rule follows and raises the selected
+task at positive game speed with offset (3, 0), before applying the
+individual control anchors.
 
 The selected [caption view](../../packs/hacker-elite/src/ui/tasks/voice_analyser_captions.lua)
 calls `host.require_caption(recipe)` from `compose()` and returns

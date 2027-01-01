@@ -102,7 +102,7 @@ end}
         }
         source_follow = (base / model["view_modules"]["pointer_follow"]["script"]).read_text(encoding="utf-8")
         (folder / (name + ".lua")).write_text(
-            source_follow.replace('host.follow("running", 3, 0)', f'host.follow("paused", {x}, 11)'),
+            source_follow.replace('host.follow_when("running", "selected", 3, 0, true)', f'host.follow("paused", {x}, 11)'),
             encoding="utf-8")
         write_json(folder / (name + ".json"), follow)
     raise_focus = json.loads((folder / "moved.json").read_text(encoding="utf-8"))

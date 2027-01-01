@@ -115,7 +115,7 @@ def task_panel_pack(root, base):
     follow = "decypher-pointer-follow"
     manifest["views"]["follow"] = {"script": "follow.lua", "replaces": "hacker-elite:" + follow}
     follow_source = (base / model["view_modules"]["pointer_follow"]["script"]).read_text(encoding="utf-8")
-    (panel / "follow.lua").write_text(follow_source.replace('host.follow("running", 3, 0)',
+    (panel / "follow.lua").write_text(follow_source.replace('host.follow_when("running", "selected", 3, 0, true)',
                                                            'host.follow("running", 160, 150)'), encoding="utf-8")
     manifest["views"]["sampling"] = {
         "script": "sampling.lua", "replaces": "hacker-elite:progress-panel-sampling",
@@ -201,6 +201,31 @@ return {open = empty, compose = compose, handle = empty}
         }
         (pack / (name + ".lua")).write_text(follow % offset, encoding="utf-8")
         write_json(pack / (name + ".json"), manifest)
+    manifest["views"]["follow"] = {
+        "script": "unselected-follow.lua", "replaces": "hacker-elite:decypher-pointer-follow",
+    }
+    (pack / "unselected-follow.lua").write_text("""
+local function empty() return "" end
+local function compose()
+  host.follow_when("running", "unselected", -11, 5, false)
+  return "pointer-follow"
+end
+return {open = empty, compose = compose, handle = empty}
+""", encoding="utf-8")
+    manifest["views"]["stacking"] = {
+        "script": "stacking.lua", "imports": ["overlay_policy"], "replaces": "hacker-elite:desktop-overlay-stacking",
+    }
+    manifest["view_modules"]["overlay_policy"] = {"script": "overlay_policy.lua"}
+    overlay_policy = base / model["view_modules"]["overlay_policy"]["script"]
+    shutil.copyfile(overlay_policy, pack / "overlay_policy.lua")
+    (pack / "stacking.lua").write_text("""
+local overlay = (...).overlay_policy
+return {order = function(phase)
+  if phase == "tasks" then return "" end
+  return overlay.order(phase)
+end}
+""", encoding="utf-8")
+    write_json(pack / "unselected-follow.json", manifest)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/decypher_panel_reload.lua",
                     root / "decypher_panel_reload.lua")
 

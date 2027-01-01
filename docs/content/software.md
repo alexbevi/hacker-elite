@@ -527,12 +527,16 @@ transaction for Decypher, LAN and disabler panels. The
 motion and the current grid.
 
 The [pointer-follow policy](../../packs/hacker-elite/src/ui/tasks/pointer_follow.lua)
-receives `compose()` and returns `"pointer-follow"`. It can call
-`follow(mode, dx, dy)` once per `running` or `paused` mode to place the
-panel relative to the pointer. The host bounds offsets to ±1024 horizontally
-and ±768 vertically. It applies a declared offset only for a selected task
-with a known pointer in an unblocked view. The bundled policy follows at
-positive game speed with offset (3, 0).
+receives `compose()` and returns `"pointer-follow"`. Call
+`host.follow_when(mode, selection, dx, dy, raise)` once for each desired
+pair of speed (`running` or `paused`) and task selection (`selected` or
+`unselected`). The panel follows relative to the pointer. The movement raises
+its controls when `raise` is true. Desktop's [overlay stacking policy](runtime.md#desktop-overlay-control-stacking)
+also applies during task updates. The host bounds offsets to ±1024 horizontally and
+±768 vertically and applies the accepted profile only when the pointer is
+known and input is unblocked. Legacy `host.follow(mode, dx, dy)`
+declares the selected case with raising enabled. The bundled policy
+follows and raises the selected task at positive game speed with offset (3, 0).
 
 The [selection policy](../../packs/hacker-elite/src/ui/tasks/decypher_selection.lua)
 returns `cancel-and-raise`, `cancel`, `raise`, or `none` from `handle()` when

@@ -51,6 +51,48 @@ local function replace_follow()
   expect_position(title, 412, 514)
   host.dismiss()
 
+  host.deselect()
+  local prior = host.control(title)
+  reload("unselected-follow")
+  local diagnostic = host.diagnostic()
+  assert(not host.modal() and diagnostic == "" and host.control(title) ~= prior,
+    "Unselected follow reload did not replace the panel: " .. diagnostic)
+  host.key("Shift+Alt+F5", false)
+  diagnostic = host.diagnostic()
+  assert(not host.modal() and diagnostic == "", diagnostic)
+  local border = "decypher_border " .. host.instance()
+  host.mouse(border, false)
+  host.tick(1)
+  assert(host.selected())
+  local left, top = host.bounds(title, "x"), host.bounds(title, "y")
+  move(410, 509)
+  expect_position(title, left, top)
+  local anchor = "follow-layer-anchor"
+  host.reserve(anchor)
+  assert(host.layer(title) < host.layer(anchor))
+
+  host.deselect()
+  move(450, 520)
+  expect_position(title, 439, 525)
+  assert(not host.selected() and host.layer(title) < host.layer(anchor),
+    "Following while unselected changed panel stacking or task selection")
+  host.show_modal()
+  move(500, 540)
+  expect_position(title, 439, 525)
+  host.dismiss()
+
+  host.release(anchor)
+  host.mouse(border, false)
+  host.tick(1)
+  assert(host.selected(), "The panel could not be selected again")
+  prior = host.control(title)
+  reload("follow")
+  diagnostic = host.diagnostic()
+  assert(not host.modal() and diagnostic == "" and host.control(title) ~= prior,
+    "Legacy follow reload did not replace the panel: " .. diagnostic)
+  host.key("Shift+Alt+F5", false)
+  diagnostic = host.diagnostic()
+  assert(not host.modal() and diagnostic == "", diagnostic)
   return nil
 end
 

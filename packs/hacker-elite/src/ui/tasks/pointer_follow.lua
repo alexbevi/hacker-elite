@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function compose()
-  host.follow("running", 3, 0)
+  host.follow_when("running", "selected", 3, 0, true)
   return "pointer-follow"
 end
 

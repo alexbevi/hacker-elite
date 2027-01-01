@@ -7,7 +7,7 @@ local function cases()
 end
 
 local function placement()
-  host.expect_string_two_integers("follow", "running", 3, 0)
+  host.expect_pointer_follow("follow_when", "running", "selected", 3, 0, true)
   assert(host.layout("compose", "") == "pointer-follow")
   return nil
 end
