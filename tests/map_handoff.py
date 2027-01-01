@@ -255,6 +255,20 @@ end}}
                 f'return {{place = function(_, _, _, _, _, _, map_x, map_y) {place} return nil end}}\n',
                 encoding="utf-8")
             write_json(pack / f"{name}.json", manifest)
+        for name, decision in (
+            ("edge-hover", "left >= 0 and top >= 0 and right >= 0 and bottom >= 0"),
+            ("invalid-hover-visibility", "nil"),
+        ):
+            manifest = copy.deepcopy(original)
+            script = f"{name}.lua"
+            manifest["views"]["hover-visibility"] = {
+                "script": script, "replaces": "hacker-elite:expanded-map-hover-visibility",
+            }
+            (pack / script).write_text(
+                f"return {{visible = function(left, top, right, bottom) return {decision} end}}",
+                encoding="utf-8",
+            )
+            write_json(pack / f"{name}.json", manifest)
         for name, paint in (
             ("paint-hover", "host.gradient(i, 0x123456, 0x123456)"),
             ("bad-hover-paint", "host.border(i, 0, 0, host.width(i) + 2, 1, 0xffffff)"),

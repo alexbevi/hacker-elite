@@ -1110,6 +1110,24 @@ local function reload_marker_geometry()
   assert(host.selection() == marker and host.rgb(left + 5, y + 20) ~= 0x518ad7,
     "Bundled hover panel must require clearance at the edge")
 
+  host.select_manifest("map-reload", "edge-hover")
+  host.key("F5", false)
+  assert(not host.modal() and host.diagnostic() == "", host.diagnostic())
+  assert(host.bounds(marker, "x") == x and host.bounds(marker, "w") == 7)
+  host.point_at(marker)
+  assert(host.selection() == marker and host.rgb(left + 5, y + 20) == 0x518ad7,
+    "Replacement hover clearance must show the panel with the original marker geometry")
+
+  local accepted_marker = host.control(marker)
+  host.select_manifest("map-reload", "invalid-hover-visibility")
+  host.key("F5", false)
+  local error = host.diagnostic()
+  assert(host.modal() and host.contains(error, "Expanded map hover visibility must return a boolean"), error)
+  assert(host.control(marker) == accepted_marker)
+  host.dismiss()
+  host.point_at(marker)
+  assert(host.rgb(left + 5, y + 20) == 0x518ad7)
+
   host.select_manifest("map-reload", "wide-markers")
   host.key("F5", false)
   local accepted = host.diagnostic()

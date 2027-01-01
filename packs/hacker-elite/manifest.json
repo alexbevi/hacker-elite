@@ -552,6 +552,7 @@
     "expanded-map-outline": {"script": "src/ui/widgets/map_outline.lua"},
     "expanded-map-hover-paint": {"script": "src/ui/widgets/map_hover_panel.lua"},
     "expanded-map-hover": {"script": "src/ui/widgets/map_hover.lua"},
+    "expanded-map-hover-visibility": {"script": "src/ui/widgets/map_hover_visibility.lua"},
     "expanded-map-failure": {"script": "src/ui/widgets/expanded_map_failure.lua", "imports": ["map_failure"]},
     "compact-map-failure": {"script": "src/ui/widgets/compact_map_failure.lua", "imports": ["map_failure"]},
     "expanded-map-slider": {"script": "src/ui/widgets/map_slider.lua"},

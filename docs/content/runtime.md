@@ -1096,9 +1096,9 @@ The [marker geometry view](../../packs/hacker-elite/src/ui/widgets/map_marker_ge
 exports `compose()` during expanded-map preparation. Declare one
 `host.hit_bounds(dx, dy, width, height)` relative to the projected world
 point, and one `host.hover_margin(x, y)` in pixels from 0 to 32.
-The hover panel can open only when the hit rectangle grown by that margin
-fits inside the map. Declare up to eight `host.fill(dx, dy, width, height)`
-rectangles from the painted marker's top left, then return `nil`. Hit and
+The margin is an input to the hover visibility policy. Declare up to eight
+`host.fill(dx, dy, width, height)` rectangles from the painted marker's top left,
+then return `nil`. Hit and
 fill offsets are within ±32 pixels. Hit dimensions are 1–32 pixels and fill
 dimensions are 1–64 pixels. The renderer uses the marker's selected color,
 keeps the caller's clip and paints in declaration order. The bundled policy
@@ -1134,6 +1134,14 @@ and `host.stroke(rgb, animated)` once, then return `nil`. Points can extend
 top and right edges. The renderer draws one-pixel samples with a continuous
 stipple phase when animated. It draws the outline only if the path bounds
 fit inside the map viewport.
+
+The [hover visibility view](../../packs/hacker-elite/src/ui/widgets/map_hover_visibility.lua)
+exports `visible(left, top, right, bottom, margin_x, margin_y) -> boolean`.
+The first four inputs are signed clearances in pixels from the marker hit
+rectangle to the viewport edges. The bundled policy shows a panel only when
+each edge has the requested clearance. Keep the decision a function of its
+inputs. The adapter caches the result with the placement until the marker
+bounds, viewport, panel size or map view changes.
 
 The [hover placement view](../../packs/hacker-elite/src/ui/widgets/map_hover.lua)
 exports `place(x, y, w, h, panel_w, panel_h, map_x, map_y, map_w, map_h, dx, dy)`.

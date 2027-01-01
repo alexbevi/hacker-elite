@@ -211,8 +211,8 @@ struct OutlinePath {
     bool animated;
 };
 struct HoverPlacement {
-    SDL_Rect marker;
-    SDL_Point origin;
+    SDL_Rect marker, viewport;
+    std::optional<SDL_Point> origin;
 };
 struct Node {
     Input input;
@@ -326,7 +326,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     MarkerGeometry markerGeometry{};
     std::array<OutlinePath, 2> outlinePaths;
     std::vector<SDL_Rect> labelClearance;
-    std::unique_ptr<ScriptProgram> hoverPolicy;
+    std::unique_ptr<ScriptProgram> hoverVisibility, hoverPolicy;
     std::optional<SDL_Point> hoverOutput;
     std::uint32_t accessInterval = 0;
     std::optional<ViewPollPolicy> accessPoll;
@@ -579,6 +579,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         selectOutlinePaths();
         prepareAccountLevelPolicy();
         labelClearance = selectLabelClearance();
+        hoverVisibility = form.content.activateView("hacker-elite:expanded-map-hover-visibility");
+        const std::array<std::string, 1> visibilityExports{"visible"};
+        hoverVisibility->requireExports(visibilityExports);
         hoverPolicy = form.content.activateView("hacker-elite:expanded-map-hover", {
             {"place", {Integer, Integer}, Nil, [this](Args a) -> ScriptValue {
                 if (hoverOutput)
@@ -1368,33 +1371,42 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         drawMapRoute(*renderer, points, routeAnimation.pattern(), *routeView.style());
     }
 
-    bool canHover(const Node &node) const {
-        const auto b = node.button->bounds;
-        const auto bounds = camera->bounds();
-        const auto margin = markerGeometry.hoverMargin;
-        const SDL_Rect extent{b.x - margin.x, b.y - margin.y, b.w + 2 * margin.x, b.h + 2 * margin.y};
-        SDL_Rect intersection;
-        return SDL_GetRectIntersection(&bounds, &extent, &intersection) && SDL_RectsEqual(&extent, &intersection);
-    }
-
-    SDL_Point hoverOrigin(Node &node) {
+    std::optional<SDL_Point> hoverOrigin(Node &node) {
         const auto marker = node.button->bounds;
-        if (node.placement && SDL_RectsEqual(&node.placement->marker, &marker))
-            return node.placement->origin;
         const auto bounds = camera->bounds();
+        if (node.placement && SDL_RectsEqual(&node.placement->marker, &marker) &&
+            SDL_RectsEqual(&node.placement->viewport, &bounds))
+            return node.placement->origin;
+
+        const auto margin = markerGeometry.hoverMargin;
+        const std::array<ScriptValue, 6> clearance{
+            std::int64_t(marker.x) - bounds.x, std::int64_t(marker.y) - bounds.y,
+            std::int64_t(bounds.x) + bounds.w - marker.x - marker.w,
+            std::int64_t(bounds.y) + bounds.h - marker.y - marker.h,
+            std::int64_t(margin.x), std::int64_t(margin.y),
+        };
+        const auto result = hoverVisibility->invoke("visible", clearance);
+        const auto *visible = std::get_if<bool>(&result);
+        if (!visible)
+            throw std::runtime_error("Expanded map hover visibility must return a boolean");
+        if (!*visible) {
+            node.placement = HoverPlacement{marker, bounds, std::nullopt};
+            return {};
+        }
+
         const std::array<ScriptValue, 12> facts{
             std::int64_t(marker.x), std::int64_t(marker.y), std::int64_t(marker.w), std::int64_t(marker.h),
             std::int64_t(node.popupWidth), std::int64_t(node.popupHeight),
             std::int64_t(bounds.x), std::int64_t(bounds.y), std::int64_t(bounds.w), std::int64_t(bounds.h),
             std::int64_t(hover.x), std::int64_t(hover.y)};
         hoverOutput.reset();
-        const auto result = hoverPolicy->invoke("place", facts);
-        if (!std::holds_alternative<std::monostate>(result) || !hoverOutput)
+        const auto placed = hoverPolicy->invoke("place", facts);
+        if (!std::holds_alternative<std::monostate>(placed) || !hoverOutput)
             throw std::runtime_error("Expanded map hover panel requires one origin");
         const auto origin = *hoverOutput;
         if (origin.x < -node.popupWidth || origin.x > 1024 || origin.y < -node.popupHeight || origin.y > 768)
             throw std::runtime_error("Expanded map hover panel origin is outside the supported range");
-        node.placement = HoverPlacement{marker, origin};
+        node.placement = HoverPlacement{marker, bounds, origin};
         return origin;
     }
 
@@ -1409,20 +1421,20 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
             const auto b = control->bounds;
             if (node.outline != Outline::None && restore.within(bounds))
                 drawAccessOutline(bounds, b, node.outline);
-            if (failed || buttons->state(control) == ButtonState::Normal || !canHover(node))
+            if (failed || buttons->state(control) == ButtonState::Normal)
                 continue;
-            SDL_Point origin;
+            std::optional<SDL_Point> origin;
             try {
                 origin = hoverOrigin(node);
             } catch (const std::exception &why) {
                 fail(MapFailure::Hover, why);
                 continue;
             }
-            if (!restore.within(bounds))
+            if (!origin || !restore.within(bounds))
                 continue;
             SDL_Rect clip{};
             check(SDL_GetRenderClipRect(renderer, &clip));
-            toolbar->drawPanel(node.panel, origin, clip);
+            toolbar->drawPanel(node.panel, *origin, clip);
         }
     }
 
@@ -1535,8 +1547,7 @@ void ExpandedMap::reload(const std::shared_ptr<const ContentSet> &content, const
             return node.input.address == selected->input.address;
         });
         if (found != next->nodes.end()) {
-            if (next->canHover(*found))
-                next->hoverOrigin(*found);
+            next->hoverOrigin(*found);
             focus = found->button;
         }
     }
