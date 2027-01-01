@@ -158,7 +158,7 @@ struct OneOptions {int kind=2;bool skipFormat=false,retain=false,named=false,bir
 void generatedFileUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home,
                          bool theft) {
     constexpr std::string_view dispatch = "npc-dispatch";
-    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    constexpr auto attempt = npcAttemptEventName;
     auto initial = fixture(content);
     for (auto &npc : initial.npcWorld->people) {
         npc.status = 0;

@@ -134,7 +134,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
     phase = "generated transfer uptake";
     constexpr std::string_view expiry = "offer-expiry";
     constexpr std::string_view uptake = "npc-dispatch";
-    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    constexpr auto attempt = npcAttemptEventName;
     constexpr auto day = 86400;
     const auto offer = offered.missionBoard->offers.front();
     const auto request = *offer.mission.accountChange;
@@ -228,7 +228,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
         require(attemptDate == dueDate + 3600 || attemptDate == dueDate + 7200,
                 "Uptake-first scheduled the attempt at the wrong deadline");
         (void)expected.detachDue(dueDate + 1);
-        expected.insertPack(attemptDate, Test::basePackEvent(worldEventKindName(attempt), std::string(npcAttemptInvestigator(*event))));
+        expected.insertPack(attemptDate, Test::basePackEvent(attempt, std::string(npcAttemptInvestigator(*event))));
         expected.insertPack(dueDate + 28800, Test::basePackEvent(uptake));
         expected.insertPack(dueDate + 7 * day, Test::basePackEvent(expiry));
         require(assigned.worldSchedule == expected, "Uptake-first lost its attempt or successor order");

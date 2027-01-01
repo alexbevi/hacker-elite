@@ -50,8 +50,8 @@ WorldSchedule prepareUnpaidFineRequests(const ContentSet &content, const Session
                 SessionText reason{std::string(target), std::get<std::string>(args[2]),
                     {{"amount", std::int64_t(integer(args[1]))}}};
                 (void)formatSessionText(content, "en", reason);
-                return events.create({WorldEventKind::GatewaySeizure, date(args[0]), 0, {},
-                    GatewaySeizureEventData{std::string(facts->name), *state.gateway.instanceId, std::move(reason)}});
+                return events.create({.kind = WorldEventKind::GatewaySeizure, .date = date(args[0]), .sequence = 0,
+                    .seizure = GatewaySeizureEventData{std::string(facts->name), *state.gateway.instanceId, std::move(reason)}});
             }},
         {"arrest", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> args) -> ScriptValue {
@@ -59,8 +59,8 @@ WorldSchedule prepareUnpaidFineRequests(const ContentSet &content, const Session
                 SessionText reason{std::string(target), std::get<std::string>(args[3]),
                     {{"amount", std::int64_t(integer(args[1]))}, {"years", std::int64_t(integer(args[2]))}}};
                 (void)formatSessionText(content, "en", reason);
-                return events.create({WorldEventKind::Arrest, date(args[0]), 0, {}, {},
-                    PersonLegalEventData{std::string(facts->name), std::move(reason), {}, {}}});
+                return events.create({.kind = WorldEventKind::Arrest, .date = date(args[0]), .sequence = 0,
+                    .legal = PersonLegalEventData{std::string(facts->name), std::move(reason), {}, {}}});
             }},
         {"warning", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> args) -> ScriptValue {

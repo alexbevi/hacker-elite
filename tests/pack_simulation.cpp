@@ -189,8 +189,6 @@ int main(int argc, char *argv[]) {
                 for (auto &event : state.worldSchedule->events) {
                     const auto kind = Test::legacyFixtureEventKind(event);
                     if (kind == WorldEventKind::Pack) continue;
-                    if (kind == WorldEventKind::NpcMissionAttempt)
-                        event.agent = std::string(npcAttemptInvestigator(event));
                     if (isHardwareEvent(kind))
                         event.hardware = hardwareEventOrder(event);
                     if (kind == WorldEventKind::PlotScene)

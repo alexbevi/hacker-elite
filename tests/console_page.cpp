@@ -1737,7 +1737,7 @@ void verifyScheduledFaithTicks(Fixture &fixture) {
 void verifyFaithTiedWithNpcDispatch(const fs::path &root, const fs::path &data,
                                   const fs::path &base, const fs::path &font) {
     constexpr std::string_view dispatch = "npc-dispatch";
-    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    constexpr auto attempt = npcAttemptEventName;
     constexpr PlotScene faithTick{5, 5};
     constexpr PlotScene defeatScene{5, 6};
     for (const bool faithFirst : {true, false}) {

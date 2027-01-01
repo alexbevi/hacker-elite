@@ -633,11 +633,11 @@ the version gate independently of live Player admission.
 
 The canonical world queue stores `npc-dispatch` and `npc-attempt` as stateless
 pack events. Each has its own date and insertion sequence and requires known
-NPC facts. The save reader decodes a legacy typed dispatch directly into the
-pack queue with its saved date and sequence. Opening converts legacy named
-attempts. A named attempt carries the canonical population name in its
-payload. Legacy rows stored that name as `agent`. The name is nonempty, valid
-UTF-8, NUL-free and at most 127 bytes. Attempts store no mission ID.
+NPC facts. The save reader decodes either legacy event directly into the
+pack queue with its saved date and sequence. For named attempts it reads the
+legacy `agent` field as the payload, which carries the canonical population
+name. The name is nonempty, valid UTF-8, NUL-free and at most 127 bytes.
+Attempts store no mission ID.
 Repeated attempts for one person and attempts with an empty current queue are valid.
 Date/sequence ordering, strict due boundaries and the fast-clock head shift apply
 unchanged. Bodies 1..27 reject the new domain and tags.

@@ -538,7 +538,7 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
                          ContestedOffer kind) {
     constexpr std::string_view expiry = "offer-expiry";
     constexpr std::string_view uptake = "npc-dispatch";
-    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    constexpr auto attempt = npcAttemptEventName;
     constexpr std::uint32_t day = 86400;
     for (const bool expiryFirst : {true, false}) {
         const auto home = root / (expiryFirst ? "expiry-first" : "uptake-first");
@@ -646,7 +646,7 @@ void tiedExpiryAndUptake(const ContentSet &content, const Resources::Reader &rea
                         (event->date == due + 3600 || event->date == due + 7200),
                     "Uptake did not schedule a named attempt relative to its notification");
             attemptDate = event->date;
-            expected.insertPack(*attemptDate, Test::basePackEvent(worldEventKindName(attempt), investigator));
+            expected.insertPack(*attemptDate, Test::basePackEvent(attempt, investigator));
             expected.insertPack(due + 28800, Test::basePackEvent(uptake));
             expected.insertPack(due + 7 * day, Test::basePackEvent(expiry));
         }
@@ -718,7 +718,7 @@ void generatedRecordUptake(const ContentSet &content, const Resources::Reader &r
                            const GeneratedRecordOfferCase &test) {
     constexpr std::uint32_t hour = 3600;
     constexpr std::string_view dispatch = "npc-dispatch";
-    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    constexpr auto attempt = npcAttemptEventName;
     Fixture fixture(content, reader, home, {.empty = true});
     auto &game = fixture.game;
     auto &initial = *game.state();

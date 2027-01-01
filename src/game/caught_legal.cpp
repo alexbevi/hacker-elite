@@ -41,7 +41,7 @@ WorldSchedule prepareCaughtLegal(const ContentSet &content, const SessionState &
                 require(kind == "gateway-seizure" || kind == "arrest" || kind == "shot-by-feds");
                 SessionText reason{std::string(rule), std::get<std::string>(args[2]), {{"computer", computer->name}}};
                 (void)formatSessionText(content, "en", reason);
-                WorldEvent value{WorldEventKind::GatewaySeizure, date(args[1]), 0, {}};
+                WorldEvent value{WorldEventKind::GatewaySeizure, date(args[1]), 0};
                 if (kind == "gateway-seizure") {
                     require(state.gateway.instanceId.has_value());
                     value.seizure = GatewaySeizureEventData{std::string(facts->name), *state.gateway.instanceId, std::move(reason)};

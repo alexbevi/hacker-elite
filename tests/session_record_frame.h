@@ -9,6 +9,7 @@
 #include <span>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace HackerElite::Test {
@@ -36,6 +37,21 @@ inline void convertToLegacyRecurringRows(nlohmann::json &body, std::initializer_
         }
         if (!found) throw std::runtime_error("Missing recurring event in saved fixture");
     }
+}
+
+inline void convertToLegacyNpcAttemptRows(nlohmann::json &body) {
+    bool found = false;
+    for (auto &row : body.at("state").at("world_schedule").at("events")) {
+        if (row.at("kind") != "pack-stateless" || row.at("pack").at("owner") != "hacker-elite" ||
+            row.at("pack").at("name") != "npc-attempt")
+            continue;
+        auto name = row.at("pack").at("payload");
+        row["kind"] = "npc-attempt";
+        row["agent"] = std::move(name);
+        row.erase("pack");
+        found = true;
+    }
+    if (!found) throw std::runtime_error("Missing NPC attempt in saved fixture");
 }
 
 inline void writeSessionWireFrame(const std::filesystem::path &path, const nlohmann::json &body) {

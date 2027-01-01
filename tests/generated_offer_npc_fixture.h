@@ -20,7 +20,7 @@ inline void verifyGeneratedOfferNpc(const ContentSet &content, const Resources::
                 checkpoint.npcWorld && checkpoint.population && checkpoint.companyWorld,
             "NPC uptake requires one generated offer and known actors and schedule");
     constexpr std::string_view dispatch = "npc-dispatch";
-    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    constexpr auto attempt = npcAttemptEventName;
     const auto offer = checkpoint.missionBoard->offers.front();
     require(!offer.mission.npcPriority && offer.mission.paymentStatus == 0,
             "NPC uptake requires an ordinary generated offer with no advance");

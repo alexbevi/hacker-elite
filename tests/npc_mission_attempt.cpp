@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include "npc_trace_fixture.h"
 #include "game/access_codes.h"
 #include "game/npc_mission_attempt.h"
@@ -137,14 +138,7 @@ void staggered(const ContentSet &content, const ContentSet &rejected, const Reso
     initial.worldSchedule->insertPack(firstDeadline, Test::basePackEvent("npc-attempt", investigator));
     initial.worldSchedule->insertPack(secondDeadline, Test::basePackEvent("npc-attempt", investigator));
     initial.generation = 0;
-    auto legacy = initial;
-    for (auto &event : legacy.worldSchedule->events) {
-        if (!isNpcAttemptEvent(event)) continue;
-        event.agent = std::string(npcAttemptInvestigator(event));
-        event.kind = WorldEventKind::NpcMissionAttempt;
-        event.pack.reset();
-    }
-    storage.save(legacy, content);
+    storage.save(initial, content);
     auto opening = prepareSession(storage, content, p, {}, {}, nullptr, reader);
     auto retained = opening.state()->worldSchedule->events | std::views::filter([&](const auto &event) {
         return event.sequence < initial.worldSchedule->nextSequence;
@@ -170,6 +164,12 @@ void staggered(const ContentSet &content, const ContentSet &rejected, const Reso
     expectedQueue.events.erase(expectedQueue.events.begin());
     run(firstDeadline + 1, 1);
     game.save(storage, content);
+
+    const auto saved = storage.load(p, content);
+    require(saved.has_value(), "Missing staggered attempt fixture");
+    auto legacy = nlohmann::json::parse(saved->record.begin() + 8, saved->record.end() - 4);
+    Test::convertToLegacyNpcAttemptRows(legacy);
+    Test::writeSessionWireFrame(home / ("Agent.state" + std::to_string(saved->slot)), legacy);
 
     const auto archived = storage.load(p, rejected);
     require(archived && archived->state.worldSchedule == expectedQueue, "Saved attempt is missing from the queue");

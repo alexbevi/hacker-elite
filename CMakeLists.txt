@@ -1193,7 +1193,7 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:active-caught-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(active-caught-contract PROPERTIES TIMEOUT 900)
     add_executable(npc-mission-attempt-contract tests/npc_mission_attempt.cpp)
-    target_link_libraries(npc-mission-attempt-contract PRIVATE hacker-elite-session)
+    target_link_libraries(npc-mission-attempt-contract PRIVATE hacker-elite-session miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets npc-mission-attempt-contract)
     add_test(NAME npc-mission-attempt-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/npc_mission_attempt.py"
         "$<TARGET_FILE:npc-mission-attempt-contract>" "${icu_data_file}" "${base_pack_source}")

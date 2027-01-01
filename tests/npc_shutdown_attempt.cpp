@@ -134,7 +134,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
 }
 void generatedUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
     constexpr std::string_view uptake = "npc-dispatch";
-    constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
+    constexpr auto attempt = npcAttemptEventName;
     auto initial = model(content);
     for (auto &owner : initial.npcWorld->people) {
         owner.missions.clear();

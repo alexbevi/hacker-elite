@@ -370,16 +370,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         full.insertPack(110, Test::basePackEvent("company-growth"));
         full.insertPack(110, Test::basePackEvent("recent-hack-check"));
         full.insertPack(110, Test::basePackEvent("membership-fee"));
-        for (auto &event : full.events) {
-            if (!isNpcAttemptEvent(event)) continue;
-            event.agent = std::string(npcAttemptInvestigator(event));
-            event.kind = WorldEventKind::NpcMissionAttempt;
-            event.pack.reset();
-        }
         full.retainPlotScene(110, 1, 2);
         full.insertPlotScene(110, {1, 3});
-        full.validate();
-        upgradeLegacyWorldSchedule(full);
         full.validate();
         for (bool runnable : {false, true}) {
             full.selectPlotScenes([runnable](PlotScene) { return runnable; });

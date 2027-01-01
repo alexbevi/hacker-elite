@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_record_codec.h"
 #include "game/pack_compatibility.h"
-#include "i18n/utf8.h"
 
 #include <algorithm>
 #include <utility>
@@ -12,7 +11,6 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::Pack: return "pack";
     case WorldEventKind::LoanInterest: return loanInterestEventName;
     case WorldEventKind::PlotScene: return plotSceneEventName;
-    case WorldEventKind::NpcMissionAttempt: return npcAttemptEventName;
     case WorldEventKind::GatewaySeizure: return gatewaySeizureEventName;
     case WorldEventKind::GatewaySeizureWarning: return gatewaySeizureWarningEventName;
     case WorldEventKind::Arrest: return arrestEventName;
@@ -34,7 +32,7 @@ void upgradeLegacyWorldSchedule(WorldSchedule &schedule) {
     for (auto &event : upgraded) {
         if (event.kind == WorldEventKind::Pack) continue;
         validateLegacyWorldEvent(event);
-        auto payload = event.agent.value_or(std::string{});
+        std::string payload;
         if (event.hardware)
             payload = hardwareJson(*event.hardware).dump();
         else if (event.legacyPlot)
@@ -56,14 +54,10 @@ void validateLegacyWorldEvent(const WorldEvent &event) {
     require(kind != WorldEventKind::Pack && !event.pack && !worldEventKindName(kind).empty() &&
             event.date && event.sequence);
     require((kind == WorldEventKind::PlotScene) == event.legacyPlot.has_value());
-    require((kind == WorldEventKind::NpcMissionAttempt) == event.agent.has_value());
     require(isHardwareEvent(kind) == event.hardware.has_value());
     validateWorldEventAttachments(event);
     if (event.legacyPlot) require(event.legacyPlot->act && event.legacyPlot->scene);
     if (event.hardware) event.hardware->validate();
-    if (event.agent)
-        require(!event.agent->empty() && event.agent->size() <= 127 &&
-                event.agent->find('\0') == std::string::npos && validUtf8(*event.agent));
 }
 
 namespace {
@@ -157,7 +151,6 @@ Json scheduleJson(const WorldSchedule &schedule) {
             if (event.pack->stateless) item["kind"] = "pack-stateless";
             item["pack"] = {{"owner", event.pack->owner}, {"name", event.pack->name}, {"payload", event.pack->payload}};
         }
-        if (event.agent) item["agent"] = *event.agent;
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
         if (event.legal) item["legal"] = legalJson(*event.legal, isArrestEvent(event) || isArrestWarningEvent(event));
         if (event.hardware) item["hardware"] = hardwareJson(*event.hardware);
@@ -242,33 +235,34 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 fields(item, {"kind", "date", "sequence", "exchange"});
                 return retiredPackEvent(item, kind, exchangeJson(exchangeValue(item.at("exchange"), version)).dump());
             }
+            if (kind == npcAttemptEventName) {
+                require(version >= 28);
+                fields(item, {"kind", "date", "sequence", "agent"});
+                return retiredPackEvent(item, kind, boundedString(item.at("agent"), 127));
+            }
             const bool seizure = kind == gatewaySeizureEventName || kind == gatewaySeizureWarningEventName;
             const bool arrest = kind == arrestEventName || kind == arrestWarningEventName;
             const bool shooting = kind == shootingEventName || kind == shootingWarningEventName;
             const bool legal = arrest || shooting;
             const bool hardware = kind == hardwareWarningEventName || kind == hardwareInstallEventName;
             const bool plot = kind == plotSceneEventName;
-            const bool npcAttempt = kind == npcAttemptEventName;
-            fields(item, {"kind", "date", "sequence"}, version >= 28 && npcAttempt ? "agent" : nullptr,
+            fields(item, {"kind", "date", "sequence"},
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
                 version >= 64 && hardware ? "hardware" : nullptr,
                 version >= 98 && plot ? "plot" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest,
-                    WorldEventKind::NpcMissionAttempt,
                     WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
                     WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning,
                     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall,
                     WorldEventKind::PlotScene})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
-            require(parsed && (!npcAttempt || version >= 28) &&
-                    (!seizure || version >= 36) && (!legal || version >= 46) &&
+            require(parsed && (!seizure || version >= 36) && (!legal || version >= 46) &&
                     (!hardware || version >= 64) && (!plot || version >= 98) &&
                     item.at("sequence").is_number_unsigned());
             const auto scene = plot ? std::optional(plotSceneValue(item.at("plot"))) : std::nullopt;
             return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
-                npcAttempt ? std::optional(string(item.at("agent"))) : std::nullopt,
                 seizure ? std::optional(seizureValue(item.at("seizure"), version,
                     *parsed == WorldEventKind::GatewaySeizureWarning)) : std::nullopt,
                 legal ? std::optional(legalValue(item.at("legal"), version, arrest,

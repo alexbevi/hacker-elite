@@ -18,7 +18,7 @@ namespace HackerElite {
 class ContentSet;
 
 enum class WorldEventKind { LoanInterest,
-                            NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
+                            GatewaySeizure, GatewaySeizureWarning,
                             Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, HardwareWarning, HardwareInstall,
                             PlotScene, Pack };
 std::string_view worldEventKindName(WorldEventKind kind);
@@ -77,7 +77,6 @@ struct WorldEvent {
     WorldEventKind kind;
     std::uint32_t date;
     std::uint64_t sequence;
-    std::optional<std::string> agent{};
     std::optional<GatewaySeizureEventData> seizure{};
     std::optional<PersonLegalEventData> legal{};
     std::optional<HardwareOrder> hardware{};
