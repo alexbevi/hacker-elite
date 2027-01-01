@@ -1,5 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local effects = (...).npc_attempt_effects
+
 local function accepts(investigator)
   local size = #investigator
   if size == 0 or size > 127 or not utf8.len(investigator) then
@@ -12,9 +14,9 @@ local function accepts(investigator)
 end
 
 local function dispatch()
-  local consume = host.select_npc_attempt_rules("missions.npc-attempt", "missions.npc-attempt-queue")
-  host.complete_npc_attempt(consume)
-  return nil
+  return effects.dispatch(function()
+    return host.select_npc_attempt_rules("missions.npc-attempt", "missions.npc-attempt-queue")
+  end)
 end
 
 return { accepts = accepts, dispatch = dispatch }

@@ -827,6 +827,15 @@ when preparing the attempt. It requires `npc-attempt-rule-selector-v1` and
 exports `select() -> nil`. Call `host.bind(rule)` once with a bare name in
 Hacker Elite or a qualified name in Hacker Elite or the selector provider's
 pack. The bundled selector binds `missions.npc-attempt`.
+
+The one-call operations run the stateless
+[legacy attempt flow](../../packs/hacker-elite/src/game/missions/npc_attempt_legacy_flow.lua).
+It requires `legacy-npc-attempt-flow-v1` and exports `run() -> nil`. The flow
+calls `host.prepare_npc_attempt()` for the captured investigator and passes
+its boolean result to `host.complete_npc_attempt(consume)`. The bundled
+handler and the legacy flow share this Lua sequence. An omitted, repeated,
+or mismatched completion rejects the candidate.
+
 A replacement may defer the attempt with `host.reschedule(date)`, which
 preserves the captured name. The shared dispatcher preserves
 the strict due boundary and two-pass queue ordering. It publishes evidence, ratings,

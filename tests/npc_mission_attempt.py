@@ -63,6 +63,13 @@ if __name__=="__main__":
             (path/'scripts/flow.lua').write_text(source)
         selected_attempt = 'host.complete_npc_attempt(host.select_npc_attempt("org.example.flow:attempt.alternate"))'
         staged_attempt = 'host.complete_npc_attempt(host.prepare_npc_attempt(investigator))'
+        legacy_flow = 'host.complete_npc_attempt(host.prepare_npc_attempt())'
+        legacy_flows = {
+            'attempt-compat-flow-replacement': legacy_flow,
+            'attempt-compat-flow-omitted': '',
+            'attempt-compat-flow-incomplete': 'host.prepare_npc_attempt()',
+            'attempt-compat-flow-reject': legacy_flow + '; error("npc-attempt-private")',
+        }
         queue_handlers = {
             'attempt-authored-queue-second': ('org.example.flow:queue', 2),
             'attempt-authored-queue-decline': ('org.example.flow:queue', 0),
@@ -86,6 +93,7 @@ if __name__=="__main__":
             'attempt-compat-immediate': 'host.attempt_npc_mission(investigator)',
             'attempt-compat-staged': staged_attempt,
             'attempt-compat-reject': staged_attempt + '; error("npc-attempt-private")',
+            **dict.fromkeys(legacy_flows, 'host.apply()'),
         }.items():
             path = root / name
             pack = gameplay_pack(path)
@@ -98,6 +106,7 @@ if __name__=="__main__":
             event = 'events.npc-attempt'
             pack['behaviors'] = {'event': dict(model['behaviors'][event], script='scripts/flow.lua')}
             pack['behaviors']['event'].pop('event_effect', None)
+            pack['behaviors']['event'].pop('imports', None)
             if name == 'attempt-handler-legacy':
                 pack['behaviors']['events.copied-attempt'] = dict(
                     pack['behaviors']['event'], event_effect='npc-attempt')
@@ -113,6 +122,15 @@ if __name__=="__main__":
                 pack['replacements'][f'hacker-elite:{selector}'] = 'selector'
                 (path / 'scripts/select.lua').write_text(
                     f'return {{select=function() host.bind("{pack["id"]}:attempt.alternate"); return nil end}}')
+            if name in legacy_flows:
+                target = 'missions.npc-attempt-legacy-flow'
+                flow = dict(model['behaviors'][target], script='scripts/legacy.lua')
+                flow.pop('imports')
+                pack['requires'].append('legacy-npc-attempt-flow-v1')
+                pack['behaviors']['legacy'] = flow
+                pack['replacements'][f'hacker-elite:{target}'] = 'legacy'
+                (path / flow['script']).write_text(
+                    f'return {{run=function() {legacy_flows[name]}\nreturn nil end}}')
             if name in queue_handlers:
                 _, slot = queue_handlers[name]
                 pack['requires'].extend(['npc-mission-attempt-v1', 'pack-npc-attempt-effects-v1',

@@ -225,6 +225,7 @@
     "legacy-gateway-ready-effects-v1": ["behaviors-v1"],
     "legacy-hardware-delivery-v1": ["behaviors-v1"],
     "legacy-mission-offer-flow-v1": ["behaviors-v1"],
+    "legacy-npc-attempt-flow-v1": ["npc-mission-attempt-v1", "npc-attempt-rule-selector-v1"],
     "legacy-npc-dispatch-flow-v1": ["npc-mission-dispatch-v3"],
     "legacy-opening-completion-v1": ["behaviors-v1"],
     "legacy-opening-eligibility-v1": ["behaviors-v1"],
@@ -919,6 +920,7 @@
     "npc-mission-attempt-v1",
     "pack-npc-attempt-effects-v1",
     "npc-attempt-rule-selector-v1",
+    "legacy-npc-attempt-flow-v1",
     "all-deletion-news-v1",
     "bank-record-access-v1",
     "trace-user-mission-v1",
@@ -1429,6 +1431,7 @@
     "name_tree": {"script": "src/game/world/name_tree.lua"},
     "company_growth_effects": {"script": "src/game/world/company_growth_effects.lua"},
     "recent_hack_effects": {"script": "src/game/world/recent_hack_effects.lua"},
+    "npc_attempt_effects": {"script": "src/game/missions/npc_attempt_effects.lua"},
     "npc_dispatch_effects": {"script": "src/game/missions/npc_dispatch_effects.lua"},
     "fine_expiry_effects": {"script": "src/game/missions/fine_expiry_effects.lua"},
     "security_reset_effects": {"script": "src/game/world/security_reset_effects.lua"},
@@ -4052,6 +4055,7 @@
     "events.npc-attempt": {
       "event_effect": "npc-attempt",
       "script": "src/game/missions/npc_attempt_event.lua",
+      "imports": ["npc_attempt_effects"],
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
@@ -5924,6 +5928,14 @@
       "state_schema": null,
       "exports": {
         "select": {"function": "select", "arguments": ["integer"], "result": "integer"}
+      }
+    },
+    "missions.npc-attempt-legacy-flow": {
+      "script": "src/game/missions/npc_attempt_legacy_flow.lua",
+      "imports": ["npc_attempt_effects"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
       }
     },
     "missions.npc-attempt-compatibility": {

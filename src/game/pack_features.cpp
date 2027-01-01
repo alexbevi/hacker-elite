@@ -348,6 +348,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "npc-mission-attempt-v1",
     "npc-attempt-effects-v1",
     "npc-attempt-rule-selector-v1",
+    "legacy-npc-attempt-flow-v1",
     "pack-npc-attempt-effects-v1",
     "npc-mission-dispatch-v3",
     "investigator-resolution-v1",
@@ -608,7 +609,7 @@ bool supportsFeature(std::string_view feature) {
            std::ranges::find(missionGenerationFeatures, feature) != missionGenerationFeatures.end();
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1415";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1416";
 #include "pack_feature_prerequisites.inc"
 constexpr PackLoadContract gamePackContract{
     supportsFeature,

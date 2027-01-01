@@ -235,8 +235,6 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
         return state;
     };
     const auto reference = replay(content);
-    const auto legacy = ContentSet::load({base, root / "attempt-handler-legacy"}, &data);
-    require(replay(legacy).sameWorld(reference), "Legacy handler changed the outcome of a saved named attempt");
 
     const auto defer = ContentSet::load({base, root / "attempt-handler-defer"}, &data);
     const auto deferred = replay(defer);
@@ -247,10 +245,6 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     require(retained.worldSchedule == expectedQueue && retained.npcWorld == checkpoint->state.npcWorld &&
                 retained.randomSeed == checkpoint->state.randomSeed,
             "The alternate attempt rule did not retain the saved assignment");
-    for (const auto *name : {"attempt-compat-original", "attempt-compat-immediate", "attempt-compat-staged"}) {
-        const auto selected = ContentSet::load({base, root / name}, &data);
-        require(replay(selected).sameWorld(retained), "Legacy Lua-selected attempt diverged on the saved queue head");
-    }
     expectedQueue.insertPack(savedAttempt->date + 45, *savedAttempt->pack);
     require(deferred.worldSchedule == expectedQueue && deferred.npcWorld == checkpoint->state.npcWorld &&
                 deferred.randomSeed == checkpoint->state.randomSeed,
@@ -260,6 +254,12 @@ void replayNamedHandlers(const IcuData &data, const ContentSet &content, const f
     using enum ScriptKind;
     const auto &savedMissions = checkpoint->state.npcWorld->people[1].missions;
     ScriptProgram failures(std::string(script.begin(), script.end()), "npc_attempt_dispatch.lua", {
+        {"same_replay", {String, Boolean}, Boolean, [&](auto args) {
+            const auto &provider = std::get<std::string>(args[0]);
+            const auto selected = ContentSet::load({base, root / provider}, &data);
+            const auto &expected = std::get<bool>(args[1]) ? retained : reference;
+            return replay(selected).sameWorld(expected);
+        }},
         {"saved_mission", {Integer}, Integer, [&](auto args) -> ScriptValue {
             const auto slot = std::get<std::int64_t>(args[0]);
             require(slot > 0 && std::uint64_t(slot) <= savedMissions.size(), "Invalid saved mission slot");

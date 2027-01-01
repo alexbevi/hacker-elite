@@ -1285,13 +1285,7 @@ public:
                 return stage({.attempt = legacyRule()});
             }});
         }
-        actions.push_back({"complete_npc_attempt", {Boolean}, Nil, [this](auto args) -> ScriptValue {
-            if (!_prepared || _prepared->consumed != std::get<bool>(args[0]))
-                throw std::runtime_error("NPC attempt completion requires the selected mission outcome");
-            complete(std::move(*_prepared));
-            _prepared.reset();
-            return {};
-        }});
+        actions.push_back(completionBinding());
     }
 
     void finish() const {
@@ -1323,8 +1317,28 @@ private:
     }
 
     ScriptValue applyLegacy() {
-        complete(prepare({.attempt = legacyRule()}));
+        if (_started) throw std::runtime_error("Duplicate pack event effect");
+        using enum ScriptKind;
+        const auto &security = _dispatch._security;
+        invokeCheckedPackEffect(*security._content, "hacker-elite:missions.npc-attempt-legacy-flow",
+            "legacy-npc-attempt-flow-v1", {
+                {"prepare_npc_attempt", {}, Boolean, [this](auto) { return stage({.attempt = legacyRule()}); }},
+                completionBinding(),
+            }, security._cancellation, {}, "NPC attempt effects evaluation failed");
+        if (!_started || _prepared)
+            throw ScriptError(ScriptFailure::Runtime, "Incomplete legacy NPC attempt");
         return {};
+    }
+
+    ScriptHostFunction completionBinding() {
+        using enum ScriptKind;
+        return {"complete_npc_attempt", {Boolean}, Nil, [this](auto args) -> ScriptValue {
+            if (!_prepared || _prepared->consumed != std::get<bool>(args[0]))
+                throw std::runtime_error("NPC attempt completion requires the selected mission outcome");
+            complete(std::move(*_prepared));
+            _prepared.reset();
+            return {};
+        }};
     }
 
     void complete(NpcAttemptObservation observation) {

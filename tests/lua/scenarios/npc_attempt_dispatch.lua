@@ -7,6 +7,13 @@ local function reject(provider, renamed, expected)
 end
 
 local function run()
+  assert(host.same_replay("attempt-handler-legacy", false), "Legacy dispatch changed the saved named attempt")
+  for _, provider in ipairs({
+    "attempt-compat-original", "attempt-compat-immediate", "attempt-compat-staged",
+    "attempt-compat-flow-replacement",
+  }) do
+    assert(host.same_replay(provider, true), provider .. " changed the retained assignment, queue or RNG")
+  end
   assert(host.remaining_mission("") == host.saved_mission(2), "The bundled rule must consume the first mission")
   assert(host.remaining_mission("attempt-queue-second") == host.saved_mission(1),
     "The second mission must be consumed without removing the first")
@@ -23,6 +30,9 @@ local function run()
     reject(provider, false, "Scheduled pack event evaluation failed")
   end
   reject("attempt-handler-incomplete", false, "Prepared NPC attempt was not completed")
+  reject("attempt-compat-flow-omitted", false, "Incomplete legacy NPC attempt")
+  reject("attempt-compat-flow-incomplete", false, "Incomplete legacy NPC attempt")
+  reject("attempt-compat-flow-reject", false, "NPC attempt effects evaluation failed")
   reject("attempt-handler-legacy", true, "Scheduled world event evaluation failed")
   return nil
 end
