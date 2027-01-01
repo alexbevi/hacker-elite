@@ -13,6 +13,7 @@
 #include "game/session_creation.h"
 #include "game/world_population.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -94,7 +95,7 @@ void verifyOrderedLocations(const ContentSet &base, const ContentSet &replacemen
 }
 void verifyRegistration(const ContentSet &base, const ContentSet &openingContent, const ContentSet &custom,
                         const ContentSet &failing, const ContentSet &recordBudget,
-                        const OnboardingProfile &profile, const CompanyWorldSource &source) {
+                        const OnboardingProfile &profile, const CompanyWorldSource &source, const fs::path &root) {
     auto seed = createOpeningSession(base, profile, mask(), SessionRandom(12345), {});
     require(seed.openingRank && seed.state.pendingPlayerBank && !seed.state.pendingPlayerBank->seed &&
                 seed.state.codes.empty() && seed.state.messages.empty() && seed.state.missions.empty(),
@@ -103,10 +104,14 @@ void verifyRegistration(const ContentSet &base, const ContentSet &openingContent
     constexpr auto siteAddress = "284.345.42.283";
     const auto &world = *before.companyWorld;
     const auto companion = std::ranges::find(world.companies, "Protovision", &SessionCompany::name);
-    require(companion != world.companies.end() && companion->type == 2 && companion->size == 20 &&
-                companion->growth == 10 && companion->alignment == 6 && companion->stock &&
-                companion->stock->prices[companion->stock->month] > 0 && !companion->mailboxTargetable,
-            "Warm-up opening skipped the selected fixed-site company factory");
+    require(companion != world.companies.end(), "Opening did not create the fixed-site company");
+    const auto script = Detail::readFile(root / "fixed_site_company.lua", maxScriptSourceBytes);
+    ScriptProgram check(std::string(script.begin(), script.end()), "fixed_site_company.lua", {});
+    const auto quote = companion->stock ? companion->stock->prices[companion->stock->month] : 0;
+    const std::array<ScriptValue, 6> facts{std::int64_t(companion->type), std::int64_t(companion->size),
+        std::int64_t(companion->growth), std::int64_t(companion->alignment), std::int64_t(quote),
+        companion->mailboxTargetable};
+    check.invoke("check", facts);
     const auto market = std::ranges::find(world.computers, "456.789.159.459", &SessionComputer::address);
     const auto site = std::ranges::find(world.computers, siteAddress, &SessionComputer::address);
     require(market != world.computers.end() && site != world.computers.end() && site - market == 6 &&
@@ -1175,7 +1180,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                             profile, source, root);
     stage = "Player registration";
     verifyRegistration(defaults, selected("shared-names"), selected("registration"), selected("registration-error"),
-                       selected("registration-record-budget"), profile, source);
+                       selected("registration-record-budget"), profile, source, root);
     auto seed = createSession(defaults, profile, mask(), SessionRandom(12345), {},
                               SessionCreationFacts::PendingWorld);
     const auto original = seed;

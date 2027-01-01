@@ -64,6 +64,7 @@ def fixtures(root, base):
                  'opening_protovision.txt', 'opening_late_fixed_sites.txt',
                  'opening_ordinary_companies.txt', 'opening_bank_companies.txt', 'opening_population.txt'):
         shutil.copyfile(Path(__file__).with_name('fixtures') / name, root / name)
+    shutil.copyfile(Path(__file__).parent / 'lua/scenarios/fixed_site_company.lua', root / 'fixed_site_company.lua')
     ordered = root / 'ordered'
     manifest = gameplay_pack(ordered)
     manifest['dependencies'] = {'hacker-elite': model['version']}
@@ -86,7 +87,7 @@ def fixtures(root, base):
                              'company-lan-creation-v1', 'company-access-terminal-v1', 'company-stock-v1',
                              'internal-services-v1', 'fixed-world-opening-v1', 'opening-company-name-pools-v1',
                              'public-bank-v1', 'financial-record-v1', 'financial-record-bank-index-v1',
-                             'company-factory-v1']
+                             'company-factory-v1', 'site-company-selection-v1']
     company = copy.deepcopy(model['behaviors']['world.companies'])
     source = (base / company['script']).read_text()
     company['script'] = 'scripts/company.lua'
@@ -100,12 +101,21 @@ def fixtures(root, base):
     records['script'] = 'scripts/opening-records.lua'
     manifest['behaviors'] = {'companies': company, 'public_bank': public_bank, 'internal_services': internal_services,
                              'records': records, 'site_company': site_company}
+    selector = 'world.site-company-selector'
+    manifest['behaviors']['site_selector'] = dict(model['behaviors'][selector], script='scripts/select-site-company.lua')
     manifest['replacements'] = {'hacker-elite:world.companies': 'companies',
                                 'hacker-elite:world.public-bank': 'public_bank',
                                 'hacker-elite:world.internal-services': 'internal_services',
-                                'hacker-elite:world.company-factory': 'site_company',
+                                f'hacker-elite:{selector}': 'site_selector',
                                 'hacker-elite:records.financial': 'records'}
     write_json(names / 'manifest.json', manifest)
+    (names / 'scripts/select-site-company.lua').write_text("""
+return {select = function(name)
+    assert(name == "Protovision")
+    host.bind("org.example.flow:site_company")
+    return nil
+end}
+""", encoding='utf-8')
     site_call = 'build_company(name, kind, size, growth, alignment, passwords)'
     assert source.count(site_call) == 1
     (names / site_company['script']).write_text(source.replace(site_call,

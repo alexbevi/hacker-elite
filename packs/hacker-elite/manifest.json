@@ -157,6 +157,7 @@
     "debug-log-v1",
     "company-world-v1",
     "company-factory-v1",
+    "site-company-selection-v1",
     "company-mainframe-creation-v1",
     "company-lan-creation-v1",
     "company-access-terminal-v1",
@@ -2782,6 +2783,13 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 65536
+      }
+    },
+    "world.site-company-selector": {
+      "script": "src/game/world/site_company_selector.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["string"], "result": "nil"}
       }
     },
     "world.company-factory": {

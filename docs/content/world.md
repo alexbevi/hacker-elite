@@ -782,9 +782,15 @@ use the saved company shares and current quote.
 
 With `company-factory-v1`, the selected initialized-computer rule can call
 `create_site_company(name: string, type, size, growth, alignment: integer)`
-during the full warm-up services phase. The host calls the selected
-`hacker-elite:world.company-factory` behavior, whose stateless `create`
-export takes the same arguments and returns nil. The factory admits one
+during the full warm-up services phase. With `site-company-selection-v1`,
+[`world.site-company-selector`](../../packs/hacker-elite/src/game/world/site_company_selector.lua)
+exports a stateless `select(name: string) -> nil` and calls `host.bind(factory)`
+once. The target can be a bare Hacker Elite ID or a qualified ID owned by
+Hacker Elite or the selector provider. The bundled selector binds
+`world.company-factory`, which packs can replace directly. The selected
+factory's stateless `create` export takes the same arguments as
+`create_site_company` and returns nil. Saved service labels use the stable
+`hacker-elite:world.company-factory` catalog authority. The factory admits one
 company with the requested name and a new public service. Its declared
 computers belong to that company. The default shares the ordinary company
 constructor for public access, Internal Services, mainframe, LAN, access

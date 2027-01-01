@@ -399,6 +399,7 @@ struct PopulationInputs {
     std::optional<CompanyNamingPools> *openingNames = nullptr;
     OpeningWarmup *warmup = nullptr;
     const CompanyBirth *birth = nullptr;
+    std::string_view companyFactory{};
 };
 
 ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
@@ -406,6 +407,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                                       PopulationInputs inputs = {}) {
     const auto provider = populationProvider(domain);
     const auto target = provider.target;
+    const auto ruleTarget = inputs.companyFactory.empty() ? target : inputs.companyFactory;
     const bool fileServer = domain == PopulationDomain::FileServer;
     const bool internal = domain == PopulationDomain::InternalServices;
     const bool mainframe = domain == PopulationDomain::CentralMainframe;
@@ -484,7 +486,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
                     [&](const auto &person) { return person.person == *inputs.financialPerson; }),
                 "Financial records require one uncaptured person in a known financial world");
     }
-    const auto selected = content.behavior(target);
+    const auto selected = content.behavior(ruleTarget);
     const bool nativeFinancialIndex = indexedFinancialRecord && selected.requirements.contains("financial-record-bank-index-v1");
     const bool financialV2 = selected.requirements.contains("financial-world-v2");
     const bool openingFinancialHost = !factory && people && selected.requirements.contains("financial-opening-v1");
@@ -1764,7 +1766,7 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
         }});
     hosts.insert(hosts.end(), std::make_move_iterator(declarations.begin()), std::make_move_iterator(declarations.end()));
     try {
-        auto instance = content.activate(target, std::move(hosts), cancellation);
+        auto instance = content.activate(ruleTarget, std::move(hosts), cancellation);
         math.begin();
         invoking = true;
         const std::array<ScriptValue, 2> arguments{candidate.profile.registration.name, inputs.initial};
@@ -1939,8 +1941,12 @@ SessionState prepareCompanyWorld(const ContentSet &content, const SessionState &
 }
 SessionState prepareCompanyBirth(const ContentSet &content, const SessionState &state, const CompanyBirth &birth,
                                  const CompanyWorldSource &source, ScriptCancellation cancellation) {
+    std::array<std::string, 1> factories;
+    const std::array<ScriptValue, 1> facts{std::string(birth.name)};
+    selectPackPolicyTargets(content, "hacker-elite:world.site-company-selector",
+                            "site-company-selection-v1", factories, cancellation, facts);
     return prepareGeneratedWorld(PopulationDomain::CompanyBirth, content, state, source, std::move(cancellation),
-                                 {.birth = &birth}).state;
+                                 {.birth = &birth, .companyFactory = factories.front()}).state;
 }
 SessionState preparePlotCompanies(const ContentSet &content, const SessionState &state,
                                   const CompanyWorldSource &source, ScriptCancellation cancellation) {
