@@ -230,6 +230,7 @@
     "legacy-plot-opening-values-v1": ["behaviors-v1"],
     "legacy-plot-site-visit-v1": ["behaviors-v1"],
     "legacy-recent-hack-flow-v1": ["recent-hacks-v1"],
+    "recent-hack-traversal-v1": ["recent-hacks-v1"],
     "legacy-security-reset-flow-v1": ["security-reset-v3"],
     "legacy-seizure-effects-v1": ["behaviors-v1"],
     "loan-interest-rule-selector-v1": ["behaviors-v1"],
@@ -775,6 +776,7 @@
     "legacy-security-reset-flow-v1",
     "pack-recent-hack-effects-v1",
     "legacy-recent-hack-flow-v1",
+    "recent-hack-traversal-v1",
     "computer-shutdown-order-v2",
     "computer-activity-order-v1",
     "computer-activity-key-order-v1",
@@ -4197,6 +4199,14 @@
         "run": {"function": "run", "arguments": [], "result": "nil"}
       },
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 513}
+    },
+    "world.recent-hack-traversal": {
+      "script": "src/game/world/recent_hack_traversal.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["integer"], "result": "nil"}
+      },
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 512}
     },
     "world.recent-hacks-compatibility": {
       "script": "src/game/world/recent_hacks_compatibility.lua",

@@ -219,6 +219,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "legacy-security-reset-flow-v1",
     "recent-hack-effects-v1",
     "legacy-recent-hack-flow-v1",
+    "recent-hack-traversal-v1",
     "pack-recent-hack-effects-v1",
     "world-mail-v8",
     "world-mail-v9",

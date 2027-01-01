@@ -321,16 +321,25 @@ void selectRecentHackCounters(const ContentSet &content, RecentHackCounters &com
             after = recentHackValues(args);
             return {};
         }}}, cancellation);
-    invoking = true;
-    for (std::size_t index = 1; index <= computers.size(); ++index) {
-        const auto &before = computers.read(index);
-        const std::array<ScriptValue, 4> args{day, std::int64_t(before.recent), std::int64_t(before.currentPeriod),
-            std::int64_t(before.previousPeriod)};
-        after.reset();
-        rule->invoke("update", args, cancellation);
-        if (!after) throw std::runtime_error("Recent-hack rule omitted counters");
-        computers.write(index, *after);
-    }
+    std::size_t updated = 0;
+    const std::array<ScriptValue, 1> facts{std::int64_t(computers.size())};
+    invokeCheckedPackEffect(content, "hacker-elite:world.recent-hack-traversal", "recent-hack-traversal-v1", {
+        {"update_counter", {Integer}, Nil, [&](auto values) -> ScriptValue {
+            const auto index = std::get<std::int64_t>(values[0]);
+            const auto &before = computers.read(index);
+            const std::array<ScriptValue, 4> args{day, std::int64_t(before.recent), std::int64_t(before.currentPeriod),
+                std::int64_t(before.previousPeriod)};
+            after.reset();
+            invoking = true;
+            rule->invoke("update", args, cancellation);
+            invoking = false;
+            if (!after) throw std::runtime_error("Recent-hack rule omitted counters");
+            computers.write(index, *after);
+            ++updated;
+            return {};
+        }},
+    }, cancellation, facts);
+    if (updated != computers.size()) throw std::runtime_error("Incomplete recent-hack traversal");
 }
 
 class RecentHackEvent {

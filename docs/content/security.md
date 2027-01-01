@@ -2034,8 +2034,13 @@ with `host.recent(index)`, `host.current_period(index)` and
 `host.previous_period(index)`. It can call
 `host.set_counters(index, recent, current, previous)` once per index with
 signed int32 counters. Providers with the legacy
-`update(day, recent, current, previous) -> nil` still receive one call per
-computer and must publish that computer's counters using `host.counters`.
+`update(day, recent, current, previous) -> nil` still publish each
+computer's counters using `host.counters`. The selected
+[`hacker-elite:world.recent-hack-traversal`](../../packs/hacker-elite/src/game/world/recent_hack_traversal.lua)
+requires `recent-hack-traversal-v1` and exports stateless `run(count) -> nil`.
+It calls `host.update_counter(index)` once for every canonical computer.
+The bundled traversal uses saved computer order. A duplicate or omitted
+index rejects the entire event.
 The default moves current into previous and clears current on day 1. On other days it subtracts previous
 divided by four, rounded toward zero, from recent with 32-bit wrapping. It
 then clamps recent and previous to zero if negative. The rule uses no RNG.

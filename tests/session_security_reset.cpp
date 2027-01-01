@@ -1115,6 +1115,17 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             auto expectedSelection = current;
             counters(expectedSelection, Test::companyInternal) = {56, 20, 4};
             counters(expectedSelection, "127.0.0.1") = counters(hostResult, "127.0.0.1");
+            const auto legacyContent = ContentSet::load({base, root / "recent-hacks-legacy-reversed"}, &data);
+            auto legacyOpening = prepareSession(storage, legacyContent, tied.profile, {}, {}, nullptr, reader(root));
+            GameSession reversed;
+            reversed.publish(legacyOpening, legacyContent);
+            advance(reversed, processing);
+            auto &reversedWorld = *reversed.state();
+            const auto &computers = reversedWorld.companyWorld->computers;
+            const auto reversedRecord = encodeSessionRecord(reversedWorld, legacyContent);
+            const auto reversedRestored = decodeSessionRecord(reversedRecord, tied.profile, legacyContent);
+            auto reversedQueue = expectedQueue;
+            for (auto &event : std::span(reversedQueue.events).first(2)) event.date = due + 17;
             const auto script = Detail::readFile(root / "recent_hack_dispatch.lua", maxScriptSourceBytes);
             using enum ScriptKind;
             ScriptProgram replay(std::string(script.begin(), script.end()), "recent_hack_dispatch.lua", {
@@ -1123,6 +1134,15 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
                     return std::int64_t(counters(world, "127.0.0.1").recent);
                 }},
                 {"matches_host_selection", {}, Boolean, [&](auto) { return hostResult.sameWorld(expectedSelection); }},
+                {"legacy_computer_count", {}, Integer, [&](auto) { return std::int64_t(computers.size()); }},
+                {"legacy_recent", {Boolean}, Integer, [&](auto args) {
+                    const auto &computer = std::get<bool>(args[0]) ? computers.front() : computers.back();
+                    return std::int64_t(counters(reversedWorld, computer.address).recent);
+                }},
+                {"legacy_saved_effects", {}, Boolean, [&](auto) {
+                    return reversedWorld.worldSchedule == reversedQueue && reversedWorld.randomSeed == rng &&
+                           reversedRestored.sameWorld(reversedWorld);
+                }},
                 {"recent", {}, Integer, [&](auto) { return std::int64_t(result.recent); }},
                 {"current_period", {}, Integer, [&](auto) { return std::int64_t(result.currentPeriod); }},
                 {"previous_period", {}, Integer, [&](auto) { return std::int64_t(result.previousPeriod); }},

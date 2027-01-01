@@ -115,6 +115,15 @@ update=function(day,recent,current,previous)
     return nil
 end}'''
     scripts['recent-hacks-legacy'] = ('world.recent-hacks', 'recent-hacks-v1', recent_hacks)
+    traversal_scripts = {
+        'recent-hacks-legacy-reversed': 'for index = count, 1, -1 do host.update_counter(index) end',
+        'recent-hacks-legacy-incomplete': 'if count > 0 then host.update_counter(1) end',
+    }
+    ordered_counters = 'local visited = 0\n' + recent_hacks.replace(
+        'host.counters(math.max(0,recent-39),current,0)',
+        'visited = visited + 1\n    host.counters(visited, current, previous)')
+    for name in traversal_scripts:
+        scripts[name] = ('world.recent-hacks', 'recent-hacks-v1', ordered_counters)
     recent_hosts = '''return {next_deadline=function(d,y,m,n,i)return d+(i and 7 or 17)end,
 update_hosts=function(day,count)
     for index=1,count do
@@ -242,7 +251,7 @@ end}''')
         declaration.pop('imports', None)
         declaration.pop('event_effect', None)
         if target == 'world.recent-hacks':
-            legacy = name in {'recent-hacks-legacy', 'recent-hacks-deadline-error'}
+            legacy = name in {'recent-hacks-legacy', 'recent-hacks-deadline-error'} or name in traversal_scripts
             exports = declaration['exports']
             exports.pop('update_hosts' if legacy else 'update')
             exports['update' if legacy else 'update_hosts'].pop('optional')
@@ -312,6 +321,14 @@ end}''')
             manifest['replacements'][f'hacker-elite:{flow_target}'] = 'legacy-counters'
             (folder / flow['script']).write_text(
                 f'return {{run = function() {legacy_recent_hack_flows[name]}; return nil end}}', encoding='utf-8')
+        if name in traversal_scripts:
+            traversal = 'world.recent-hack-traversal'
+            flow = dict(model['behaviors'][traversal], script='scripts/traversal.lua')
+            manifest['requires'].append('recent-hack-traversal-v1')
+            manifest['behaviors']['traversal'] = flow
+            manifest['replacements'][f'hacker-elite:{traversal}'] = 'traversal'
+            (folder / flow['script']).write_text(
+                f'return {{run = function(count) {traversal_scripts[name]}; return nil end}}', encoding='utf-8')
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
     seed = 12345
