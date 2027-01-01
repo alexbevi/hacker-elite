@@ -960,7 +960,7 @@ and date source for the pack registry mapping. Default overdue recurrence remain
 bounded by the shared scheduler's two passes. Disabled phases remain inert;
 selected opening now prepares unknown history as described below.
 
-The [dispatch check](../../tests/fine_due_dispatch.py) uses synthetic runtime facts
+The [dispatch check](../../tests/lua/scenarios/fine_due_dispatch.lua) uses synthetic runtime facts
 to compare default/custom expiry and cadence, current processing-time requests,
 strict event/mission equality, two-pass backlog, equal-date insertion, selected
 paid-mail removal before expiry, late child/deadline/capacity failure rollback,

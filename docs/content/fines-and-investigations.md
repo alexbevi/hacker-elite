@@ -385,7 +385,7 @@ expiry. The initialization policy below prepares only unknown history. Assigned
 Player fines may reopen. Fine offers and NPC queues retain their opening gates.
 Legacy typed checks convert in place to stateless pack events, retaining every
 deadline and sequence. A known disabled phase has no pending check.
-[Checks](../../tests/fine_due_dispatch.py) cover default/custom due policy and
+[Checks](../../tests/lua/scenarios/fine_due_dispatch.lua) cover default/custom due policy and
 cadence, processing-time legal dates, adjacent removals, confirmation before due
 checks, strict equality, two-pass catch-up, equal-date insertion, late child and
 deadline failures, queue bounds, stale publication and matching uninterrupted

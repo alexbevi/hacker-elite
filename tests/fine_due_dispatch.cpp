@@ -119,21 +119,23 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases, boo
             auto pending = session.prepareWorldUpdate();
             require(encodeSessionRecord(state,content) == before, "Preparation changed the live world");
             auto after = pending.state();
-            require(after.randomSeed == state.randomSeed && after.account == state.account &&
+            const bool preservesFacts = after.randomSeed == state.randomSeed && after.account == state.account &&
                 after.financial == state.financial && after.uplinkRating == state.uplinkRating &&
-                after.neuromancerRating == state.neuromancerRating, "Fine dispatch changed evidence, rewards, ratings or RNG");
+                after.neuromancerRating == state.neuromancerRating;
             if (test.value("stale",false)) {
                 ++state.worldSchedule->nextSequence;
                 bool rejected = false; try { session.commitSecurity(pending); } catch (const std::exception &) { rejected = true; }
-                require(rejected && state.missions.size() == test.at("missions").size(), "Stale daily candidate published");
                 --state.worldSchedule->nextSequence;
-                output.push_back({{"stale",true}}); continue;
+                require(rejected && encodeSessionRecord(state, content) == before, "Stale daily candidate published");
+                output.push_back({{"stale", true}, {"preserves_facts", preservesFacts}});
+                continue;
             }
             const auto completed = pending.completedMissions();
             session.commitSecurity(pending);
             require(state.sameWorld(after), "Daily publication lost part of its candidate");
             auto item = describe(state, includeReason); item["message_delta"] = state.messages.size()-messages;
             item["completed"] = completed;
+            item["preserves_facts"] = preservesFacts;
             const auto encoded = encodeSessionRecord(state,content);
             require(decodeSessionRecord(encoded,profile,content).sameWorld(state), "Daily candidate lost saved cursor or requests");
             if (reload) {
@@ -181,7 +183,14 @@ int wmain(int argc,wchar_t **argv) {
 int main(int argc,char **argv) {
 #endif
     try {
-        require(argc==4 || argc==5,"Expected DATA BASE ROOT [REPLACEMENT]");
+        if (argc == 4 && fs::path(argv[1]) == "--verify") {
+            const fs::path transcript(argv[2]);
+            std::ifstream input(transcript);
+            const auto results = Json::parse(input);
+            Test::checkJsonScenario(fs::path(argv[3]), results, {.hostCalls = 4096});
+            return 0;
+        }
+        require(argc==4 || argc==5,"Expected DATA BASE ROOT [REPLACEMENT] or --verify RESULTS SCENARIO");
         const IcuData data{fs::path(argv[1])}; std::vector<fs::path> packs{fs::path(argv[2])};
         if (argc==5) packs.emplace_back(argv[4]); const auto content=ContentSet::load(packs,&data);
         const fs::path root(argv[3]); Json cases; std::ifstream(root/"cases.json") >> cases;
