@@ -11,6 +11,11 @@ void text(std::string_view value, std::size_t maximum) {
     require(value.size() <= maximum && value.find('\0') == value.npos);
     (void)nlohmann::json(value).dump();
 }
+void addArgument(MailText &target, const std::string &name, MessageArgument value) {
+    if (const auto *valueText = std::get_if<std::string>(&value)) text(*valueText, 32768);
+    require(mailReplyArgument(name) && target.arguments.size() + target.references.size() < 32 &&
+            !target.references.contains(name) && target.arguments.emplace(name, std::move(value)).second);
+}
 }
 bool mailReplyArgument(std::string_view name) {
     return !name.empty() && name.size() <= 64 && std::ranges::all_of(name, [](char c) {
@@ -22,10 +27,17 @@ MailText &mailTextField(MailResponse &message, std::string_view slot) {
     if (slot == "subject") return message.subject;
     require(slot == "body"); return message.body;
 }
-void addMailTextArgument(MailText &target, const std::string &name, MessageArgument value) {
-    if (const auto *valueText = std::get_if<std::string>(&value)) text(*valueText, 32768);
-    require(mailReplyArgument(name) && target.arguments.size() + target.references.size() < 32 &&
-            !target.references.contains(name) && target.arguments.emplace(name, std::move(value)).second);
+void bindMailArguments(std::vector<ScriptHostFunction> &hosts, std::string textOperation, std::string integerOperation,
+                       const std::function<MailText &(std::string_view)> &field) {
+    using enum ScriptKind;
+    hosts.push_back({std::move(textOperation), {String, String, String}, Nil, [field](auto args) -> ScriptValue {
+        addArgument(field(string(args[0])), string(args[1]), string(args[2]));
+        return {};
+    }});
+    hosts.push_back({std::move(integerOperation), {String, String, Integer}, Nil, [field](auto args) -> ScriptValue {
+        addArgument(field(string(args[0])), string(args[1]), std::get<std::int64_t>(args[2]));
+        return {};
+    }});
 }
 std::string formatMailText(const ContentSet &content, std::string_view locale, const MailText &value) {
     require(value.arguments.size() + value.references.size() <= 32);
@@ -38,10 +50,7 @@ std::vector<ScriptHostFunction> mailReplyHosts(MailReplyContext context) {
         require(!responses.empty());
         return mailTextField(responses.back(), slot);
     };
-    const auto add = [field](std::string_view slot, const std::string &name, MessageArgument value) {
-        addMailTextArgument(field(slot), name, std::move(value));
-    };
-    return {
+    std::vector<ScriptHostFunction> hosts{
         {"reply", std::vector(4, ScriptKind::String), ScriptKind::Nil,
             [context](std::span<const ScriptValue> args) -> ScriptValue {
                 context.active(); auto &responses = context.responses();
@@ -52,15 +61,9 @@ std::vector<ScriptHostFunction> mailReplyHosts(MailReplyContext context) {
                     {context.producer, string(args[2]), {}}, {context.producer, string(args[3]), {}}});
                 return {};
             }},
-        {"text", std::vector(3, ScriptKind::String), ScriptKind::Nil,
-            [add](std::span<const ScriptValue> args) -> ScriptValue {
-                add(string(args[0]), string(args[1]), string(args[2])); return {};
-            }},
-        {"integer", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
-            [add](std::span<const ScriptValue> args) -> ScriptValue {
-                add(string(args[0]), string(args[1]), std::get<std::int64_t>(args[2])); return {};
-            }},
-        {"reference", std::vector(3, ScriptKind::String), ScriptKind::Nil,
+    };
+    bindMailArguments(hosts, "text", "integer", field);
+    hosts.push_back({"reference", std::vector(3, ScriptKind::String), ScriptKind::Nil,
             [context, field](std::span<const ScriptValue> args) -> ScriptValue {
                 auto &target = field(string(args[0])); const auto &name = string(args[1]);
                 require(mailReplyArgument(name) && target.references.size() + target.arguments.size() < 32 &&
@@ -70,7 +73,7 @@ std::vector<ScriptHostFunction> mailReplyHosts(MailReplyContext context) {
                 require(!ref.behavior.empty() && !ref.key.empty());
                 (void)formatSessionText(*context.content, "en", ref);
                 require(target.references.emplace(name, std::move(ref)).second); return {};
-            }}
-    };
+            }});
+    return hosts;
 }
 }

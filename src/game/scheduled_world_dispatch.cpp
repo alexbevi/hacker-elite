@@ -17,7 +17,6 @@
 #include "game/gateway_seizure.h"
 #include "game/hardware_market.h"
 #include "game/incoming_mail.h"
-#include "game/mail_response.h"
 #include "game/membership_fee.h"
 #include "game/npc_mission_attempt.h"
 #include "game/obituary.h"
@@ -2237,53 +2236,6 @@ private:
                  PlotSceneEvent, GatewaySeizureEvent, RuleEffect> _binding;
 };
 
-namespace {
-class EventNotice {
-public:
-    void bind(std::vector<ScriptHostFunction> &actions, SessionState &state, const std::string &producer,
-              bool namedArguments) {
-        using enum ScriptKind;
-        if (namedArguments) {
-            actions.push_back({"notice_text", {String, String, String}, Nil,
-                [this](auto args) -> ScriptValue {
-                    addArgument(args, std::get<std::string>(args[2]));
-                    return {};
-                }});
-            actions.push_back({"notice_integer", {String, String, Integer}, Nil,
-                [this](auto args) -> ScriptValue {
-                    addArgument(args, std::get<std::int64_t>(args[2]));
-                    return {};
-                }});
-        }
-        actions.push_back({"deliver_notice", {String, String, String}, Nil,
-            [this, &state, producer](auto args) -> ScriptValue {
-                _pending.from.behavior = _pending.subject.behavior = _pending.body.behavior = producer;
-                _pending.from.key = std::get<std::string>(args[0]);
-                _pending.subject.key = std::get<std::string>(args[1]);
-                _pending.body.key = std::get<std::string>(args[2]);
-                appendPlayerNotice(state, std::move(_pending.from), std::move(_pending.subject),
-                                   std::move(_pending.body));
-                _pending = {};
-                return {};
-            }});
-    }
-
-    void finish() const {
-        if (!_pending.from.arguments.empty() || !_pending.subject.arguments.empty() ||
-            !_pending.body.arguments.empty())
-            throw std::runtime_error("Pack event left inbox notice arguments without delivery");
-    }
-
-private:
-    void addArgument(std::span<const ScriptValue> args, MessageArgument value) {
-        auto &field = mailTextField(_pending, std::get<std::string>(args[0]));
-        addMailTextArgument(field, std::get<std::string>(args[1]), std::move(value));
-    }
-
-    MailResponse _pending;
-};
-}
-
 void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const auto &content = *_security._content;
     const auto &cancellation = _security._cancellation;
@@ -2299,11 +2251,9 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     const bool queueOnly = effect.empty() && !content.eventRequiresCapture(target) &&
         (queueWithNotices || handler.requirements.contains("pack-event-queue-only-v1"));
     std::vector<ScriptHostFunction> actions;
-    EventNotice notice;
-    const bool namedNotice = handler.requirements.contains("pack-event-notice-v2");
-    if ((!queueOnly || queueWithNotices) &&
-        (namedNotice || handler.requirements.contains("pack-event-notice-v1")))
-        notice.bind(actions, _after, target, namedNotice);
+    PlayerNoticeDraft notice;
+    if (!queueOnly || queueWithNotices)
+        notice.bind(actions, _after, target, handler.requirements);
     if (queueOnly) {
         dispatchPackEvent(content, _schedule, event, _after.date, cancellation, std::move(actions));
         notice.finish();

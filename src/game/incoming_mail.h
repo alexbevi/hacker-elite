@@ -23,6 +23,15 @@ SessionState prepareActorNotice(const ContentSet &content, const SessionState &s
 // Append to a private candidate. The caller validates and publishes the complete batch.
 void appendPlayerNotice(SessionState &candidate, SessionText from, SessionText subject, SessionText body,
                         std::string sender = {});
+class PlayerNoticeDraft {
+public:
+    void bind(std::vector<ScriptHostFunction> &actions, SessionState &candidate, const std::string &producer,
+              const std::set<std::string> &features);
+    void finish() const;
+
+private:
+    MailResponse _pending;
+};
 void appendActorNotice(SessionState &candidate, const SessionActorReference &recipient,
                        MailResponse notice, MailGrants grants = {}, std::optional<FileData> attachment = {});
 SessionText authoredMailText(std::string value);

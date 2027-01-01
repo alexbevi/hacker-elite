@@ -101,6 +101,35 @@ void appendPlayerNotice(SessionState &after, SessionText from, SessionText subje
     appendPlayerMail(after, {std::move(sender), std::move(from), std::move(subject), std::move(body)}, {}, {});
 }
 
+void PlayerNoticeDraft::bind(std::vector<ScriptHostFunction> &actions, SessionState &candidate,
+                             const std::string &producer, const std::set<std::string> &features) {
+    using enum ScriptKind;
+    const bool namedArguments = features.contains("pack-event-notice-v2");
+    if (namedArguments) {
+        bindMailArguments(actions, "notice_text", "notice_integer", [this](std::string_view slot) -> MailText & {
+            return mailTextField(_pending, slot);
+        });
+    } else if (!features.contains("pack-event-notice-v1")) {
+        return;
+    }
+    actions.push_back({"deliver_notice", {String, String, String}, Nil,
+        [this, &candidate, producer](auto args) -> ScriptValue {
+            const std::array fields{&_pending.from, &_pending.subject, &_pending.body};
+            for (std::size_t i = 0; i < fields.size(); ++i) {
+                fields[i]->behavior = producer;
+                fields[i]->key = std::get<std::string>(args[i]);
+            }
+            appendPlayerNotice(candidate, std::move(_pending.from), std::move(_pending.subject), std::move(_pending.body));
+            _pending = {};
+            return {};
+        }});
+}
+
+void PlayerNoticeDraft::finish() const {
+    if (!_pending.from.arguments.empty() || !_pending.subject.arguments.empty() || !_pending.body.arguments.empty())
+        throw std::runtime_error("Pack event left inbox notice arguments without delivery");
+}
+
 void appendActorNotice(SessionState &after, const SessionActorReference &recipient,
                        MailResponse notice, MailGrants grants, std::optional<FileData> attachment) {
     if (notice.sender.empty() || notice.sender == "PLAYER")

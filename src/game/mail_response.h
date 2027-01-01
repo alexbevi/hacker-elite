@@ -25,7 +25,8 @@ struct MailReplyContext {
 };
 bool mailReplyArgument(std::string_view name);
 MailText &mailTextField(MailResponse &message, std::string_view slot);
-void addMailTextArgument(MailText &target, const std::string &name, MessageArgument value);
+void bindMailArguments(std::vector<ScriptHostFunction> &hosts, std::string text, std::string integer,
+                       const std::function<MailText &(std::string_view)> &field);
 std::vector<ScriptHostFunction> mailReplyHosts(MailReplyContext context);
 std::string formatMailText(const ContentSet &content, std::string_view locale, const MailText &text);
 }
