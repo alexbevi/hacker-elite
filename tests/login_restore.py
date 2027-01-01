@@ -60,6 +60,22 @@ def quicksave_reload_fixture(root, base):
         view["script"] = variant.as_posix()
         write_json(pack / (name + ".json"), manifest)
 
+    recipe = json.loads((base / "locales/en.json").read_text(encoding="utf-8"))["messages"]["calendar.short"]
+    recipe["text"] = "Slot date: " + recipe["text"]
+    write_json(pack / "dates.json", {"format_version": 1, "locale": "en", "messages": {"timestamp": recipe}})
+    date_manifest = json.loads((pack / "replacement.json").read_text(encoding="utf-8"))
+    date_manifest["requires"].append("messageformat-v1")
+    date_manifest["default_locale"] = "en"
+    date_manifest["catalogs"] = {"en": "dates.json"}
+    for name, key in (("date-recipe", "timestamp"), ("invalid-date-recipe", "missing")):
+        script = f"{name}.lua"
+        date_manifest["views"]["date"] = {"script": script, "replaces": "hacker-elite:quicksave-date"}
+        (pack / script).write_text(
+            f'return {{compose = function() host.date_text("moved-slots:{key}", "") return nil end}}',
+            encoding="utf-8",
+        )
+        write_json(pack / (name + ".json"), date_manifest)
+
 
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]

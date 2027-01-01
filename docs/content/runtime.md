@@ -3420,6 +3420,15 @@ and the saved report share this view. Connection Lost has no recovery slots.
   or remove the widget as part of that replacement. Failure preserves the
   current form and controls. See the [replacement fixture](../../tests/fixtures/view-packs/moved-slots/src/ui/widgets/quicksaves.lua).
 
+The [quicksave date view](../../packs/hacker-elite/src/ui/widgets/quicksave_date.lua)
+serves both slot captions and dialogs. Its
+`compose(style, year, month, day, hour, minute, second) -> nil` receives
+`short` or `long` and the numeric game date. Call
+`host.date_text(key, month_key)` once. An empty month key supplies
+`month` as a number. A catalog month key supplies its text as
+`month_name` and includes `second`. Both forms supply `year`, `day`, `hour`
+and `minute`. Keys resolve through the selected date view's dependencies.
+
 On the desktop, [Ctrl+Shift+Alt+F5](#development-reload) replaces the widget
 using the displayed slot headers and keeps its control layer. Later header
 refreshes use the accepted view. Reload is available with the widget hidden by

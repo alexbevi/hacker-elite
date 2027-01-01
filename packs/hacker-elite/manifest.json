@@ -828,6 +828,7 @@
     "hud-analysis-upgrade": { "script": "src/ui/widgets/hud_analysis_upgrade.lua" },
     "hud-lan-upgrade": { "script": "src/ui/widgets/hud_lan_upgrade.lua" },
     "quicksaves": { "script": "src/ui/widgets/quicksaves.lua" },
+    "quicksave-date": { "script": "src/ui/widgets/quicksave_date.lua" },
     "ending": { "script": "src/ui/screens/ending.lua", "imports": ["terminal"] },
     "makers": { "script": "src/ui/screens/makers.lua" },
     "profile-loading": { "script": "src/ui/screens/profile_loading.lua" },

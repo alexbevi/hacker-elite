@@ -64,6 +64,21 @@ local function run()
   assert(host.modal() and host.caption("msgbox_title") == "Agent State Save - " .. short)
   host.click("msgbox_choice 3")
   assert(not host.modal() and host.saves() == saved)
+
+  host.edit("date-recipe")
+  host.reload()
+  local recipe_prefix = "Quicksave slot 1 - Slot date: " .. short
+  assert(not host.modal() and host.tooltip(edited_filled):sub(1, #recipe_prefix) == recipe_prefix)
+  host.click(edited_filled)
+  assert(host.modal() and host.caption("msgbox_title") == "Agent State Save - Slot date: " .. short)
+  host.click("msgbox_choice 3")
+
+  accepted = host.control(edited_filled)
+  host.edit("invalid-date-recipe")
+  host.reload()
+  assert(host.modal() and host.control(edited_filled) == accepted)
+  host.dismiss()
+  assert(host.tooltip(edited_filled):sub(1, #recipe_prefix) == recipe_prefix and host.saves() == saved)
   return nil
 end
 
