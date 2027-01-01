@@ -337,6 +337,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             {"closed", {}, Boolean, [&](Args) { return frontend.closeRequested(); }},
             {"failed", {}, Boolean, [&](Args) { return frontend.failed(); }},
             {"timeout_redraw", {}, Boolean, [&](Args) { return frontend.redrawOnTimeout(); }},
+            {"input_redraw", {}, Boolean, [&](Args) { return frontend.redrawOnInput(); }},
             {"loading_control", {String}, Boolean, [&](Args args) {
                 const auto *loading = frontend.loading();
                 return loading && bool(loading->buttons.get(std::get<std::string>(args[0])));
@@ -478,6 +479,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(!frontend.options() && frontend.login() == login && !frontend.redrawOnTimeout(),
                     "Redraw policy did not return to Login after Options closed");
         }
+    }
+    {
+        auto f = fixture(false, "bad-input-redraw");
+        Frontend frontend(*window, *renderer, *f.shared, 0);
+        require(frontend.loading() && frontend.animating() && !frontend.failed(),
+                "Input redraw recovery fixture did not start with an active Loading screen");
+        require(frontend.redrawOnInput() && frontend.failed() && frontend.redrawOnInput(),
+                "Invalid input redraw policy did not retire to animation timing");
+        require(!frontend.redrawOnTimeout(), "Input redraw recovery discarded the timeout policy");
     }
     for (const bool invalid : {false, true}) {
         auto f = fixture(true, invalid ? "bad-foreground" : "foreground-login");

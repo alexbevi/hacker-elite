@@ -640,6 +640,7 @@
     "frontend-worker-wake": {"script": "src/app/frontend/worker_wake.lua"},
     "frontend-save-wake": {"script": "src/app/frontend/save_wake.lua"},
     "frontend-redraw": {"script": "src/app/frontend/redraw.lua"},
+    "frontend-input-redraw": {"script": "src/app/frontend/input_redraw.lua"},
     "frontend-input": {"script": "src/app/frontend/input.lua"},
     "frontend-press-feedback": {"script": "src/app/frontend/press_feedback.lua"},
     "gateway-boot-flow": {"script": "src/app/gateway_boot_flow.lua"},

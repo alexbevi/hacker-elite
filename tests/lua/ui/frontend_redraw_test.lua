@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("timeouts", "hacker-elite:frontend-redraw", "")
+  host.test("input_wakes", "hacker-elite:frontend-input-redraw", "")
   return nil
 end
 
@@ -36,4 +37,12 @@ local function timeouts()
   return nil
 end
 
-return {cases = cases, timeouts = timeouts}
+local function input_wakes()
+  local redraw = host.frontend_redraw
+  assert(not redraw("menu", false, false, false, false, false, false, "notice", false, false))
+  assert(redraw("login", true, false, false, false, false, false, "login", false, false))
+  assert(not redraw("desktop", false, true, true, false, false, true, "desktop", true, false))
+  return nil
+end
+
+return {cases = cases, timeouts = timeouts, input_wakes = input_wakes}

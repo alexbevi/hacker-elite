@@ -34,6 +34,7 @@ public:
     bool animating() const;
     // Take the earliest UI deadline, service poll or idle autosave check.
     std::optional<int> waitTimeout(std::uint32_t now);
+    bool redrawOnInput();
     bool redrawOnTimeout();
     bool takeRedrawRequest();
     bool autosavePending() const { return _autosave.valid(); }
@@ -108,14 +109,15 @@ private:
     std::optional<int> evaluateWake(ScriptProgram &view, Screen screen, std::uint32_t now, const WakeState &state) const;
     bool evaluateRedraw(ScriptProgram &view, Screen screen, bool animation, const Desktop::FrameActivity &activity,
                         bool savePending, bool saveCompleted) const;
-    bool selectRedraw(bool savePending, bool saveCompleted);
+    enum class RedrawRequest { Input, Timeout, SaveCompleted };
+    bool selectRedraw(RedrawRequest request);
     void validateLoginTiming(const ContentSet &content, std::uint32_t now);
     void reportUpdateFailure(std::uint32_t now);
     void showActionFailure(std::uint32_t now);
     void reportWakeFailure();
     int pollWakeDelay(std::unique_ptr<ScriptProgram> &view, const char *source);
     void reportPollWakeFailure(std::unique_ptr<ScriptProgram> &view, const char *source);
-    void reportRedrawFailure();
+    void reportRedrawFailure(RedrawRequest request);
     struct CaretTiming {
         std::unique_ptr<ScriptProgram> view;
         std::pair<int, int> intervals;
@@ -304,7 +306,7 @@ private:
     std::unique_ptr<ScriptProgram> _wakeView;
     std::unique_ptr<ScriptProgram> _workerWakeView;
     std::unique_ptr<ScriptProgram> _saveWakeView;
-    std::unique_ptr<ScriptProgram> _redrawView;
+    std::unique_ptr<ScriptProgram> _redrawView, _inputRedrawView;
     std::optional<CaretTiming> _caretTiming;
     std::optional<std::int64_t> _caretElapsed;
     std::uint32_t _caretSample = 0, _caretDelay = 0;

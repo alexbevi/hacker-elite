@@ -2605,9 +2605,15 @@ when it collects the worker's result. The bundled policy requests a frame for
 either save fact. A replacement can skip intermediate frames while the
 host continues to collect and publish saves.
 
-The first frame, window exposure, drawable size changes and renderer resets
-request redraw directly. On input wakes, the loop checks animation before
-dispatch and takes the frame requests from [input routing](#frontend-input-routing).
+On an SDL input wake, the retained
+[`hacker-elite:frontend-input-redraw`](../../packs/hacker-elite/src/app/frontend/input_redraw.lua)
+view receives the same `redraw` arguments before input dispatch, with
+`save_completed` false. The bundled rule requests a frame during animation.
+Login reload validates both redraw views before publication. If the input
+view fails, the host restores animation-driven redraw for input wakes.
+
+The first frame, window exposure, drawable size changes, renderer resets and
+[input handlers](#frontend-input-routing) can still request redraw directly.
 Desktop reads wake delays and drains pending redraw requests through the
 [current pane's presentation interface](../../src/ui/pane_presentation.h).
 Replacing the pane or ending the session drops that source. If the redraw view

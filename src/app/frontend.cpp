@@ -64,6 +64,7 @@ constexpr FrontendPolicy caretPhasePolicy{"hacker-elite:frontend-caret-phase", "
 constexpr FrontendPolicy workerWakePolicy{"hacker-elite:frontend-worker-wake", "wake"};
 constexpr FrontendPolicy saveWakePolicy{"hacker-elite:frontend-save-wake", "wake"};
 constexpr FrontendPolicy redrawPolicy{"hacker-elite:frontend-redraw", "redraw"};
+constexpr FrontendPolicy inputRedrawPolicy{"hacker-elite:frontend-input-redraw", "redraw"};
 constexpr FrontendPolicy musicRequestPolicy{"hacker-elite:frontend-music-request", "request"};
 constexpr int serviceDelay = 16;
 
@@ -388,7 +389,12 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, CatalogLoginData 
     try {
         _redrawView = activatePolicy(*shared.content, redrawPolicy);
     } catch (const std::exception &) {
-        reportRedrawFailure();
+        reportRedrawFailure(RedrawRequest::Timeout);
+    }
+    try {
+        _inputRedrawView = activatePolicy(*shared.content, inputRedrawPolicy);
+    } catch (const std::exception &) {
+        reportRedrawFailure(RedrawRequest::Input);
     }
     try {
         _musicRequestView = activatePolicy(*shared.content, musicRequestPolicy);
@@ -596,6 +602,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
         auto workerWake = activatePolicy(*candidate, workerWakePolicy);
         auto saveWake = activatePolicy(*candidate, saveWakePolicy);
         auto redraw = activatePolicy(*candidate, redrawPolicy);
+        auto inputRedraw = activatePolicy(*candidate, inputRedrawPolicy);
         auto caretTiming = selectCaretTiming(*candidate);
         auto musicRequest = activatePolicy(*candidate, musicRequestPolicy);
         auto cue = selectPressCue(*candidate);
@@ -623,6 +630,7 @@ void Frontend::reloadLogin(std::uint32_t now) {
         _workerWakeView = std::move(workerWake);
         _saveWakeView = std::move(saveWake);
         _redrawView = std::move(redraw);
+        _inputRedrawView = std::move(inputRedraw);
         _caretTiming = std::move(caretTiming);
         _caretElapsed.reset();
         updateCaret(now);
@@ -2212,10 +2220,12 @@ void Frontend::updateCaret(std::uint32_t now) {
     buttons.setCaretPhase(_caretVisible);
 }
 
-void Frontend::reportRedrawFailure() {
-    _redrawView.reset();
+void Frontend::reportRedrawFailure(RedrawRequest request) {
+    const bool input = request == RedrawRequest::Input;
+    (input ? _inputRedrawView : _redrawView).reset();
     _failed = true;
-    std::fputs("Hacker Elite: Frontend redraw policy failed; using native recovery redraws\n", stderr);
+    std::fprintf(stderr, "Hacker Elite: Frontend %sredraw policy failed; using native recovery redraws\n",
+                 input ? "input " : "");
 }
 
 bool Frontend::evaluateRedraw(ScriptProgram &view, Screen screen, bool animation, const Desktop::FrameActivity &activity,
@@ -2236,28 +2246,39 @@ void Frontend::validateLoginTiming(const ContentSet &content, std::uint32_t now)
     for (const auto policy : {workerWakePolicy, saveWakePolicy})
         evaluatePollWake(*activatePolicy(content, policy));
     const auto redraw = activatePolicy(content, redrawPolicy);
+    const auto inputRedraw = activatePolicy(content, inputRedrawPolicy);
     for (const bool animation : {false, true}) {
         evaluateWake(*wake, Screen::Login, now, wakeState(now, animation));
         evaluateRedraw(*redraw, Screen::Login, animation, {}, false, false);
+        evaluateRedraw(*inputRedraw, Screen::Login, animation, {}, false, false);
     }
+}
+
+bool Frontend::redrawOnInput() {
+    return selectRedraw(RedrawRequest::Input);
 }
 
 bool Frontend::redrawOnTimeout() {
-    return selectRedraw(autosavePending(), false);
+    return selectRedraw(RedrawRequest::Timeout);
 }
 
-bool Frontend::selectRedraw(bool savePending, bool saveCompleted) {
+bool Frontend::selectRedraw(RedrawRequest request) {
+    const bool input = request == RedrawRequest::Input;
+    const bool savePending = autosavePending();
+    const bool saveCompleted = request == RedrawRequest::SaveCompleted;
     const auto screen = activeScreen();
     const bool animation = animating();
     const auto activity = screen == Screen::Desktop ? _desktop->frameActivity() : Desktop::FrameActivity{};
-    if (_redrawView) {
+    auto &view = input ? _inputRedrawView : _redrawView;
+    if (view) {
         try {
-            return evaluateRedraw(*_redrawView, screen, animation, activity, savePending, saveCompleted);
+            return evaluateRedraw(*view, screen, animation, activity, savePending, saveCompleted);
         } catch (const std::exception &) {
-            reportRedrawFailure();
+            reportRedrawFailure(request);
         }
     }
 
+    if (input) return animation;
     if (savePending || saveCompleted) return true;
     if (screen != Screen::Desktop) return screen != Screen::Login || animation;
     return !activity.live || (activity.connected && !activity.remoteOnDemand) ||
@@ -2267,7 +2288,7 @@ bool Frontend::selectRedraw(bool savePending, bool saveCompleted) {
 bool Frontend::takeRedrawRequest() {
     const bool pane = _desktop && _desktop->takeRedrawRequest();
     const bool saveCompleted = std::exchange(_autosaveCompleted, false);
-    const bool save = saveCompleted && selectRedraw(autosavePending(), true);
+    const bool save = saveCompleted && selectRedraw(RedrawRequest::SaveCompleted);
     const bool caret = std::exchange(_caretRedraw, false);
     return pane || save || caret;
 }

@@ -214,7 +214,7 @@ int runApp(int argc, char *argv[]) {
 
         // Check before update so the last frame of an animation is presented.
         const bool received = wait == EventWait::Received;
-        redraw = !frontend || (received ? frontend->animating() : frontend->redrawOnTimeout());
+        redraw = !frontend || (received ? frontend->redrawOnInput() : frontend->redrawOnTimeout());
         if (received) input.run([&] {
             HackerElite::Engine::dispatchPendingEvents(event, [&](const SDL_Event &next) {
                 if (next.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && next.window.windowID == windowId)

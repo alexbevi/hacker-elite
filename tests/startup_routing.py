@@ -221,6 +221,27 @@ return {{update = update}}
         pack = view_pack(root, "0.1.0", name, "frontend-redraw")
         (pack / "layout.lua").write_text(source, encoding="utf-8")
 
+    input_redraw = root / "startup-form-redraw"
+    manifest = json.loads((input_redraw / "manifest.json").read_text())
+    manifest["views"]["input-redraw"] = {
+        "script": "input_redraw.lua", "replaces": "hacker-elite:frontend-input-redraw",
+    }
+    write_json(input_redraw / "manifest.json", manifest)
+    (input_redraw / "input_redraw.lua").write_text('''
+return {redraw = function(screen, _, live, connected, phone, inspection, task_windows, operation, pending, completed)
+  assert(screen == "menu" and (operation == "welcome" or operation == "notice"))
+  assert(not (live or connected or phone or inspection or task_windows or pending or completed))
+  return operation == "welcome"
+end}
+''', encoding="utf-8")
+
+    failed_input = view_pack(root, "0.1.0", "startup-bad-input-redraw", "frontend-input-redraw")
+    (failed_input / "layout.lua").write_text('return {redraw = function() return "invalid" end}', encoding="utf-8")
+    manifest = json.loads((failed_input / "manifest.json").read_text())
+    manifest["views"]["timeout-redraw"] = {"script": "timeout.lua", "replaces": "hacker-elite:frontend-redraw"}
+    write_json(failed_input / "manifest.json", manifest)
+    (failed_input / "timeout.lua").write_text('return {redraw = function() return false end}', encoding="utf-8")
+
     for name, handler in [
         ("desktop-setup", 'return "gateway.setup"'),
         ("desktop-bad-form", 'return "gateway.exchange"'),

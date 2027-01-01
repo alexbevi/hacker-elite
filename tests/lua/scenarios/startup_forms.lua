@@ -78,6 +78,7 @@ end
 local function form_redraw()
     assert(host.screen() == "welcome" and not host.timeout_redraw() and not host.failed())
 
+    assert(host.input_redraw(), "Input redraw policy did not see the idle welcome screen")
     assert(not host.idle_input(99), "Idle event requested a frame")
     assert(host.click("unavailable", 100))
     assert(host.screen() == "welcome" and host.timeout_redraw())
@@ -86,7 +87,7 @@ local function form_redraw()
     host.click("msgbox_close", 10001)
 
     host.click("notice", 10002)
-    assert(host.screen() == "notice" and host.timeout_redraw() and not host.failed())
+    assert(host.screen() == "notice" and host.timeout_redraw() and not host.input_redraw() and not host.failed())
     return nil
 end
 
