@@ -6,6 +6,7 @@
 #include "profiles/onboarding_identity.h"
 #include "lua_json_scenario.h"
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -20,9 +21,9 @@ Json describe(const SessionState &state, bool includeReason) {
     Json missions = Json::array(), events = Json::array();
     for (const auto &mission : state.missions) missions.push_back(mission.id);
     for (const auto &event : state.worldSchedule->events) {
-        const auto kind = Test::legacyFixtureEventKind(event);
-        Json item{{"kind", worldEventKindName(kind)}, {"date", event.date}, {"sequence", event.sequence}};
-        if (kind == WorldEventKind::Pack) {
+        const auto name = Test::fixtureEventName(event);
+        Json item{{"kind", name}, {"date", event.date}, {"sequence", event.sequence}};
+        if (name == "pack") {
             item["owner"] = event.pack->owner;
             item["name"] = event.pack->name;
         }
@@ -100,12 +101,11 @@ Json run(const ContentSet &content, const fs::path &root, const Json &cases, boo
         initial.validate(content);
         if (paired) {
             auto expected = initial;
-            for (auto &event : schedule.events) {
-                if (!isStatelessPackEvent(event, "hacker-elite", "mission-due-check")) continue;
-                event.kind = WorldEventKind::MissionDueCheck;
-                event.pack.reset();
-            }
             session.save(storage, content);
+            const auto selected = storage.load(profile, content);
+            require(selected.has_value(), "Cannot read saved daily fixture");
+            Test::writeLegacyRecurringRows(home / ("Agent.state" + std::to_string(selected->slot)),
+                                           selected->record, {"mission-due-check"});
             auto restored = prepareSession(storage, content, profile, {});
             require(restored.state()->sameWorld(expected), "Opening changed the paired daily deadlines or sequence");
             session.publish(restored, content);

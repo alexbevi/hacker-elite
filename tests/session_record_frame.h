@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <miniz.h>
+#include <nlohmann/json.hpp>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <initializer_list>
+#include <span>
+#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -13,5 +19,29 @@ inline std::vector<std::uint8_t> wireTextFrame(std::string_view text) {
     for (unsigned shift = 0; shift < 32; shift += 8)
         bytes.push_back(static_cast<std::uint8_t>(checksum >> shift));
     return bytes;
+}
+
+inline void writeLegacyRecurringRows(const std::filesystem::path &path, std::span<const std::uint8_t> record,
+                                     std::initializer_list<std::string_view> names) {
+    auto body = nlohmann::json::parse(record.begin() + 8, record.end() - 4);
+    for (const auto name : names) {
+        bool found = false;
+        for (auto &row : body.at("state").at("world_schedule").at("events")) {
+            if (row.at("kind") != "pack-stateless" || row.at("pack").at("owner") != "hacker-elite" ||
+                row.at("pack").at("name") != name)
+                continue;
+            if (row.at("pack").at("payload") != "")
+                throw std::runtime_error("Legacy recurring fixture carries a payload");
+            row["kind"] = name;
+            row.erase("pack");
+            found = true;
+        }
+        if (!found) throw std::runtime_error("Missing recurring event in saved fixture");
+    }
+    const auto bytes = wireTextFrame(body.dump());
+    std::ofstream output(path, std::ios::binary);
+    output.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+    output.close();
+    if (!output) throw std::runtime_error("Cannot write historical recurring fixture");
 }
 }

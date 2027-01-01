@@ -202,7 +202,7 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
     const auto restoredPhase = decodeSessionRecord(disabledRecord, fixture.profile, content);
     require(restoredPhase.worldSchedule == disabledPhase.worldSchedule &&
                 restoredPhase.worldSchedule->missionDueEnabled == false &&
-                !Test::firstScheduledDeadline(*restoredPhase.worldSchedule, WorldEventKind::MissionDueCheck) &&
+                !Test::firstScheduledDeadline(*restoredPhase.worldSchedule, "mission-due-check") &&
                 prepareWorldSchedule(content, restoredPhase, false).worldSchedule == restoredPhase.worldSchedule,
             "The disabled fine phase queued a check or was reset by the default provider");
     for (const auto name : {"registered-reset-fine", "explicit-reset-fine"}) {

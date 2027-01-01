@@ -340,9 +340,9 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
         fixture.worldSchedule = WorldSchedule{};
         fixture.worldSchedule->missionDueEnabled = false;
         fixture.worldSchedule->insertPack(start, Test::basePackEvent("mission-generation"));
-        for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
-                                WorldEventKind::RecentHackCheck})
-            fixture.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
+        for (const auto *name : {"loan-interest", "offer-expiry", "security-reset",
+                                "recent-hack-check"})
+            fixture.worldSchedule->insertPack(later, Test::basePackEvent(name));
         fixture.loanInterestNext = later;
         if (name == "default") replayGenerationHandlers(data, content, base, root, storage, fixture);
         storage.save(fixture, content);
@@ -451,9 +451,9 @@ void pairedGeneration(const ContentSet &content, SessionState initial, const fs:
     initial.worldSchedule->insertPack(due, Test::basePackEvent("mission-generation"));
     initial.worldSchedule->insertPack(due, Test::basePackEvent("mission-generation"));
     const auto backlogDate = due + 1000000;
-    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
-                            WorldEventKind::RecentHackCheck})
-        initial.worldSchedule->insertPack(backlogDate, Test::basePackEvent(worldEventKindName(kind)));
+    for (const auto *name : {"loan-interest", "offer-expiry", "security-reset",
+                            "recent-hack-check"})
+        initial.worldSchedule->insertPack(backlogDate, Test::basePackEvent(name));
     initial.loanInterestNext = backlogDate;
     auto legacy = initial;
     for (auto &event : legacy.worldSchedule->events) {
@@ -563,9 +563,9 @@ void scheduledTargetWithBypasses(const ContentSet &content, const SessionState &
         fixture.worldSchedule.emplace();
         fixture.worldSchedule->missionDueEnabled = false;
         fixture.worldSchedule->insertPack(start, Test::basePackEvent("mission-generation"));
-        for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
-                                WorldEventKind::RecentHackCheck})
-            fixture.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
+        for (const auto *name : {"loan-interest", "offer-expiry", "security-reset",
+                                "recent-hack-check"})
+            fixture.worldSchedule->insertPack(later, Test::basePackEvent(name));
         fixture.loanInterestNext = later;
 
         const auto caseHome = home / std::to_string(entry.seed);
@@ -643,8 +643,8 @@ void generationAtSecurityReset(const ContentSet &content, const SessionState &in
         constexpr auto generate = WorldEventKind::MissionGeneration;
         input.worldSchedule->insertPack(start, Test::basePackEvent(worldEventKindName(resetFirst ? reset : generate)));
         input.worldSchedule->insertPack(start, Test::basePackEvent(worldEventKindName(resetFirst ? generate : reset)));
-        for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::RecentHackCheck})
-            input.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
+        for (const auto *name : {"loan-interest", "offer-expiry", "recent-hack-check"})
+            input.worldSchedule->insertPack(later, Test::basePackEvent(name));
         input.loanInterestNext = later;
 
         const auto home = root / (resetFirst ? "reset-before-generation" : "generation-before-reset");
@@ -943,9 +943,9 @@ void scheduledSameOwnerFileBirth(const ContentSet &content, const SessionState &
         input.worldSchedule.emplace();
         input.worldSchedule->missionDueEnabled = false;
         input.worldSchedule->insertPack(due, Test::basePackEvent("mission-generation"));
-        for (const auto event : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
-                                 WorldEventKind::RecentHackCheck})
-            input.worldSchedule->insertPack(deferred, Test::basePackEvent(worldEventKindName(event)));
+        for (const auto *name : {"loan-interest", "offer-expiry", "security-reset",
+                                 "recent-hack-check"})
+            input.worldSchedule->insertPack(deferred, Test::basePackEvent(name));
         input.loanInterestNext = deferred;
         storage.save(input, content);
         auto opening = prepareSession(storage, content, input.profile, {}, {}, nullptr, reader);
@@ -1183,9 +1183,9 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
             auto &state=*session.state();const auto first=state.date;
             state.worldSchedule=WorldSchedule{};state.worldSchedule->missionDueEnabled=false;
             state.worldSchedule->insertPack(first, Test::basePackEvent("mission-generation"));
-            for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
-                                    WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck})
-                state.worldSchedule->insertPack(first + 1000000, Test::basePackEvent(worldEventKindName(kind)));
+            for (const auto *name : {"loan-interest", "offer-expiry",
+                                    "security-reset", "recent-hack-check"})
+                state.worldSchedule->insertPack(first + 1000000, Test::basePackEvent(name));
             state.loanInterestNext=first+1000000;state.date=first+1;state.worldNextUpdate=first;state.randomSeed=deletion?4:8;
             if(name=="capacity-prepare")state.hosts.shrink_to_fit();
             const auto before=encodeSessionRecord(state,content);const auto files=savedFiles(home);
@@ -1348,9 +1348,9 @@ void verifyWarmupStarterRedraw(const ContentSet &content, const SessionState &in
         world.worldSchedule = WorldSchedule{};
         world.worldSchedule->missionDueEnabled = false;
         const auto later = world.date + 1000000;
-        for (auto kind : {generation, WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
-                          WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck})
-            world.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
+        for (auto name : std::array<std::string_view, 5>{worldEventKindName(generation), "loan-interest", "offer-expiry",
+                          "security-reset", "recent-hack-check"})
+            world.worldSchedule->insertPack(later, Test::basePackEvent(name));
         world.loanInterestNext = later;
 
         auto expected = world;

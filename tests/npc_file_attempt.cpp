@@ -35,9 +35,9 @@ std::string hash(const SessionState &state,const ContentSet &content) {
 SessionNpcPerson &queue(SessionState &state) {return *std::ranges::find(state.npcWorld->people,investigator,&SessionNpcPerson::person);}
 void quiet(SessionState &state) {
     state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;state.loanInterestNext=state.date+1000000;
-    for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,
-            WorldEventKind::LoanInterest,WorldEventKind::NpcMissionDispatch,WorldEventKind::RecentHackCheck})
-        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(worldEventKindName(kind)));
+    for(const auto *name : {"mission-generation","security-reset","offer-expiry",
+            "loan-interest","npc-dispatch","recent-hack-check"})
+        state.worldSchedule->insertPack(*state.loanInterestNext, Test::basePackEvent(name));
 }
 SessionState fixture(const ContentSet &content,int kind=2,bool background=false,unsigned relays=10) {
     auto state=createSession(content,profile(content),{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));

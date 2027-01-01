@@ -212,10 +212,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             unsigned checks=0;
             while(!t.front.session()->missions.empty() && checks<400) {
                 const auto &state=*t.front.session();
-                const auto previous=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionDueCheck))->date;
+                const auto previous=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("mission-due-check"))->date;
                 t.frame();++checks;
                 if(t.front.session()->missions.empty()) break;
-                const auto next=std::ranges::find_if(t.front.session()->worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionDueCheck))->date;
+                const auto next=std::ranges::find_if(t.front.session()->worldSchedule->events, Test::matchesScheduledEvent("mission-due-check"))->date;
                 if(next!=previous) {
                     require(t.front.session()->date<=fine.fine->dueDate,"Fine survived a daily check after its due date");
                     require(next == previous +

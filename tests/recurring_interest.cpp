@@ -105,24 +105,7 @@ struct Fixture {
         save();
         const auto selected = storage.load(session->state()->profile, *content);
         require(selected.has_value(), "Cannot read saved recurring fixture");
-        auto body = nlohmann::json::parse(selected->record.begin() + 8, selected->record.end() - 4);
-        for (const auto name : names) {
-            bool found = false;
-            for (auto &row : body["state"]["world_schedule"]["events"]) {
-                if (row["kind"] != "pack-stateless" || row["pack"]["owner"] != "hacker-elite" ||
-                    row["pack"]["name"] != name) continue;
-                require(row["pack"]["payload"] == "", "Legacy recurring fixture carries a payload");
-                row["kind"] = name;
-                row.erase("pack");
-                found = true;
-            }
-            require(found, "Missing recurring event in saved fixture");
-        }
-        const auto record = Test::wireTextFrame(body.dump());
-        std::ofstream output(home / ("Agent.state" + std::to_string(selected->slot)), std::ios::binary);
-        output.write(reinterpret_cast<const char *>(record.data()), record.size());
-        output.close();
-        require(!output.fail(), "Cannot write historical recurring fixture");
+        Test::writeLegacyRecurringRows(home / ("Agent.state" + std::to_string(selected->slot)), selected->record, names);
     }
     void restart(std::vector<fs::path> selection = {}, const SessionState *expected = nullptr) {
         const auto files = disk(home);

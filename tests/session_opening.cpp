@@ -400,7 +400,7 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
         auto opened = prepareSession(dueStorage, content, profile, forbidden, {}, nullptr, reader);
         require(opened.state()->worldSchedule->missionDueEnabled == enabled,
             "Opening changed a known daily phase");
-        require(Test::firstScheduledDeadline(*opened.state()->worldSchedule, WorldEventKind::MissionDueCheck) ==
+        require(Test::firstScheduledDeadline(*opened.state()->worldSchedule, "mission-due-check") ==
                     (enabled ? std::optional<std::uint32_t>{1} : std::nullopt),
             "Opening changed the pending cursor for a known daily phase");
         require(bytes(dueRoot/"Agent.state0") == original0 && bytes(dueRoot/"Agent.state1") == original1 &&

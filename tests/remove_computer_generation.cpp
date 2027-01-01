@@ -180,8 +180,8 @@ void live(const fs::path &data,const fs::path &base,const fs::path &root,std::st
     game.publish(opening,content);auto &state=*game.state();state.bootComplete=true;state.speed=1;state.uplinkRating=10;
     const auto date=state.date;state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
     state.worldSchedule->insertPack(date, Test::basePackEvent("mission-generation"));
-    for(const auto kind:{WorldEventKind::SecurityReset,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest,
-                         WorldEventKind::RecentHackCheck})state.worldSchedule->insertPack(date+1000000, Test::basePackEvent(worldEventKindName(kind)));
+    for(const auto *name : {"security-reset","offer-expiry","loan-interest",
+                         "recent-hack-check"})state.worldSchedule->insertPack(date+1000000, Test::basePackEvent(name));
     if (state.npcWorld) state.worldSchedule->insertPack(date + 1000000, Test::basePackEvent("npc-dispatch"));
     state.loanInterestNext=date+1000000;state.date=date+1;state.worldNextUpdate=date;
     Json config;std::ifstream(root/"live.json")>>config;state.randomSeed=config.at("seed").get<std::uint32_t>();

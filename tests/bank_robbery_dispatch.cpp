@@ -70,10 +70,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, const
         seed.mail->uplinkScore = 160; seed.mail->neuromancerScore = -16;
         seed = prepareNpcWorld(defaults, seed);
         seed.worldSchedule = WorldSchedule{}; seed.worldSchedule->missionDueEnabled = false; seed.loanInterestNext = seed.date+1000;
-        for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
-                WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck,
-                WorldEventKind::NpcMissionDispatch, WorldEventKind::OfferExpiry})
-            seed.worldSchedule->insertPack(seed.date + 1000, Test::basePackEvent(worldEventKindName(kind)));
+        for (const auto *name : {"loan-interest", "mission-generation",
+                "security-reset", "recent-hack-check",
+                "npc-dispatch", "offer-expiry"})
+            seed.worldSchedule->insertPack(seed.date + 1000, Test::basePackEvent(name));
         const BankTransferSubmission request{{Test::companyInternal,"50"},
             {seed.account.bank,std::to_string(seed.account.number)},500};
         const auto receipt = fixture == "receipt" || fixture == "repeated";

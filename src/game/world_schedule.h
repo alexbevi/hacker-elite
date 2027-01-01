@@ -17,10 +17,10 @@
 namespace HackerElite {
 class ContentSet;
 
-enum class WorldEventKind { MissionGeneration, MissionDueCheck, OfferExpiry, LoanInterest, SecurityReset,
+enum class WorldEventKind { MissionGeneration, OfferExpiry, LoanInterest, SecurityReset,
                             NpcMissionDispatch, NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
                             Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery, HardwareWarning, HardwareInstall,
-                            RecentHackCheck, PlotScene, GatewayExchange, Pack };
+                            PlotScene, GatewayExchange, Pack };
 std::string_view worldEventKindName(WorldEventKind kind);
 struct GatewaySeizureEventData {
     std::string name;

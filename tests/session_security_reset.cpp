@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include "company_world_fixture.h"
 #include "game/all_deletion_news.h"
 #include "game/computer_destruction_news.h"
@@ -1043,14 +1044,13 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         counters(pending, "127.0.0.1") = {19, 20, 4};
         const auto queue = *pending.worldSchedule;
         const auto rng = pending.randomSeed;
-        for (auto &event : pending.worldSchedule->events) {
-            if (!isRecentHack(event)) continue;
-            event.kind = WorldEventKind::RecentHackCheck;
-            event.pack.reset();
-        }
         tied.save();
 
         const SessionStorage storage(tied.home);
+        const auto selected = storage.load(tied.profile, content);
+        require(selected.has_value(), "Cannot read saved recent-hack fixture");
+        Test::writeLegacyRecurringRows(tied.home / ("Agent.state" + std::to_string(selected->slot)),
+                                       selected->record, {"recent-hack-check"});
         auto opening = prepareSession(storage, content, tied.profile, {}, {}, nullptr, reader(root));
         GameSession reopened;
         reopened.publish(opening, content);

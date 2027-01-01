@@ -2157,9 +2157,9 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
         auto &state=*session.state();state.bootComplete=true;state.speed=1;
         state.worldSchedule.emplace();state.worldSchedule->missionDueEnabled=false;
         state.worldSchedule->insertPack(state.date+3600, Test::basePackEvent("mission-generation"));
-        for(const auto kind:{WorldEventKind::LoanInterest,WorldEventKind::OfferExpiry,WorldEventKind::SecurityReset,
-                             WorldEventKind::NpcMissionDispatch,WorldEventKind::RecentHackCheck})
-            state.worldSchedule->insertPack(state.date+(deletion&&kind==WorldEventKind::SecurityReset?28800:1000000), Test::basePackEvent(worldEventKindName(kind)));
+        for(std::string_view name : {"loan-interest","offer-expiry","security-reset",
+                             "npc-dispatch","recent-hack-check"})
+            state.worldSchedule->insertPack(state.date+(deletion&&name=="security-reset"?28800:1000000), Test::basePackEvent(name));
         state.loanInterestNext=state.date+1000000;state.worldNextUpdate=state.date;
         if(mode=="probe") {std::ofstream(root/(scenario+"-before.json"))<<theftState(state,*shared->content);return;}
     }
@@ -4834,9 +4834,9 @@ void fineJourney(const fs::path &root,const fs::path &data,const fs::path &base,
     t.click("email_close");
     Json result{{unpaidResult ? "unpaid" : "paid", theftState(state, *shared->content)}};
     for(unsigned boundary=0;boundary<2;++boundary) {
-        const auto previous=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionDueCheck))->date;
+        const auto previous=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("mission-due-check"))->date;
         state.date=previous+1;t.now+=2000;t.clockRuns=true;t.frame(1001);t.clockRuns=false;
-        require(std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionDueCheck))->date==previous+86400,
+        require(std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("mission-due-check"))->date==previous+86400,
             "Fine continuation lost its daily cadence");
         if (unpaidResult)
             require(state.missions == missionsBeforeConfirmation,

@@ -2795,10 +2795,9 @@ Read-only CLI output includes `mission_due` only for a known phase, with `enable
 and nullable `event`. Enabled output uses the first pending check in queue
 order, with its raw date and sequence. When multiple checks are pending,
 `events` lists all of them in queue order. Disabled output has a null
-`event`. Live opening preserves known phases and converts typed rows to
-[stateless pack events](#stateless-pack-events) in place. Subsequent saves
-write the converted events. Selected
-[initialization](fines-and-investigations.md#daily-phase-initialization-and-diagnostics) prepares
+`event`. The save reader decodes typed rows as
+[stateless pack events](#stateless-pack-events), the format used on resave.
+Selected [initialization](fines-and-investigations.md#daily-phase-initialization-and-diagnostics) prepares
 only unknown history, with explicit new/restored policy. The
 [dispatcher](fines-and-investigations.md#known-daily-phase-dispatch) executes saved enabled events
 through selected expiry and legal requests.
@@ -3470,12 +3469,11 @@ modems or receivers require body 87. Terminal and fax notes use at least body
 86. Authored link anchors use at least body 85. Negative company sizes
 use at least body 84. A company with
 [captured stock history](world.md#company-stock-initialization) uses at least body 83.
-The decoder accepts historical [company growth](world.md#monthly-company-growth)
-rows from body 84 and [membership fee](financial-world.md#monthly-membership-fee)
-rows from body 82. It reads both as stateless pack events with the original
-due dates and insertion sequences. New saves use the pack event format.
-Legacy queues with a [recent-hack event](security.md#scheduled-recent-hack-updates)
-use at least body 81.
+The decoder reads historical [daily mission-due checks](#saved-mission-due-check-phase)
+from body 48, [recent-hack checks](security.md#scheduled-recent-hack-updates)
+from body 81, [membership fees](financial-world.md#monthly-membership-fee) from
+body 82 and [company growth](world.md#monthly-company-growth) from body 84 as
+stateless pack events. It preserves deadlines and insertion sequences.
 A LAN with a fax printer or session key server uses at least body 80.
 A LAN with a dedicated log server uses at least body 79.
 A captured access terminal uses at least body

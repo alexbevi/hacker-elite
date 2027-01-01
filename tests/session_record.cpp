@@ -1641,7 +1641,8 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
 void scheduleRecords(SessionState state, const ContentSet &content) {
     {
         using namespace SessionRecordCodec;
-        const std::array retired{std::pair{"membership-fee", 82u}, std::pair{"company-growth", 84u}};
+        const std::array retired{std::pair{"mission-due-check", 48u}, std::pair{"recent-hack-check", 81u},
+                                 std::pair{"membership-fee", 82u}, std::pair{"company-growth", 84u}};
         const auto row = [](std::string_view name, unsigned sequence) {
             return Json{{"kind", name}, {"date", 100u}, {"sequence", sequence}};
         };
@@ -2045,33 +2046,31 @@ void missionDueRecords(SessionState state, const ContentSet &content) {
     const auto reject = [&](const Json &value) {
         rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
     };
-    const auto insertLegacyDue = [](WorldSchedule &queue, std::uint32_t date) {
-        const auto sequence = queue.nextSequence;
-        queue.insertPack(date, Test::basePackEvent("mission-due-check"));
-        auto &row = *std::ranges::find(queue.events, sequence, &WorldEvent::sequence);
-        row.kind = WorldEventKind::MissionDueCheck;
-        row.pack.reset();
-    };
     for (const auto date : {1u, state.date - 1, state.date, state.date + 1, UINT32_MAX}) {
         auto enabled = state; enabled.worldSchedule->missionDueEnabled = true;
-        insertLegacyDue(*enabled.worldSchedule, date);
+        enabled.worldSchedule->insertPack(date, Test::basePackEvent("mission-due-check"));
         const auto bytes = encodeSessionRecord(enabled, content);
         const auto restored = decodeSessionRecord(bytes, state.profile, content);
         require(restored.sameWorld(enabled) && encodeSessionRecord(restored, content) == bytes,
             "Daily cursor, sequence or world changed on reload");
-        const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-        const auto index = enabled.worldSchedule->events.front().kind == WorldEventKind::MissionDueCheck ? 0 : 1;
+        auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+        const auto index = Test::matchesScheduledEvent("mission-due-check")(enabled.worldSchedule->events.front()) ? 0 : 1;
+        auto &row = body["state"]["world_schedule"]["events"][index];
+        row["kind"] = "mission-due-check";
+        row.erase("pack");
+        require(decodeSessionRecord(wireFrame(body), state.profile, content).sameWorld(enabled),
+                "Legacy daily cursor did not become a stateless pack event");
         for (const auto &flag : std::vector<Json>{nullptr, 0, 1, 0.0, "true", Json::array(), Json::object(), false}) {
             auto bad = body; bad["state"]["world_schedule"]["mission_due_enabled"] = flag; reject(bad);
         }
         auto bad = body; bad["version"] = 47; reject(bad);
-        bad["state"]["world_schedule"].erase("mission_due_enabled"); reject(bad);
         bad = body; bad["state"]["world_schedule"].erase("mission_due_enabled"); reject(bad);
         bad = body; bad["state"]["world_schedule"]["events"].erase(index); reject(bad);
         for (const auto key : {"agent", "seizure", "legal"}) {
             bad = body; bad["state"]["world_schedule"]["events"][index][key] = nullptr; reject(bad);
         }
-        auto changed = enabled; insertLegacyDue(*changed.worldSchedule, date);
+        auto changed = enabled;
+        changed.worldSchedule->insertPack(date, Test::basePackEvent("mission-due-check"));
         const auto paired = encodeSessionRecord(changed, content);
         require(decodeSessionRecord(paired, state.profile, content).sameWorld(changed),
                 "Enabled phase lost one of its same-date checks");

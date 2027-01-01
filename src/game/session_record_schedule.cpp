@@ -12,8 +12,6 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::Pack: return "pack";
     case WorldEventKind::LoanInterest: return loanInterestEventName;
     case WorldEventKind::MissionGeneration: return "mission-generation";
-    case WorldEventKind::MissionDueCheck: return "mission-due-check";
-    case WorldEventKind::RecentHackCheck: return "recent-hack-check";
     case WorldEventKind::PlotScene: return plotSceneEventName;
     case WorldEventKind::GatewayExchange: return gatewayExchangeEventName;
     case WorldEventKind::OfferExpiry: return "offer-expiry";
@@ -83,6 +81,17 @@ void validateLegacyWorldEvent(const WorldEvent &event) {
 }
 
 namespace {
+struct LegacyRecurringRow {
+    std::string_view name;
+    unsigned version;
+};
+constexpr LegacyRecurringRow legacyRecurringRows[]{
+    {"mission-due-check", 48},
+    {"recent-hack-check", 81},
+    {"membership-fee", 82},
+    {"company-growth", 84},
+};
+
 WorldEvent retiredPackEvent(const Json &row, std::string_view name, std::string payload = {}) {
     require(row.at("sequence").is_number_unsigned());
     return {.kind = WorldEventKind::Pack, .date = unsigned32(row.at("date")),
@@ -229,8 +238,9 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 require(assignment != 0);
                 return retiredPackEvent(item, kind, std::to_string(assignment));
             }
-            if (kind == "membership-fee" || kind == "company-growth") {
-                require(version >= (kind == "membership-fee" ? 82 : 84));
+            const auto recurring = std::ranges::find(legacyRecurringRows, kind, &LegacyRecurringRow::name);
+            if (recurring != std::end(legacyRecurringRows)) {
+                require(version >= recurring->version);
                 fields(item, {"kind", "date", "sequence"});
                 return retiredPackEvent(item, kind);
             }
@@ -248,18 +258,16 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
-                    WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset, WorldEventKind::MissionDueCheck,
+                    WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
                     WorldEventKind::NpcMissionDispatch, WorldEventKind::NpcMissionAttempt,
                     WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
                     WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning, WorldEventKind::BankRobbery,
-                    WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::RecentHackCheck,
+                    WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall,
                     WorldEventKind::PlotScene, WorldEventKind::GatewayExchange})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
                     (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
-                    (*parsed != WorldEventKind::MissionDueCheck || version >= 48) &&
-                    (*parsed != WorldEventKind::RecentHackCheck || version >= 81) &&
                     ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
                      version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
                     (!hardware || version >= 64) && (!plot || version >= 98) && (!exchange || version >= 119) &&
@@ -327,8 +335,6 @@ unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value) {
         return statelessEventRecordVersion;
     if (!schedule.records.empty()) return packRecordVersion;
     unsigned version = baseRecordVersion;
-    if (std::ranges::find(schedule.events, WorldEventKind::RecentHackCheck, &WorldEvent::kind) != schedule.events.end())
-        version = 81;
     const auto runnableScenes = std::ranges::count(schedule.events, WorldEventKind::PlotScene, &WorldEvent::kind);
     if (runnableScenes || std::ranges::any_of(schedule.pendingPlots,
             [](const auto &scene) { return scene.act != 1 || scene.scene != 2; }))

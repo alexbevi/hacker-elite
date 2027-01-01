@@ -1138,11 +1138,16 @@ class SessionStorage(unittest.TestCase):
                     queue["next_sequence"] = 3
                 original = self.write(0, 5, body).read_bytes()
                 loaded = self.invoke(readonly=True)
+                expected_queue = copy.deepcopy(queue)
+                if flag:
+                    row = expected_queue["events"][0]
+                    row["kind"] = "pack-stateless"
+                    row["pack"] = dict(owner="hacker-elite", name="mission-due-check", payload="")
                 for slot, generation in [(1, 6), (0, 7)]:
                     saved = self.invoke("--save-current", generation-1)
                     wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
-                    self.assertEqual(wire["version"], 62)
-                    self.assertEqual(wire["state"]["world_schedule"], queue)
+                    self.assertEqual(wire["version"], 148 if flag else 62)
+                    self.assertEqual(wire["state"]["world_schedule"], expected_queue)
                     self.assertEqual(saved.get("mission_due"), loaded.get("mission_due"))
                     self.assertEqual(saved["random_state"], loaded["random_state"])
                     self.assertEqual(saved["date"], loaded["date"])

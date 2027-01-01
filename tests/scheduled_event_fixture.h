@@ -9,9 +9,9 @@ inline PackEvent basePackEvent(std::string_view name, std::string payload = {}) 
 }
 
 inline WorldEventKind legacyFixtureEventKind(const WorldEvent &event) {
-    for (const auto kind : {WorldEventKind::RecentHackCheck, WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry,
+    for (const auto kind : {WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry,
                            WorldEventKind::MissionGeneration, WorldEventKind::NpcMissionDispatch,
-                           WorldEventKind::MissionDueCheck, WorldEventKind::LoanInterest,
+                           WorldEventKind::LoanInterest,
                            WorldEventKind::NpcMissionAttempt,
                            WorldEventKind::GatewayExchange, WorldEventKind::HardwareWarning,
                            WorldEventKind::HardwareInstall, WorldEventKind::BankRobbery, WorldEventKind::PlotScene,
@@ -30,7 +30,18 @@ inline auto matchesScheduledEvent(WorldEventKind kind) {
     };
 }
 
-inline std::optional<std::uint32_t> firstScheduledDeadline(const WorldSchedule &schedule, WorldEventKind kind) {
+inline auto matchesScheduledEvent(std::string_view name) {
+    return [name](const WorldEvent &event) { return isStatelessPackEvent(event, "hacker-elite", name); };
+}
+
+inline std::string_view fixtureEventName(const WorldEvent &event) {
+    for (const auto *name : {"mission-due-check", "recent-hack-check"})
+        if (matchesScheduledEvent(name)(event)) return name;
+    return worldEventKindName(legacyFixtureEventKind(event));
+}
+
+template<class Identity>
+inline std::optional<std::uint32_t> firstScheduledDeadline(const WorldSchedule &schedule, Identity kind) {
     const auto event = std::ranges::find_if(schedule.events, matchesScheduledEvent(kind));
     if (event == schedule.events.end()) return std::nullopt;
     return event->date;

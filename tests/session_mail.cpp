@@ -185,9 +185,9 @@ void accountChangeMail(const IcuData &icu, const fs::path &base, const fs::path 
         state.missionBoard = SessionMissionBoard{2, {}};
         const auto due = state.worldSchedule->missionDueEnabled;
         state.worldSchedule = WorldSchedule{}; state.worldSchedule->missionDueEnabled = due;
-        for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::SecurityReset, WorldEventKind::OfferExpiry,
-                                WorldEventKind::LoanInterest, WorldEventKind::NpcMissionDispatch, WorldEventKind::RecentHackCheck})
-            state.worldSchedule->insertPack(state.date + 100000, Test::basePackEvent(worldEventKindName(kind)));
+        for (const auto *name : {"mission-generation", "security-reset", "offer-expiry",
+                                "loan-interest", "npc-dispatch", "recent-hack-check"})
+            state.worldSchedule->insertPack(state.date + 100000, Test::basePackEvent(name));
         if (due && *due) state.worldSchedule->insertPack(state.date + 100000, Test::basePackEvent("mission-due-check"));
         state.loanInterestNext = state.date + 100000;
         auto &bank = state.financial->banks.front(); auto entries = bank.accounts.entries();

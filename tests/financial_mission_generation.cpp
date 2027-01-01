@@ -165,9 +165,9 @@ void scheduledDecline(const ContentSet &content, const fs::path &root, const Jso
     fixture.worldSchedule = WorldSchedule{};
     fixture.worldSchedule->missionDueEnabled = false;
     fixture.worldSchedule->insertPack(deadline, Test::basePackEvent("mission-generation"));
-    for (const auto kind : {WorldEventKind::LoanInterest, WorldEventKind::OfferExpiry,
-                            WorldEventKind::SecurityReset, WorldEventKind::RecentHackCheck})
-        fixture.worldSchedule->insertPack(later, Test::basePackEvent(worldEventKindName(kind)));
+    for (const auto *name : {"loan-interest", "offer-expiry",
+                            "security-reset", "recent-hack-check"})
+        fixture.worldSchedule->insertPack(later, Test::basePackEvent(name));
     fixture.loanInterestNext = later;
     storage.save(fixture, content);
     GameSession session;
