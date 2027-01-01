@@ -16,17 +16,20 @@ expiry = behavior_script(base, 'missions.fine-expiry').read_text()
 failure = behavior_script(base, 'missions.fine-failure').read_text()
 
 
-def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, followup=False, registered=False):
+def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, followup=False, registered=False,
+           stable_indices=True, scenario=None):
     home = root / name; home.mkdir(); write_json(home / 'cases.json', cases)
     command = [str(binary), str(data), str(base), str(home)]
     if followup:
-        filename = 'fine_registered_expiry.lua' if registered else 'fine_followup.lua'
-        scenario = Path(__file__).parent / 'lua/scenarios' / filename
-        shutil.copyfile(scenario, home / 'scenario.lua')
+        scenario = 'fine_registered_expiry.lua' if registered else 'fine_followup.lua'
+    if scenario:
+        shutil.copyfile(Path(__file__).parent / 'lua/scenarios' / scenario, home / 'scenario.lua')
     if replacements:
         pack = home / 'pack'; manifest = gameplay_pack(pack)
         manifest['id'] = 'org.example.fine-dispatch'; manifest['dependencies'] = {'hacker-elite': model['version']}
         manifest['requires'] += ['fine-expiry-v2', 'fine-failure-v1', 'fine-payment-v1']
+        if stable_indices:
+            manifest['requires'].append('fine-expiry-indices-v1')
         if 'missions.fine-expiry-legacy-flow' in replacements:
             manifest['requires'].append('legacy-fine-expiry-flow-v1')
         if effects:
@@ -316,4 +319,14 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
         actual = invoke(root, f'legacy-followup-{name}', followup_cases, handler | followup_selector,
                         effects=effects, followup=True)
         assert actual == named_followup, (name, actual, named_followup)
+    replay = dict(missions=[dict(due=100000, amount=501), None, dict(due=100001, amount=701)],
+                  continue_at=186400, reload=True)
+    assert '  for i = 0, host.mission_count() - 1 do' in expiry
+    compacting = expiry.replace('  for i = 0, host.mission_count() - 1 do',
+                               '  local i = 0\n  while i < host.mission_count() do')
+    compacting = compacting.replace('      host.fail(i)', '      host.fail(i)\n    else\n      i = i + 1')
+    scenario = 'fine_expiry_indices.lua'
+    invoke(root, 'stable-index-replay', [replay], scenario=scenario)
+    invoke(root, 'compacting-index-replay', [replay], {'missions.fine-expiry': compacting},
+           stable_indices=False, scenario=scenario)
     print('Daily due dispatch, mail-first order, strict boundaries, two-pass cadence, custom policy, rollback, stale authority and saved continuation passed')

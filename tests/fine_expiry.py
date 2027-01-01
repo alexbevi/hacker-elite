@@ -76,7 +76,7 @@ if __name__=='__main__':
         for row,result in zip(cases,invoke(binary,data,base,root,cases),strict=True):verify(row,result,expected(row))
         model=json.loads((base/'manifest.json').read_text());native=behavior_script(base, 'missions.fine-expiry').read_text()
         def pack(name,script,failure=None,**limits):
-            path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'hacker-elite':model['version']};m['requires']+=['fine-expiry-v2','fine-failure-v1']
+            path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'hacker-elite':model['version']};m['requires']+=['fine-expiry-v2','fine-expiry-indices-v1','fine-failure-v1']
             d=copy.deepcopy(model['behaviors']['missions.fine-expiry']);d['script']='scripts/flow.lua';d['limits'].update(limits)
             m['behaviors']={'expiry':d};m['replacements']={TARGET:'expiry'}
             if failure is not None:
@@ -98,9 +98,10 @@ if __name__=='__main__':
             'check-late':native.replace('host.fail(i)','host.fail(i);error("fine-expiry-private")'),
             'ordinary-scope':native.replace('host.mission_type(i) == fine and now > host.due(i)','true'),
             'invalid-index':native.replace('host.fail(i)','host.fail(-1)'),
+            'duplicate-index':native.replace('host.fail(i)','host.fail(i);host.fail(i)'),
             'float-index':native.replace('host.fail(i)','host.fail(i/1)'),
             'return':native.replace('return nil','return false'),
-            'check-limit':native.replace('local i = 0','while true do end;local i = 0'),
+            'check-limit':native.replace('local function check(now)','local function check(now)\n  while true do end'),
         }
         for label,script in failures.items():
             broken=pack('expiry-'+label,script)
@@ -109,7 +110,7 @@ if __name__=='__main__':
             assert actual.get('error'),(label,actual)
             if label.endswith('limit'):assert actual.get('failure')==1,(label,actual)
         for label,limits in [('heap',dict(heap_bytes=262144)),('host',dict(host_calls=1))]:
-            script=native.replace('local i = 0','local x=string.rep("x",2000000);local i = 0') if label=='heap' else native
+            script=native.replace('local function check(now)','local function check(now)\n  local x=string.rep("x",2000000)') if label=='heap' else native
             limited=pack('expiry-'+label,script,**limits)
             row=dict(missions=[dict(due=1)])
             actual=invoke(binary,data,base,root,[row],limited)[0]
@@ -142,7 +143,7 @@ if __name__=='__main__':
         manifest = gameplay_pack(path)
         manifest["id"] = "org.example.fine-effects"
         manifest["dependencies"] = {"hacker-elite": model["version"]}
-        manifest["requires"].extend(("fine-expiry-v2", "fine-failure-v1", "fine-expiry-flow-v1"))
+        manifest["requires"].extend(("fine-expiry-v2", "fine-expiry-indices-v1", "fine-failure-v1", "fine-expiry-flow-v1"))
         entry = "missions.fine-expiry-flow"
         manifest["behaviors"] = {
             "flow": dict(model["behaviors"][entry], script="scripts/select.lua"),

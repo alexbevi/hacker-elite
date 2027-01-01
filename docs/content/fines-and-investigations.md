@@ -263,15 +263,18 @@ date and these invocation-only hosts:
 
 | Host | Result and scope |
 | --- | --- |
-| mission_count() | Current Player assignment count. |
-| mission_type(index) | Signed mission type at the current zero-based physical index. |
+| mission_count() | Player assignment count in the invocation's index view. |
+| mission_type(index) | Signed mission type at the zero-based index. |
 | due(index) | Captured nonzero uint32 due date of a typed fine. Other families reject. |
 | fail(index) | Select the typed fine at this index for follow-up. Other families reject. |
 
-Selection compacts the check's private assignment list, so subsequent host
-calls observe shifted indices. The effect plan keeps the mission ID, amount and
-due date, and verifies them before scheduling and removal. The default visits assignments in order and fails only type 20
-with `now > due`. Equality stays assigned, and removal rechecks the same index.
+Providers declaring `fine-expiry-indices-v1` see the captured assignment list.
+Selecting a fine leaves all indices and the count unchanged for that check.
+Each index can be selected once, and selections apply in the order Lua calls
+`fail`. Older providers see the private list shrink and its indices shift after
+each selection. The effect plan verifies the selected mission ID, amount and
+due date before scheduling and removal. The bundled rule scans the captured
+list in order and fails only type 20 with `now > due`. Equality stays assigned.
 Legal requests use processing time through the independently selected child;
 neither receipt matching nor generic failure effects run. Captured offences,
 destination availability and payer names do not determine expiry. There is no

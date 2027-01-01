@@ -16,7 +16,7 @@ if __name__=='__main__':
         expiry=behavior_script(base, 'missions.fine-expiry').read_text();failure=behavior_script(base, 'missions.fine-failure').read_text()
         def pack(name,flow=None,failed=None,**limits):
             path=root/name;m=gameplay_pack(path);m['id']='org.example.'+name;m['dependencies']={'hacker-elite':model['version']}
-            m['requires']+=['fine-expiry-v2','fine-failure-v1'];m['behaviors']={};m['replacements']={}
+            m['requires']+=['fine-expiry-v2','fine-expiry-indices-v1','fine-failure-v1'];m['behaviors']={};m['replacements']={}
             for key,source in [('missions.fine-expiry',flow),('missions.fine-failure',failed)]:
                 if source is None:continue
                 behavior=key.split('.')[-1];d=copy.deepcopy(model['behaviors'][key]);d['script']='scripts/'+behavior+'.lua';d['limits'].update(limits)
@@ -65,7 +65,8 @@ if __name__=='__main__':
         run('init-heap',pack('phase-heap',expiry.replace(expression,'local x=string.rep("x",300000);return now'),heap_bytes=262144))
         run('init-error',pack('phase-module','host.mission_count();'+expiry))
         legacy=pack('phase-old-feature',expiry);manifest=json.loads((legacy/'manifest.json').read_text())
-        manifest['requires']=[r.replace('fine-expiry-v2','fine-expiry-v1') for r in manifest['requires']]
+        manifest['requires']=[r.replace('fine-expiry-v2','fine-expiry-v1') for r in manifest['requires']
+                              if r != 'fine-expiry-indices-v1']
         write_json(legacy/'manifest.json',manifest);run('init-error',legacy,reject='unsupported or duplicate required feature')
         missing=pack('phase-missing-export',expiry);manifest=json.loads((missing/'manifest.json').read_text())
         manifest['behaviors']['fine-expiry']['exports'].pop('initialize')

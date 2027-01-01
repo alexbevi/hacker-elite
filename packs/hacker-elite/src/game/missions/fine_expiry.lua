@@ -8,12 +8,9 @@ local function initialize(now, new_world)
 end
 
 local function check(now)
-  local i = 0
-  while i < host.mission_count() do
+  for i = 0, host.mission_count() - 1 do
     if host.mission_type(i) == fine and now > host.due(i) then
       host.fail(i)
-    else
-      i = i + 1
     end
   end
   return nil

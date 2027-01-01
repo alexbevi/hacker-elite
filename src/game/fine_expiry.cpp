@@ -4,6 +4,7 @@
 #include "engine/pack_rule.h"
 #include <algorithm>
 #include <array>
+#include <numeric>
 
 namespace HackerElite {
 namespace {
@@ -33,36 +34,45 @@ FineExpiryPlan::FineExpiryPlan(const ContentSet &content, const SessionState &wo
                                std::string_view target, ScriptCancellation cancellation) {
     require(!world.worldSchedule);
     stopped(cancellation);
-    _provider = selected(content, target).provider;
-    std::vector<const SessionMission *> assignments;
-    assignments.reserve(world.missions.size());
-    for (const auto &mission : world.missions)
-        assignments.push_back(&mission);
+    const auto policy = selected(content, target);
+    _provider = policy.provider;
+    const bool stable = policy.requirements.contains("fine-expiry-indices-v1");
+    const auto &assignments = world.missions;
+    std::vector<std::size_t> compacted;
+    if (!stable) {
+        compacted.resize(assignments.size());
+        std::iota(compacted.begin(), compacted.end(), std::size_t{0});
+    }
+    std::vector<bool> requested(assignments.size());
 
-    const auto assignmentIndex = [&](const ScriptValue &value) {
+    const auto count = [&] { return stable ? assignments.size() : compacted.size(); };
+    const auto slot = [&](const ScriptValue &value) {
         const auto index = std::get<std::int64_t>(value);
-        require(index >= 0 && std::uint64_t(index) < assignments.size());
+        require(index >= 0 && std::uint64_t(index) < count());
         return std::size_t(index);
     };
+    const auto assignmentIndex = [&](std::size_t index) { return stable ? index : compacted[index]; };
     using enum ScriptKind;
     std::vector<ScriptHostFunction> hosts{
         {"mission_count", {}, Integer, [&](auto) -> ScriptValue {
-            return std::int64_t(assignments.size());
+            return std::int64_t(count());
         }},
         {"mission_type", {Integer}, Integer, [&](auto args) -> ScriptValue {
-            return std::int64_t(assignments[assignmentIndex(args[0])]->type);
+            return std::int64_t(assignments[assignmentIndex(slot(args[0]))].type);
         }},
         {"due", {Integer}, Integer, [&](auto args) -> ScriptValue {
-            const auto &mission = *assignments[assignmentIndex(args[0])];
+            const auto &mission = assignments[assignmentIndex(slot(args[0]))];
             require(mission.fine.has_value());
             return std::int64_t(mission.fine->dueDate);
         }},
         {"fail", {Integer}, Nil, [&](auto args) -> ScriptValue {
-            const auto index = assignmentIndex(args[0]);
-            const auto &mission = *assignments[index];
-            require(mission.type == 20 && mission.fine);
+            const auto position = slot(args[0]);
+            const auto index = assignmentIndex(position);
+            const auto &mission = assignments[index];
+            require(mission.type == 20 && mission.fine && !requested[index]);
             _requests.push_back({mission.id, mission.fine->amount, mission.fine->dueDate});
-            assignments.erase(assignments.begin() + index);
+            requested[index] = true;
+            if (!stable) compacted.erase(compacted.begin() + position);
             return {};
         }},
     };

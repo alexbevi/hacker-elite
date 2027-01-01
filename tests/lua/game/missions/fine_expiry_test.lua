@@ -23,11 +23,11 @@ end
 local function adjacent_expiry()
   host.stub_index_integer("mission_type", 0, 20)
   host.stub_index_integer("due", 0, 500)
+  host.stub_index_integer("mission_type", 1, 20)
+  host.stub_index_integer("due", 1, 500)
   host.expect_count("mission_count", 2)
   host.expect_integer("fail", 0)
-  host.expect_count("mission_count", 1)
-  host.expect_integer("fail", 0)
-  host.expect_count("mission_count", 0)
+  host.expect_integer("fail", 1)
   host.check(501)
   return nil
 end

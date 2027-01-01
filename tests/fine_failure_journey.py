@@ -64,7 +64,7 @@ return {{advance = advance}}
         pack = gameplay_pack(folder)
         pack['id'] = 'org.example.' + name
         pack['dependencies'] = {'hacker-elite': model['version']}
-        pack['requires'].append('fine-expiry-v2')
+        pack['requires'].extend(['fine-expiry-v2', 'fine-expiry-indices-v1'])
         declaration = copy.deepcopy(model['behaviors']['missions.fine-expiry'])
         declaration['script'] = 'scripts/flow.lua'
         pack['behaviors'] = {'rule': declaration}
