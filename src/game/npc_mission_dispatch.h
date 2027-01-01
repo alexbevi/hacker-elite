@@ -81,6 +81,13 @@ void prepareNpcInvestigator(const ContentSet &content, SessionState &candidate, 
 NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, SessionState &candidate,
     const WorldSchedule &schedule, std::uint32_t notificationDate, const CompanyWorldSource &source,
     ScriptCancellation cancellation, std::string_view target = npcMissionDispatchTarget);
+struct NpcAttemptRequest {
+    PackBehaviorId event;
+    PersonId investigator;
+    std::uint32_t mission, deadline;
+};
+void queueNpcAttempt(const ContentSet &content, const SessionState &candidate, WorldSchedule &schedule,
+                     NpcAttemptRequest request, const ScriptCancellation &cancellation);
 void queueNpcDispatchAttempt(const ContentSet &content, const SessionState &candidate, WorldSchedule &schedule,
                              const NpcDispatchObservation &observation, const ScriptCancellation &cancellation,
                              PackBehaviorId event = {basePackId, npcAttemptEventName});

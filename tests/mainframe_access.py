@@ -55,7 +55,8 @@ def replacement(root, base, name, sources):
     manifest['behaviors'], manifest['replacements'] = {}, {}
     for target, feature, source in sources:
         key = target.split('.')[-1]
-        manifest['requires'].append(feature)
+        if feature not in manifest['requires']:
+            manifest['requires'].append(feature)
         if target == 'world.central-mainframe':
             manifest['requires'].append('computer-revelation-v1')
         declaration = copy.deepcopy(model['behaviors'][target])
@@ -831,12 +832,26 @@ end}
                 '    local count, size, caught',
                 '    assert(event ~= "monitor-update" and event ~= "trace-update")\n'
                 '    local count, size, caught')
+            catch = behavior_script(base, 'world.lan-catch').read_text()
             replacement(root, base, 'lan-pursuit-custom', [
                 ('world.lan-pursuit', 'lan-pursuit-v1', script.replace(
                     'host.wait_for(truncate(number(host.ext_store_float(normal(10, 5)))) * 1000)', 'host.wait_for(250)').replace(
                     'return date + truncate(normal(30, 10))', 'return date + 45')),
                 ('world.security', 'world-security-v10', security),
+                ('world.lan-catch', 'behaviors-v1', catch.replace('"npc-attempt"', '"org.example.flow:lan-investigation"')),
             ])
+            custom = root / 'lan-pursuit-custom'
+            manifest_path = custom / 'manifest.json'
+            manifest = json.loads(manifest_path.read_text())
+            model = json.loads((base / 'manifest.json').read_text())
+            attempt = dict(model['behaviors']['events.npc-attempt'], script='scripts/lan-investigation.lua')
+            attempt.pop('imports', None)
+            manifest['behaviors']['events.lan-investigation'] = attempt
+            write_json(manifest_path, manifest)
+            (custom / attempt['script']).write_text('''return {
+  accepts = function(name) return name ~= "" end,
+  dispatch = function() host.apply(); return nil end,
+}''', encoding='utf-8')
             replacement(root, base, 'lan-pursuit-error', [
                 ('world.lan-pursuit', 'lan-pursuit-v1', script.replace(
                     'return date + truncate(normal(30, 10))', 'error("fixture investigation refused")')),
@@ -847,13 +862,17 @@ end}
                  sequence.replace('if outcome == "caught" then return nil end',
                                   'if outcome == "caught" then host.update_player() end')),
             ])
-            catch = behavior_script(base, 'world.lan-catch').read_text()
             replacement(root, base, 'lan-pursuit-consequence-error', [
                 ('world.lan-catch', 'lan-pursuit-v1', catch.replace('  host.disconnect()\n', '')),
+            ])
+            replacement(root, base, 'lan-pursuit-attempt-error', [
+                ('world.lan-catch', 'lan-pursuit-v1', catch.replace('"npc-attempt"', '"npc-dispatch"')),
             ])
             alert = behavior_script(base, 'world.lan-alert').read_text()
             replacement(root, base, 'lan-pursuit-quiet', [
                 ('world.lan-alert', 'lan-pursuit-v1', alert.replace('local alarm = awake and not highlighted', 'local alarm = false')),
+                ('world.lan-catch', 'behaviors-v1', catch.replace('host.queue_npc_attempt("npc-attempt")',
+                                                                'host.schedule_attempt()')),
             ])
             replacement(root, base, 'lan-pursuit-insensitive', [
                 ('world.lan-alert', 'lan-pursuit-v1', alert.replace('  ["main-server"] = true,\n', '')),

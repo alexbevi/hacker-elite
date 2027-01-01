@@ -449,6 +449,31 @@ NpcDispatchObservation stageNpcMissionDispatch(const ContentSet &content, Sessio
     }
 }
 
+void queueNpcAttempt(const ContentSet &content, const SessionState &candidate, WorldSchedule &schedule,
+                     NpcAttemptRequest request, const ScriptCancellation &cancellation) {
+    const auto stopped = [&] {
+        if (cancellation && cancellation->load())
+            throw ScriptError(ScriptFailure::Cancelled, "NPC attempt scheduling cancelled");
+    };
+    stopped();
+    const auto *person = candidate.findPerson(request.investigator);
+    if (!person || !candidate.npcWorld || !request.mission || !request.deadline)
+        throw std::runtime_error("NPC attempt lacks a prepared assignment or deadline");
+    const auto &people = candidate.npcWorld->people;
+    const auto owner = std::ranges::find(people, request.investigator, &SessionNpcPerson::person);
+    if (owner == people.end() ||
+        std::ranges::find(owner->missions, request.mission, &SessionMission::id) == owner->missions.end())
+        throw std::runtime_error("NPC attempt requires the investigator's assigned mission");
+    const auto &event = request.event;
+    PackEvent attempt{std::string(event.owner), std::string(event.name), person->name, true};
+    if (registeredEventEffect(content, attempt) != npcAttemptEventName)
+        throw std::runtime_error("Event does not register an NPC attempt effect");
+    validateStatelessEventPayload(content, statelessEventTarget(event.owner, event.name), attempt.payload, cancellation);
+    schedule.insertPack(request.deadline, std::move(attempt));
+    schedule.validate();
+    stopped();
+}
+
 void queueNpcDispatchAttempt(const ContentSet &content, const SessionState &candidate, WorldSchedule &schedule,
                              const NpcDispatchObservation &observation, const ScriptCancellation &cancellation,
                              PackBehaviorId event) {
@@ -456,24 +481,9 @@ void queueNpcDispatchAttempt(const ContentSet &content, const SessionState &cand
         return "NPC mission dispatch failed: attempt-scheduling provider=" +
             content.behavior("hacker-elite:missions.npc-dispatch-flow").provider;
     };
-    const auto stopped = [&] {
-        if (cancellation && cancellation->load())
-            throw ScriptError(ScriptFailure::Cancelled, "NPC dispatch cancelled");
-    };
     try {
-        stopped();
-        const auto *person = candidate.findPerson(observation.investigator);
-        require(person && candidate.npcWorld && observation.mission && observation.attemptDate);
-        const auto &people = candidate.npcWorld->people;
-        const auto owner = std::ranges::find(people, observation.investigator, &SessionNpcPerson::person);
-        require(owner != people.end() &&
-                std::ranges::find(owner->missions, observation.mission, &SessionMission::id) != owner->missions.end());
-        PackEvent attempt{std::string(event.owner), std::string(event.name), person->name, true};
-        require(registeredEventEffect(content, attempt) == npcAttemptEventName);
-        validateStatelessEventPayload(content, statelessEventTarget(event.owner, event.name), attempt.payload, cancellation);
-        schedule.insertPack(observation.attemptDate, std::move(attempt));
-        schedule.validate();
-        stopped();
+        queueNpcAttempt(content, candidate, schedule,
+                        {event, observation.investigator, observation.mission, observation.attemptDate}, cancellation);
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, diagnostic());
     } catch (...) {

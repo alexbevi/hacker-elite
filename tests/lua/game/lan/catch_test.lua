@@ -8,7 +8,7 @@ end
 local function consequences()
   host.expect_string("select_investigator", "missions.npc-dispatch")
   host.expect_call("assign_investigation")
-  host.expect_call("schedule_attempt")
+  host.expect_string("queue_npc_attempt", "npc-attempt")
   host.expect_call("disconnect")
   host.run()
   return nil

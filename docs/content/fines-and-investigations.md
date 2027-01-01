@@ -606,11 +606,13 @@ publication, stale/error rollback and fresh-process continuation.
 On a caught LAN pursuit, the selected
 [`world.lan-catch`](../../packs/hacker-elite/src/game/lan/catch.lua)
 behavior runs `run() -> nil`. It calls `host.select_investigator(rule)`,
-`host.assign_investigation()`, `host.schedule_attempt()`, and
+`host.assign_investigation()`, `host.queue_npc_attempt(event)`, and
 `host.disconnect()` once each, in order. The host rejects an incomplete or
 out-of-order flow before publishing the candidate. A bare investigator rule
-name resolves in the base pack. A qualified name can identify the base pack
-or the selected flow provider's pack.
+or event name resolves in the base pack. A qualified name can identify the
+base pack or the selected flow provider's pack. The event must register the
+`npc-attempt` effect and accept the captured investigator's name. Older catch
+flows can call `host.schedule_attempt()` to queue `hacker-elite:npc-attempt`.
 
 The bundled flow selects the shared
 [NPC selection rule](npc.md#checked-npc-uptake). It can create an agent when
@@ -626,9 +628,10 @@ publish a matching mission and return `created`.
 The catch removes the generated offer from the board and prepends its mission
 to the chosen agent's queue. This direct transfer skips ordinary NPC uptake,
 advance payment and link/code grants. After the factory draws,
-`world.lan-pursuit.investigation_date` supplies the game date for the named
-`npc-attempt` event. The queue, named event, RNG, connection and presentation
-publish together. Save records use the existing NPC queue and event fields.
+`world.lan-pursuit.investigation_date` supplies the game date for the selected
+event. The bundled flow chooses `npc-attempt`. The queue, named event, RNG,
+connection and presentation publish together. Save records use the existing
+NPC queue and event fields.
 Reopening resumes the event and its trace through the ordinary NPC attempt
 owner.
 

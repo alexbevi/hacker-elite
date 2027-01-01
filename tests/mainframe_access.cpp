@@ -1975,8 +1975,10 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     };
     const auto event = [&]() {
         const auto &events = game.state()->worldSchedule->events;
-        const auto found = std::ranges::find_if(events, isNpcAttemptEvent);
-        require(found != events.end() && npcAttemptInvestigator(*found) == "Speaker", "Named LAN investigation attempt missing");
+        const auto found = std::ranges::find_if(events, [&](const auto &entry) {
+            return registeredEventEffect(*f.shared->content, entry.pack) == npcAttemptEventName;
+        });
+        require(found != events.end() && found->pack.payload == "Speaker", "Named LAN investigation attempt missing");
         return *found;
     };
     const auto verifyQueue = [&]() {
@@ -2202,7 +2204,8 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
     if (failure) {
         using enum ScriptKind;
         const auto scenario = f.name.ends_with("-sequence-error") ? "rejected_sequence"
-            : f.name.ends_with("-consequence-error") ? "rejected_consequences" : "rejected_catch";
+            : f.name.ends_with("-consequence-error") ? "rejected_consequences"
+            : f.name.ends_with("-attempt-error") ? "rejected_attempt" : "rejected_catch";
         lanScenario(t, "lan_pursuit.lua", scenario, {
             {"tick_catch", {}, Nil, [&](auto) -> ScriptValue {
                 t.frame(false, 1);
@@ -2251,6 +2254,11 @@ void lanPursuitJourney(Fixture &f, SDL_Renderer &renderer, bool restore) {
         {"connected", {}, Boolean, [&](auto) { return game.state()->connected; }},
         {"has_principal", {}, Boolean, [&](auto) { return game.remotePrincipal() != nullptr; }},
         {"pursuit_cleared", {}, Boolean, [&](auto) { return game.lanPursuit() == LanPursuit{}; }},
+        {"custom_attempt", {}, Boolean, [&](auto) { return custom; }},
+        {"attempt_event", {}, String, [&](auto) {
+            const auto attempt = event().pack;
+            return attempt.owner + ":" + attempt.name;
+        }},
     });
     if (dueAttempt) {
         const auto &missions = investigator().missions;
@@ -5721,7 +5729,8 @@ int main(int argc,char **argv) {
             const bool resuming = mode == "lan-pursuit-restore";
             for (const auto name : {"lan-pursuit-default", "lan-pursuit-custom", "lan-pursuit-monitor",
                                     "lan-pursuit-queued", "lan-pursuit-error", "lan-pursuit-sequence-error",
-                                    "lan-pursuit-consequence-error", "lan-pursuit-quiet", "lan-pursuit-insensitive"}) {
+                                    "lan-pursuit-consequence-error", "lan-pursuit-attempt-error",
+                                    "lan-pursuit-quiet", "lan-pursuit-insensitive"}) {
                 const std::string_view variant(name);
                 if (resuming && (variant.ends_with("-error") || variant.ends_with("-insensitive"))) continue;
                 Fixture f(argv[3], argv[1], argv[2], argv[4], name, resuming);

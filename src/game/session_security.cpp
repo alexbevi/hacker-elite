@@ -2662,6 +2662,16 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         constexpr auto flow = "hacker-elite:world.lan-catch";
         const auto selected = content.behavior(flow);
         using enum ScriptKind;
+        const auto scheduleAttempt = [&](PackBehaviorId event) -> ScriptValue {
+            expect(Phase::Attempt);
+            const auto attempt = lanInvestigationDate(content, after.date, after.randomSeed, owner->_cancellation);
+            queueNpcAttempt(content, after, *after.worldSchedule, {event, lan.investigator, lan.mission, attempt.date},
+                            owner->_cancellation);
+            lan.date = attempt.date;
+            after.randomSeed = attempt.random;
+            phase = Phase::Disconnect;
+            return {};
+        };
         runCheckedWorldFlow(content, flow, owner->_cancellation, {
             packRuleOperation("select_investigator", Nil, "hacker-elite", selected,
                               "LAN catch selected an unavailable investigator rule", [&](std::string_view rule) -> ScriptValue {
@@ -2690,15 +2700,13 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
                 phase = Phase::Attempt;
                 return {};
             }},
+            {"queue_npc_attempt", {String}, Nil, [&](auto args) -> ScriptValue {
+                const auto event = resolvePackBehavior(std::get<std::string>(args[0]), basePackId, selected.provider);
+                if (!event) throw std::runtime_error("Unavailable NPC attempt event");
+                return scheduleAttempt(*event);
+            }},
             {"schedule_attempt", {}, Nil, [&](auto) -> ScriptValue {
-                expect(Phase::Attempt);
-                const auto attempt = lanInvestigationDate(content, after.date, after.randomSeed, owner->_cancellation);
-                lan.date = attempt.date;
-                after.randomSeed = attempt.random;
-                after.worldSchedule->insertPack(lan.date, {"hacker-elite", std::string(npcAttemptEventName),
-                                                          after.findPerson(lan.investigator)->name, true});
-                phase = Phase::Disconnect;
-                return {};
+                return scheduleAttempt({basePackId, npcAttemptEventName});
             }},
             {"disconnect", {}, Nil, [&](auto) -> ScriptValue {
                 expect(Phase::Disconnect);

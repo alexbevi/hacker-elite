@@ -259,6 +259,8 @@ local function published_catch()
          "Catch did not retire the connection, principal and active node")
   assert(not host.exists("lan_overlay") and host.exists("hud_lanview") and host.pursuit_cleared(),
          "Catch did not retire the LAN view and pursuit")
+  local attempt = host.custom_attempt() and "org.example.flow:lan-investigation" or "hacker-elite:npc-attempt"
+  assert(host.attempt_event() == attempt, "Catch queued the wrong attempt event")
   return nil
 end
 
@@ -272,6 +274,7 @@ return {
   alert_timing = alert_timing,
   published_catch = published_catch,
   rejected_consequences = function() return rejected_catch("LAN catch omitted a required consequence") end,
+  rejected_attempt = function() return rejected_catch("Event does not register an NPC attempt effect") end,
   rejected_catch = function() return rejected_catch() end,
   rejected_sequence = function() return rejected_catch("Invalid connected pursuit phase") end,
 }
