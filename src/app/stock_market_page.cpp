@@ -9,6 +9,17 @@
 #include <utility>
 
 namespace HackerElite {
+namespace {
+int quoteIndex(std::string_view argument) {
+    int index = 0;
+    const auto *end = argument.data() + argument.size();
+    const auto parsed = std::from_chars(argument.data(), end, index);
+    if (parsed.ec != std::errc{} || parsed.ptr != end || index < 0)
+        throw std::runtime_error("Invalid quote index");
+    return index;
+}
+}
+
 struct StockMarketPage::State {
     struct Company {
         std::string identity, name;
@@ -170,13 +181,15 @@ struct StockMarketPage::State {
         return result;
     }
 
-    void present(const ContentSet &content, Location where, std::uint32_t now, SessionStockTrade *trade = nullptr) {
+    void present(const ContentSet &content, Location where, std::uint32_t now,
+                 std::optional<int> offset = {}, SessionStockTrade *trade = nullptr) {
         const bool focused = display.form && display.form->input() && buttons.highlighted() == display.form->field("filter");
         std::span<const std::shared_ptr<Button>> previous;
         if (display.form) previous = display.form->registrations();
         ButtonManager::Replacement replacement(buttons, previous);
         Display next;
         next.location = std::move(where);
+        if (offset) next.location.offset = *offset;
         const auto &selected = next.location.selected;
         ViewForm::Model model{std::string(operation), route.back(), {bool(selected), std::int64_t(next.location.offset), trading}, {}, now};
         if (selected) {
@@ -189,6 +202,8 @@ struct StockMarketPage::State {
             [this](ViewForm::Event event) {
                 if (interactive() && !pending) pending = std::move(event);
             }, bindings(next, world, content));
+        if (offset && *offset > 0 && std::size_t(*offset) >= next.matches.size())
+            throw std::runtime_error("Quote page offset is outside the filtered list");
         const auto restore = focused && !selected ? next.form->field("filter") : nullptr;
         if (trade) publishTrade(*trade);
         display = std::move(next);
@@ -203,34 +218,36 @@ struct StockMarketPage::State {
             std::int64_t(display.matches.size()), trading}).command;
         if (!command) return;
         const auto &[name, argument] = *command;
+        std::optional<int> offset;
         if (!next.selected && (name == "page" || name == "inspect")) {
-            int index = 0;
-            const auto *end = argument.data() + argument.size();
-            const auto parsed = std::from_chars(argument.data(), end, index);
-            if (parsed.ec != std::errc{} || parsed.ptr != end || index < 0 || index >= int(display.matches.size()))
+            const auto index = quoteIndex(argument);
+            if (std::size_t(index) >= display.matches.size())
                 throw std::runtime_error("Invalid quote index");
-            if (name == "page") next.offset = index;
+            if (name == "page") offset = index;
             else {
                 const auto company = display.matches.at(index);
                 if (!display.visible.contains(index)) throw std::runtime_error("Quote was not displayed");
                 const auto &world = *session.state();
                 next.selected = History{company, GameDate(world.date).fields().year, quote(world, company).stock};
             }
-        } else if (!argument.empty()) throw std::runtime_error("Unexpected quote argument");
-        else if (!next.selected && name == "filter") {
+        } else if (!next.selected && name == "filter") {
             next.filter = next.draft;
-            next.offset = 0;
-        } else if (next.selected && name == "list") next.selected.reset();
-        else if (name == "menu") {
+            offset = argument.empty() ? 0 : quoteIndex(argument);
+        } else if (next.selected && name == "list") {
+            next.selected.reset();
+            if (!argument.empty()) offset = quoteIndex(argument);
+        } else if (!argument.empty()) {
+            throw std::runtime_error("Unexpected quote argument");
+        } else if (name == "menu") {
             returning = true;
             return;
         } else if (next.selected && trading && (name == "buy" || name == "sell")) {
             const auto side = name == "buy" ? StockTradeSide::Buy : StockTradeSide::Sell;
             auto trade = session.prepareStockTrade(companies[next.selected->company].identity, side, *shared.content);
-            if (trade) present(content, std::move(next), now, &*trade);
+            if (trade) present(content, std::move(next), now, {}, &*trade);
             return;
         } else throw std::runtime_error("Invalid quote action");
-        present(content, std::move(next), now);
+        present(content, std::move(next), now, offset);
     }
 };
 

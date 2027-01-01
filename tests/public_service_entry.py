@@ -1595,6 +1595,9 @@ end }
             shutil.copyfile(Path(__file__).parent / "lua/scenarios/stock_market.lua", root / "stock_market.lua")
             reload_fixture(root, "ticker", routing=True)
             ticker = root / 'ticker'
+            navigation = json.loads((ticker / 'replacement.json').read_text())
+            navigation['views']['ticker']['script'] = 'src/ui/screens/navigation.lua'
+            write_json(ticker / 'navigation.json', navigation)
             selection = json.loads((ticker / 'original.json').read_text())
             selection['views']['selection'] = {
                 'script': 'quote_selection.lua', 'replaces': 'hacker-elite:stock-quote-selection',

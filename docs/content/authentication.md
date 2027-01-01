@@ -1103,7 +1103,12 @@ Indices start at zero.
 - `handle(state, action, detail, offset, count, trading)` can request `filter`,
   `page` with an offset, `inspect` with a displayed match index, `list` to
   return from detail, `menu` to leave, or `buy` and `sell` on an authorized detail.
-  Only `page` and `inspect` take a nonempty command argument.
+  Filter submits the draft. Filter and List accept a zero-based list offset
+  as a decimal string. Zero opens the first page, including an empty result.
+  Other offsets must identify a row in the resulting list. An empty argument
+  starts Filter at zero or keeps the prior position on List. The default view
+  starts a submitted search at zero and retains the prior position on Back.
+  An invalid position keeps the current controls, filter and draft.
 - F5 retains the applied filter, draft, page, selection and captured history.
   Reload and quote refresh only compose the view. A trade prepares and draws
   the proposed position before committing money, holdings and notifications.

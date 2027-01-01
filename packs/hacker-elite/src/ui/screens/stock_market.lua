@@ -133,7 +133,7 @@ local function handle(state, action, detail, offset, count, trading)
     if not trading or (action ~= "buy" and action ~= "sell") then return "" end
     host.command(action, "")
   elseif action == "apply_filter" then
-    host.command("filter", "")
+    host.command("filter", "0")
   elseif action == "next" and offset + capacity < count then
     host.command("page", tostring(offset + capacity))
   elseif action == "prev" and offset >= capacity then
