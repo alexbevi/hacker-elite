@@ -43,7 +43,8 @@ private:
     ViewList::Model model(ViewForm &view, const SessionState &state, const SessionMessage &message);
     ViewList::Model model(ViewForm &view, const SessionState &state, const SessionMission &mission);
     MailReplyRequest reply(const ViewForm &view) const;
-    void composeReply(const ViewForm &view, MailPrefill &fields, ScriptHostFunction readField) const;
+    void composeReply(const ViewForm &view, MailPrefill &fields, std::span<const ScriptValue> args,
+                      std::vector<ScriptHostFunction> bindings, std::string_view composer = {}) const;
     void showAlternate(ViewForm &view);
 
     const CatalogLoginData &_shared;

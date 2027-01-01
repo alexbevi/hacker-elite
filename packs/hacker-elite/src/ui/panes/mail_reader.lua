@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local key = "hacker-elite:desktop.mail."
-local pane = (...).document.new("email_", key, "clipped-row")
+local document = (...).document
+local pane = document.new("email_", key, "clipped-row")
 
 local function format(label, value)
   host.string_arg("value", value)
@@ -47,9 +48,7 @@ end
 
 local function compose(_, phase)
   if phase == "reply" then
-    local subject = host.format(key .. "reply.subject")
-    host.reply_text(subject, format("reply.body", host.field_text("subject")))
-    return "reply"
+    return document.reply(key .. "reply.subject", key .. "reply.body", "value", host.field_text("subject"))
   end
 
   local subject = host.field_text("subject")

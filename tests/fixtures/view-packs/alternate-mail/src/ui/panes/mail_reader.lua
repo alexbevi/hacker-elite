@@ -8,7 +8,7 @@ end
 local function compose(_, _, _, _, _, _, sender, subject)
   host.poll(1, true)
   host.close_sound("close.wav", 40)
-  host.reply_template(key .. "title", key .. "reply.body", "value", sender)
+  host.reply_template("alternate-mail:reply.subject", key .. "reply.body", "value", sender)
   host.text("compact_back", key .. "close", "button", 730, 225, 100, 20, "back", "")
   host.text("compact_quote", key .. "reply", "button", 840, 225, 100, 20, "quote", "")
   host.string_arg("value", subject)

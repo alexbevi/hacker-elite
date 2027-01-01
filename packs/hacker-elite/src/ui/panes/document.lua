@@ -1,4 +1,12 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+
+local function reply(subject_key, body_key, argument, value)
+  local subject = host.format(subject_key)
+  host.string_arg(argument, value)
+  host.reply_text(subject, host.format(body_key))
+  return "reply"
+end
+
 local function new(prefix, key, header_style)
   local function button(label, action, x, y, width)
     host.text(prefix .. label, key .. label, "button", x, y, width, 15, action, key .. label .. ".tooltip")
@@ -45,4 +53,4 @@ local function new(prefix, key, header_style)
   return { frame = frame, header = header, links = links, body = body, footer = footer }
 end
 
-return { new = new }
+return { new = new, reply = reply }

@@ -74,7 +74,8 @@ public:
     ViewCanvas::Caption prepareLabel(std::string_view id, const CatalogSelection &value);
     ViewCanvas::Caption alternateCaption(const std::string &key) const;
     void publishCaption(ViewCanvas::Caption caption);
-    std::string composeText(std::span<const ScriptValue> args, std::vector<ScriptHostFunction> bindings) const;
+    std::string composeText(std::span<const ScriptValue> args, std::vector<ScriptHostFunction> bindings,
+                            std::string_view composer = {}) const;
     const std::string &target() const;
     void refresh(const ViewList::Model &values, std::uint32_t now);
     void composeDiagram(std::span<const ScriptValue> args, bool initial, std::vector<ScriptHostFunction> bindings);

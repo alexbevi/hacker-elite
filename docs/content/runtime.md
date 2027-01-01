@@ -1554,6 +1554,8 @@ receive six extra arguments in order: `from`, `subject`, `body`, `attachment`,
   independently of the displayed From. The default Lua reply quotes the
   captured subject. Legacy views can declare
   `host.reply_template(subjectKey, bodyKey, argument, value)` during layout.
+  The [shared Lua formatter](../../packs/hacker-elite/src/ui/panes/document.lua)
+  composes the reply in the declaring reader's catalog scope.
 
 `handle(state, action, current, knownSender)` can ignore the action or issue
 `close`, `delete`, `reply` or `missing-sender`. The default keeps the reader
@@ -1656,6 +1658,7 @@ links. Legacy views receive four extra arguments in order: `employer`,
   ID and description for the claim. The default Lua reply quotes the captured
   description. Legacy views can declare
   `host.claim_template(subjectKey, bodyKey, argument)` during layout.
+  The shared Lua formatter uses the captured description as the body argument.
 - `host.alternate_caption(key)` prepares a second label for the preceding
   button. Issue `alternate` once to publish it without replacing the controls.
   The fourth argument of `handle(state, action, current, alternateShown)`

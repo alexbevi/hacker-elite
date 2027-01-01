@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local key = "hacker-elite:desktop.mission."
-local pane = (...).document.new("mission_", key, "local-row")
+local document = (...).document
+local pane = document.new("mission_", key, "local-row")
 
 local function open()
   host.named_fields()
@@ -10,10 +11,7 @@ end
 
 local function compose(_, phase, _, links)
   if phase == "reply" then
-    local subject = host.format(key .. "reply.subject")
-    host.string_arg("description", host.field_text("description"))
-    host.reply_text(subject, host.format(key .. "reply.body"))
-    return "reply"
+    return document.reply(key .. "reply.subject", key .. "reply.body", "description", host.field_text("description"))
   end
 
   pane.frame()

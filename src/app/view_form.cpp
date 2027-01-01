@@ -269,8 +269,9 @@ void ViewForm::publishCaption(ViewCanvas::Caption caption) {
     _display->view->publishCaption(std::move(caption));
 }
 
-std::string ViewForm::composeText(std::span<const ScriptValue> args, std::vector<ScriptHostFunction> bindings) const {
-    return composeViewText(_display->form, _source.locale, args, std::move(bindings));
+std::string ViewForm::composeText(std::span<const ScriptValue> args, std::vector<ScriptHostFunction> bindings,
+                                 std::string_view composer) const {
+    return composeViewText(_display->form, _source.locale, args, std::move(bindings), composer);
 }
 
 const std::string &ViewForm::target() const { return _display->form.target; }

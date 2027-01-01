@@ -173,25 +173,22 @@ void NotificationDocument::compose(ViewForm &view, std::uint32_t now, std::optio
     if (restoreAlternate.value_or(alternateActive)) showAlternate(view);
 }
 
-void NotificationDocument::composeReply(const ViewForm &view, MailPrefill &fields, ScriptHostFunction readField) const {
+void NotificationDocument::composeReply(const ViewForm &view, MailPrefill &fields, std::span<const ScriptValue> args,
+                                        std::vector<ScriptHostFunction> bindings, std::string_view composer) const {
     using enum ScriptKind;
     bool submitted = false;
-    const std::array<ScriptValue, 2> args{view.page(), std::string("reply")};
-    auto result = view.composeText(args, {
-        std::move(readField),
-        {"reply_text", {String, String}, Nil, [&](auto values) -> ScriptValue {
-            if (std::exchange(submitted, true)) throw std::runtime_error("Duplicate reply text");
-            fields.subject = ViewArguments::string(values[0]);
-            fields.body = ViewArguments::string(values[1]);
-            return {};
-        }}
-    });
+    bindings.push_back({"reply_text", {String, String}, Nil, [&](auto values) -> ScriptValue {
+        if (std::exchange(submitted, true)) throw std::runtime_error("Duplicate reply text");
+        fields.subject = ViewArguments::string(values[0]);
+        fields.body = ViewArguments::string(values[1]);
+        return {};
+    }});
+    const auto result = view.composeText(args, std::move(bindings), composer);
     if (!submitted || result != "reply") throw std::runtime_error("Incomplete reply composition");
 }
 
 MailReplyRequest NotificationDocument::reply(const ViewForm &view) const {
     if (!current() || (!_reply && !_composeReply)) throw std::runtime_error("Invalid notification reply");
-    const auto &content = view.content();
     const auto &state = *_session.state();
     const auto *mission = isMission() ? &state.missions.at(_entry.index) : nullptr;
     MailPrefill fields;
@@ -203,12 +200,12 @@ MailReplyRequest NotificationDocument::reply(const ViewForm &view) const {
         fields.to = _sender;
     }
     if (_composeReply) {
-        composeReply(view, fields, mission ? fieldText(view, *mission) : fieldText(view, state.messages.at(_entry.index)));
+        const std::array<ScriptValue, 2> args{view.page(), std::string("reply")};
+        composeReply(view, fields, args, {mission ? fieldText(view, *mission) : fieldText(view, state.messages.at(_entry.index))});
     } else {
         const auto &value = mission ? fields.claims.front().description : _reply->value;
-        fields.subject = content.viewText(view.target(), _shared.locale, _reply->subject).message.text;
-        fields.body = content.viewText(view.target(), _shared.locale, _reply->body,
-                                       {{_reply->argument, value}}).message.text;
+        const std::array<ScriptValue, 4> args{_reply->subject, _reply->body, _reply->argument, value};
+        composeReply(view, fields, args, {}, "hacker-elite:notification-legacy-reply");
     }
     for (const auto *field : {&fields.to, &fields.subject, &fields.body}) {
         if (field->size() > 65536) throw std::runtime_error("Mail reply exceeds its text limit");
