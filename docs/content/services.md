@@ -59,8 +59,10 @@ The [game entry](runtime.md#game-entry) registers the reader, requests the
 `news` collection and maps keys to actions. The reader owns layout, scroll
 offset, selection, colors, timing and exit. Replace `hacker-elite:news` through
 the [list interface](runtime.md#list-views). The [row projection](../../src/app/remote_rows.cpp)
-provides `date`, `headline` and `details` from saved literals or authorized catalog
-recipes. A count of -1 means missing history. An empty list has count zero.
+provides saved headlines and article text as literals or authorized catalog
+recipes. The reader selects the date recipe with `host.date_cell(index, key)`.
+Existing views can still read the short date through `host.cell(index, "date")`.
+A count of -1 means missing history. An empty list has count zero.
 The view uses `remote.news.*` for labels and distinguishes a missing article
 from an explicitly empty one.
 

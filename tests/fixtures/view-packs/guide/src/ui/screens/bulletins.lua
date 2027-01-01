@@ -34,10 +34,12 @@ local function compose(state, address, initial, count, selected, changed)
     local offset = tonumber(state)
     host.range(count, offset)
     for slot = 1, 2 do
-        local title = host.cell(offset + 3 - slot, "headline")
+        local index = offset + 3 - slot
+        local title = host.cell(index, "headline")
         assert(not host.empty(title), "reject empty headline")
         host.row(slot, title, "DarkPanelA", "DarkPanelB", "PanelHighlightBorder")
-        host.line(title, 0, 5, 440, 18, 255)
+        host.line(host.cell(index, "date"), 0, 5, 112, 18, 255)
+        host.line(title, 112, 5, 328, 18, 255)
     end
     if changed then
         host.display(host.cell(0, "headline"), 50)

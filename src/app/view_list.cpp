@@ -3,7 +3,7 @@
 #include "app/view_arguments.h"
 #include "app/view_audio.h"
 #include "content/view_action.h"
-#include "game/game_date.h"
+#include "game/game_date_text.h"
 #include <algorithm>
 #include <sstream>
 
@@ -346,6 +346,11 @@ struct ViewList::Batch {
     CatalogSelection lookup(const ScriptValue &ref) const {
         const auto &key = string(ref);
         return key.starts_with('@') ? values.at(key) : canvas.lookup(key);
+    }
+    std::string formatDate(std::uint32_t seconds, const std::string &key) {
+        const auto &shared = canvas._shared;
+        return retain(shared.content.viewText(canvas._target, shared.locale, key,
+                                              gameDateArguments(GameDate(seconds).fields())));
     }
     int visibleIndex(const ScriptValue &value) const {
         const int index = number(value, 1, model.count);
@@ -845,6 +850,11 @@ struct ViewList::Batch {
             value.message.text.resize(end);
             return retain(std::move(value));
         }});
+        if (model.rowDate) {
+            host.push_back({"date_cell", {Integer, String}, String, [this](Args a) {
+                return formatDate(model.rowDate(visibleIndex(a[0])), string(a[1]));
+            }});
+        }
         if (model.number) {
             host.push_back({"number", {Integer, String}, Integer, [this](Args a) {
                 const int index = model.layout != Layout::List && std::get<std::int64_t>(a[0]) == 0 ? 0 : visibleIndex(a[0]);
@@ -853,12 +863,7 @@ struct ViewList::Batch {
             host.push_back({"date", {Integer, String}, String, [this](Args a) {
                 const auto seconds = std::get<std::int64_t>(a[0]);
                 if (seconds < 0 || seconds > UINT32_MAX) throw std::runtime_error("Invalid calendar time");
-                const auto date = GameDate(static_cast<std::uint32_t>(seconds)).fields();
-                const auto &shared = canvas._shared;
-                return retain(shared.content.viewText(canvas._target, shared.locale, string(a[1]),
-                    {{"hour", std::int64_t(date.hour)}, {"minute", std::int64_t(date.minute)},
-                     {"day", std::int64_t(date.day)}, {"month", std::int64_t(date.month)},
-                     {"year", std::int64_t(date.year)}}));
+                return formatDate(static_cast<std::uint32_t>(seconds), string(a[1]));
             }});
         }
         if (model.layout == Layout::Sparse || !model.number) {

@@ -318,7 +318,8 @@ CatalogSelection NewsRows::caption(const SessionNewsText &value) const {
 
 std::optional<CatalogSelection> NewsRows::cell(const SessionNews &story, std::string_view field) const {
     if (field == "date")
-        return formatGameDate(_view.content.catalogs(), _view.locale, GameDate(story.date)).shortText;
+        return _view.content.catalogs().format(_view.locale, "hacker-elite:calendar.short",
+                                               gameDateArguments(GameDate(story.date).fields()));
     if (field == "headline") return caption(story.headline);
     if (field == "details") {
         if (!story.details) return {};
@@ -344,17 +345,18 @@ void NewsRows::compose(ViewList &list, std::string &state, const std::string &ad
     const auto &selected = choice ? choice : _selected;
     const auto &news = _session.state()->news;
     Snapshot displayed;
-    const ViewList::Model model{
+    const auto readRow = [&](int index) -> const SessionNews & {
+        if (index == 0) {
+            if (!selected) throw std::runtime_error("No selected row");
+            return *selected;
+        }
+        return displayed.try_emplace(index, news->at(index - 1)).first->second;
+    };
+    ViewList::Model model{
         count(), bool(selected), bool(choice),
         [&](int index) { return selected && *selected == news->at(index - 1); },
-        [&](int index, std::string_view field) {
-            if (index == 0) {
-                if (!selected) throw std::runtime_error("No selected row");
-                return cell(*selected, field);
-            }
-            auto row = displayed.try_emplace(index, news->at(index - 1)).first;
-            return cell(row->second, field);
-        }};
+        [&](int index, std::string_view field) { return cell(readRow(index), field); }};
+    model.rowDate = [&](int index) { return readRow(index).date; };
     list.compose(state, address, model, now);
     if (choice) _selected = std::move(choice);
     _visible = std::move(displayed);

@@ -4509,6 +4509,9 @@ and create the following widgets through `host`. Use unique IDs.
 On each composition, call `host.range(max(0, count), offset)` once. Read
 visible one-based model indices with `host.cell(index, field)` or test
 `host.selected(index)`. Index zero in `cell` reads the retained selection.
+Models with row dates expose `host.date_cell(index, key)` for visible rows.
+It formats the selected view's catalog recipe with integer `year`, `month`,
+`day`, `hour` and `minute` and returns a text reference.
 Missing fields return `""`. Present cells return opaque text references valid
 for this composition only. `host.empty(ref)` checks for blank text.
 `host.firstLine(ref)` returns the prefix before the first newline, or `""`

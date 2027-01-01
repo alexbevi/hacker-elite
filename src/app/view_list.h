@@ -38,6 +38,7 @@ public:
         bool grid = false, preview = false, scrollable = false;
         int selectedRow = 0;
         bool replaceRows = false;
+        std::function<std::uint32_t(int)> rowDate{};
     };
     using Dispatch = std::function<void(const std::string &, int)>;
 

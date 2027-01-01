@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local calendar = (...).calendar
 local prefix = "hacker-elite:remote.news."
 local capacity = 10
 local x, y, width, pitch = 24, 62, 611, 40
@@ -50,7 +51,7 @@ local function row(slot, index)
     if host.empty(headline) then headline = prefix .. "untitled" end
     local a, b = colors(index)
     host.row(slot, headline, a, b, "PanelHighlightBorder")
-    host.line(host.cell(index, "date"), 0, 6, dateWidth, 18, 255)
+    host.line(host.date_cell(index, calendar.short), 0, 6, dateWidth, 18, 255)
     host.line(headline, dateWidth, 6, subjectWidth, 18, 255)
     local preview = host.firstLine(host.cell(index, "details"))
     if preview ~= "" then host.line(preview, dateWidth, 22, subjectWidth, 18, 175) end

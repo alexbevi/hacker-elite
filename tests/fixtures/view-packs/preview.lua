@@ -29,7 +29,10 @@ local function compose(state, address, initial, count)
     end
     host.range(count, 0)
     host.row(1, title, "DarkPanelA", "DarkPanelB", "PanelHighlightBorder")
-    host.line(title, 0, 5, 440, 18, 255)
+    local date = host.date_cell(1, "reload:story-date")
+    assert(host.message_text(date) == "Filed 01:01, 8-4-2010")
+    host.line(date, 0, 5, 145, 18, 255)
+    host.line(title, 145, 5, 295, 18, 255)
     return "list"
 end
 

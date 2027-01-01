@@ -61,6 +61,19 @@ def reload_fixture(root, base, sources, news):
             (root / f"{name}.lua").write_text(
                 'return {open = function() ' + body + ' end, handle = function() end, compose = function() end}'
             )
+    if news:
+        manifest["requires"].append("messageformat-v1")
+        manifest["default_locale"] = "en"
+        manifest["catalogs"] = {"en": "dates.json"}
+        recipe = original["messages"]["calendar.short"].copy()
+        recipe["text"] = "Filed " + recipe["text"]
+        write_json(root / "preview-dates.json", {
+            "format_version": 1, "locale": "en", "messages": {"story-date": recipe},
+        })
+        write_json(root / "missing-preview-date.json", {
+            "format_version": 1, "locale": "en", "messages": {"unused": "No date"},
+        })
+        shutil.copyfile(root / "preview-dates.json", pack / "dates.json")
     entry["script"] = "live.lua"
     write_json(pack / "manifest.json", manifest)
     shutil.copyfile(sources / "preview.lua", root / "preview.lua")
@@ -116,8 +129,8 @@ def variants(root, base):
 
     folder = root / "news-custom"
     manifest = gameplay_pack(folder)
-    manifest["requires"] += ["recent-hacks-v1", "optional-exports-v1", "mission-expiry-v1", "world-housekeeping-v1",
-                             "plot-scene-v1"]
+    manifest["requires"] += ["recent-hacks-v1", "recent-hack-host-selection-v1", "optional-exports-v1",
+                             "mission-expiry-v1", "world-housekeeping-v1", "plot-scene-v1"]
     manifest["dependencies"] = {"hacker-elite": "0.1.0"}
     behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.recent-hacks"])
     behavior["script"] = "scripts/flow.lua"

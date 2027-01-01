@@ -287,6 +287,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             copy("rejected.lua", source);
             reject("failed preview");
             copy("preview.lua", source);
+            if (newsMode) {
+                const auto dates = root / "reload/dates.json";
+                copy("missing-preview-date.json", dates);
+                reject("reload:story-date");
+                copy("preview-dates.json", dates);
+            }
             copy("broken.lua", catalog);
             reject("locales/en.json");
             copy("edited.json", catalog);
