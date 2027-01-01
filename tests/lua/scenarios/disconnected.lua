@@ -166,8 +166,45 @@ local function acknowledgement_map(scenario)
     return nil
 end
 
+local function policy_reload(variant)
+    local function layers(variant)
+        host.select_manifest("map-handoff-disconnect-reload", variant)
+        host.key("Shift+Alt+F5", false)
+        local error = host.diagnostic()
+        assert(error == "" and not host.modal(), error)
+    end
+
+    click("worldmap_smallmap")
+    local map = host.control("worldmap_largemap")
+    local remote = host.control("linksscreen_link 0")
+    local connected = host.record()
+    layers(variant)
+    click("worldmap_connect")
+    local error = host.diagnostic()
+    if variant == "invalid" then
+        assert(host.modal() and host.contains(error, "Invalid disconnect map handoff"), error)
+        assert(host.connected() and host.record() == connected)
+        assert(host.control("worldmap_largemap") == map and host.control("linksscreen_link 0") == remote)
+        return nil
+    end
+
+    assert(error == "", error)
+    assert(not host.connected(), "Reloaded map action did not disconnect")
+    assert(host.exists("worldmap_smallmap") and not host.exists("worldmap_largemap"))
+    assert(host.caption("dialogscreen_subtitle") == "Reloaded disconnect notice")
+
+    local disconnected = host.record()
+    layers("original")
+    assert(host.caption("dialogscreen_subtitle") == "Reloaded disconnect notice")
+    click("okbutton 0 0 127.0.0.1")
+    assert(host.exists("linksscreen_link 0") and host.record() == disconnected)
+    return nil
+end
+
 local function run(scenario)
-    if scenario:sub(1, #"ack-map-") == "ack-map-" then
+    if scenario:sub(1, #"policy-reload-") == "policy-reload-" then
+        return policy_reload(scenario:sub(#"policy-reload-" + 1))
+    elseif scenario:sub(1, #"ack-map-") == "ack-map-" then
         return acknowledgement_map(scenario)
     elseif host.contains(scenario, "-map-") then
         return map_handoff(scenario)

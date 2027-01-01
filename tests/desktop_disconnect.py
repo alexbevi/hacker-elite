@@ -3,6 +3,7 @@
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,8 @@ from pathlib import Path
 from view_fixture import notice_scenario, view_pack
 from gameplay_pack_fixture import behavior_script
 from map_handoff import fixtures as desktop_fixtures
+from catalog_fixture import write_json
+from navigation_fixture import translations
 
 
 def fixtures(root, base):
@@ -44,8 +47,8 @@ end}}
 """, encoding="utf-8")
     (root / "data").mkdir(exist_ok=True)
     (root / "data/wordlist.txt").write_text("amber birch cedar dawn ember")
-    from navigation_fixture import translations
     translations(root, base, "map-handoff-disconnect-", [
+        ("reload", {"desktop.gateway.login.subtitle": "Reloaded disconnect notice"}),
         ("custom", {"desktop.gateway.disconnected.body": "Café", "desktop.gateway.ok": "Done"}),
         ("bad-body", {"desktop.gateway.disconnected.body": "\U0010ffff"}),
         ("bad-tip", {"desktop.gateway.disconnected.tooltip": "\U0010ffff"}),
@@ -57,7 +60,29 @@ end}}
         ("bad-lost", {"desktop.gateway.disconnected.lost-logins": "\U0010ffff{systems}"}),
         ("bad-system", {"desktop.gateway.disconnected.lost-system": "\U0010ffff{system}"}),
     ])
-    from catalog_fixture import write_json
+    development = root / "map-handoff-disconnect-reload"
+    original = json.loads((development / "manifest.json").read_text())
+    changed = copy.deepcopy(original)
+    catalog = json.loads((development / "locales/en.json").read_text())
+    subtitle = "desktop.gateway.login.subtitle"
+    base_catalog = json.loads((base / "locales/en.json").read_text())
+    catalog["messages"][subtitle] = base_catalog["messages"][subtitle]
+    write_json(development / "locales/original.json", catalog)
+    original["translations"][0]["path"] = "locales/original.json"
+    write_json(development / "original.json", original)
+    write_json(development / "manifest.json", original)
+    changed["requires"].append("views-v1")
+    changed.update(script_api=1, lua="5.5")
+    shutil.copyfile(routed / "layout.lua", development / "notice.lua")
+    for mode, map_policy in (("changed", "collapse"), ("invalid", "invalid")):
+        script = f"{mode}.lua"
+        shutil.copyfile(root / f"map-handoff-disconnect-map-{map_policy}/layout.lua", development / script)
+        changed["views"] = {
+            "notice": {"script": "notice.lua", "replaces": "hacker-elite:disconnect-notice"},
+            "map": {"script": script, "replaces": "hacker-elite:disconnect-map-handoff"},
+        }
+        write_json(development / f"{mode}.json", changed)
+
     manifest = json.loads((base / "manifest.json").read_text())
     directory = root / "map-handoff-disconnect-lost-custom"
     pack = json.loads((directory / "manifest.json").read_text())

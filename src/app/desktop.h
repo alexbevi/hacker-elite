@@ -298,7 +298,8 @@ private:
     void requireReleasedLink(const LinkRequest &request) const;
     Connection prepareConnection(Destination destination);
     void installConnection(Connection &connection, std::uint32_t now);
-    std::unique_ptr<HostedForm> prepareHostedForm(ViewForm::Model model);
+    std::unique_ptr<HostedForm> prepareHostedForm(ViewForm::Model model,
+                                                std::shared_ptr<const ContentSet> fallback = {});
     void installPackDesktopForm(ViewForm::Model model, std::optional<ViewForm::Model> returnTo);
     void installConnectionFailure(Connection &connection);
     std::unique_ptr<PublicServerForm> preparePublic(const PublicNavigation &page, std::uint32_t now);

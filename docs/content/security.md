@@ -1928,6 +1928,11 @@ and returns `"form"`. The address is the gateway and the selection flags are
 false. The view chooses the gateway or remote-host message and starts its
 2000 ms reveal.
 
+An accepted desktop-layer reload (Shift+Alt+F5) supplies both disconnect
+policies and the notice form. A prior targeted reload for the selected form
+takes precedence. An open notice keeps its source until it closes or is
+reloaded directly.
+
 `lost` means the disconnect captured revoked logins. `count` counts the
 resolved names in capture order. For a nonempty list, `host.item(index)`
 returns one name using a one-based index. Lua formats each name through

@@ -57,11 +57,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                       "--fallback", utf8(font)};
         if (variant == "reload")
             args.insert(args.end(), {"--pack", utf8(root / "map-reload"), "--dev-pack", utf8(base)});
+        if (variant == "disconnect-reload")
+            args.insert(args.end(), {"--pack", utf8(root / "map-handoff-disconnect-reload"), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &s : args)
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1);
-        if (!variant.empty() && variant != "reload")
+        if (!variant.empty() && variant != "reload" && variant != "disconnect-reload")
             shared->content = std::make_unique<const ContentSet>(
                 ContentSet::load({base, root / ("map-handoff-" + std::string(variant))}, &shared->data));
         return shared;
@@ -230,6 +232,15 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             enter(desktop);
             Test::noticeScenario(*renderer, desktop, *shared, session, root, 1000,
                                  std::string("manual-map-") + mode);
+        }
+        for (const auto variant : {"changed", "invalid"}) {
+            auto shared = sharedData("disconnect-reload");
+            GameSession session;
+            prepare(*shared, session);
+            Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+            enter(desktop);
+            Test::noticeScenario(*renderer, desktop, *shared, session, root, 1000,
+                                 std::string("policy-reload-") + variant);
         }
         for (const auto mode : {"keep", "invalid", "links-conflict"}) {
             auto shared = sharedData(mode == std::string_view("links-conflict") ? "notice-map-keep"

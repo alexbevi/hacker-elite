@@ -276,15 +276,18 @@ struct Desktop::HostedForm final : PanePresentation {
     std::optional<ViewForm::Event> pending;
     std::optional<BankNavigation> bankRequest;
     std::optional<std::string> error;
+    std::shared_ptr<const ContentSet> retained;
     ViewForm form;
     std::optional<ViewForm::Model> returnTo;
     bool failed = false;
 
     HostedForm(Desktop &owner, const ContentSet &content, ViewForm::Model model,
-               std::optional<Registration> scope = {}, std::optional<BankMenuAccess> menu = {})
+               std::optional<Registration> scope = {}, std::optional<BankMenuAccess> menu = {},
+               std::shared_ptr<const ContentSet> source = {})
         : desktop(owner), registration(scope), bank(menu),
           route(scope ? owner._session->state()->route : std::vector<std::string>{}),
           revision(scope ? owner._session->revision() : 0),
+          retained(std::move(source)),
           form(*owner._renderer, *owner._shared, content, owner._buttons, owner._messages,
                std::move(model), [this](ViewForm::Event event) {
                    if (bank) activateBank(event);
@@ -377,6 +380,7 @@ struct Desktop::Disconnection {
     HudHeader::LocationPresentation location;
     std::optional<SessionConnectionChange> change;
     ViewForm::Model notice;
+    std::shared_ptr<const ContentSet> views;
 };
 struct Desktop::Connection {
     SessionState candidate;
@@ -824,7 +828,9 @@ Desktop::Disconnection Desktop::prepareDisconnect(const SessionState *preview, s
     const bool remote = preview != nullptr;
     const bool lost = !lostLogins.empty();
     const std::array<ScriptValue, 2> args{std::string(remote ? "remote" : "manual"), lost};
-    auto operation = _shared->content->invokeView("hacker-elite:disconnect-notice", "handle", args, {});
+    auto views = _paneRoute->retained;
+    const auto &routing = views ? *views : *_shared->content;
+    auto operation = routing.invokeView("hacker-elite:disconnect-notice", "handle", args, {});
     ViewForm::Model notice{std::move(operation), candidate.route.front(), {remote, lost}, {}, _now};
     for (const auto &address : lostLogins) {
         const auto *host = candidate.findHost(address);
@@ -832,7 +838,8 @@ Desktop::Disconnection Desktop::prepareDisconnect(const SessionState *preview, s
         const auto *computer = candidate.findComputer(address);
         notice.items.push_back(computer ? computer->name : formatSessionText(*_shared->content, _shared->locale, host->name));
     }
-    return {std::move(candidate), model.route, std::move(location), std::move(change), std::move(notice)};
+    return {std::move(candidate), model.route, std::move(location), std::move(change), std::move(notice),
+            std::move(views)};
 }
 void Desktop::disconnect(std::optional<SessionConnectionChange> prepared) {
     auto change = prepareDisconnect(nullptr, {}, std::move(prepared));
@@ -4107,11 +4114,15 @@ void Desktop::publishLanLocks(PublicServicePage &service, SessionHighSecurityCha
         throw;
     }
 }
-std::unique_ptr<Desktop::HostedForm> Desktop::prepareHostedForm(ViewForm::Model model) {
+std::unique_ptr<Desktop::HostedForm> Desktop::prepareHostedForm(ViewForm::Model model,
+                                                               std::shared_ptr<const ContentSet> fallback) {
     if (model.operation.empty() || model.operation.size() > (model.desktopForm ? 257u : 128u))
         throw std::runtime_error("Invalid gateway form operation");
-    const auto *views = selectedView(model.operation);
-    return std::make_unique<HostedForm>(*this, views ? *views : *_shared->content, std::move(model));
+    if (const auto *views = selectedView(model.operation))
+        return std::make_unique<HostedForm>(*this, *views, std::move(model));
+    const auto &views = fallback ? *fallback : *_shared->content;
+    return std::make_unique<HostedForm>(*this, views, std::move(model), std::nullopt, std::nullopt,
+                                        std::move(fallback));
 }
 void Desktop::installPackDesktopForm(ViewForm::Model model, std::optional<ViewForm::Model> returnTo) {
     prepareNavigationPublication();
@@ -4144,7 +4155,8 @@ void Desktop::installDisconnection(Disconnection &disconnect, const std::functio
     bool keepExpanded = false;
     if (_expandedActive) {
         const std::array<ScriptValue, 1> facts{std::string(publishRemote ? "remote" : "manual")};
-        const auto choice = _shared->content->invokeView("hacker-elite:disconnect-map-handoff", "handle", facts, {});
+        const auto &routing = disconnect.views ? *disconnect.views : *_shared->content;
+        const auto choice = routing.invokeView("hacker-elite:disconnect-map-handoff", "handle", facts, {});
         if (choice != "keep" && choice != "collapse")
             throw std::runtime_error("Invalid disconnect map handoff");
         keepExpanded = choice == "keep";
@@ -4153,7 +4165,7 @@ void Desktop::installDisconnection(Disconnection &disconnect, const std::functio
     const auto map = _expandedActive ? _expanded->registrations() : std::vector<std::shared_ptr<Button>>{};
     removed.insert(removed.end(), map.begin(), map.end());
     ButtonManager::Replacement replacement(_buttons, removed);
-    auto notice = prepareHostedForm(std::move(disconnect.notice));
+    auto notice = prepareHostedForm(std::move(disconnect.notice), disconnect.views);
     const auto &candidate = disconnect.candidate;
     const auto publish = [&] {
         const auto publishWorld = [&] {
