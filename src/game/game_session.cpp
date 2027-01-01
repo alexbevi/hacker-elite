@@ -650,23 +650,23 @@ std::size_t softwareSelectorArity(const ResolvedBehavior &selected) {
     throw std::runtime_error("Invalid installed software launch arguments");
 }
 
-struct SoftwareLaunch {
-    std::string capability;
-    bool packOwnsLanAdmission;
-};
+constexpr std::string_view softwareLaunchCompatibility = "hacker-elite:software.launch-compatibility";
 
-SoftwareLaunch selectSoftwareLaunch(const ContentSet &content, const SessionGateway &gateway, const FileData &program) {
+std::string selectSoftwareLaunch(const ContentSet &content, const SessionGateway &gateway, const FileData &program) {
     using enum ScriptKind;
     const std::array<ScriptValue, 3> args{program.title, double(program.version), std::int64_t(program.softwareType)};
     const auto router = content.behavior(softwareLaunchRouter);
     if (softwareSelectorArity(router) != args.size())
         throw std::runtime_error("Software launch router requires the installed category");
 
+    const ScriptHostFunction hasUpgrade{
+        "has_gateway_upgrade", {String}, Boolean, [&](std::span<const ScriptValue> input) -> ScriptValue {
+            return std::ranges::find(gateway.upgrades, std::get<std::string>(input.front())) != gateway.upgrades.end();
+        }
+    };
     unsigned selections = 0;
     const auto rule = content.activate(softwareLaunchRouter, {
-        {"has_gateway_upgrade", {String}, Boolean, [&](std::span<const ScriptValue> input) -> ScriptValue {
-            return std::ranges::find(gateway.upgrades, std::get<std::string>(input.front())) != gateway.upgrades.end();
-        }},
+        hasUpgrade,
         {"select_provider", {String}, String, [&](std::span<const ScriptValue> input) -> ScriptValue {
             if (++selections > 16)
                 throw std::runtime_error("Too many software launch selectors");
@@ -681,7 +681,12 @@ SoftwareLaunch selectSoftwareLaunch(const ContentSet &content, const SessionGate
             return provider->invoke("select", std::span{args}.first(arity));
         }},
     });
-    return {std::get<std::string>(rule->invoke("select", args)), router.requirements.contains("software-lan-launch-v1")};
+    auto capability = rule->invoke("select", args);
+    if (!router.requirements.contains("software-lan-launch-v1")) {
+        const auto compatibility = content.activate(softwareLaunchCompatibility, {hasUpgrade});
+        capability = compatibility->invoke("admit", std::span{&capability, 1});
+    }
+    return std::get<std::string>(std::move(capability));
 }
 
 constexpr std::string_view faithTarget = "hacker-elite:tasks.faith";
@@ -1965,7 +1970,7 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
 std::optional<TaskHandle> GameSession::startInstalledSoftware(const FileData &program, const ContentSet &content,
                                                               std::string locale, const GatewayDefinitions *gateways,
                                                               const TaskClock &launchClock, Resources::Reader resources) {
-    const auto [capability, packOwnsLanAdmission] = selectSoftwareLaunch(content, _state->gateway, program);
+    const auto capability = selectSoftwareLaunch(content, _state->gateway, program);
     if (capability == "password-breaker")
         return addPasswordTask(content, program, false, resources);
     if (capability == "dictionary-hacker")
@@ -1980,12 +1985,8 @@ std::optional<TaskHandle> GameSession::startInstalledSoftware(const FileData &pr
         {"lan-spoof", LanDiscoveryKind::Spoof}, {"lan-force", LanDiscoveryKind::Force},
     };
     const auto lan = std::ranges::find(lanTools, capability, &LanTool::first);
-    if (lan != std::end(lanTools)) {
-        if (!packOwnsLanAdmission &&
-            std::ranges::find(_state->gateway.upgrades, "HUD_LANView") == _state->gateway.upgrades.end())
-            return {};
+    if (lan != std::end(lanTools))
         return addLanDiscoveryTask(content, program, lan->second);
-    }
     if (capability == "tutorial")
         return _tasks->add(program.title, program.version,
                            std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));

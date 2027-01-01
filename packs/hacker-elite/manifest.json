@@ -1636,6 +1636,13 @@
         "select": {"function": "select", "arguments": ["string", "number", "integer"], "result": "string"}
       }
     },
+    "software.launch-compatibility": {
+      "script": "src/game/software/launch_routing.lua",
+      "state_schema": null,
+      "exports": {
+        "admit": {"function": "admit", "arguments": ["string"], "result": "string"}
+      }
+    },
     "software.launch": {
       "script": "src/game/software/launch.lua",
       "state_schema": null,

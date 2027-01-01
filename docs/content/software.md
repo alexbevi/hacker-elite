@@ -21,8 +21,11 @@ Self-delegation and incompatible contracts fail the launch.
 The router and its providers require `software-launch-v1`, a null state
 schema and one string-returning `select` export. A replacement router can
 choose which providers to consult. A router declaring `software-lan-launch-v1`
-also owns the prerequisite for the four LAN task capabilities. Earlier routers
-retain the native LAN View prerequisite. The bundled router uses the order below.
+also owns the prerequisite for the four LAN task capabilities. For earlier
+routers, `software.launch-compatibility` receives the result through
+`admit(capability) -> string`. The bundled compatibility rule shares the
+bundled router's LAN View prerequisite and passes other results through.
+The bundled router uses the order below.
 
 | Provider | Inputs and bundled selection |
 | --- | --- |

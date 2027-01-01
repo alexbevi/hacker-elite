@@ -21,21 +21,32 @@ local providers = {
   "hacker-elite:software.bypass-tools",
 }
 
+local function has_lan_view()
+  return host.has_gateway_upgrade("HUD_LANView")
+end
+
+local function admit(capability, owns_lan_view)
+  if lan_task[capability] and not owns_lan_view() then return "unavailable" end
+  return capability
+end
+
 local function select()
   local lan_view
-  local function has_lan_view()
-    if lan_view == nil then lan_view = host.has_gateway_upgrade("HUD_LANView") end
+  local function owns_lan_view()
+    if lan_view == nil then lan_view = has_lan_view() end
     return lan_view
   end
 
   for _, provider in ipairs(providers) do
-    if provider ~= lan_provider or has_lan_view() then
+    if provider ~= lan_provider or owns_lan_view() then
       local capability = host.select_provider(provider)
-      if lan_task[capability] and not has_lan_view() then return "unavailable" end
-      if capability ~= "legacy" then return capability end
+      if capability ~= "legacy" then return admit(capability, owns_lan_view) end
     end
   end
   return "legacy"
 end
 
-return {select = select}
+return {
+  select = select,
+  admit = function(capability) return admit(capability, has_lan_view) end,
+}

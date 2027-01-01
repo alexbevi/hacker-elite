@@ -4,6 +4,7 @@ local function cases()
   host.test("fallback_to_gateway_drivers", "hacker-elite:software.launch-routing", "")
   host.test("unavailable_ends_selection", "hacker-elite:software.launch-routing", "")
   host.test("delegated_lan_result_requires_view", "hacker-elite:software.launch-routing", "")
+  host.test("legacy_lan_admission", "hacker-elite:software.launch-compatibility", "")
   return nil
 end
 
@@ -37,9 +38,19 @@ local function delegated_lan_result_requires_view()
   return nil
 end
 
+local function legacy_lan_admission()
+  host.stub_flag("has_gateway_upgrade", "HUD_LANView", false)
+  for _, capability in ipairs({"lan-scan", "lan-probe", "lan-spoof", "lan-force"}) do
+    assert(host.admit(capability) == "unavailable")
+  end
+  assert(host.admit("motion-sensor") == "motion-sensor")
+  return nil
+end
+
 return {
   cases = cases,
   fallback_to_gateway_drivers = fallback_to_gateway_drivers,
   unavailable_ends_selection = unavailable_ends_selection,
   delegated_lan_result_requires_view = delegated_lan_result_requires_view,
+  legacy_lan_admission = legacy_lan_admission,
 }
