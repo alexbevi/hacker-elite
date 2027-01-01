@@ -6,6 +6,7 @@ local function cases()
 end
 
 local function default_reservations()
+  host.expect_integer("ordinary_capacity", 256)
   for _, event in ipairs({"recent-hack-check", "membership-fee", "company-growth", "plot-scene"}) do
     host.expect_strings("reserve_event", "hacker-elite", event)
   end

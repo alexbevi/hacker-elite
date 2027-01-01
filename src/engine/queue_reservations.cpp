@@ -5,6 +5,7 @@
 #include "engine/state_key.h"
 #include "engine/stateless_event.h"
 #include <algorithm>
+#include <optional>
 #include <stdexcept>
 
 namespace HackerElite {
@@ -23,8 +24,8 @@ bool QueueCapacity::allows(std::size_t size, std::span<const QueueReservation> r
     return size - ordinary <= static_cast<std::size_t>(used);
 }
 
-std::vector<QueueReservation> loadQueueReservations(const ContentSet &content, std::string_view target,
-                                                    std::size_t limit, QueueEventKey hostHandledEvent) {
+QueueReservationPolicy loadQueueReservations(const ContentSet &content, std::string_view target,
+                                             QueueCapacity legacyCapacity, QueueEventKey hostHandledEvent) {
     using enum ScriptKind;
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -33,19 +34,35 @@ std::vector<QueueReservation> loadQueueReservations(const ContentSet &content, s
         !reserve->second.arguments.empty() || reserve->second.result != Nil)
         throw std::runtime_error("Invalid world-event reservation contract");
 
+    const bool selectsCapacity = selected.requirements.contains("world-scheduler-capacity-v1");
+    const auto hardLimit = legacyCapacity.ordinary + legacyCapacity.reserved;
+    const auto keyLimit = selectsCapacity ? hardLimit : legacyCapacity.reserved;
+    std::optional<std::size_t> ordinary;
     std::vector<QueueReservation> keys;
-    auto rule = content.activate(target, {{"reserve_event", {String, String}, Nil, [&](auto args) -> ScriptValue {
+    std::vector<ScriptHostFunction> hosts{{"reserve_event", {String, String}, Nil, [&](auto args) -> ScriptValue {
         QueueReservation key{std::get<std::string>(args[0]), std::get<std::string>(args[1])};
-        if (keys.size() == limit || !validContentPackId(key.first) || !validStateKey(key.second) ||
+        if (keys.size() == keyLimit || !validContentPackId(key.first) || !validStateKey(key.second) ||
             std::ranges::find(keys, key) != keys.end())
             throw std::runtime_error("Invalid or duplicate world-event reservation");
         if (QueueEventKey{key.first, key.second} != hostHandledEvent)
             validateStatelessEventHandler(content, statelessEventTarget(key.first, key.second));
         keys.push_back(std::move(key));
         return {};
-    }}});
-    rule->invoke("reserve", {});
-    return keys;
+    }}};
+    if (selectsCapacity) {
+        hosts.push_back({"ordinary_capacity", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto count = std::get<std::int64_t>(args[0]);
+            if (ordinary || count < 0 || static_cast<std::uint64_t>(count) > hardLimit)
+                throw std::runtime_error("Invalid ordinary world-event capacity");
+            ordinary = static_cast<std::size_t>(count);
+            return {};
+        }});
+    }
+    content.activate(target, std::move(hosts))->invoke("reserve", {});
+    if (!selectsCapacity) return {legacyCapacity, std::move(keys)};
+    if (!ordinary || keys.size() > hardLimit - *ordinary)
+        throw std::runtime_error("World-event capacity requires a declaration within the hard limit");
+    return {{*ordinary, keys.size()}, std::move(keys)};
 }
 
 }

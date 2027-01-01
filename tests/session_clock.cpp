@@ -535,6 +535,12 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
                 return false;
             }
         };
+        const auto restoreQueue = [&](const ContentSet &active) {
+            return accepted([&] {
+                auto reopened = prepareSession(storage, active, profile, {});
+                queue = *reopened.state()->worldSchedule;
+            });
+        };
         const auto argument = [](Args args, std::size_t index) { return std::get<std::int64_t>(args[index]); };
         const auto file = root / "world_queue.lua";
         const auto source = Detail::readFile(file, maxScriptSourceBytes);
@@ -588,17 +594,16 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             {"restore_placement", {String}, Boolean, [&](Args args) {
                 const auto &id = std::get<std::string>(args[0]);
                 const auto placement = ContentSet::load({base, root / "retained-first-on-tie", root / id}, &data);
-                return accepted([&] {
-                    auto reopened = prepareSession(storage, placement, profile, {});
-                    queue = *reopened.state()->worldSchedule;
-                });
+                return restoreQueue(placement);
+            }},
+            {"restore_capacity", {String}, Boolean, [&](Args args) {
+                const auto &id = std::get<std::string>(args[0]);
+                const auto policy = ContentSet::load({base, root / id}, &data);
+                return restoreQueue(policy);
             }},
             {"restore_unavailable", {}, Boolean, [&](Args) {
                 const auto invalid = ContentSet::load({base, root / "unavailable-named-policy"}, &data);
-                return accepted([&] {
-                    auto reopened = prepareSession(storage, invalid, profile, {});
-                    queue = *reopened.state()->worldSchedule;
-                });
+                return restoreQueue(invalid);
             }},
             {"dispatch_interest", {}, Integer, [&](Args) {
                 state.bootComplete = true;

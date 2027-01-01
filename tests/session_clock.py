@@ -201,6 +201,23 @@ end
             'return {accepts = function(payload) return payload == "" end, dispatch = function() return nil end}',
             encoding="utf-8")
 
+    for name, body in (
+        ("small-queue", 'host.ordinary_capacity(16); host.reserve_event("hacker-elite", "plot-scene")'),
+        ("undersized-queue", "host.ordinary_capacity(1)"),
+        ("overbooked-queue", 'host.ordinary_capacity(260); host.reserve_event("hacker-elite", "plot-scene")'),
+        ("missing-capacity", ""),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].append("world-scheduler-capacity-v1")
+        target = "world.scheduler-reservations"
+        manifest["behaviors"] = {"reserve": dict(model["behaviors"][target], script="scripts/flow.lua")}
+        manifest["replacements"] = {f"hacker-elite:{target}": "reserve"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(
+            f"return {{reserve = function() {body}\nreturn nil end}}", encoding="utf-8")
+
     folder = root / "unrelated-queue"
     manifest = gameplay_pack(folder)
     manifest["id"] = "org.other.pack"

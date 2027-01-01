@@ -18,7 +18,8 @@
 
 namespace HackerElite {
 namespace {
-constexpr QueueCapacity queueCapacity{256, 4};
+constexpr QueueCapacity legacyQueueCapacity{256, 4};
+constexpr auto maxQueuedEvents = legacyQueueCapacity.ordinary + legacyQueueCapacity.reserved;
 constexpr std::string_view baseOwner = "hacker-elite";
 constexpr QueueEventKey retainedPlot{baseOwner, plotSceneEventName};
 
@@ -28,8 +29,8 @@ QueueEventKey reservationKey(const WorldEvent &event) {
 }
 
 bool allowsQueueSize(const WorldSchedule &schedule, std::size_t size,
-                     std::span<const QueueReservation> reservations, QueueEventKey incoming = {}) {
-    return queueCapacity.allows(size, reservations, [&](QueueEventKey key) {
+                     const QueueReservationPolicy &reservations, QueueEventKey incoming = {}) {
+    return reservations.capacity.allows(size, reservations.keys, [&](QueueEventKey key) {
         return key == incoming || (key == retainedPlot && !schedule.pendingPlots.empty()) ||
             std::ranges::find(schedule.events, key, reservationKey) != schedule.events.end();
     });
@@ -261,7 +262,7 @@ void GatewayExchange::validate() const {
 struct WorldSchedule::InsertionRule {
     std::shared_ptr<const void> selection;
     ContentSet::BehaviorActivator active, retained;
-    std::vector<QueueReservation> reservations;
+    QueueReservationPolicy reservations;
 };
 
 void WorldSchedule::selectInsertion(const ContentSet &content) {
@@ -276,7 +277,7 @@ void WorldSchedule::selectInsertion(const ContentSet &content) {
     std::array<std::string, 3> targets;
     selectPackPolicyTargets(content, policy.front(), "world-queue-policy-v1", targets);
     const auto &[reservationTarget, activeTarget, retainedTarget] = targets;
-    auto reservations = loadQueueReservations(content, reservationTarget, queueCapacity.reserved, retainedPlot);
+    auto reservations = loadQueueReservations(content, reservationTarget, legacyQueueCapacity, retainedPlot);
     const auto total = events.size() + pendingPlots.size();
     require(allowsQueueSize(*this, total, reservations));
     _insertion = std::make_shared<const InsertionRule>(InsertionRule{
@@ -382,7 +383,7 @@ void WorldSchedule::insert(WorldEvent event) {
 void WorldSchedule::requireRoom(std::string_view owner, std::string_view name) const {
     const auto total = events.size() + pendingPlots.size();
     require(_insertion ? allowsQueueSize(*this, total + 1, _insertion->reservations, {owner, name})
-                       : queueCapacity.allows(total + 1));
+                       : total < maxQueuedEvents);
 }
 void WorldSchedule::place(WorldEvent event) {
     const auto [owner, name] = reservationKey(event);
@@ -428,7 +429,7 @@ void WorldSchedule::validate() const {
     }
     require(std::ranges::count_if(events, isGatewayExchangeEvent) <= 1);
     const auto total = events.size() + pendingPlots.size();
-    require(nextSequence && queueCapacity.allows(total));
+    require(nextSequence && total <= maxQueuedEvents);
     std::set<std::uint64_t> seen;
     require(std::ranges::is_sorted(pendingPlots, {}, &PlotSceneEvent::date));
     for (const auto &scene : pendingPlots) {

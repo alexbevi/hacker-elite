@@ -46,6 +46,7 @@
     "disconnected-sweep-selection-v1",
     "opening-sweep-selection-v1",
     "world-queue-policy-v1",
+    "world-scheduler-capacity-v1",
     "queue-policy-selection-v1",
     "opening-finalization-v1",
     "opening-actors-v1",

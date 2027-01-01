@@ -25,7 +25,12 @@ struct QueueCapacity {
                 const std::function<bool(QueueEventKey)> &contains) const;
 };
 
-std::vector<QueueReservation> loadQueueReservations(const ContentSet &content, std::string_view target,
-                                                    std::size_t limit, QueueEventKey hostHandledEvent);
+struct QueueReservationPolicy {
+    QueueCapacity capacity;
+    std::vector<QueueReservation> keys;
+};
+
+QueueReservationPolicy loadQueueReservations(const ContentSet &content, std::string_view target,
+                                             QueueCapacity legacyCapacity, QueueEventKey hostHandledEvent);
 
 }

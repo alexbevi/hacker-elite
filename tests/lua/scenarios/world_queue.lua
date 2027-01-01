@@ -8,6 +8,22 @@ local function capacity(date)
   assert(host.count() == 257 and host.next_sequence() == next_sequence)
 end
 
+local function replacement_capacity(deadline)
+  assert(host.restore_capacity("small-queue"), "The checkpoint did not fit the selected allowance")
+  assert(host.count() <= 16 and host.retained(deadline) ~= "")
+  local later = deadline + 60
+  while host.count() < 17 do
+    assert(host.insert("security-reset", later))
+  end
+  local rows, sequence = host.active(later), host.next_sequence()
+  assert(not host.insert("security-reset", later), "An ordinary event bypassed the selected allowance")
+  for _, policy in ipairs({"undersized-queue", "overbooked-queue", "missing-capacity"}) do
+    assert(not host.restore_capacity(policy), policy)
+    assert(host.count() == 17 and host.active(later) == rows and host.next_sequence() == sequence)
+    assert(host.storage_unchanged(), "Rejected restore wrote the checkpoint")
+  end
+end
+
 local function run()
   local deadline = host.date() + 60
   local first = host.next_sequence()
@@ -68,6 +84,7 @@ local function run()
   assert(host.active(deadline) == string.format("offer-expiry:%d security-reset:%d", sequence + 1, sequence),
     "Due dispatch lost the named insertion policy")
   assert(host.storage_unchanged())
+  replacement_capacity(deadline)
   return nil
 end
 
