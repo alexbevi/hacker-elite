@@ -7,6 +7,7 @@ local function cases()
     host.scenario("membership", "en", "", "", "membership", 12345, false)
     host.scenario("menu", "en", "", "", "server-menu", 12345, false)
     host.scenario("about", "en", "", "", "about", 12345, false)
+    host.scenario("menu-layers", "en", "", "", "server-menu", 12345, false)
     return nil
 end
 
@@ -57,6 +58,41 @@ local function reload(name)
     else
         assert(error == "", error)
     end
+end
+
+local function menu_layers()
+    local function layers(name)
+        host.manifest(name)
+        host.key("Shift+Alt+F5", false)
+        local error = host.diagnostic()
+        assert(error == "" and not host.modal(), error)
+    end
+
+    host.set("speed", 0)
+    local epoch, world, disk = host.fact("access"), host.record(), host.disk()
+    local about = host.control(ok)
+    layers("replacement")
+    assert(host.control(ok) == about)
+    click(ok)
+    assert(host.exists("preview_about") and not host.exists("publicserver_option0"))
+    local preview = host.control("preview_about")
+
+    layers("original")
+    assert(host.control("preview_about") == preview)
+    click("preview_about")
+    assert(host.exists(ok) and not host.exists("preview_about"))
+    click(ok)
+    assert(host.exists("publicserver_option0") and not host.exists("preview_about"))
+
+    reload("replacement")
+    layers("original")
+    click("preview_about")
+    click(ok)
+    assert(host.exists("preview_about") and not host.exists("publicserver_option0"),
+           "A desktop-layer reload replaced the targeted menu source")
+    assert(host.fact("access") == epoch and host.hop(1) == server)
+    assert(host.record() == world and host.disk() == disk and host.diagnostic() == "")
+    return nil
 end
 
 local function menu()
@@ -250,6 +286,7 @@ local function run(name)
     if name == "signup" then return signup() end
     if name == "membership" then return membership() end
     if name == "menu" then return menu() end
+    if name == "menu-layers" then return menu_layers() end
     layout()
     host.set("speed", 0)
     local epoch, world, disk = host.fact("access"), host.record(), host.disk()

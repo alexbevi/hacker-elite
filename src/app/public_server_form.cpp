@@ -76,9 +76,10 @@ std::optional<PublicServerForm::Destination> submit(ViewForm &form, const Catalo
 
 PublicServerForm::PublicServerForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                    std::uint32_t now, PublicServerPageHost host, std::string operation,
-                                   ViewCanvas::Images *images)
+                                   ViewCanvas::Images *images, std::shared_ptr<const ContentSet> retained)
     : FormScreen(renderer, shared, content, model(shared, std::move(operation), !host.buttons, now, images),
-                 shared.assets->theme.color("Background").rgb(), host), _defconMap(shared.defconMap) {}
+                 shared.assets->theme.color("Background").rgb(), host, std::move(retained)),
+      _defconMap(shared.defconMap) {}
 
 void PublicServerForm::reload(const ContentSet &content, std::uint32_t now) {
     FormScreen::reload(content, now);

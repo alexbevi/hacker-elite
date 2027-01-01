@@ -27,7 +27,7 @@ public:
 
     PublicServerForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                      std::uint32_t now, PublicServerPageHost host = {}, std::string operation = about,
-                     ViewCanvas::Images *images = nullptr);
+                     ViewCanvas::Images *images = nullptr, std::shared_ptr<const ContentSet> retained = {});
     std::string_view routeName() const { return form.operation(); }
     void reload(const ContentSet &content, std::uint32_t now) override;
     std::optional<Destination> takeRequest(bool running, std::uint32_t now, bool registered = false);

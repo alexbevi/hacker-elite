@@ -3558,9 +3558,11 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
 
 std::unique_ptr<PublicServerForm> Desktop::preparePublic(const PublicNavigation &page, std::uint32_t now) {
     const auto *views = selectedView(page.operation);
+    auto accepted = views ? nullptr : _paneRoute->retained;
+    if (!views) views = accepted.get();
     auto *images = page.operation == PublicServerForm::menu ? &_menuImages : nullptr;
     auto next = std::make_unique<PublicServerForm>(*_renderer, *_shared, views ? *views : *_shared->content, now,
-        PublicServerPageHost{&_buttons, &_messages}, page.operation, images);
+        PublicServerPageHost{&_buttons, &_messages}, page.operation, images, std::move(accepted));
     next->draw();
     return next;
 }

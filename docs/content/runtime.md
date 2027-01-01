@@ -3431,6 +3431,11 @@ gameplay fingerprint with the startup selection and retains accepted About
 edits until returning to login. Desktop keeps its own selection. Neither
 path repeats the opening or dial. See [native timing and handoff](../evidence/public-server-about.md).
 
+For the live connection, new public-server forms compose from the accepted
+desktop-layer snapshot (Shift+Alt+F5). A targeted F5 reload for the destination
+takes precedence. Each open form retains its composition source until it
+closes or is reloaded directly.
+
 ### Uplink public server menu
 
 The [menu](../../packs/hacker-elite/src/ui/screens/public_server_menu.lua)

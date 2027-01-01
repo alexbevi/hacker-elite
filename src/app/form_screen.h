@@ -6,12 +6,14 @@
 #include "ui/public_server_controls.h"
 #include "ui/pane_presentation.h"
 #include "ui/tooltip.h"
+#include <memory>
 #include <utility>
 
 namespace HackerElite {
 class FormScreen : public PanePresentation {
     SDL_Renderer &_renderer;
     const Rgb _background;
+    std::shared_ptr<const ContentSet> _retained;
     std::optional<std::string> _error;
     std::optional<TooltipView> _tooltips;
     std::optional<MessageBoxView> _dialogs;
@@ -26,7 +28,8 @@ protected:
 
 public:
     FormScreen(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
-               ViewForm::Model model, Rgb background, PublicServerPageHost host = {});
+               ViewForm::Model model, Rgb background, PublicServerPageHost host = {},
+               std::shared_ptr<const ContentSet> retained = {});
     virtual void reload(const ContentSet &content, std::uint32_t now);
     std::optional<ViewCommand> takeCommand();
     std::string navigate(const SDL_Event &input, std::uint32_t now);
