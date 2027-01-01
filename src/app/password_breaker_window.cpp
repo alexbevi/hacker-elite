@@ -407,10 +407,10 @@ PasswordBreakerWindow::~PasswordBreakerWindow() { _state->retire(); }
 TaskHandle PasswordBreakerWindow::task() const { return _state->handle; }
 bool PasswordBreakerWindow::active() const { return _state->active(); }
 std::string_view PasswordBreakerWindow::layoutView() const { return _state->target; }
-bool PasswordBreakerWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    return button && active() && std::ranges::find(_state->controls, button) != _state->controls.end();
+TaskWindow::LayoutControls PasswordBreakerWindow::layoutControls() const {
+    return {_state->controls};
 }
-void PasswordBreakerWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t) {
+void PasswordBreakerWindow::reloadLayout(std::shared_ptr<const ContentSet> content, std::uint32_t) {
     auto &s = *_state;
     if (!active() || s.input->pending())
         throw std::runtime_error("Password panel reload is busy or inactive");

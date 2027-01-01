@@ -21,7 +21,7 @@ struct FileToolWindowOptions {
     std::function<void(std::string_view, const std::string &)> reportViewFailure;
     std::function<bool(std::string_view)> supportsFrameService;
 };
-class FileToolWindow : public ReloadableTaskWindow {
+class FileToolWindow : public TaskWindow {
   public:
     // The Desktop owns the task lifetime and supplies published state. Destruction hides the window.
     FileToolWindow(SDL_Renderer &renderer, ViewSource source, ButtonManager &buttons, MessageBox &messages,
@@ -34,8 +34,6 @@ class FileToolWindow : public ReloadableTaskWindow {
     TaskHandle task() const override;
     std::shared_ptr<FileToolPresentation> presentation() const;
     bool active() const override;
-    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
-    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     bool animating() const override;
     std::string_view inputPreparationPhase() const override;
     void prepareInput(std::uint32_t now) override;
@@ -47,6 +45,8 @@ class FileToolWindow : public ReloadableTaskWindow {
     void raise() override;
 
   private:
+    LayoutControls layoutControls() const override;
+    void reloadLayout(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     struct State;
     std::shared_ptr<State> _state;
 };

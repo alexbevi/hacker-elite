@@ -4353,7 +4353,10 @@ Status restarts its caption reveals. With the pointer over a
 a [password task window](tasks.md#password-panel-view),
 [Decypher](software.md#decypher-task-and-current-page-publication), or a
 [LAN or disabler progress panel](security.md#progress-tool-view), **F5** reloads
-that window. Progress panels retain task work, the visible progress width,
+that window. The task host resolves the hovered control against the live
+window's registered control groups, including an attached editor. It accepts
+the replacement action source only after layout publication succeeds.
+Progress panels retain task work, the visible progress width,
 and any LAN node placement. The candidate supplies the current phase caption
 and actions. Gateway device reloads preserve the last Motion Sensor reading
 and the active Gateway Nuke confirmation state, including the title reveal's

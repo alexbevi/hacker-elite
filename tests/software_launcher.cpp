@@ -50,7 +50,9 @@ void taskWindowOrdering() {
         TaskWindowService updateService() const override { return {phase}; }
         void draw() override { drawn.push_back(handle); }
         void raise() override { raised.push_back(handle); }
+        LayoutControls layoutControls() const override { return {primary, additional}; }
 
+        std::array<std::shared_ptr<Button>, 1> primary, additional;
         TaskHandle handle;
         std::string_view phase;
         std::vector<TaskHandle> &drawn, &raised;
@@ -61,6 +63,12 @@ void taskWindowOrdering() {
     TaskWindows windows;
     auto firstWindow = std::make_unique<Window>(first, "tools", drawn, raised);
     auto *firstTool = firstWindow.get();
+    ButtonManager buttons, otherButtons;
+    const auto title = buttons.add("title", {0, 0, 20, 12});
+    const auto editor = buttons.add("editor", {0, 12, 50, 12});
+    const auto unrelated = otherButtons.add("title", {0, 0, 20, 12});
+    firstTool->primary = {title};
+    firstTool->additional = {editor};
     windows.add(std::move(firstWindow));
     windows.add(std::make_unique<Window>(middle, "tracker", drawn, raised));
     windows.add(std::make_unique<Window>(last, "tools", drawn, raised));
@@ -75,6 +83,9 @@ void taskWindowOrdering() {
             "Task window stacking changed specialist service order or diverged between draw and raise");
 
     require(windows.find(first) == firstTool, "Raised Tool disappeared from lookup");
+    require(windows.layoutOwner(title) == firstTool && windows.layoutOwner(editor) == firstTool &&
+                !windows.layoutOwner(unrelated) && !windows.layoutOwner(nullptr),
+            "Task reload did not use control identity across both layout groups");
     windows.place(first, TaskWindows::StackPlacement::Back);
     drawn.clear();
     raised.clear();
@@ -84,6 +95,8 @@ void taskWindowOrdering() {
             "Lowering a task window diverged between draw, hit order and front identity");
 
     firstTool->live = false;
+    require(!windows.layoutOwner(title) && !windows.layoutOwner(editor),
+            "Inactive task window accepted a layout reload");
     windows.removeInactive("tracker");
     require(windows.find(first), "Tracker retirement removed a Tool before its service pass");
     windows.removeInactive("tools");

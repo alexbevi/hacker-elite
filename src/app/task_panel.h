@@ -56,7 +56,7 @@ private:
     std::vector<Entry> _actions;
 };
 
-class TaskPanel final : public ReloadableTaskWindow {
+class TaskPanel final : public TaskWindow {
 public:
     using FrameServiceCheck = std::function<bool(std::string_view)>;
 
@@ -134,8 +134,6 @@ public:
     bool active() const override;
     bool animating() const override;
     std::string_view layoutView() const override;
-    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
-    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     std::string_view inputPreparationPhase() const override;
     void prepareInput(std::uint32_t now) noexcept override;
     TaskWindowService updateService() const override;
@@ -145,6 +143,8 @@ public:
     void raise() override;
 
 private:
+    LayoutControls layoutControls() const override;
+    void reloadLayout(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     std::shared_ptr<Surface> _surface;
 };
 

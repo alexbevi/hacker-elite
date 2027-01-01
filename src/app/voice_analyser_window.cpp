@@ -436,12 +436,10 @@ void VoiceAnalyserWindow::onFocusSelection() {
     _state->session.enableVoiceAnalyserFollow(_state->handle);
 }
 std::string_view VoiceAnalyserWindow::layoutView() const { return _state->target; }
-bool VoiceAnalyserWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    if (!button || !active()) return false;
-    const auto &controls = _state->chrome.controls();
-    return std::ranges::find(controls, button) != controls.end();
+TaskWindow::LayoutControls VoiceAnalyserWindow::layoutControls() const {
+    return {_state->chrome.controls()};
 }
-void VoiceAnalyserWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
+void VoiceAnalyserWindow::reloadLayout(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
     auto &s = *_state;
     if (!active() || s.serial == UINT64_MAX || s.chrome.input->pending())
         throw std::runtime_error("Voice Analyser reload is inactive");

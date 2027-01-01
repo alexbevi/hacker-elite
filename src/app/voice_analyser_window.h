@@ -10,7 +10,7 @@ namespace HackerElite {
 struct CatalogLoginData;
 class ButtonManager;
 class MessageBox;
-class VoiceAnalyserWindow : public ReloadableTaskWindow {
+class VoiceAnalyserWindow : public TaskWindow {
   public:
     // Shared services, Desktop's phone observer and pending audio outlive this view.
     // Destruction hides the controls; Close removes the transient task.
@@ -29,8 +29,6 @@ class VoiceAnalyserWindow : public ReloadableTaskWindow {
     bool followsPointer() const override;
     void onFocusSelection() override;
     std::string_view layoutView() const override;
-    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
-    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     std::string_view inputPreparationPhase() const override;
     void prepareInput(std::uint32_t now) noexcept override;
     TaskWindowService updateService() const override { return {"voice-analyser"}; }
@@ -39,6 +37,8 @@ class VoiceAnalyserWindow : public ReloadableTaskWindow {
     void draw() override;
     void raise() override;
   private:
+    LayoutControls layoutControls() const override;
+    void reloadLayout(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     struct State;
     std::shared_ptr<State> _state;
 };

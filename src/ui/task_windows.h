@@ -37,6 +37,13 @@ public:
         return found == _windows.end() ? nullptr : found->get();
     }
 
+    TaskWindow *layoutOwner(const std::shared_ptr<Button> &control) const {
+        const auto found = std::ranges::find_if(_windows, [&](const auto &window) {
+            return window->ownsLayoutControl(control);
+        });
+        return found == _windows.end() ? nullptr : found->get();
+    }
+
     template<class Window>
     auto ofType() const {
         return _windows

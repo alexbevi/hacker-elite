@@ -3342,14 +3342,9 @@ bool Desktop::deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &even
 
 bool Desktop::reloadView(SDL_Keymod modifiers) {
     auto *formPane = localFormPane();
-    ReloadableTaskWindow *taskWindow = nullptr;
-    std::shared_ptr<Button> taskControl;
-    if (const auto pointer = _buttons.pointerPosition()) {
-        taskControl = _buttons.findAt(*pointer);
-        auto windows = _taskWindows.ofType<ReloadableTaskWindow>();
-        const auto found = std::ranges::find_if(windows, [&](const auto *view) { return view->ownsLayoutControl(taskControl); });
-        if (found != windows.end()) taskWindow = *found;
-    }
+    const auto pointer = _buttons.pointerPosition();
+    const auto taskControl = pointer ? _buttons.findAt(*pointer) : nullptr;
+    auto *taskWindow = _taskWindows.layoutOwner(taskControl);
 
     const auto publish = [&](std::string_view operation, auto apply) {
         auto &accepted = _viewSources[std::string(operation)];
@@ -3538,7 +3533,6 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
                  {"task", [&] { return pressed(taskControl); }, [&] {
         return publish(taskWindow->layoutView(), [&](const auto &candidate) {
             taskWindow->reload(candidate, _now);
-            taskWindow->setActionSelection(candidate);
         });
     }});
     offerContext(_software && _software->visible() ? _software->routeName() : std::string_view{},

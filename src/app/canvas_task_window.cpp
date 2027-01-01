@@ -258,12 +258,12 @@ const ContentSet &CanvasTaskWindow::content() const {
     return _accepted ? *_accepted : *_shared.content;
 }
 
-bool CanvasTaskWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    return button && active() && (!_page.panel || _page.panel->visible()) &&
-           std::ranges::find(_page.controls, button) != _page.controls.end();
+TaskWindow::LayoutControls CanvasTaskWindow::layoutControls() const {
+    if (_page.panel && !_page.panel->visible()) return {};
+    return {_page.controls};
 }
 
-void CanvasTaskWindow::reload(std::shared_ptr<const ContentSet> source, std::uint32_t now) {
+void CanvasTaskWindow::reloadLayout(std::shared_ptr<const ContentSet> source, std::uint32_t now) {
     if (_page.field && (!active() || *_page.action || _page.field->input->composing()))
         throw std::runtime_error("Canvas task input reload is busy or inactive");
     if (interactive() && (!active() || *_page.action))

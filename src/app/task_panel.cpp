@@ -209,12 +209,11 @@ TaskHandle TaskPanel::task() const { return _surface->handle; }
 bool TaskPanel::active() const { return _surface->current(); }
 bool TaskPanel::animating() const { return active() && (_surface->moving() || _surface->presentation.view->revealing()); }
 std::string_view TaskPanel::layoutView() const { return _surface->target; }
-bool TaskPanel::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    const auto controls = _surface->controls();
-    return button && active() && std::ranges::find(controls, button) != controls.end();
+TaskWindow::LayoutControls TaskPanel::layoutControls() const {
+    return {_surface->controls()};
 }
 
-void TaskPanel::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
+void TaskPanel::reloadLayout(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
     auto &s = *_surface;
     if (!active() || !s.reloadReady() || s.presentation.view->hasPendingInput())
         throw std::runtime_error("Task panel reload is inactive");

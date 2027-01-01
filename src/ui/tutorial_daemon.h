@@ -8,7 +8,7 @@
 
 namespace HackerElite {
 // Presentation only. Shared services and session outlive this task view.
-class TutorialDaemon : public ReloadableTaskWindow {
+class TutorialDaemon : public TaskWindow {
 public:
     struct FrameServices {
         std::function<TutorialObservation()> observe;
@@ -36,11 +36,11 @@ public:
     bool active() const override;
     bool animating() const override;
     std::string_view layoutView() const override;
-    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
-    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     void cancel();
 
 private:
+    LayoutControls layoutControls() const override;
+    void reloadLayout(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     struct State;
     std::shared_ptr<State> _state;
     FrameServices _services;

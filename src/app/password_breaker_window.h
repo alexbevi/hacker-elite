@@ -10,7 +10,7 @@ struct CatalogLoginData;
 class ButtonManager;
 class GameSession;
 class MessageBox;
-class PasswordBreakerWindow : public ReloadableTaskWindow {
+class PasswordBreakerWindow : public TaskWindow {
   public:
     // Shared services, session and pending audio outlive the view. Destruction
     // hides its controls; only Close removes the task.
@@ -28,10 +28,10 @@ class PasswordBreakerWindow : public ReloadableTaskWindow {
     void raise() override;
     bool active() const override;
     std::string_view layoutView() const override;
-    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
-    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
 
   private:
+    LayoutControls layoutControls() const override;
+    void reloadLayout(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     struct State;
     std::shared_ptr<State> _state;
 };

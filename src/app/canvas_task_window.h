@@ -12,7 +12,7 @@
 namespace HackerElite {
 class TaskControlInput;
 
-class CanvasTaskWindow final : public ReloadableTaskWindow {
+class CanvasTaskWindow final : public TaskWindow {
 public:
     using Caption = std::function<ScriptValue(std::string_view, std::optional<std::string_view>)>;
     struct Rows {
@@ -109,13 +109,13 @@ public:
     TaskWindowService updateService() const override;
     void serviceUpdate(std::uint32_t now, bool blocked) override;
     std::string_view layoutView() const override { return _target; }
-    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const override;
-    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     void anchor(SDL_Rect target, std::uint32_t now);
     void draw() override;
     void raise() override;
 
 private:
+    LayoutControls layoutControls() const override;
+    void reloadLayout(std::shared_ptr<const ContentSet> content, std::uint32_t now) override;
     class PanelLayout;
     struct Field {
         std::shared_ptr<Button> control;

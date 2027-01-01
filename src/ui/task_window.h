@@ -2,9 +2,12 @@
 #pragma once
 
 #include "game/task_registry.h"
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -55,14 +58,30 @@ public:
     virtual void draw() = 0;
     virtual void raise() = 0;
 
+    virtual std::string_view layoutView() const { return {}; }
+    bool ownsLayoutControl(const std::shared_ptr<Button> &button) const {
+        if (!button || !active()) return false;
+        const auto [primary, additional] = layoutControls();
+        return std::ranges::find(primary, button) != primary.end() ||
+               std::ranges::find(additional, button) != additional.end();
+    }
+    void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
+        reloadLayout(content, now);
+        setActionSelection(std::move(content));
+    }
+
+protected:
+    struct LayoutControls {
+        std::span<const std::shared_ptr<Button>> primary{};
+        std::span<const std::shared_ptr<Button>> additional{};
+    };
+    virtual LayoutControls layoutControls() const { return {}; }
+    virtual void reloadLayout(std::shared_ptr<const ContentSet>, std::uint32_t) {
+        throw std::logic_error("Task window has no reloadable layout");
+    }
+
 private:
     std::string _capability, _role;
     std::shared_ptr<const ContentSet> _actionSelection;
-};
-class ReloadableTaskWindow : public TaskWindow {
-public:
-    virtual std::string_view layoutView() const = 0;
-    virtual bool ownsLayoutControl(const std::shared_ptr<Button> &button) const = 0;
-    virtual void reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) = 0;
 };
 } // namespace HackerElite

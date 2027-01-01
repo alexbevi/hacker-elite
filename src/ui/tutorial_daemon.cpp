@@ -440,10 +440,10 @@ bool TutorialDaemon::animating() const {
                [this](const auto &hint) { return _state->visibleHint(hint.lock()); }));
 }
 std::string_view TutorialDaemon::layoutView() const { return _state->target; }
-bool TutorialDaemon::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    return button && active() && std::ranges::find(_state->controls, button) != _state->controls.end();
+TaskWindow::LayoutControls TutorialDaemon::layoutControls() const {
+    return {_state->controls};
 }
-void TutorialDaemon::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
+void TutorialDaemon::reloadLayout(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
     auto &s = *_state;
     if (!s.live() || s.pending != Intent::None)
         throw std::runtime_error("Tutorial reload is inactive");

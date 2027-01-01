@@ -1782,11 +1782,10 @@ bool FileToolWindow::active() const { return _state->active(); }
 TaskInputSlot FileToolWindow::inputSlot() const { return _state->services.input; }
 TaskWindowService FileToolWindow::updateService() const { return {_state->services.frame, "file-tool"}; }
 std::string_view FileToolWindow::layoutView() const { return _state->layoutTarget; }
-bool FileToolWindow::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
-    return button && _state->active() &&
-        (_state->owns(*button) || std::ranges::find(_state->editor, button) != _state->editor.end());
+TaskWindow::LayoutControls FileToolWindow::layoutControls() const {
+    return {_state->controls, _state->editor};
 }
-void FileToolWindow::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
+void FileToolWindow::reloadLayout(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
     auto &s = *_state;
     const auto target = layoutView();
     if (target.empty() || !s.active() || s.requestedAction)
