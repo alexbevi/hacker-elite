@@ -8,13 +8,13 @@ local function open()
 end
 
 local function compose(_, instance)
-  host.region("motionsensor_main " .. instance, 277, 35, 43, 7, "cancel", "")
+  host.region("motionsensor_main " .. instance, 277, 35, 43, 7, "dismiss-indicator", "")
   host.paint_box("active-outline", 0xd2e6fa)
   return "window"
 end
 
 local function handle(state, phase, proximity)
-  if phase == "cancel" then
+  if phase == "dismiss-indicator" then
     host.command("close", "")
   elseif phase == "initial" then
     host.appearance(palette[1], key .. "tooltip")

@@ -550,20 +550,25 @@ keys and prepares all labels before publishing the window.
 - `open()` supplies a nonempty state of at most 256 bytes.
   `compose(state, instance)` uses the [shared canvas](runtime.md#view-execution)
   and returns `"window"`. Use the task instance to make control IDs unique.
-  The dialog accepts `confirm` and `cancel` actions and a `hover` action
-  for a control that highlights without submitting a release.
+  The bundled dialog names its control actions `confirm` and `cancel`.
+  A replacement layout can choose its own action names of up to 64 ASCII
+  letters, digits, dots, underscores or hyphens. `hover` highlights a control
+  without submitting a release. The host reserves `initial`, `device-unavailable`
+  and the active observation event for its own notifications.
 - `host.caption_reveal(name, control_id, label, milliseconds_per_grapheme)`
   declares a reveal for an existing canvas caption. Use its name with
   `host.reveal_title(name)`.
-- `handle(state, event)` receives `confirm`, `cancel`, or
+- `handle(state, event)` receives the layout's control action or
   `device-unavailable` and returns the next nonempty state. Call
   `host.reveal_title(key)` once to start a declared reveal on the existing
   title control. Reveal names and state names belong to the view.
 - `host.command("replace", "")` requests the checked Gateway operation from
-  a confirm release. C++ defers publication while a world update is pending.
+  a live control release on a confirmation task. C++ defers publication while
+  a world update is pending.
   A newer input supersedes the deferred request. When the operation returns
   no replacement, the view receives `device-unavailable`.
-  `host.command("close", "")` asks the desktop router to dismiss the task.
+  `host.command("close", "")` asks the desktop router in the window's
+  accepted content selection to dismiss the task.
   A command retains the current state and cannot also start a reveal.
 - The bundled view reveals the armed title on the first Yes and requests
   replacement on the second. No requests dismissal. A missing device starts

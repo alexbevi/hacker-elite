@@ -50,6 +50,7 @@ public:
         std::vector<SoundCommand> &sounds;
     };
     enum class CommandResult { Applied, Deferred, Unavailable };
+    enum class CommandSource { Control, Feedback };
     struct Interactive {
         struct Observation {
             std::string_view event;
@@ -58,9 +59,8 @@ public:
         TaskWindowService service;
         std::function<bool()> current;
         std::function<void(bool)> visibility;
-        std::span<const std::string_view> actions;
         std::optional<Observation> observation;
-        std::function<CommandResult(std::string_view, const Engine::ViewCommand &)> command;
+        std::function<CommandResult(CommandSource, const Engine::ViewCommand &)> command;
         std::string_view unavailableEvent;
     };
     class PanelLayout {
@@ -140,10 +140,6 @@ private:
         std::string name;
         std::uint32_t started;
     };
-    struct PendingCommand {
-        std::string event;
-        Engine::ViewCommand command;
-    };
     class Observer;
     Editor *editor() const;
     const Status *status() const { return std::get_if<Status>(&_model); }
@@ -154,7 +150,7 @@ private:
     const AnchoredPanel *anchoredPanel() const { return std::get_if<AnchoredPanel>(&_model); }
     void updateAppearance(Page &page, const ContentSet &source, std::string_view event,
                           std::optional<std::int32_t> sample);
-    std::optional<PendingCommand> respond(std::string_view event);
+    std::optional<Engine::ViewCommand> respond(std::string_view event);
     void updateInteractive(const Interactive &model, bool blocked);
     bool documentView() const { return std::holds_alternative<Document>(_model); }
     bool publishReport(Page &page, const ContentSet &source, ReportPhase phase, int scroll);
@@ -176,7 +172,7 @@ private:
     std::shared_ptr<Observer> _observer;
     std::optional<Reveal> _reveal;
     std::optional<std::int32_t> _sample;
-    std::optional<PendingCommand> _pendingCommand;
+    std::optional<Engine::ViewCommand> _pendingCommand;
     const std::uint32_t _started;
     std::uint32_t _now;
 };

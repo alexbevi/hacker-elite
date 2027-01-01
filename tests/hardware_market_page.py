@@ -76,10 +76,13 @@ end}}
     confirm = (base / model["views"][confirm_target]["script"]).read_text(encoding="utf-8")
     moved = (confirm.replace("compose(_, instance)", "compose(state, instance)")
              .replace("40, 20, 107", '(state == "armed" and 65 or 55), 20, 107')
-             .replace('if event == "cancel" then', 'if event == "cancel" and state == "armed" then'))
+             .replace('"cancel", key .. "no.tooltip"', '"dismiss-gateway", key .. "no.tooltip"')
+             .replace('if event == "cancel" then', 'if event == "dismiss-gateway" and state == "armed" then'))
     for name, source in (
         ("moved", moved),
         ("bad", moved.replace('  host.caption_reveal("armed", title, key .. "confirm", 50)\n', "")),
+        ("reserved-action", moved.replace('"confirm", key .. "yes.tooltip"',
+                                          '"device-unavailable", key .. "yes.tooltip"')),
     ):
         reload_manifest["views"]["confirmation"] = {
             "script": name + ".lua", "replaces": "hacker-elite:" + confirm_target,
@@ -87,6 +90,20 @@ end}}
         write_json(reload_pack / (name + ".json"), reload_manifest)
         (reload_pack / (name + ".lua")).write_text(source, encoding="utf-8")
     shutil.copyfile(reload_pack / "moved.json", reload_pack / "manifest.json")
+    hold_close = json.loads((reload_pack / "moved.json").read_text(encoding="utf-8"))
+    hold_close["views"]["task-routing"] = {
+        "script": "hold-close.lua", "replaces": "hacker-elite:task-window-routing",
+    }
+    write_json(reload_pack / "hold-close.json", hold_close)
+    (reload_pack / "hold-close.lua").write_text("""
+local function empty() return "" end
+local function handle(capability, phase, visible)
+    assert(capability == "gateway.device" and visible)
+    if phase == "focus" then host.command("select", "") end
+    return capability
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
 
     feedback = view_pack(root, model["version"], "campaign-feedback", "campaign-task-feedback", {
         "title": message("Purge utility"),

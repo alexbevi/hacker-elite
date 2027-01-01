@@ -9,20 +9,20 @@ end
 local function compose(_, instance)
   local title = "gatenuke_title " .. instance
   host.text(title, "confirmation-view:title", "button", 66, 20, 116, 15, "hover", "")
-  host.text("gatenuke_yes " .. instance, key .. "yes", "button", 42, 20, 24, 15, "confirm", key .. "yes.tooltip")
-  host.text("gatenuke_no " .. instance, key .. "no", "button", 182, 20, 24, 15, "cancel", key .. "no.tooltip")
+  host.text("gatenuke_yes " .. instance, key .. "yes", "button", 42, 20, 24, 15, "accept-gateway", key .. "yes.tooltip")
+  host.text("gatenuke_no " .. instance, key .. "no", "button", 182, 20, 24, 15, "dismiss-gateway", key .. "no.tooltip")
   host.caption_reveal("review", title, "confirmation-view:armed", 90)
   host.caption_reveal("absent", title, "confirmation-view:missing", 80)
   return "window"
 end
 
 local function handle(state, event)
-  if event == "cancel" then
+  if event == "dismiss-gateway" then
     host.command("close", "")
   elseif event == "device-unavailable" then
     host.reveal_title("absent")
     return "notice"
-  elseif event == "confirm" then
+  elseif event == "accept-gateway" then
     if state == "checking" then
       host.reveal_title("review")
       return "reviewing"

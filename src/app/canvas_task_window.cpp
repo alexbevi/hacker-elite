@@ -5,6 +5,7 @@
 #include "app/view_audio.h"
 #include "ui/render_state.h"
 #include "content/view_action.h"
+#include "engine/state_key.h"
 #include "engine/view.h"
 #include <iterator>
 #include <utility>
@@ -242,11 +243,11 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
                 button->on(PointerAction::Down, {});
                 return;
             }
-            if (model || panel) {
-                const auto actions = model ? model->actions : panel->actions;
-                if (std::ranges::find(actions, name) == actions.end())
-                    throw std::runtime_error("Unknown task canvas action");
-            }
+            if (model && (!validStateKey(name) || name == "initial" || name == model->unavailableEvent ||
+                          (model->observation && name == model->observation->event)))
+                throw std::runtime_error("Invalid interactive task action");
+            if (panel && std::ranges::find(panel->actions, name) == panel->actions.end())
+                throw std::runtime_error("Unknown task canvas action");
             button->on(PointerAction::Up, [messages = panel ? &_messages : nullptr, action,
                                           name = std::move(name)](Button &) {
                 if (messages && messages->visible()) return;
@@ -482,7 +483,7 @@ void CanvasTaskWindow::updateAppearance(Page &page, const ContentSet &source, st
     page.canvas->setRegionAppearance(page.controls.front()->id(), *fill, tooltip);
 }
 
-std::optional<CanvasTaskWindow::PendingCommand> CanvasTaskWindow::respond(std::string_view event) {
+std::optional<Engine::ViewCommand> CanvasTaskWindow::respond(std::string_view event) {
     using enum ScriptKind;
     std::optional<std::string> reveal;
     const std::array<ScriptValue, 2> args{_page.state, std::string(event)};
@@ -496,7 +497,7 @@ std::optional<CanvasTaskWindow::PendingCommand> CanvasTaskWindow::respond(std::s
     if (choice.state.empty()) throw std::runtime_error("Invalid interactive task state");
     if (choice.command) {
         if (reveal) throw std::runtime_error("Task command cannot start a title reveal");
-        return PendingCommand{std::string(event), std::move(*choice.command)};
+        return std::move(choice.command);
     }
     if (reveal) {
         _page.canvas->startCaptionReveal(*reveal, _now, _now);
@@ -522,15 +523,21 @@ void CanvasTaskWindow::updateInteractive(const Interactive &model, bool blocked)
     }
     auto pending = std::exchange(_pendingCommand, {});
     if (!pending) return;
-    const auto command = model.command;
-    switch (command(pending->event, pending->command)) {
+    const auto apply = [this, command = model.command](CommandSource source, const Engine::ViewCommand &request) {
+        if (request.name != "close") return command(source, request);
+        if (!request.argument.empty()) throw std::runtime_error("Unexpected task canvas close argument");
+        auto route = _routeAction;
+        route(content(), TaskWindowAction::Close);
+        return CommandResult::Applied;
+    };
+    switch (apply(CommandSource::Control, *pending)) {
     case CommandResult::Applied: return;
     case CommandResult::Deferred:
         _pendingCommand = std::move(pending);
         return;
     case CommandResult::Unavailable:
         if (auto fallback = respond(model.unavailableEvent);
-            fallback && command(fallback->event, fallback->command) != CommandResult::Applied)
+            fallback && apply(CommandSource::Feedback, *fallback) != CommandResult::Applied)
             throw std::runtime_error("Invalid unavailable task command");
         return;
     }

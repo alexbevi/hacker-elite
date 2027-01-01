@@ -6885,24 +6885,16 @@ void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::stri
     const auto *device = _session->gatewayDevice(task);
     if (!device) throw std::logic_error("Gateway driver window requires a current task");
     const bool sensor = device->kind == GatewaySecurityDevice::MotionSensor;
-    static constexpr std::array<std::string_view, 1> sensorActions{"cancel"};
-    static constexpr std::array<std::string_view, 2> confirmationActions{"cancel", "confirm"};
 
     using Result = CanvasTaskWindow::CommandResult;
+    using Source = CanvasTaskWindow::CommandSource;
     CanvasTaskWindow::Interactive model{
         .service = {"gateway-devices", "gateway.device"},
         .current = [session = _session, task] { return session->gatewayDevice(task) != nullptr; },
         .visibility = [session = _session, task](bool visible) { session->setGatewayDeviceVisible(task, visible); },
-        .actions = sensor ? std::span<const std::string_view>(sensorActions)
-                          : std::span<const std::string_view>(confirmationActions),
         .observation = {},
-        .command = [this, task](std::string_view event, const ViewCommand &command) {
-            if (!command.argument.empty()) throw std::runtime_error("Invalid Gateway device command");
-            if (command.name == "close") {
-                applyTaskWindowAction(*_shared->content, task, TaskWindowAction::Close);
-                return Result::Applied;
-            }
-            if (command.name != "replace" || event != "confirm")
+        .command = [this, task](Source source, const ViewCommand &command) {
+            if (!command.argument.empty() || command.name != "replace" || source != Source::Control)
                 throw std::runtime_error("Invalid Gateway device command");
             if (_worldUpdates.backgroundPending()) return Result::Deferred;
             auto change = _session->prepareGatewayDestruction(task, *_shared->content);
