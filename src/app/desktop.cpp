@@ -57,6 +57,15 @@ std::string selectGatewayPolicy(const ContentSet &content, std::string_view sele
     return target;
 }
 
+std::string selectDesktopForm(const ContentSet &content, std::string_view policy, std::string_view kind,
+                              std::string_view context) {
+    const std::array<ScriptValue, 2> args{std::string(kind), std::string(context)};
+    auto operation = content.invokeView(policy, "handle", args, {});
+    if (operation.empty() || operation.size() > 257)
+        throw std::runtime_error("Invalid desktop view operation");
+    return operation;
+}
+
 struct TaskWindowRouteFacts {
     std::string_view capability, phase, role;
     bool visible;
@@ -411,7 +420,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     const auto &fonts = shared.assets->fonts;
     _buttons.enableTooltips(shared.data, fonts, shared.locale, selectTooltipLayout(content, "desktop", 1024, 768),
                             !shared.localized && shared.locale == "en");
-    const auto mapOperation = selectDesktopForm("hacker-elite:desktop-map-form", "compact",
+    const auto mapOperation = selectDesktopForm(content, "hacker-elite:desktop-map-form", "compact",
                                                 initial.connected ? "connected" : "disconnected");
     _map = std::make_unique<CompactMap>(renderer, ViewSource(shared, content), _buttons, _messages, session,
                                         initial, 1024, mapOperation);
@@ -1944,7 +1953,7 @@ void Desktop::installMap(bool expanded, PaneHandoff handoff) {
     if (expanded) {
         if (!_expanded) {
             const auto &world = *_session->state();
-            const auto operation = selectDesktopForm("hacker-elite:desktop-map-form", "expanded",
+            const auto operation = selectDesktopForm(*_shared->content, "hacker-elite:desktop-map-form", "expanded",
                                                      world.connected ? "connected" : "disconnected");
             const auto *selected = selectedView(operation);
             const auto &content = selected ? *selected : *_shared->content;
@@ -3852,13 +3861,6 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         throw std::runtime_error("Invalid desktop pane transition");
     }
 }
-std::string Desktop::selectDesktopForm(std::string_view policy, std::string_view kind, std::string_view context) const {
-    const std::array<ScriptValue, 2> args{std::string(kind), std::string(context)};
-    auto operation = _shared->content->invokeView(policy, "handle", args, {});
-    if (operation.empty() || operation.size() > 257)
-        throw std::runtime_error("Invalid desktop view operation");
-    return operation;
-}
 std::shared_ptr<const ContentSet> Desktop::toolbarFormSource(std::string_view operation) const {
     const auto accepted = _viewSources.find(HudToolbar::operation);
     if (accepted != _viewSources.end() && accepted->second && accepted->second->desktopForm(operation))
@@ -3866,7 +3868,7 @@ std::shared_ptr<const ContentSet> Desktop::toolbarFormSource(std::string_view op
     return {};
 }
 void Desktop::showSoftware(std::string_view requested, std::string_view overlay) {
-    const auto operation = selectDesktopForm("hacker-elite:desktop-overlay-form", requested, overlay);
+    const auto operation = selectDesktopForm(*_shared->content, "hacker-elite:desktop-overlay-form", requested, overlay);
     ButtonManager::Replacement replacement(_buttons, {});
     const auto *views = selectedView(operation);
     auto toolbarSource = views ? nullptr : toolbarFormSource(operation);
@@ -3930,11 +3932,13 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         const auto controls = _localPane.registrations();
         ButtonManager::Replacement replacement(_buttons, controls);
         const auto &paneName = std::get<HudToolbar::PackPane>(pane).target;
-        const auto operation = selectDesktopForm("hacker-elite:desktop-pane-form", paneName,
+        const auto &routingContent = _paneRoute->form.content;
+        const auto operation = selectDesktopForm(routingContent, "hacker-elite:desktop-pane-form", paneName,
                                                  reply ? "reply" : "show");
         const auto *selected = selectedView(operation);
-        auto toolbarSource = selected ? nullptr : toolbarFormSource(operation);
-        const auto &fallback = toolbarSource ? *toolbarSource : *_shared->content;
+        auto retained = selected ? nullptr : toolbarFormSource(operation);
+        if (!selected && !retained) retained = _paneRoute->retained;
+        const auto &fallback = retained ? *retained : routingContent;
         const auto &content = selected ? *selected : fallback;
         ActiveLocalPane next;
         const auto registeredForm = content.desktopForm(operation);
@@ -3971,7 +3975,7 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         };
         const auto phase = selectPanePhase(content, operation, snapshot);
         auto retain = selectPaneRetention(content, operation, snapshot);
-        next.install(prepareLocalForm(content, source(), operation, std::move(toolbarSource)), phase, std::move(retain));
+        next.install(prepareLocalForm(content, source(), operation, std::move(retained)), phase, std::move(retain));
         _localPane.retire();
         _localPane = std::move(next);
         replacement.commit();
@@ -3983,7 +3987,7 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
 std::pair<std::unique_ptr<LocalFormPane>, LocalPane::Phase> Desktop::prepareNotification(
         NotificationIdentity entry, std::string_view currentPane, const SessionState *candidate) {
     const auto kind = entry.kind == NotificationKind::Mission ? "mission" : "message";
-    const auto operation = selectDesktopForm("hacker-elite:notification-reader-form", kind, currentPane);
+    const auto operation = selectDesktopForm(*_shared->content, "hacker-elite:notification-reader-form", kind, currentPane);
     const auto *selected = selectedView(operation);
     const auto &content = selected ? *selected : *_shared->content;
     const auto phase = selectPanePhase(content, operation, "");
@@ -4015,7 +4019,7 @@ void Desktop::closeLayout() {
     replacement.commit();
 }
 void Desktop::openLayout(PaneHandoff handoff, std::string_view requested, std::string_view overlay) {
-    const auto operation = selectDesktopForm("hacker-elite:desktop-overlay-form", requested, overlay);
+    const auto operation = selectDesktopForm(*_shared->content, "hacker-elite:desktop-overlay-form", requested, overlay);
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
     if (handoff == PaneHandoff::Retire) {
         const auto local = _localPane.registrations();

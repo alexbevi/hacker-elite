@@ -1219,8 +1219,10 @@ Connection Analysis upgrade, including when another button routes to it.
 
 **Shift+Alt+F5** prepares the pane router and its fallback close cue with
 the desktop layer and input policies. A failed `open` or `compose` keeps the
-active router and controls. A successful reload changes how subsequent
-actions route and leaves the current pane open.
+active router and controls. A successful reload uses the accepted pack's
+form selector for subsequent pane opens. New registrations can supply forms
+when no form-specific or toolbar selection supplies them. Open panes keep
+their accepted form and commands until replaced or reloaded.
 
 Pane-targeted F5 resolves the captured form ID against its registration. The
 open pane requires its original snapshot. A conflicting declaration rejects

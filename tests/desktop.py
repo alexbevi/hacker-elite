@@ -604,9 +604,20 @@ return {open = empty, compose = empty, handle = handle}
         manifest["views"][name] = {"script": script, "replaces": f"hacker-elite:desktop-{name}-requests"}
     write_json(manifest_path, manifest)
 
-    pane_route = view_pack(root, model["version"], "pane-route-development", "desktop-panes",
-                           modules=view_imports(base, model, "desktop-panes"))
+    pane_route = view_pack(root, model["version"], "pane-route-development", "desktop-panes", {
+        "report": message("Operator report"),
+        "details": message("Report details"),
+    }, modules=view_imports(base, model, "desktop-panes"))
     (pane_route / "layout.lua").write_bytes((scripts / "panes.lua").read_bytes())
+    manifest_path = pane_route / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    write_json(pane_route / "original.json", manifest)
+    manifest["requires"].append("desktop-forms-v1")
+    manifest["views"]["choose-report"] = {
+        "script": "choose_report.lua", "replaces": "hacker-elite:desktop-pane-form",
+    }
+    manifest["views"]["report"] = {"script": "report.lua", "desktop_form": True}
+    write_json(pane_route / "registered.json", manifest)
 
     map_requests = view_pack(root, "0.1.0", "map-requests-development", "desktop-map-requests")
     (map_requests / "layout.lua").write_bytes((scripts / "map_requests.lua").read_bytes())

@@ -235,6 +235,44 @@ return {
     click("hw_title")
     click("hud_status")
     assert(host.exists("hw_title") and not host.exists("memory_title"), "Rejection replaced the accepted route")
+    hardware = host.control("hw_title")
+
+    host.write_lua_source("choose_report", [[
+local function empty() return "" end
+local function handle(pane)
+    return pane == "hacker-elite:hardware-pane" and "pane-route-development:report" or pane
+end
+return {open = empty, compose = empty, handle = handle}
+]])
+    host.write_lua_source("report", [[
+return {
+    open = function() return "report" end,
+    compose = function(state)
+        host.text("report_title", "pane-route-development:" .. state, "title", 700, 180, 180, 25, "", "")
+        host.text("report_details", "pane-route-development:details", "button", 700, 210, 180, 24, "details", "")
+        return "form"
+    end,
+    handle = function(state, action)
+        return action == "details" and "details" or state
+    end
+}
+]])
+    host.select_manifest("pane-route-development", "registered")
+    accepted = replace("hacker-elite:hardware-pane", "form")
+    assert(accepted == "" and not host.modal() and host.control("hw_title") == hardware, accepted)
+    click("hw_title")
+    click("hud_status")
+    assert(host.caption("report_title") == "Operator report" and not host.exists("hw_title"))
+
+    local report = host.control("report_title")
+    host.select_manifest("pane-route-development", "original")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal() and host.control("report_title") == report)
+    click("report_details")
+    assert(host.caption("report_title") == "Report details", "The open pane lost its accepted pack")
+    click("hud_status")
+    click("hud_status")
+    assert(host.exists("hw_title") and not host.exists("report_title"))
 end
 
 function check.request_orders_reload()
