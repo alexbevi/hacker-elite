@@ -28,12 +28,20 @@ public:
         std::function<void(ReportPhase, const Present &)> observe;
         ScriptLimits limits;
     };
+    struct InputFeedback {
+        enum class Source { Keep, Text, Value };
+        Source source;
+        std::string text;
+    };
+    using InputFeedbacks = std::map<std::string, InputFeedback, std::less<>>;
     class Editor {
     public:
         virtual ~Editor() = default;
         virtual bool taskActive() const noexcept = 0;
         virtual bool running() const = 0;
         virtual bool alternate() const = 0;
+        virtual InputFeedbacks feedback(const ContentSet &content, std::string_view prompt,
+                                        std::string_view missing) const = 0;
         virtual void attach(CanvasTaskWindow &window) = 0;
         virtual void detach() noexcept = 0;
         virtual void submit(std::uint32_t now) = 0;
@@ -83,7 +91,6 @@ public:
         std::function<void(const ContentSet &, std::string_view)> action;
     };
     using Model = std::variant<Rows, Document, std::shared_ptr<Editor>, Status, Interactive, AnchoredPanel>;
-    enum class InputCaption { Prompt, Missing, Result };
 
     CanvasTaskWindow(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
                      MessageBox &messages, TaskHandle task, std::uint32_t now, std::string target,
@@ -95,7 +102,8 @@ public:
     bool animating() const override;
     const ContentSet &content() const;
     std::string inputText() const;
-    std::unique_ptr<InputFieldPublication> prepareInputCaption(InputCaption caption, std::string text = {});
+    std::unique_ptr<InputFieldPublication> prepareInputFeedback(std::string_view outcome,
+                                                               const std::function<std::string()> &value);
     TaskInputSlot inputSlot() const override;
     bool inputEvent(const SDL_Event &event, std::uint32_t now) override;
     TaskWindowService updateService() const override;
@@ -112,7 +120,7 @@ private:
     struct Field {
         std::shared_ptr<Button> control;
         std::unique_ptr<LoginInput> input;
-        std::string prompt, missing;
+        InputFeedbacks feedback;
         int revealRate = 0;
     };
     struct LiveLayout {

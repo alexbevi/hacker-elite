@@ -163,6 +163,10 @@ struct LoginInput::Publication final : InputFieldPublication {
     }
     void publish() noexcept override {
         if (!current()) return;
+        if (edits.empty() && !animation) {
+            consumed = true;
+            return;
+        }
         const auto affects = [&](std::size_t index) {
             return (animation && index < animation->writes.size() && animation->writes[index]) ||
                    std::ranges::any_of(edits, [&](const auto &edit) { return edit.index == index; });

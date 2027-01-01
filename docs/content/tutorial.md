@@ -472,6 +472,13 @@ field to the checked task and world publication.
   and `close`. Shared OverlayText editing owns caret, focus and IME handling.
   Enter inserts a newline into the active field.
 
+The [feedback view](../../packs/hacker-elite/src/ui/tasks/ip_lookup_feedback.lua)
+exports `caption(outcome, is_probe)` and receives `reset`, `missing`, `located`,
+or `reported`. It can return `prompt` or `missing` to use the corresponding
+field label, `name` to display the resolved host on `located`, an empty string
+to retain the field, or an authorized catalog key. The canvas resolves the
+captions during preparation and accepts them with the layout on reload.
+
 The host advances complete graphemes and retains the prepared-field reveal
 bound of 127 UTF-8 bytes.
 [Native mapping](../evidence/world-link-policy.md#ip-lookup-and-link-grants)

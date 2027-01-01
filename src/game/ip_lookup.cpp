@@ -285,7 +285,7 @@ class GameSession::IpLookupTask final : public Task {
         require(current() && view->active(), "IP Lookup work is stale");
         const auto before = *_session._state;
         auto after = before;
-        IpLookupChange change{IpLookupCaption::Enter, {}};
+        IpLookupChange change{IpLookupOutcome::Reset, {}};
         bool found = false, added = false;
         const auto observedText = view->text();
         std::string probed;
@@ -305,11 +305,11 @@ class GameSession::IpLookupTask final : public Task {
                 address.resize(newline);
             const auto host = std::ranges::find(after.hosts, address, &SessionHost::address);
             found = host != after.hosts.end();
-            change.caption = found ? IpLookupCaption::Host : IpLookupCaption::NotFound;
+            change.outcome = IpLookupOutcome::Missing;
             if (_probe) {
                 const auto *computer = found ? after.computerAt(address) : nullptr;
-                change.caption = computer ? IpLookupCaption::Preserve : IpLookupCaption::NotFound;
                 if (computer) {
+                    change.outcome = IpLookupOutcome::Reported;
                     probed = computer->address;
                     const auto &systems = computer->security.systems;
                     const auto effectiveDevice = [&](std::size_t index) -> const SecuritySystemState & {
@@ -331,6 +331,7 @@ class GameSession::IpLookupTask final : public Task {
                     appendActorNotice(after, PlayerActor{}, std::move(report));
                 }
             } else if (found) {
+                change.outcome = IpLookupOutcome::Located;
                 change.name = host->name;
                 if (std::ranges::find(after.links, address) == after.links.end()) {
                     after.links.insert(after.links.begin(), address);

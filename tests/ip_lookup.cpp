@@ -42,9 +42,9 @@ struct View final : IpLookupPresentation {
     std::unique_ptr<IpLookupPresentationCommit> prepare(const IpLookupChange &change) override {
         if (preflight)
             preflight();
-        auto next = change.caption == IpLookupCaption::Host ? formatSessionText(content, "en", *change.name)
-                    : change.caption == IpLookupCaption::Enter ? "Enter IP"
-                    : change.caption == IpLookupCaption::Preserve ? value
+        auto next = change.outcome == IpLookupOutcome::Located ? formatSessionText(content, "en", *change.name)
+                    : change.outcome == IpLookupOutcome::Reset ? "Enter IP"
+                    : change.outcome == IpLookupOutcome::Reported ? value
                                                                  : "IP Not found";
         auto result = std::make_unique<Commit>();
         result->valid = [this] { return visible; };

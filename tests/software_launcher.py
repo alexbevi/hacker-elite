@@ -222,8 +222,23 @@ return {resolve = function(kind, requested)
 end}
 """, encoding="utf-8")
 
-    lookup_reload = view_pack(root, manifest["version"], "software-lookup-reload", lookup_view)
+    lookup_reload = view_pack(root, manifest["version"], "software-lookup-reload", lookup_view, {
+        "lookup-missing": message("Lookup found no address"),
+        "probe-missing": message("Probe found no computer"),
+    })
     lookup_manifest = json.loads((lookup_reload / "manifest.json").read_text(encoding="utf-8"))
+    lookup_manifest["views"]["feedback"] = {
+        "script": "feedback.lua", "replaces": "hacker-elite:ip-lookup-feedback",
+    }
+    feedback = """
+return {caption = function(outcome, probe)
+  if outcome == "missing" then
+    return "software-lookup-reload:" .. (probe and "probe-missing" or "lookup-missing")
+  end
+  return ({reset = "prompt", located = "name", reported = ""})[outcome]
+end}
+"""
+    (lookup_reload / "feedback.lua").write_text(feedback, encoding="utf-8")
     updated = (lookup.replace('id("display")', 'id("address")')
                .replace('id("go")', 'id("find")')
                .replace('"go", key .. "go.tooltip"', '"search", key .. "go.tooltip"')
@@ -240,6 +255,11 @@ end}
         write_json(lookup_reload / (name + ".json"), lookup_manifest)
         (lookup_reload / (name + ".lua")).write_text(source, encoding="utf-8")
     shutil.copyfile(lookup_reload / "moved.json", lookup_reload / "manifest.json")
+    invalid_feedback = json.loads((lookup_reload / "moved.json").read_text(encoding="utf-8"))
+    invalid_feedback["views"]["feedback"]["script"] = "bad-feedback.lua"
+    write_json(lookup_reload / "bad-feedback.json", invalid_feedback)
+    (lookup_reload / "bad-feedback.lua").write_text(
+        'return {caption = function(outcome) return outcome == "missing" and "name" or "" end}', encoding="utf-8")
 
     target = "revelation-tracker-window"
     source = (base / manifest["views"][target]["script"]).read_text(encoding="utf-8")

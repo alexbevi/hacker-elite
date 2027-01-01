@@ -4,11 +4,14 @@
 
 namespace HackerElite {
 namespace {
+constexpr auto feedbackTarget = "hacker-elite:ip-lookup-feedback";
+constexpr std::array<std::string_view, 4> outcomes{"reset", "missing", "located", "reported"};
+
 struct Commit final : IpLookupPresentationCommit {
     std::unique_ptr<InputFieldPublication> field;
-    explicit Commit(std::unique_ptr<InputFieldPublication> value = {}) : field(std::move(value)) {}
-    bool current() const noexcept override { return !field || field->current(); }
-    void publish() noexcept override { if (field) field->publish(); }
+    explicit Commit(std::unique_ptr<InputFieldPublication> value) : field(std::move(value)) {}
+    bool current() const noexcept override { return field->current(); }
+    void publish() noexcept override { field->publish(); }
 };
 
 class IpLookupInput final : public CanvasTaskWindow::Editor, public IpLookupPresentation,
@@ -23,6 +26,34 @@ public:
     }
     bool running() const override { return _session.state()->speed != 0; }
     bool alternate() const override { return _probe; }
+    CanvasTaskWindow::InputFeedbacks feedback(const ContentSet &content, std::string_view prompt,
+                                              std::string_view missing) const override {
+        using Feedback = CanvasTaskWindow::InputFeedback;
+        using enum Feedback::Source;
+        auto view = content.activateView(feedbackTarget);
+        CanvasTaskWindow::InputFeedbacks responses;
+        for (const auto outcome : outcomes) {
+            const std::array<ScriptValue, 2> args{std::string(outcome), _probe};
+            const auto result = view->invoke("caption", args);
+            const auto *caption = std::get_if<std::string>(&result);
+            if (!caption) throw std::runtime_error("Invalid Lookup feedback caption");
+            Feedback response{Text, {}};
+            if (caption->empty()) {
+                response.source = Keep;
+            } else if (*caption == "name") {
+                if (outcome != "located") throw std::runtime_error("Lookup feedback cannot use an unavailable host name");
+                response.source = Value;
+            } else if (*caption == "prompt") {
+                response.text = prompt;
+            } else if (*caption == "missing") {
+                response.text = missing;
+            } else {
+                response.text = content.viewText(feedbackTarget, _source.locale, *caption).message.text;
+            }
+            responses.emplace(outcome, std::move(response));
+        }
+        return responses;
+    }
     void attach(CanvasTaskWindow &window) override {
         _session.attachIpLookup(_task, shared_from_this());
         _window = &window;
@@ -38,20 +69,11 @@ public:
 
     std::unique_ptr<IpLookupPresentationCommit> prepare(const IpLookupChange &change) override {
         if (!active()) throw std::runtime_error("IP Lookup view is inactive");
-        using Caption = CanvasTaskWindow::InputCaption;
-        switch (change.caption) {
-        case IpLookupCaption::Preserve:
-            return std::make_unique<Commit>();
-        case IpLookupCaption::Enter:
-            return std::make_unique<Commit>(_window->prepareInputCaption(Caption::Prompt));
-        case IpLookupCaption::NotFound:
-            return std::make_unique<Commit>(_window->prepareInputCaption(Caption::Missing));
-        case IpLookupCaption::Host:
+        const auto outcome = outcomes.at(static_cast<std::size_t>(change.outcome));
+        return std::make_unique<Commit>(_window->prepareInputFeedback(outcome, [&] {
             if (!change.name) throw std::logic_error("IP Lookup result lacks a name");
-            return std::make_unique<Commit>(_window->prepareInputCaption(Caption::Result,
-                formatSessionText(_window->content(), _source.locale, *change.name)));
-        }
-        throw std::logic_error("Unknown IP Lookup result caption");
+            return formatSessionText(_window->content(), _source.locale, *change.name);
+        }));
     }
 
     void publishWorld(const SessionState &preview, const std::function<void()> &operation) override {

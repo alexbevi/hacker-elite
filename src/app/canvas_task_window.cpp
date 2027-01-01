@@ -424,7 +424,7 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
         captions.emplace(key, std::move(selection));
         return key;
     };
-    std::string inputId;
+    std::string inputId, prompt, missing;
     std::vector<ScriptValue> args{next.state};
     if (const auto *rows = std::get_if<Rows>(&_model)) {
         const auto count = rows->count();
@@ -437,8 +437,8 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
             if (next.field || string(values[0]).empty()) throw std::runtime_error("Expected one canvas task input");
             inputId = string(values[0]);
             next.field.emplace();
-            next.field->prompt = source.viewText(_target, _shared.locale, string(values[1])).message.text;
-            next.field->missing = source.viewText(_target, _shared.locale, string(values[2])).message.text;
+            prompt = source.viewText(_target, _shared.locale, string(values[1])).message.text;
+            missing = source.viewText(_target, _shared.locale, string(values[2])).message.text;
             next.field->revealRate = number(values[3], 1, 1000);
             return {};
         }});
@@ -470,8 +470,9 @@ void CanvasTaskWindow::compose(const ContentSet &source, std::string state, std:
     if (auto *input = editor()) {
         if (!next.field) throw std::runtime_error("Missing canvas task input");
         auto &field = *next.field;
+        field.feedback = input->feedback(source, prompt, missing);
         field.control = _buttons.get(inputId);
-        const std::array values{InputFieldReplacement{inputId, opening ? field.prompt : _page.field->control->caption}};
+        const std::array values{InputFieldReplacement{inputId, opening ? prompt : _page.field->control->caption}};
         field.input = next.canvas->prepareInput(
             InputConfiguration{{{inputId, InputFieldStyle::OverlayText}}, {}, InputReturnAction::Newline},
             values, next.controls, !_shared.localized && _shared.locale == "en");
@@ -553,11 +554,16 @@ std::string CanvasTaskWindow::inputText() const {
     return _page.field->control->caption;
 }
 
-std::unique_ptr<InputFieldPublication> CanvasTaskWindow::prepareInputCaption(InputCaption caption, std::string text) {
+std::unique_ptr<InputFieldPublication> CanvasTaskWindow::prepareInputFeedback(std::string_view outcome,
+                                                                           const std::function<std::string()> &value) {
     if (!_page.field || !active()) throw std::runtime_error("Canvas task input is inactive");
     auto &field = *_page.field;
-    if (caption == InputCaption::Prompt) text = field.prompt;
-    else if (caption == InputCaption::Missing) text = field.missing;
+    const auto feedback = field.feedback.find(outcome);
+    if (feedback == field.feedback.end()) throw std::runtime_error("Unknown canvas input outcome");
+    using enum InputFeedback::Source;
+    const auto &caption = feedback->second;
+    if (caption.source == Keep) return field.input->prepareReplacements({});
+    auto text = caption.source == Value ? value() : caption.text;
     const auto graphemes = TextBuffer(_shared.data, text).graphemes();
     const auto rate = static_cast<std::size_t>(field.revealRate);
     if (graphemes > std::size_t(INT32_MAX) / rate)

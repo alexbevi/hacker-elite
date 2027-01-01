@@ -800,6 +800,7 @@
     "voice-analyser-audio": { "script": "src/ui/tasks/voice_analyser_audio.lua" },
     "voice-analyser-captions": { "script": "src/ui/tasks/voice_analyser_captions.lua" },
     "ip-lookup-window": { "script": "src/ui/tasks/ip_lookup.lua" },
+    "ip-lookup-feedback": { "script": "src/ui/tasks/ip_lookup_feedback.lua" },
     "defrag-start": { "script": "src/ui/tasks/defrag_start.lua" },
     "defrag-window": { "script": "src/ui/tasks/defrag.lua", "imports": ["file_tool_window", "file_tool_work_captions", "file_tool_work_progress"] },
     "agent-directory-window": { "script": "src/ui/tasks/agent_directory.lua" },

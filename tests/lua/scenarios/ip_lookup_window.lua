@@ -46,7 +46,7 @@ local function reload()
   local address = prefix .. "address" .. suffix
   local go = prefix .. "find" .. suffix
   local close = prefix .. "close" .. suffix
-  local result = probe and "No computer at this address" or "IP Not found"
+  local result = probe and "Probe found no computer" or "Lookup found no address"
   local cpu = host.control("svb_priority 0")
   local retired = host.control(close)
   click(display)
@@ -86,6 +86,13 @@ local function reload()
   assert(host.caption(address) == result, "Reloaded result reveal stalled")
 
   local accepted = host.control(address)
+  host.select_manifest("software-lookup-reload", "bad-feedback")
+  host.point_at(address)
+  host.key("F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Lookup feedback cannot use an unavailable host name"))
+  assert(host.control(address) == accepted and host.caption(address) == result and host.same_task())
+  host.dismiss()
+
   host.select_manifest("software-lookup-reload", "bad")
   host.point_at(address)
   host.key("F5", false)
