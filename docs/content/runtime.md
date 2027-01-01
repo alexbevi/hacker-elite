@@ -2151,8 +2151,10 @@ route that ignores a key finish without these services.
 
 Desktop validates every service order at startup and on layer reload, then
 retains the checked callbacks for delivery. An invalid reload keeps the
-active orders. Startup uses the native recovery orders if this view is absent
-or invalid.
+active orders. Startup uses the [Lua recovery view](../../packs/hacker-elite/src/app/desktop/early_input_services_recovery.lua)
+if this view is absent or invalid. Both views share the bundled route table.
+If recovery fails too, the host drains pending actions, reports errors and
+refreshes task views in that order for every accepted early event.
 
 The retained [remote-page input view](../../packs/hacker-elite/src/app/desktop/remote_page_input.lua)
 exports `route(adapter, event)` for the `remote-page` handler. Adapters are

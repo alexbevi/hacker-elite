@@ -11,6 +11,7 @@ local function cases()
   host.scenario("presenter_post_input_reload", "en", "presenter-file-attach-alias", "", "post-input-development", 12345, false)
   host.scenario("presenter_input_preparation_reload", "en", "", "", "post-input-development", 12345, false)
   host.scenario("presenter_early_services_reload", "en", "presenter-file-attach-alias", "", "early-services-development", 12345, false)
+  host.scenario("presenter_early_services_recovery", "en", "presenter-file-attach-alias", "early-services-recovery-fixture", "", 12345, false)
   host.scenario("presenter_actions", "en", "presenter-actions", "", "", 12345, false)
   host.scenario("presenter_invalid", "en", "presenter-invalid", "", "", 12345, false)
   host.scenario("presenter_invalid_role", "en", "presenter-invalid-role", "", "", 12345, false)
@@ -133,8 +134,7 @@ local function input_preparation_reload()
   return nil
 end
 
-local function early_services_reload()
-  assert(host.diagnostic() == "")
+local function prepare_early_services()
   host.install("IP_Probe", 10)
   local probe = host.run_software("IP_Probe", 1)
   assert(probe > 0)
@@ -145,6 +145,34 @@ local function early_services_reload()
   local task, title = launch_file_copier()
   local link = "linksscreen_link 0"
   assert(not host.exists(link) and not host.exists(title))
+  return field, task, title, link
+end
+
+local function check_early_service_order(field, task, title, link)
+  host.interact("hover", field)
+  host.text_input("sample address")
+  local before = host.caption(field)
+  assert(before:sub(-14) == "sample address")
+  host.activate("okbutton 0 0 127.0.0.1")
+  assert(not host.exists(link))
+  host.key("Return", false)
+  assert(host.caption(field) == before .. "\n", "The IP Lookup window did not accept the early event")
+  assert(host.exists(link), "The accepted event did not publish the pending Links action")
+  assert(not host.exists(title), "Task views ran after action consumption or during fallback")
+  host.point_at("hud_sendmail")
+  assert(host.exists(title) and host.instance("File_Copier") == task and host.diagnostic() == "")
+  return nil
+end
+
+local function early_services_recovery()
+  local diagnostic = host.diagnostic()
+  assert(host.contains(diagnostic, "Invalid Desktop early input service order"), diagnostic)
+  return check_early_service_order(prepare_early_services())
+end
+
+local function early_services_reload()
+  assert(host.diagnostic() == "")
+  local field, task, title, link = prepare_early_services()
 
   host.write_lua_source("layout", [[
     return {order = function(route)
@@ -166,19 +194,7 @@ local function early_services_reload()
   assert(host.modal() and host.contains(diagnostic, "desktop-early-input-services"), diagnostic)
   host.dismiss()
 
-  host.interact("hover", field)
-  host.text_input("sample address")
-  local before = host.caption(field)
-  assert(before:sub(-14) == "sample address")
-  host.activate("okbutton 0 0 127.0.0.1")
-  assert(not host.exists(link))
-  host.key("Return", false)
-  assert(host.caption(field) == before .. "\n", "The IP Lookup window did not accept the early event")
-  assert(host.exists(link), "The accepted event did not publish the pending Links action")
-  assert(not host.exists(title), "Task views ran after action consumption or during fallback")
-  host.point_at("hud_sendmail")
-  assert(host.exists(title) and host.instance("File_Copier") == task and host.diagnostic() == "")
-  return nil
+  return check_early_service_order(field, task, title, link)
 end
 
 local function window_actions()
@@ -267,6 +283,7 @@ local function run(name)
   if name == "presenter_attachment_reload" then return attachment_reload() end
   if name == "presenter_input_preparation_reload" then return input_preparation_reload() end
   if name == "presenter_early_services_reload" then return early_services_reload() end
+  if name == "presenter_early_services_recovery" then return early_services_recovery() end
   if name == "presenter_post_input_reload" then return post_input_reload() end
   if name == "presenter_file_alias" then return file_alias(false) end
   if name == "presenter_file_attach_alias" then return file_alias(true) end

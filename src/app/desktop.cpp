@@ -5019,45 +5019,39 @@ Desktop::EarlyInputServices Desktop::selectEarlyInputServices(const ContentSet &
         {"report-errors", &Desktop::serviceErrors},
         {"task-views", &Desktop::serviceTasks},
     };
-    struct Route {
-        std::string_view name;
-        const char *recovery;
-    };
-    constexpr auto consumeAndReport = "consume-actions report-errors";
-    constexpr auto consumeReportAndRefresh = "consume-actions report-errors task-views";
-    static constexpr Route routes[]{
-        {"notification-pane", consumeAndReport},
-        {"memory-pane", consumeAndReport},
-        {"composer-edit", consumeAndReport},
-        {"composer-enter", consumeAndReport},
-        {"public-form", "consume-actions"},
-        {"computer-menu", consumeAndReport},
-        {"public-service", consumeAndReport},
-        {"file-tool", "report-errors task-views"},
-        {"ip-lookup", consumeReportAndRefresh},
-        {"remote-page", consumeAndReport},
-        {"remote-page-refresh", "consume-actions task-views report-errors"},
-        {"password", consumeReportAndRefresh},
+    static constexpr std::string_view routes[]{
+        "notification-pane", "memory-pane", "composer-edit", "composer-enter", "public-form", "computer-menu",
+        "public-service", "file-tool", "ip-lookup", "remote-page", "remote-page-refresh", "password",
     };
     static_assert(std::size(routes) == static_cast<std::size_t>(EarlyInputRoute::Count));
     constexpr auto target = "hacker-elite:desktop-early-input-services";
-    EarlyInputServices orders;
+    constexpr auto recoveryTarget = "hacker-elite:desktop-early-input-services-recovery";
+    const auto select = [&](std::string_view viewTarget) {
+        EarlyInputServices orders;
+        const auto view = content.activateView(viewTarget);
+        for (std::size_t i = 0; i < std::size(routes); ++i) {
+            const std::array<ScriptValue, 1> args{std::string(routes[i])};
+            orders[i] = desktopSelection(std::get<std::string>(view->invoke("order", args)), operations);
+        }
+        return orders;
+    };
     if (content.views().contains(target)) {
         try {
-            auto view = content.activateView(target);
-            for (std::size_t i = 0; i < std::size(routes); ++i) {
-                const std::array<ScriptValue, 1> args{std::string(routes[i].name)};
-                orders[i] = desktopSelection(std::get<std::string>(view->invoke("order", args)), operations);
-            }
-            return orders;
+            return select(target);
         } catch (const std::exception &error) {
             if (!recover) throw std::runtime_error(std::string(target) + ": " + error.what());
             record(target, "Invalid Desktop early input service order; using recovery order");
         }
     }
-    for (std::size_t i = 0; i < std::size(routes); ++i)
-        orders[i] = desktopSelection(routes[i].recovery, operations);
-    return orders;
+    try {
+        return select(recoveryTarget);
+    } catch (const std::exception &error) {
+        if (!recover) throw std::runtime_error(std::string(recoveryTarget) + ": " + error.what());
+        record(recoveryTarget, error.what());
+        EarlyInputServices emergency;
+        emergency.fill({&Desktop::consume, &Desktop::serviceErrors, &Desktop::serviceTasks});
+        return emergency;
+    }
 }
 
 bool Desktop::finishEarlyInput(EarlyInputRoute route, std::uint32_t now) {

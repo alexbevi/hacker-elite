@@ -1231,7 +1231,22 @@ def input_reload_fixtures(root, base):
         (attachment / script).write_text(source, encoding="utf-8")
     write_json(manifest_path, manifest)
     services = view_pack(root, "0.1.0", "early-services-development", "desktop-early-input-services")
-    (services / "layout.lua").write_bytes((scripts / "early_input_services.lua").read_bytes())
+    (services / "layout.lua").write_bytes((scripts / "early_input_service_order.lua").read_bytes())
+    recovery = view_pack(root, "0.1.0", "early-services-recovery-fixture", "desktop-early-input-services")
+    (recovery / "layout.lua").write_text(
+        'return {order = function() return "consume-actions consume-actions" end}', encoding="utf-8")
+    manifest_path = recovery / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["views"]["recovery"] = {
+        "script": "recovery.lua", "replaces": "hacker-elite:desktop-early-input-services-recovery",
+    }
+    (recovery / "recovery.lua").write_text("""
+return {order = function(route)
+  if route == "ip-lookup" then return "task-views consume-actions report-errors" end
+  return "consume-actions report-errors"
+end}
+""", encoding="utf-8")
+    write_json(manifest_path, manifest)
     for name in ("early-input-development", "form-input-development", "post-input-development"):
         pack = view_pack(root, "0.1.0", name, "desktop-early-input")
         (pack / "layout.lua").write_bytes((scripts / "early_input.lua").read_bytes())
