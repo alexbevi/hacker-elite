@@ -521,7 +521,8 @@ four controls, artwork, tooltips and captions. The view declares the `title`
 and `working` caption phases and can adjust control offsets when the window
 follows the pointer or lands on the challenge. The
 [shared task panel](../../src/app/task_panel.cpp) owns the live task and
-control checks and the reload transaction. The
+control checks, progress width and caption publication, and the reload
+transaction for Decypher, LAN and disabler panels. The
 [Decypher adapter](../../src/app/decypher_panel.cpp) handles pointer samples,
 motion and the current grid.
 

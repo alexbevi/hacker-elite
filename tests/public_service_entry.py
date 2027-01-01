@@ -320,6 +320,21 @@ def lan_tool_entry(command, root, base, tool):
                 manifest['view_modules'][name] = {'script': script}
                 module = path.read_text(encoding='utf-8')
                 (folder / script).write_text(module.replace('LAN_Scan', 'Field_Scan'), encoding='utf-8')
+            modules = manifest['view_modules']
+            modules['base_progress_panel'] = modules['progress_panel']
+            modules['progress_panel'] = {'script': 'scripts/shifted_panel.lua', 'imports': ['base_progress_panel']}
+            (folder / 'scripts/shifted_panel.lua').write_text('''
+local panel = (...).base_progress_panel
+
+local function controls(prefix, instance)
+  local control = panel.controls(prefix, instance)
+  return function(role, x, y, ...)
+    control(role, x + 24, y, ...)
+  end
+end
+
+return {controls = controls, art = panel.art}
+''', encoding='utf-8')
             replacements = {
                 'window': 'progress-tool-window',
                 'input': 'progress-panel-input',
@@ -328,10 +343,6 @@ def lan_tool_entry(command, root, base, tool):
             for name, target_view in replacements.items():
                 declaration = dict(model['views'][target_view])
                 source = (base / declaration['script']).read_text(encoding='utf-8')
-                if name == 'window':
-                    marker = '      x, y, w, h, action'
-                    assert source.count(marker) == 1
-                    source = source.replace(marker, '      x + 24, y, w, h, action')
                 declaration.update(script=f'scripts/{name}.lua', replaces=f'hacker-elite:{target_view}')
                 manifest['views'][name] = declaration
                 (folder / declaration['script']).write_text(source, encoding='utf-8')

@@ -31,11 +31,7 @@ SelectionReaction composeSelectionReaction(const ContentSet &content) {
     throw std::runtime_error("Unknown Decypher selection reaction");
 }
 
-class DecypherSurface final : public TaskPanel::Surface, public DecypherPresentation,
-                              public std::enable_shared_from_this<DecypherSurface> {
-    const CatalogLoginData &shared;
-    std::unique_ptr<TaskProgressView> panel;
-    std::unique_ptr<TaskProgressPolicy> policy;
+class DecypherSurface final : public TaskPanel::Surface, public DecypherPresentation {
     std::uint64_t serial = 0;
     bool positioned = false;
     std::function<std::shared_ptr<DecypherGrid>()> resolveGrid;
@@ -50,21 +46,14 @@ public:
                     TaskHandle task, std::uint32_t tick, std::string view,
                     std::function<std::shared_ptr<DecypherGrid>()> resolve, TaskWindowActionHandler route,
                     std::shared_ptr<const ContentSet> selection)
-        : Surface(r, b, s, task, *data.content, std::move(selection), tick, std::move(view), TaskPanel::Service::Decypher),
-          shared(data), resolveGrid(std::move(resolve)), routeAction(std::move(route)) {
+        : Surface(r, b, s, task, data, std::move(selection), tick, std::move(view), TaskPanel::Service::Decypher),
+          resolveGrid(std::move(resolve)), routeAction(std::move(route)) {
         if (!session.decypher(handle) || !resolveGrid || !routeAction)
             throw std::runtime_error("Decypher task or context is unavailable");
     }
 
 private:
-    std::array<SDL_Point, ControlCount> compose(TaskProgressView &view, const std::string &program) {
-        const auto weak = weak_from_this();
-        view.compose(std::to_string(handle.instance), program, {
-            .activeTime = [weak]() -> std::optional<std::uint32_t> {
-                if (const auto self = weak.lock(); self && self->active()) return self->now;
-                return {};
-            },
-        });
+    static std::array<SDL_Point, ControlCount> placementOffsets(const TaskProgressView &view) {
         std::array<SDL_Point, ControlCount> placement{};
         const auto origin = view.controls()[Title]->bounds;
         for (unsigned i = 0; i < ControlCount; ++i) {
@@ -75,20 +64,13 @@ private:
         return placement;
     }
     bool active() const noexcept override { return current(); }
-    std::span<const std::shared_ptr<Button>> controls() const override {
-        if (panel) return panel->controls();
-        return {};
-    }
-    bool animating() const override { return movement.has_value() || panel->revealing(); }
-    bool pending() const override { return panel->hasPendingInput() || serial == UINT64_MAX; }
+    bool moving() const override { return movement.has_value(); }
+    bool reloadReady() const override { return serial != UINT64_MAX; }
 
     void compose(const ContentSet &source, std::uint32_t tick, bool opening) override {
-        auto next = std::make_unique<TaskProgressView>(renderer, ViewSource(shared, source), buttons, target);
-        const auto program = selectProgressPanelProgram(source, "decypher");
-        const auto nextOffsets = compose(*next, program);
-        if (!opening) next->restorePresentation(*panel, tick, false);
-        auto nextPolicy = std::make_unique<TaskProgressPolicy>(source, program,
-            TaskProgressPolicy::Capabilities{.extended = true, .legacyMotion = PanelMotion::Sampling::FloatRate});
+        auto next = preparePanel(source, tick, "decypher",
+            {.capabilities = {.extended = true, .legacyMotion = PanelMotion::Sampling::FloatRate}});
+        const auto nextOffsets = placementOffsets(*next.view);
         const auto nextFollow = composePointerFollow(source, "hacker-elite:decypher-pointer-follow");
         const auto nextSelection = composeSelectionReaction(source);
         auto nextMovement = movement;
@@ -97,22 +79,21 @@ private:
             for (unsigned i = 0; i < ControlCount; ++i) {
                 const SDL_Point delta{nextOffsets[i].x - offsets[i].x - anchorDelta.x,
                                       nextOffsets[i].y - offsets[i].y - anchorDelta.y};
-                const auto previous = panel->controls()[i]->bounds;
+                const auto previous = presentation.view->controls()[i]->bounds;
                 const auto position = offsetPanelPoint({previous.x, previous.y}, delta.x, delta.y);
-                auto &bounds = next->controls()[i]->bounds;
+                auto &bounds = next.view->controls()[i]->bounds;
                 bounds.x = position.x;
                 bounds.y = position.y;
                 if (nextMovement) nextMovement->translate(i, delta);
             }
         }
 
-        panel = std::move(next);
-        policy = std::move(nextPolicy);
+        presentation = std::move(next);
         follow = nextFollow;
         onSelection = nextSelection;
         offsets = nextOffsets;
         movement = nextMovement;
-        if (opening) session.attachDecypher(handle, shared_from_this());
+        if (opening) session.attachDecypher(handle, std::static_pointer_cast<DecypherSurface>(shared_from_this()));
         else ++serial;
     }
 
@@ -120,49 +101,46 @@ private:
     std::unique_ptr<DecypherPresentationCommit> prepare(const DecypherChange &change) override {
         if (!active() || serial == UINT64_MAX)
             throw std::runtime_error("Decypher window is stale or exhausted");
-        auto next = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>();
-        TaskProgressPolicy::Update update;
+        PreparedProgress update;
         if (change.work || change.position) {
             const std::array<ScriptValue, 4> args{change.work, bool(change.position),
                 std::int64_t(change.after.required), std::int64_t(change.after.completed)};
-            update = policy->prepare(args);
-            if (!update.caption.empty()) *next = panel->prepareCaption(update.caption, now);
+            update = prepareProgress(args);
         }
         auto motion = movement;
         std::array<SDL_Rect, ControlCount> before;
         for (unsigned i = 0; i < ControlCount; ++i)
-            before[i] = panel->controls()[i]->bounds;
-        if (update.motion) {
+            before[i] = presentation.view->controls()[i]->bounds;
+        const bool landing = update.effects.motion.has_value();
+        if (landing) {
             if (!change.position) throw std::runtime_error("Progress movement requires a destination");
             const auto &p = *change.position;
-            motion.emplace(panel->controls(), offsets, SDL_Point{p.x, p.y},
-                           now, update.motion->duration, update.motion->sampling);
+            motion.emplace(presentation.view->controls(), offsets, SDL_Point{p.x, p.y},
+                           now, update.effects.motion->duration, update.effects.motion->sampling);
         }
         const auto expected = serial;
         const auto sampled = now;
-        const auto text = panel->controls()[Progress]->caption;
-        const std::weak_ptr<DecypherSurface> weak = shared_from_this();
+        const auto text = presentation.view->controls()[Progress]->caption;
+        const std::weak_ptr<DecypherSurface> weak = std::static_pointer_cast<DecypherSurface>(shared_from_this());
         auto valid = [weak, expected, sampled, before, text] {
             const auto self = weak.lock();
             if (!self || !self->active() || self->serial != expected || self->now != sampled ||
-                self->panel->controls()[Progress]->caption != text)
+                self->presentation.view->controls()[Progress]->caption != text)
                 return false;
             for (unsigned i = 0; i < ControlCount; ++i) {
-                const auto &a = self->panel->controls()[i]->bounds, &b = before[i];
+                const auto &a = self->presentation.view->controls()[i]->bounds, &b = before[i];
                 if (a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h)
                     return false;
             }
             return true;
         };
         return std::make_unique<Commit>(std::move(valid),
-                                        [weak, next, width = update.width, motion, positioned = update.motion.has_value(),
+                                        [weak, update = std::move(update), motion, landing,
                                          retired = change.retired]() mutable {
                                             const auto self = weak.lock();
-                                            if (width) self->panel->controls()[Progress]->bounds.w = *width;
+                                            self->publishProgress(update);
                                             self->movement = motion;
-                                            self->positioned |= positioned;
-                                            if (*next)
-                                                self->panel->acceptCaption(std::move(*next));
+                                            self->positioned |= landing;
                                             ++self->serial;
                                             if (retired)
                                                 self->retire();
@@ -170,7 +148,7 @@ private:
     }
     void update(bool blocked) override {
         bool selected = false;
-        for (const auto action : panel->takeInput(blocked || serial == UINT64_MAX)) {
+        for (const auto action : presentation.view->takeInput(blocked || serial == UINT64_MAX)) {
             if (action == TaskProgressView::Action::Select) {
                 selected = routeAction(content(), TaskWindowAction::Select);
             } else if (routeAction(content(), TaskWindowAction::Close)) {
@@ -184,25 +162,23 @@ private:
             ++serial;
             if (selected && onSelection.cancelMotion) movement.reset();
             if (selected && onSelection.raise) raiseControls();
-            if (movement && movement->advance(panel->controls(), now)) movement.reset();
+            if (movement && movement->advance(presentation.view->controls(), now)) movement.reset();
             const auto &offset = session.state()->speed ? follow.running : follow.paused;
             if (!blocked && offset && session.tasks()->selected() == handle) {
                 if (const auto p = buttons.pointerPosition()) {
                     const auto origin = offsetPanelPoint(*p, offset->x, offset->y);
-                    Movement::place(panel->controls(), offsets, origin);
+                    Movement::place(presentation.view->controls(), offsets, origin);
                     movement.reset();
                     positioned = true;
                     raiseControls();
                 }
             }
-            panel->advanceCaption(now);
+            presentation.view->advanceCaption(now);
         } catch (...) {
             retireFailedTask();
             throw;
         }
     }
-
-    void draw() override { panel->draw(); }
 };
 } // namespace
 

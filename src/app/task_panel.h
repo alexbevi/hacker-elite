@@ -5,6 +5,7 @@
 #include "audio/sound_command.h"
 #include "game/task_panel_presentation.h"
 #include "ui/task_window.h"
+#include "ui/task_progress_view.h"
 #include <bitset>
 
 namespace HackerElite {
@@ -46,14 +47,31 @@ class TaskPanel final : public ReloadableTaskWindow {
 public:
     enum class Service { Progress, Decypher };
 
-    class Surface {
+    class Surface : public std::enable_shared_from_this<Surface> {
     public:
         virtual ~Surface() = default;
 
     protected:
         Surface(SDL_Renderer &renderer, ButtonManager &buttons, GameSession &session, TaskHandle handle,
-                const ContentSet &base, std::shared_ptr<const ContentSet> accepted, std::uint32_t now,
+                const CatalogLoginData &shared, std::shared_ptr<const ContentSet> accepted, std::uint32_t now,
                 std::string target, Service service);
+        struct Layout {
+            TaskProgressPolicy::Capabilities capabilities;
+            bool canStart = false;
+            bool keepPosition = false;
+        };
+        struct Presentation {
+            std::string program;
+            std::unique_ptr<TaskProgressView> view;
+            std::unique_ptr<TaskProgressPolicy> policy;
+        };
+        struct PreparedProgress {
+            TaskProgressPolicy::Update effects;
+            std::shared_ptr<std::unique_ptr<TaskProgressView::Caption>> caption;
+        };
+        Presentation preparePanel(const ContentSet &source, std::uint32_t tick, std::string_view kind, Layout layout);
+        PreparedProgress prepareProgress(std::span<const ScriptValue> arguments);
+        void publishProgress(PreparedProgress &update) noexcept;
         const ContentSet &content() const;
         bool current() const noexcept;
         void retire() noexcept;
@@ -69,18 +87,20 @@ public:
 
     private:
         friend class TaskPanel;
-        virtual std::span<const std::shared_ptr<Button>> controls() const = 0;
-        virtual bool animating() const = 0;
-        virtual bool pending() const = 0;
+        std::span<const std::shared_ptr<Button>> controls() const;
+        virtual bool moving() const = 0;
+        virtual bool reloadReady() const { return true; }
         virtual void compose(const ContentSet &source, std::uint32_t tick, bool opening) = 0;
         virtual void update(bool blocked) = 0;
-        virtual void draw() = 0;
 
-        const ContentSet &_base;
+        const CatalogLoginData &_shared;
         std::shared_ptr<const ContentSet> _accepted;
         const std::uint64_t _revision;
         const Service _service;
         bool _retired = false;
+
+    protected:
+        Presentation presentation;
     };
 
     explicit TaskPanel(std::shared_ptr<Surface> surface);

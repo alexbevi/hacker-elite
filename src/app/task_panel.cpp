@@ -64,12 +64,47 @@ PointerFollow composePointerFollow(const ContentSet &content, std::string_view t
 }
 
 TaskPanel::Surface::Surface(SDL_Renderer &r, ButtonManager &b, GameSession &s, TaskHandle task,
-                            const ContentSet &base, std::shared_ptr<const ContentSet> accepted,
+                            const CatalogLoginData &shared, std::shared_ptr<const ContentSet> accepted,
                             std::uint32_t tick, std::string name, Service service)
     : renderer(r), buttons(b), session(s), handle(task), now(tick), target(std::move(name)),
-      _base(base), _accepted(std::move(accepted)), _revision(s.revision()), _service(service) {}
+      _shared(shared), _accepted(std::move(accepted)), _revision(s.revision()), _service(service) {}
 
-const ContentSet &TaskPanel::Surface::content() const { return _accepted ? *_accepted : _base; }
+TaskPanel::Surface::Presentation TaskPanel::Surface::preparePanel(const ContentSet &source, std::uint32_t tick,
+                                                                  std::string_view kind, Layout layout) {
+    auto selectedProgram = selectProgressPanelProgram(source, kind);
+    auto view = std::make_unique<TaskProgressView>(renderer, ViewSource(_shared, source), buttons, target);
+    view->compose(std::to_string(handle.instance), selectedProgram, {
+        .canStart = layout.canStart,
+        .activeTime = [weak = weak_from_this()]() -> std::optional<std::uint32_t> {
+            if (const auto self = weak.lock(); self && self->current()) return self->now;
+            return {};
+        },
+    });
+    if (presentation.view) view->restorePresentation(*presentation.view, tick, layout.keepPosition);
+    auto policy = std::make_unique<TaskProgressPolicy>(source, selectedProgram, layout.capabilities);
+    return {std::move(selectedProgram), std::move(view), std::move(policy)};
+}
+
+TaskPanel::Surface::PreparedProgress TaskPanel::Surface::prepareProgress(std::span<const ScriptValue> arguments) {
+    PreparedProgress update{presentation.policy->prepare(arguments), {}};
+    if (!update.effects.caption.empty())
+        update.caption = std::make_shared<std::unique_ptr<TaskProgressView::Caption>>(
+            presentation.view->prepareCaption(update.effects.caption, now));
+    return update;
+}
+
+void TaskPanel::Surface::publishProgress(PreparedProgress &update) noexcept {
+    if (update.effects.width) presentation.view->controls()[TaskProgressView::Progress]->bounds.w = *update.effects.width;
+    if (update.caption) presentation.view->acceptCaption(std::move(*update.caption));
+}
+
+const ContentSet &TaskPanel::Surface::content() const { return _accepted ? *_accepted : *_shared.content; }
+
+std::span<const std::shared_ptr<Button>> TaskPanel::Surface::controls() const {
+    if (presentation.view) return presentation.view->controls();
+    return {};
+}
+
 bool TaskPanel::Surface::current() const noexcept {
     return !_retired && session.revision() == _revision && session.tasks() && session.tasks()->active() &&
            session.tasks()->contains(handle) && !controls().empty() &&
@@ -111,7 +146,7 @@ TaskPanel::TaskPanel(std::shared_ptr<Surface> surface) : _surface(std::move(surf
 TaskPanel::~TaskPanel() { _surface->retire(); }
 TaskHandle TaskPanel::task() const { return _surface->handle; }
 bool TaskPanel::active() const { return _surface->current(); }
-bool TaskPanel::animating() const { return active() && _surface->animating(); }
+bool TaskPanel::animating() const { return active() && (_surface->moving() || _surface->presentation.view->revealing()); }
 std::string_view TaskPanel::layoutView() const { return _surface->target; }
 bool TaskPanel::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
     const auto controls = _surface->controls();
@@ -120,7 +155,8 @@ bool TaskPanel::ownsLayoutControl(const std::shared_ptr<Button> &button) const {
 
 void TaskPanel::reload(std::shared_ptr<const ContentSet> content, std::uint32_t now) {
     auto &s = *_surface;
-    if (!active() || s.pending()) throw std::runtime_error("Task panel reload is inactive");
+    if (!active() || !s.reloadReady() || s.presentation.view->hasPendingInput())
+        throw std::runtime_error("Task panel reload is inactive");
 
     RenderState render(s.renderer);
     using Replacement = ButtonManager::Replacement;
@@ -156,7 +192,7 @@ void TaskPanel::update(std::uint32_t now, bool blocked) {
 }
 
 void TaskPanel::draw() {
-    if (active()) _surface->draw();
+    if (active()) _surface->presentation.view->draw();
 }
 
 void TaskPanel::raise() { _surface->raiseControls(); }
