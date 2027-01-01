@@ -586,16 +586,21 @@ void senderReplay(const IcuData &data, const ContentSet &content, const fs::path
     const auto source = Detail::readFile(root / "loan_interest_sender.lua", maxScriptSourceBytes);
     using enum ScriptKind;
     ScriptProgram replay(std::string(source.begin(), source.end()), "loan_interest_sender.lua", {
-        {"dispatch", {String, Boolean}, String, [&](auto args) {
+        {"dispatch", {String, Boolean, Boolean, Integer}, String, [&](auto args) {
             const auto &provider = std::get<std::string>(args[0]);
+            const bool legacy = std::get<bool>(args[1]);
+            const bool reopen = std::get<bool>(args[2]);
+            const auto loan = std::get<std::int64_t>(args[3]);
             std::vector<fs::path> packs{base};
             if (provider != "default") packs.push_back(root / provider);
-            if (std::get<bool>(args[1])) packs.push_back(root / "cadence");
+            if (legacy) packs.push_back(root / "cadence");
             const auto selected = ContentSet::load(packs, &data);
             GameSession game;
             auto opening = prepareSession(storage, selected, fixture.profile, {});
             game.publish(opening, selected);
             require(game.state()->sameWorld(state), "Sender replay changed the pending save during restore");
+            require(loan >= 0 && loan <= INT32_MAX, "Invalid replay loan");
+            if (loan) game.state()->account.loan = static_cast<std::int32_t>(loan);
             const auto before = encodeSessionRecord(*game.state(), selected);
             try {
                 auto update = game.prepareWorldUpdate();
@@ -603,6 +608,14 @@ void senderReplay(const IcuData &data, const ContentSet &content, const fs::path
             } catch (const std::exception &error) {
                 unchanged = encodeSessionRecord(*game.state(), selected) == before;
                 return std::string(error.what());
+            }
+            if (reopen) {
+                const auto home = root / ("interest-continuation-" + provider + (legacy ? "-legacy" : ""));
+                fs::copy(fixture.home, home, fs::copy_options::recursive);
+                const SessionStorage continuation(home);
+                game.save(continuation, selected);
+                auto restored = prepareSession(continuation, selected, fixture.profile, {});
+                game.publish(restored, selected);
             }
             accepted = *game.state();
             return std::string{};

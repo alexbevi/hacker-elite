@@ -34,6 +34,23 @@ def fixtures(root, base):
             f'return {{source = function(has_saved) assert(has_saved); return "{source}" end}}',
             encoding="utf-8",
         )
+    principal_target = "bank.loan-interest-principal"
+    for name, expression in (
+        ("principal-selected", "return principal - amount"),
+        ("principal-rejected", "return principal == 3000 and principal + amount or 2147483648"),
+    ):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = f"org.example.{name}"
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        pack["requires"].append("loan-interest-principal-rule-v1")
+        pack["behaviors"] = {"principal": dict(manifest["behaviors"][principal_target], script="scripts/principal.lua")}
+        pack["replacements"] = {f"hacker-elite:{principal_target}": "principal"}
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/principal.lua").write_text(
+            f'return {{apply = function(principal, amount) {expression} end}}\n', encoding="utf-8",
+        )
+
     def registration_packs(target, features, scripts, *, named=False):
         for name, body in scripts.items():
             directory = root / name

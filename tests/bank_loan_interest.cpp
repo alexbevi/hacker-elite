@@ -189,11 +189,6 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     rejects([&] { rule.evaluate(many); });
     require(rule.checkActive(), "Bad captured list retired a healthy provider");
     require(rule.evaluate({input().deadline, {}}).charges.empty(), "Empty list lost its event boundary");
-    auto wrapped = rule.evaluate(input(INT32_MAX));
-    require(wrapped.charges.front().loan == -1968526679 &&
-                rule.evaluate(input(wrapped.charges.front().loan)).charges.empty(),
-            "Wrapped negative loan accrued on the following event");
-
     auto world = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     world.generation = 1;
     Test::addFinancialWorld(world);

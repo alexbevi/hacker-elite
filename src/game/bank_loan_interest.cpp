@@ -5,7 +5,6 @@
 #include "game/session_creation.h"
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <limits>
 #include <map>
 #include <set>
@@ -148,12 +147,27 @@ LoanInterestCharge &BankLoanInterest::stageCharge(std::int64_t index, std::int64
             std::ranges::none_of(_pending->charges, [&](const auto &charge) {
                 return charge.account == static_cast<std::size_t>(index);
             }));
-    const auto loan = resultingLoan ? *resultingLoan
-        : std::bit_cast<std::int32_t>(std::uint32_t(captured.loan) + std::uint32_t(amount));
+    const auto loan = resultingLoan ? *resultingLoan : capitalize(captured.loan, amount);
     require(loan >= INT32_MIN && loan <= INT32_MAX);
     return _pending->charges.emplace_back(static_cast<std::size_t>(index), static_cast<std::int32_t>(amount),
                                           static_cast<std::int32_t>(loan), SessionText{}, SessionText{});
 }
+std::int64_t BankLoanInterest::capitalize(std::int32_t principal, std::int64_t amount) {
+    if (!_principalRule) {
+        using enum ScriptKind;
+        constexpr auto target = "hacker-elite:bank.loan-interest-principal";
+        const auto selected = _content->behavior(target);
+        const auto &exports = selected.declaration.exports;
+        const auto apply = exports.find("apply");
+        require(selected.requirements.contains("loan-interest-principal-rule-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && apply != exports.end() && !apply->second.optional &&
+                apply->second.arguments == std::vector{Integer, Integer} && apply->second.result == Integer);
+        _principalRule = _content->activate(target, {}, _cancellation);
+    }
+    const std::array<ScriptValue, 2> args{std::int64_t(principal), amount};
+    return std::get<std::int64_t>(_principalRule->invoke("apply", args, _cancellation));
+}
+
 void BankLoanInterest::setNotice(LoanInterestCharge &charge, const std::string &subject, const std::string &body) {
     require(charge.subject.key.empty());
     text(subject, 255);
@@ -324,6 +338,7 @@ const LoanInterestAccount &BankLoanInterest::account(std::int64_t index) const {
 }
 void BankLoanInterest::clear() noexcept {
     _math.end();
+    _principalRule.reset();
     _input = nullptr;
     _pending.reset();
 }

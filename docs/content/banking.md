@@ -74,7 +74,7 @@ works on the private event candidate.
 
 | Host operation | Contract |
 | --- | --- |
-| charge_account(index: integer, amount: integer) -> integer | Stage a charge once per captured account. Amount must be 0..INT32_MAX. Return the signed balance after 32-bit addition. The same bounds apply to the legacy operation. |
+| charge_account(index: integer, amount: integer) -> integer | Stage a charge once per captured account. Amount must be 0..INT32_MAX. Return the signed principal from the selected principal rule. The same bounds apply to the legacy operation. |
 | notice(subject: string, body: string) -> nil | Select the catalog keys for the latest charge once. C++ stamps the producer target. |
 | notice_text(name: string, value: string) -> nil | Add a named UTF-8 body argument. |
 | notice_integer(name: string, value: integer) -> nil | Add a named integer body argument. |
@@ -85,8 +85,15 @@ A rule declaring `bank-loan-interest-result-v1` calls
 `charge_account`. The resulting principal must fit signed int32. The amount
 retains the same bounds as the older charge operation. The rule can alter
 the resulting principal independently of the nominal charge and compose the
-notice from both values. The bundled rule adds the charge and wraps the
-result to signed 32 bits.
+notice from both values.
+
+The bundled delivery and legacy `charge` both use the
+[principal rule](../../packs/hacker-elite/src/game/bank/loan_interest_principal.lua).
+`hacker-elite:bank.loan-interest-principal` requires
+`loan-interest-principal-rule-v1` and exports `apply(principal, amount) -> integer`.
+The rule declares no state schema and receives no host operations. The
+bundled rule adds the interest and wraps the result to signed 32 bits. The
+host rejects results outside that range before publishing the event.
 
 The body takes up to 32 unique argument names. The provider must supply all
 arguments required by the selected keys. C++ validates each completed recipe

@@ -74,6 +74,7 @@ private:
     void addNoticeBindings(std::vector<ScriptHostFunction> &hosts, const ResolvedBehavior &selected);
     LoanInterestCharge &stageCharge(std::int64_t index, std::int64_t amount,
                                     std::optional<std::int64_t> resultingLoan = std::nullopt);
+    std::int64_t capitalize(std::int32_t principal, std::int64_t amount);
     void setNotice(LoanInterestCharge &charge, const std::string &subject, const std::string &body);
     std::string resolveSender(const LoanInterestAccount &account, std::string_view source);
     void validateNotice(const LoanInterestCharge &charge) const;
@@ -86,6 +87,7 @@ private:
     ScriptCancellation _cancellation;
     ScriptExtendedMath _math;
     std::unique_ptr<BehaviorInstance> _instance;
+    std::unique_ptr<BehaviorInstance> _principalRule;
     std::string _target;
     std::array<std::optional<std::string>, 2> _senderSources;
     const LoanInterestInput *_input = nullptr;
