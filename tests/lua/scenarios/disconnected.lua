@@ -166,14 +166,39 @@ local function acknowledgement_map(scenario)
     return nil
 end
 
-local function policy_reload(variant)
-    local function layers(variant)
-        host.select_manifest("map-handoff-disconnect-reload", variant)
-        host.key("Shift+Alt+F5", false)
-        local error = host.diagnostic()
-        assert(error == "" and not host.modal(), error)
-    end
+local function layers(variant)
+    host.select_manifest("map-handoff-disconnect-reload", variant)
+    host.key("Shift+Alt+F5", false)
+    local error = host.diagnostic()
+    assert(error == "" and not host.modal(), error)
+end
 
+local function acknowledgement_reload()
+    click("worldmap_smallmap")
+    click("worldmap_connect")
+    assert(not host.connected() and host.exists(ok))
+    local disconnected = host.record()
+    layers("acknowledgement")
+    host.key("Return", false)
+    assert(host.caption("messagescreen_subtitle") == "Reloaded Gateway dialog")
+    assert(host.exists("worldmap_smallmap") and not host.exists("linksscreen_link 0"))
+
+    click("worldmap_smallmap")
+    local map = host.control("worldmap_largemap")
+    host.key("Return", false)
+    assert(host.control("worldmap_largemap") == map)
+    assert(host.caption("linksscreen_subtitle") == "Reloaded saved Links")
+    assert(host.record() == disconnected, "Gateway acknowledgement changed the live world")
+
+    layers("original")
+    click("worldmap_close")
+    assert(host.exists("worldmap_smallmap") and host.caption("linksscreen_subtitle") == "Reloaded saved Links")
+    click("linksscreen_link 0")
+    assert(not host.modal() and host.exists("dialler.number"), host.diagnostic())
+    return nil
+end
+
+local function policy_reload(variant)
     click("worldmap_smallmap")
     local map = host.control("worldmap_largemap")
     local remote = host.control("linksscreen_link 0")
@@ -202,7 +227,9 @@ local function policy_reload(variant)
 end
 
 local function run(scenario)
-    if scenario:sub(1, #"policy-reload-") == "policy-reload-" then
+    if scenario == "policy-reload-acknowledgement" then
+        return acknowledgement_reload()
+    elseif scenario:sub(1, #"policy-reload-") == "policy-reload-" then
         return policy_reload(scenario:sub(#"policy-reload-" + 1))
     elseif scenario:sub(1, #"ack-map-") == "ack-map-" then
         return acknowledgement_map(scenario)

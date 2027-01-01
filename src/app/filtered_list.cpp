@@ -116,6 +116,7 @@ struct FilteredList::State final : Publication, std::enable_shared_from_this<Fil
     ButtonManager *buttons;
     MessageBox *messages;
     std::string locale;
+    std::shared_ptr<const ContentSet> retained;
     GameEntry::Form form;
     std::string source;
     std::unique_ptr<Source> model;
@@ -155,9 +156,10 @@ struct FilteredList::State final : Publication, std::enable_shared_from_this<Fil
     State(SDL_Renderer &render, const Theme &colors, const Resources &assets, const IcuData &runtime,
           const ContentSet &packs, std::string language, const FontSet &faces, ButtonManager &manager,
           MessageBox &dialogs, bool force, ScriptCancellation token, GameEntry::Form view,
-          std::string name, std::unique_ptr<Source> items)
+          std::string name, std::unique_ptr<Source> items, std::shared_ptr<const ContentSet> owner)
         : renderer(&render), theme(&colors), resources(&assets), data(runtime), content(&packs), fonts(&faces),
-          buttons(&manager), messages(&dialogs), locale(std::move(language)), form(std::move(view)),
+          buttons(&manager), messages(&dialogs), locale(std::move(language)), retained(std::move(owner)),
+          form(std::move(view)),
           source(std::move(name)), model(std::move(items)), reference(!force && locale == "en"),
           cancellation(std::move(token)), painter(render, faces, colors), backgrounds(render, colors),
           legacy(render, faces.get(FontRole::Small)), shaped(render, faces.cascade(FontRole::Small)),
@@ -461,14 +463,15 @@ struct FilteredList::State final : Publication, std::enable_shared_from_this<Fil
 FilteredList::FilteredList(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, const ContentSet &content,
     std::string locale, const FontSet &fonts, ButtonManager &buttons, MessageBox &messages, const Resources &resources,
     int height, bool force, ScriptCancellation cancellation, GameEntry::Form form, std::string source,
-    std::unique_ptr<Source> model, const MessageArguments &args, const FilteredList *previous) {
+    std::unique_ptr<Source> model, const MessageArguments &args, const FilteredList *previous,
+    std::shared_ptr<const ContentSet> retained) {
     if (!SDL_GetRenderWindow(&renderer))
         throw std::invalid_argument("List requires a window renderer");
     if (height < 310 || height > 16384)
         throw std::invalid_argument("Unsupported List screen height");
     _state = std::make_shared<State>(renderer, theme, resources, data, content, std::move(locale), fonts, buttons,
                                      messages, force, std::move(cancellation), std::move(form),
-                                     std::move(source), std::move(model));
+                                     std::move(source), std::move(model), std::move(retained));
     auto &state = *_state;
     state.layout.compose(state.form.content, state.form.target, state.form.page, state.source, height);
     if (previous) {

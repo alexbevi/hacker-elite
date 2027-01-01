@@ -83,6 +83,41 @@ end}}
         }
         write_json(development / f"{mode}.json", changed)
 
+    acknowledgement = copy.deepcopy(changed)
+    acknowledgement["views"] = {
+        "open": {"script": "acknowledge.lua", "replaces": "hacker-elite:gateway-open-destination"},
+        "map": {"script": "keep.lua", "replaces": "hacker-elite:gateway-notice-map-handoff"},
+    }
+    (development / "acknowledge.lua").write_text("""
+local function empty() return "" end
+local function handle(source, requested, connected)
+    assert(requested == "gateway.links" and not connected)
+    if source == "gateway.disconnected" then
+        host.command("form", "gateway.upgrade")
+    elseif source == "gateway.upgrade" then
+        host.command("saved-links", "")
+    end
+    return source
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+    (development / "keep.lua").write_text("""
+local function empty() return "" end
+local function handle(source)
+    assert(source == "gateway.upgrade")
+    return "keep"
+end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+    translated = json.loads((development / "locales/en.json").read_text())
+    translated["messages"]["desktop.gateway.upgrade.subtitle"] = "Reloaded Gateway dialog"
+    translated["messages"]["links.subtitle"] = "Reloaded saved Links"
+    write_json(development / "locales/acknowledgement.json", translated)
+    contribution = acknowledgement["translations"][0]
+    contribution["path"] = "locales/acknowledgement.json"
+    contribution["replaces"].extend(["desktop.gateway.upgrade.subtitle", "links.subtitle"])
+    write_json(development / "acknowledgement.json", acknowledgement)
+
     manifest = json.loads((base / "manifest.json").read_text())
     directory = root / "map-handoff-disconnect-lost-custom"
     pack = json.loads((directory / "manifest.json").read_text())

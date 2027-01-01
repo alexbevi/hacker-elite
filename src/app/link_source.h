@@ -11,6 +11,6 @@ std::unique_ptr<FilteredList> prepare(SDL_Renderer &renderer, const Theme &theme
     const ContentSet &content, std::string locale, const FontSet &fonts, ButtonManager &buttons, MessageBox &messages,
     GameSession &session, const SessionState &initial, const Resources &resources, int height, bool localized = false,
     ScriptCancellation cancellation = {}, std::string_view operation = saved, const ContentSet *views = nullptr,
-    const FilteredList *previous = nullptr);
+    const FilteredList *previous = nullptr, std::shared_ptr<const ContentSet> retained = {});
 }
 }

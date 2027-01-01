@@ -654,7 +654,8 @@ void Desktop::openGatewayDestination(std::string_view source, const ViewCommand 
     if (dialog && connected)
         throw std::runtime_error("Gateway dialogs require a disconnected session");
 
-    const auto &content = *_shared->content;
+    const auto views = _paneRoute->retained;
+    const auto &content = views ? *views : *_shared->content;
     const std::array<ScriptValue, 4> facts{request.name, std::string(source), request.argument, connected};
     const auto target = selectGatewayPolicy(content, "hacker-elite:gateway-destination-policy", facts,
                                             "Gateway destination policy is unavailable");
@@ -665,11 +666,11 @@ void Desktop::openGatewayDestination(std::string_view source, const ViewCommand 
 
     const bool launchTutorial = tutorial && choice->argument == "tutorial";
     if (choice->name == "form") {
-        installGatewayDialog(choice->argument);
+        installGatewayDialog(choice->argument, views);
     } else if (dialog) {
         throw std::runtime_error("Invalid gateway destination");
     } else if (choice->name == "saved-links" && (choice->argument.empty() || launchTutorial)) {
-        installLinks(source, launchTutorial);
+        installLinks(source, launchTutorial, views);
     } else if (choice->name == "public-server" && PublicServerForm::acceptsPage(source, choice->argument)) {
         handleAction(PublicServerForm::Route{choice->argument}, failure);
     } else {
@@ -802,10 +803,14 @@ void Desktop::publishNavigationMessage(const DialogText &message, MessageOwner o
         _messages.showError(message.title, message.body, now);
 }
 std::unique_ptr<FilteredList> Desktop::prepareLinks(const SessionState &state, std::string_view operation,
-                                                    const ContentSet *views, const FilteredList *previous) {
+                                                    const ContentSet *views, const FilteredList *previous,
+                                                    std::shared_ptr<const ContentSet> fallback) {
+    if (!views) views = selectedView(operation);
+    if (views) fallback.reset();
+    else views = fallback.get();
     auto list = LinkSource::prepare(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
         _shared->locale, _shared->assets->fonts, _buttons, _messages, *_session, state, *_shared->resources,
-        768, _shared->localized, {}, operation, views ? views : selectedView(operation), previous);
+        768, _shared->localized, {}, operation, views, previous, std::move(fallback));
     list->draw();
     return list;
 }
@@ -2792,7 +2797,7 @@ void Desktop::installPasswordScreen(std::uint32_t now, PasswordSource source, st
     _remotePage.install(std::move(next)).start();
     replacement.commit(connection ? "connection" : "navigation");
 }
-void Desktop::installGatewayDialog(const std::string &operation) {
+void Desktop::installGatewayDialog(const std::string &operation, std::shared_ptr<const ContentSet> views) {
     const auto &state = *_session->state();
     if (state.connected)
         throw std::runtime_error("Gateway dialogs require a disconnected session");
@@ -2801,18 +2806,18 @@ void Desktop::installGatewayDialog(const std::string &operation) {
 
     prepareNavigationPublication();
     RemotePageReplacement replacement(*this, operation);
-    auto next = prepareHostedForm({operation, state.route.front(), {}, {}, _now});
+    auto next = prepareHostedForm({operation, state.route.front(), {}, {}, _now}, std::move(views));
     replacement.layerPage(*next);
     replacement.publish(std::move(next));
 }
 
-void Desktop::installLinks(std::string_view source, bool launchTutorial) {
+void Desktop::installLinks(std::string_view source, bool launchTutorial, std::shared_ptr<const ContentSet> views) {
     if (linksPage())
         throw std::runtime_error("Links is already active");
 
     auto map = ExpandedMapHandoff::Select;
     if (_expandedActive) {
-        const auto &content = *_shared->content;
+        const auto &content = views ? *views : *_shared->content;
         const std::array<ScriptValue, 2> facts{std::string(source), launchTutorial};
         const auto target = selectGatewayPolicy(content, "hacker-elite:gateway-links-map-policy", facts,
                                                 "Gateway Links map handoff policy is unavailable");
@@ -2825,7 +2830,7 @@ void Desktop::installLinks(std::string_view source, bool launchTutorial) {
 
     prepareNavigationPublication();
     RemotePageReplacement replacement(*this, LinkSource::saved, RemotePageReplacement::SourceControls::Replace, map);
-    auto next = prepareLinks(*_session->state());
+    auto next = prepareLinks(*_session->state(), LinkSource::saved, nullptr, nullptr, std::move(views));
     replacement.layerPage(*next);
     if (launchTutorial) startTutorial(_now);
     replacement.publish(std::move(next));

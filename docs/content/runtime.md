@@ -3956,6 +3956,12 @@ The chosen view receives `handle(source)`. It returns `collapse` for the
 compact map or `keep` to publish Links beneath the expanded map. The default
 collapses. Invalid choices fail before any page, map, or task preparation.
 
+An accepted desktop-layer reload (Shift+Alt+F5) supplies the Gateway
+destination and Links handoff policies when a form next issues a command.
+New standalone dialogs and saved Links use that snapshot for composition
+unless the destination has a targeted reload. A published page retains
+its composition source across subsequent desktop-layer reloads.
+
 The first frame must succeed before boot or restore is published. A rejected
 Gateway destination keeps the previous controls and reports an error. Dismiss
 the error to retry from the retained form. F5 restarts only the current form.

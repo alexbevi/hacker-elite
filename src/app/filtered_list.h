@@ -48,7 +48,8 @@ public:
                  std::string locale, const FontSet &fonts, ButtonManager &buttons, MessageBox &messages,
                  const Resources &resources, int height, bool localized, ScriptCancellation cancellation,
                  GameEntry::Form form, std::string source, std::unique_ptr<Source> model,
-                 const MessageArguments &title, const FilteredList *previous);
+                 const MessageArguments &title, const FilteredList *previous,
+                 std::shared_ptr<const ContentSet> retained = {});
     ~FilteredList() override;
     FilteredList(const FilteredList &) = delete;
     FilteredList &operator=(const FilteredList &) = delete;

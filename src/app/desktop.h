@@ -240,7 +240,7 @@ private:
     void handleAction(Entry entry, FailureRoute &failure);
     void handleAction(const ViewForm::Event &event, FailureRoute &failure);
     void openGatewayDestination(std::string_view source, const ViewCommand &request, FailureRoute &failure);
-    void installGatewayDialog(const std::string &operation);
+    void installGatewayDialog(const std::string &operation, std::shared_ptr<const ContentSet> views);
     void handleAction(const PublicNavigation &action, FailureRoute &failure);
     void handleAction(CompactMapAction action, FailureRoute &failure);
     void handleAction(ExpandedMapAction action, FailureRoute &failure);
@@ -269,7 +269,7 @@ private:
     void prepareHighSecurity(HighSecurityPage::Request action);
     void openHighSecurityChild(const HighSecurityPage &parent, HighSecurityPage::Request action);
     void prepareAccountRegistration(HostedForm &registration, const ViewCommand &command);
-    void installLinks(std::string_view source, bool launchTutorial);
+    void installLinks(std::string_view source, bool launchTutorial, std::shared_ptr<const ContentSet> views);
     struct DialogText {
         CatalogSelection title;
         CatalogSelection body;
@@ -321,7 +321,8 @@ private:
     void installPublicService(std::uint32_t now);
     void installPublicService(std::uint32_t now, PublicServiceLanding landing);
     std::unique_ptr<FilteredList> prepareLinks(const SessionState &state, std::string_view operation = LinkSource::saved,
-                                               const ContentSet *views = nullptr, const FilteredList *previous = nullptr);
+                                               const ContentSet *views = nullptr, const FilteredList *previous = nullptr,
+                                               std::shared_ptr<const ContentSet> fallback = {});
     void installRemoteLinks(std::string_view operation = {});
     void reloadLinks(FilteredList &previous, const ContentSet &candidate);
     void installTimedRemoteForm(Connection &connection, std::string_view operation);

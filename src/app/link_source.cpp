@@ -124,13 +124,15 @@ private:
 std::unique_ptr<FilteredList> prepare(SDL_Renderer &renderer, const Theme &theme, const IcuData &data,
     const ContentSet &content, std::string locale, const FontSet &fonts, ButtonManager &buttons, MessageBox &messages,
     GameSession &session, const SessionState &initial, const Resources &resources, int height, bool localized,
-    ScriptCancellation cancellation, std::string_view operation, const ContentSet *views, const FilteredList *previous) {
+    ScriptCancellation cancellation, std::string_view operation, const ContentSet *views, const FilteredList *previous,
+    std::shared_ptr<const ContentSet> retained) {
     GameEntry::Form form(views ? *views : content, operation, "links", "Links");
     auto model = std::make_unique<Addresses>(session, initial, content, locale, buttons, operation, previous);
     MessageArguments args;
     if (operation == company) args.emplace("company", initial.findComputer(initial.route.back())->company);
     const auto source = operation == company ? "company" : operation == directory ? "directory" : "saved";
     return std::make_unique<List>(renderer, theme, data, content, std::move(locale), fonts, buttons, messages,
-        resources, height, localized, std::move(cancellation), std::move(form), source, std::move(model), args, previous);
+        resources, height, localized, std::move(cancellation), std::move(form), source, std::move(model), args, previous,
+        std::move(retained));
 }
 }

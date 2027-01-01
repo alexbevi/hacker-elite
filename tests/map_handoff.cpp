@@ -233,7 +233,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             Test::noticeScenario(*renderer, desktop, *shared, session, root, 1000,
                                  std::string("manual-map-") + mode);
         }
-        for (const auto variant : {"changed", "invalid"}) {
+        for (const auto variant : {"acknowledgement", "changed", "invalid"}) {
             auto shared = sharedData("disconnect-reload");
             GameSession session;
             prepare(*shared, session);
