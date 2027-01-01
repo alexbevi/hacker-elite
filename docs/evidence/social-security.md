@@ -274,7 +274,7 @@ result for this checkpoint.
 [SocialSecurityRecordRule](../../src/game/social_security_record.h) now prepares
 ordinary and registered field/RNG candidates through selected
 org.hackerelite.base:records.social-security. The
-[default script](../../packs/hacker-elite/src/social_security_record.lua)
+[default script](../../packs/hacker-elite/src/game/records/social_security_record.lua)
 follows GenerateRecord_SocialSecurity 0x08153260 and GenerateRecords_Player
 0x08153720 above. Exact-path Ghidra reads rechecked their signatures/revision and
 the imported SHA-256; the program retains revision 1792877132011:770c9b27:4 with

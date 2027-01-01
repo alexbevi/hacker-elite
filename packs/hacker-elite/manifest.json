@@ -923,7 +923,7 @@
   },
   "behaviors": {
     "world.public-bank": {
-      "script": "src/company_world.lua",
+      "script": "src/game/world/company_world.lua",
       "exports": {
         "create": {
           "function": "public_bank",
@@ -939,7 +939,7 @@
       }
     },
     "world.internal-services": {
-      "script": "src/company_world.lua",
+      "script": "src/game/world/company_world.lua",
       "exports": {
         "create": {
           "function": "internal_services",
@@ -957,7 +957,7 @@
       }
     },
     "world.file-server": {
-      "script": "src/company_world.lua",
+      "script": "src/game/world/company_world.lua",
       "exports": {
         "create": {
           "function": "file_server",
@@ -1128,7 +1128,7 @@
       }
     },
     "world.gateway-locations": {
-      "script": "src/gateway_locations.lua",
+      "script": "src/game/world/gateway_locations.lua",
       "exports": {
         "coordinate": {
           "function": "coordinate",
@@ -1143,7 +1143,7 @@
       "state_schema": null
     },
     "session.registration": {
-      "script": "src/initialized_computers.lua",
+      "script": "src/game/world/initialized_computers.lua",
       "exports": {
         "register": {
           "function": "register",
@@ -1262,7 +1262,7 @@
       }
     },
     "tools.ip-probe": {
-      "script": "src/ip_probe.lua",
+      "script": "src/game/software/ip_probe.lua",
       "state_schema": null,
       "exports": {
         "delay": {"function": "delay", "arguments": ["integer"], "result": "integer"},
@@ -1405,7 +1405,7 @@
       }
     },
     "world.link-policy": {
-      "script": "src/world_link_policy.lua",
+      "script": "src/game/world/world_link_policy.lua",
       "state_schema": null,
       "exports": {
         "can_remove": {
@@ -1418,7 +1418,7 @@
       }
     },
     "tutorial.progression": {
-      "script": "src/tutorial.lua",
+      "script": "src/game/software/tutorial_progression.lua",
       "state_schema": null,
       "exports": {
         "advance": {
@@ -1441,7 +1441,7 @@
       }
     },
     "tasks.cpu-policy": {
-      "script": "src/task_cpu_policy.lua",
+      "script": "src/game/software/task_cpu_policy.lua",
       "state_schema": null,
       "exports": {
         "allocate": {
@@ -1565,7 +1565,7 @@
       }
     },
     "world.authentication": {
-      "script": "src/world_authentication.lua",
+      "script": "src/game/security/world_authentication.lua",
       "state_schema": null,
       "limits": {
         "heap_bytes": 8388608,
@@ -1788,7 +1788,7 @@
       }
     },
     "tasks.dictionary-hacker": {
-      "script": "src/dictionary_hacker.lua",
+      "script": "src/game/software/dictionary_hacker.lua",
       "state_schema": null,
       "exports": {
         "batch": {
@@ -1804,7 +1804,7 @@
       }
     },
     "tasks.password-breaker": {
-      "script": "src/password_breaker.lua",
+      "script": "src/game/software/password_breaker.lua",
       "exports": {
         "target": {
           "function": "target",
@@ -2203,7 +2203,7 @@
       }
     },
     "world.security": {
-      "script": "src/world_security.lua",
+      "script": "src/game/security/world_security.lua",
       "exports": {
         "describe": {
           "function": "describe",
@@ -2359,7 +2359,7 @@
       "state_schema": null
     },
     "missions.all-file-theft": {
-      "script": "src/all_file_theft.lua",
+      "script": "src/game/missions/all_file_theft.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -2380,7 +2380,7 @@
       }
     },
     "missions.file-copy": {
-      "script": "src/file_mission.lua",
+      "script": "src/game/missions/file_mission.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -2416,7 +2416,7 @@
       }
     },
     "world.mail": {
-      "script": "src/world_mail.lua",
+      "script": "src/game/world/world_mail.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -2740,7 +2740,7 @@
       }
     },
     "gateway.devices": {
-      "script": "src/gateway_devices.lua",
+      "script": "src/game/hardware/gateway_devices.lua",
       "exports": {
         "motion": {"function": "motion", "arguments": ["integer", "integer"], "result": "integer"},
         "destruct": {"function": "destruct", "arguments": ["boolean"], "result": "boolean"},
@@ -2757,7 +2757,7 @@
       }
     },
     "gateway.catalogue": {
-      "script": "src/gateway_catalogue.lua",
+      "script": "src/game/hardware/gateway_catalogue.lua",
       "exports": {
         "catalogue": {
           "function": "catalogue",
@@ -2866,7 +2866,7 @@
       }
     },
     "world.company-factory": {
-      "script": "src/company_world.lua",
+      "script": "src/game/world/company_world.lua",
       "exports": {
         "create": {
           "function": "create_company",
@@ -2889,7 +2889,7 @@
       }
     },
     "world.companies": {
-      "script": "src/company_world.lua",
+      "script": "src/game/world/company_world.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -3253,7 +3253,7 @@
       "state_schema": null
     },
     "records.academic": {
-      "script": "src/academic_record.lua",
+      "script": "src/game/records/academic_record.lua",
       "exports": {
         "generate": {
           "function": "generate",
@@ -3279,7 +3279,7 @@
       "state_schema": null
     },
     "world.population": {
-      "script": "src/world_population.lua",
+      "script": "src/game/world/world_population.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -3304,7 +3304,7 @@
       "state_schema": null
     },
     "records.academic-access": {
-      "script": "src/academic_access.lua",
+      "script": "src/game/records/academic_access.lua",
       "exports": {
         "permits": {
           "function": "permits",
@@ -3324,7 +3324,7 @@
       "state_schema": null
     },
     "records.social-security-access": {
-      "script": "src/social_security_access.lua",
+      "script": "src/game/records/social_security_access.lua",
       "exports": {
         "permits": {
           "function": "permits",
@@ -3369,7 +3369,7 @@
       "state_schema": null
     },
     "records.social-security": {
-      "script": "src/social_security_record.lua",
+      "script": "src/game/records/social_security_record.lua",
       "exports": {
         "generate": {
           "function": "generate",
@@ -3402,7 +3402,7 @@
       "state_schema": null
     },
     "tasks.proxy-disable": {
-      "script": "src/proxy_disable.lua",
+      "script": "src/game/security/proxy_disable.lua",
       "exports": {
         "required": {
           "function": "required",
@@ -3957,7 +3957,7 @@
       "state_schema": null
     },
     "world.initialized-computers": {
-      "script": "src/initialized_computers.lua",
+      "script": "src/game/world/initialized_computers.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -3987,7 +3987,7 @@
       "state_schema": null
     },
     "world.protovision": {
-      "script": "src/initialized_computers.lua",
+      "script": "src/game/world/initialized_computers.lua",
       "exports": {
         "recover": { "function": "recover_protovision", "arguments": [], "result": "nil" }
       },
@@ -3995,7 +3995,7 @@
       "state_schema": null
     },
     "world.protovision-completion": {
-      "script": "src/protovision.lua",
+      "script": "src/game/services/protovision.lua",
       "exports": {
         "finish": { "function": "finish", "arguments": ["boolean"], "result": "nil" }
       },
@@ -4003,7 +4003,7 @@
       "state_schema": null
     },
     "world.introversion": {
-      "script": "src/initialized_computers.lua",
+      "script": "src/game/world/initialized_computers.lua",
       "exports": {
         "recover": { "function": "recover_introversion", "arguments": [], "result": "string" }
       },
@@ -4019,7 +4019,7 @@
       "state_schema": null
     },
     "world.fixed-notices": {
-      "script": "src/initialized_computers.lua",
+      "script": "src/game/world/initialized_computers.lua",
       "exports": {
         "recover": { "function": "recover_notice", "arguments": ["string"], "result": "string" }
       },
@@ -4027,7 +4027,7 @@
       "state_schema": null
     },
     "world.stock-market": {
-      "script": "src/initialized_computers.lua",
+      "script": "src/game/world/initialized_computers.lua",
       "exports": {
         "recover": { "function": "recover_market", "arguments": [], "result": "string" }
       },
@@ -4059,7 +4059,7 @@
       "state_schema": null
     },
     "records.criminal": {
-      "script": "src/criminal_record.lua",
+      "script": "src/game/records/criminal_record.lua",
       "exports": {
         "generate": {
           "function": "generate",
@@ -4086,7 +4086,7 @@
       "state_schema": null
     },
     "world.criminal": {
-      "script": "src/criminal_world.lua",
+      "script": "src/game/world/criminal_world.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -4104,7 +4104,7 @@
       "state_schema": null
     },
     "world.high-security": {
-      "script": "src/high_security.lua",
+      "script": "src/game/security/high_security.lua",
       "state_schema": null,
       "exports": {
         "initialize": {
@@ -4209,7 +4209,7 @@
       }
     },
     "records.criminal-arrest": {
-      "script": "src/criminal_arrest.lua",
+      "script": "src/game/records/criminal_arrest.lua",
       "state_schema": null,
       "exports": {
         "visible": {"function": "visible", "arguments": ["integer"], "result": "boolean"},
@@ -4221,7 +4221,7 @@
       }
     },
     "records.criminal-edit": {
-      "script": "src/criminal_edit.lua",
+      "script": "src/game/records/criminal_edit.lua",
       "exports": {
         "change": {
           "function": "change",
@@ -4251,7 +4251,7 @@
       "state_schema": null
     },
     "world.financial": {
-      "script": "src/financial_world.lua",
+      "script": "src/game/bank/financial_world.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -4527,7 +4527,7 @@
       }
     },
     "missions.account-change": {
-      "script": "src/account_change_mission.lua",
+      "script": "src/game/missions/account_change_mission.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -4566,7 +4566,7 @@
       }
     },
     "world.actors": {
-      "script": "src/actor_world.lua",
+      "script": "src/game/world/actor_world.lua",
       "state_schema": null,
       "exports": {
         "prepare": {
@@ -4634,7 +4634,7 @@
       }
     },
     "records.financial": {
-      "script": "src/financial_world.lua",
+      "script": "src/game/bank/financial_world.lua",
       "exports": {
         "generate": {
           "function": "generate",
@@ -4654,7 +4654,7 @@
       "state_schema": null
     },
     "world.person-factory": {
-      "script": "src/world_population.lua",
+      "script": "src/game/world/world_population.lua",
       "exports": {
         "create": {
           "function": "create",
@@ -4672,7 +4672,7 @@
       "state_schema": null
     },
     "world.obituary": {
-      "script": "src/obituary.lua",
+      "script": "src/game/session/obituary.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -4704,7 +4704,7 @@
       "state_schema": null
     },
     "world.player-runtime": {
-      "script": "src/player_runtime.lua",
+      "script": "src/game/session/player_runtime.lua",
       "state_schema": null,
       "exports": {
         "prepare": {
@@ -4746,7 +4746,7 @@
       "state_schema": null
     },
     "world.voice-phone": {
-      "script": "src/voice_phone.lua",
+      "script": "src/game/services/voice_phone.lua",
       "exports": {
         "answer": {
           "function": "answer",
@@ -4759,7 +4759,7 @@
       "state_schema": null
     },
     "world.voice-identification": {
-      "script": "src/voice_identification.lua",
+      "script": "src/game/security/voice_identification.lua",
       "exports": {
         "authenticate": {
           "function": "authenticate",
@@ -4772,7 +4772,7 @@
       "state_schema": null
     },
     "world.player-financial": {
-      "script": "src/player_financial.lua",
+      "script": "src/game/bank/player_financial.lua",
       "state_schema": null,
       "exports": {
         "prepare": {
@@ -4795,7 +4795,7 @@
       }
     },
     "world.actor-ratings": {
-      "script": "src/world_mail.lua",
+      "script": "src/game/world/world_mail.lua",
       "exports": {
         "create": {
           "function": "actor_ratings_create",
@@ -4827,7 +4827,7 @@
       }
     },
     "world.incoming-mail": {
-      "script": "src/incoming_mail.lua",
+      "script": "src/game/world/incoming_mail.lua",
       "exports": {
         "prepare": {
           "function": "prepare",
@@ -4858,7 +4858,7 @@
       }
     },
     "world.rating-change": {
-      "script": "src/world_mail.lua",
+      "script": "src/game/world/world_mail.lua",
       "exports": {
         "change": {
           "function": "rating_change",
@@ -4885,7 +4885,7 @@
       }
     },
     "world.caught-immediate": {
-      "script": "src/world_security.lua",
+      "script": "src/game/security/world_security.lua",
       "exports": {
         "prepare": {
           "function": "caught_immediate",
@@ -4981,7 +4981,7 @@
       "state_schema": null
     },
     "tasks.voice-transfer": {
-      "script": "src/voice_transfer.lua",
+      "script": "src/game/software/voice_transfer.lua",
       "exports": {
         "required": {
           "function": "required",
@@ -5005,7 +5005,7 @@
       "state_schema": null
     },
     "world.actor-connections": {
-      "script": "src/actor_connections.lua",
+      "script": "src/game/world/actor_connections.lua",
       "exports": {
         "create": {
           "function": "create",
@@ -5100,7 +5100,7 @@
       "state_schema": null
     },
     "world.caught-response": {
-      "script": "src/caught_response.lua",
+      "script": "src/game/security/caught_response.lua",
       "exports": {
         "respond": {
           "function": "respond",
@@ -5128,7 +5128,7 @@
       }
     },
     "missions.fine": {
-      "script": "src/fine_generation.lua",
+      "script": "src/game/missions/fine_generation.lua",
       "exports": {
         "generate": {
           "function": "generate",
@@ -5148,7 +5148,7 @@
       "state_schema": null
     },
     "missions.fine-payment": {
-      "script": "src/fine_payment.lua",
+      "script": "src/game/missions/fine_payment.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -5167,7 +5167,7 @@
       }
     },
     "missions.fine-assignment": {
-      "script": "src/fine_assignment.lua",
+      "script": "src/game/missions/fine_assignment.lua",
       "exports": {
         "assign": {
           "function": "assign",
@@ -5193,7 +5193,7 @@
       }
     },
     "missions.fine-failure": {
-      "script": "src/fine_failure.lua",
+      "script": "src/game/missions/fine_failure.lua",
       "exports": {
         "schedule": {
           "function": "schedule",
@@ -5254,7 +5254,7 @@
       }
     },
     "bank.robbery": {
-      "script": "src/bank_robbery.lua",
+      "script": "src/game/bank/robbery.lua",
       "exports": {
         "evaluate": {
           "function": "evaluate",
@@ -5276,7 +5276,7 @@
       }
     },
     "bank.robbery-admission": {
-      "script": "src/bank_robbery_admission.lua",
+      "script": "src/game/bank/robbery_admission.lua",
       "exports": {
         "admit": {
           "function": "admit",
@@ -5342,7 +5342,7 @@
       }
     },
     "player.balance-change": {
-      "script": "src/player_balance_change.lua",
+      "script": "src/game/bank/player_balance_change.lua",
       "exports": {
         "changed": {
           "function": "changed",
@@ -5493,7 +5493,7 @@
       "state_schema": null
     },
     "tasks.firewall-disable": {
-      "script": "src/firewall_disable.lua",
+      "script": "src/game/security/firewall_disable.lua",
       "exports": {
         "required": {
           "function": "required",
@@ -5523,7 +5523,7 @@
       "state_schema": null
     },
     "missions.npc-assignment": {
-      "script": "src/npc_mission_assignment.lua",
+      "script": "src/game/missions/npc_mission_assignment.lua",
       "exports": {
         "assign": {
           "function": "assign",
@@ -5562,7 +5562,7 @@
       }
     },
     "world.npc-connection": {
-      "script": "src/npc_connection.lua",
+      "script": "src/game/world/npc_connection.lua",
       "exports": {
         "establish": {
           "function": "establish",
@@ -5636,7 +5636,7 @@
       "state_schema": null
     },
     "world.all-deletion-news": {
-      "script": "src/all_deletion_news.lua",
+      "script": "src/game/world/all_deletion_news.lua",
       "exports": {
         "create": {
           "function": "create",
@@ -5656,7 +5656,7 @@
       }
     },
     "records.bank-access": {
-      "script": "src/bank_record_access.lua",
+      "script": "src/game/records/bank_record_access.lua",
       "exports": {
         "permits": {
           "function": "permits",
@@ -5676,7 +5676,7 @@
       "state_schema": null
     },
     "records.company-access": {
-      "script": "src/bank_record_access.lua",
+      "script": "src/game/records/bank_record_access.lua",
       "exports": {
         "permits": {
           "function": "permits",
@@ -5696,7 +5696,7 @@
       "state_schema": null
     },
     "missions.remove-computer": {
-      "script": "src/remove_computer_mission.lua",
+      "script": "src/game/missions/remove_computer_mission.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -5714,7 +5714,7 @@
       }
     },
     "missions.remove-user": {
-      "script": "src/remove_user_mission.lua",
+      "script": "src/game/missions/remove_user_mission.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -5732,7 +5732,7 @@
       }
     },
     "missions.frame-user": {
-      "script": "src/frame_user_mission.lua",
+      "script": "src/game/missions/frame_user_mission.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -5748,7 +5748,7 @@
       }
     },
     "missions.trace-user": {
-      "script": "src/trace_user_mission.lua",
+      "script": "src/game/missions/trace_user_mission.lua",
       "state_schema": null,
       "exports": {
         "evaluate": {
@@ -5870,7 +5870,7 @@
       }
     },
     "world.computer-destruction-news": {
-      "script": "src/computer_destruction_news.lua",
+      "script": "src/game/world/computer_destruction_news.lua",
       "exports": {
         "create": {
           "function": "create",
@@ -5929,7 +5929,7 @@
       "state_schema": null
     },
     "world.authored-lan": {
-      "script": "src/company_world.lua",
+      "script": "src/game/world/company_world.lua",
       "exports": {
         "create": {
           "function": "authored_lan",
@@ -5972,7 +5972,7 @@
       "state_schema": null
     },
     "world.plot-companies": {
-      "script": "src/company_world.lua",
+      "script": "src/game/world/company_world.lua",
       "exports": {
         "initialize": {"function": "plot_companies", "arguments": [], "result": "nil"}
       },
@@ -6001,7 +6001,7 @@
       }
     },
     "world.agent-directory-launch": {
-      "script": "src/agent_directory_launch.lua",
+      "script": "src/game/world/agent_directory_launch.lua",
       "exports": {
         "open": {"function": "open", "arguments": ["integer"], "result": "nil"}
       },
@@ -6124,7 +6124,7 @@
       }
     },
     "world.plot-reply": {
-      "script": "src/plot_delivery_reply.lua",
+      "script": "src/game/campaign/plot_delivery_reply.lua",
       "exports": {
         "handle": {"function": "handle", "arguments": ["integer", "string", "string"], "result": "boolean"}
       },
@@ -6186,7 +6186,7 @@
       "state_schema": null
     },
     "world.lan": {
-      "script": "src/company_world.lua",
+      "script": "src/game/world/company_world.lua",
       "exports": {
         "create": {
           "function": "lan_computer",
@@ -6204,7 +6204,7 @@
       }
     },
     "world.central-mainframe": {
-      "script": "src/company_world.lua",
+      "script": "src/game/world/company_world.lua",
       "exports": {
         "create": {
           "function": "central_mainframe",

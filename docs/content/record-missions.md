@@ -478,7 +478,7 @@ activates `hacker-elite:missions.remove-computer` through the public
 ContentSet API for each synchronous query. The provider requires
 remove-computer-mission-v1 and behaviors-v1, a null state_schema and exactly
 `evaluate(address: string) -> string`. The default is
-[remove_computer_mission.lua](../../packs/hacker-elite/src/remove_computer_mission.lua).
+[remove_computer_mission.lua](../../packs/hacker-elite/src/game/missions/remove_computer_mission.lua).
 This read-only rule decides completion from news; it does not shut down a
 computer, change payment or send mail.
 

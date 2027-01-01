@@ -808,7 +808,7 @@ state.
 `Game::NewGame` calls `PlotGenerator::Initialise` at `0x081514f0`
 after `LoadDynamics` returns. The replay follows the compiled company
 and terminal constructors with the same resource and world inputs.
-The bundled [company rule](../../packs/hacker-elite/src/company_world.lua)
+The bundled [company rule](../../packs/hacker-elite/src/game/world/company_world.lua)
 uses the same order through `preparePlotCompanies`.
 
 | Phase | Native entry | Draw at return | Portable RNG state |

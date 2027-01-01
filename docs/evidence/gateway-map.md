@@ -50,7 +50,7 @@ expand that region. Click audio remains M10.
 `--world-map defcon|original` setting. DEFCON is the default. The script owns
 the integer projection, marker hit areas, city captions, named tooltip argument,
 2000 ms reveal and choice actions. City order maps to the same slots in the
-[world rule](../../packs/hacker-elite/src/gateway_locations.lua).
+[world rule](../../packs/hacker-elite/src/game/world/gateway_locations.lua).
 
 [PublicServerForm](../../src/app/public_server_form.cpp) resolves the points
 once and prepares the map before [Frontend](../../src/app/frontend.cpp) releases

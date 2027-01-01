@@ -33,6 +33,8 @@ after one warmup, with first-frame and process-exit measurements separate.
 Each pack owns its Lua source under `packs/<pack-id>/src/`. Launch with the
 pack root containing `manifest.json`. Keep the English catalog beside `src/`.
 The [base game](../packs/hacker-elite/manifest.json) uses `hacker-elite` as its public ID.
+Put rules in their owning domain under `src/game/`, application wiring under
+`src/app/`, and views and widgets under `src/ui/`.
 
 ```text
 packs/hacker-elite/
