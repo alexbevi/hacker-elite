@@ -134,27 +134,30 @@ void ButtonManager::Replacement::commitPreservingLayer(
     const auto owned = [&](const auto &button) {
         return std::ranges::find(previousOwner, button) != previousOwner.end();
     };
-    const auto removed = std::ranges::find_if(_previous, [&](const auto &button) {
-        return owned(button) && std::ranges::find(controls, button) == controls.end();
-    });
+    const auto candidateOwned = [&](const auto &button) {
+        return owned(button) || std::ranges::find(_previous, button) == _previous.end();
+    };
     const auto lastOwned = std::find_if(_previous.rbegin(), _previous.rend(), owned);
-    auto insertion = removed;
-    if (insertion == _previous.end() && lastOwned != _previous.rend())
-        insertion = lastOwned.base();
+    const auto afterLayer = lastOwned.base();
 
     auto next = controls.begin();
+    const auto place = [&](auto candidate) {
+        if (candidate == controls.end()) return;
+        std::rotate(next, candidate, candidate + 1);
+        ++next;
+    };
     for (auto previous = _previous.begin(); previous != _previous.end(); ++previous) {
-        if (previous == insertion) {
-            for (auto candidate = next; candidate != controls.end(); ++candidate) {
-                if (std::ranges::find(_previous, *candidate) != _previous.end()) continue;
-                std::rotate(next, candidate, candidate + 1);
-                ++next;
+        if (previous == afterLayer && lastOwned != _previous.rend()) {
+            auto candidate = std::find_if(next, controls.end(), candidateOwned);
+            while (candidate != controls.end()) {
+                place(candidate);
+                candidate = std::find_if(next, controls.end(), candidateOwned);
             }
         }
-        const auto survivor = std::find(next, controls.end(), *previous);
-        if (survivor == controls.end()) continue;
-        std::rotate(next, survivor, survivor + 1);
-        ++next;
+        if (owned(*previous))
+            place(std::find_if(next, controls.end(), candidateOwned));
+        else
+            place(std::find(next, controls.end(), *previous));
     }
     _committed = true;
 }

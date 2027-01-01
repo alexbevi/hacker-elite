@@ -4188,9 +4188,10 @@ both page candidates while the map is expanded. A replacement policy can offer
 them in that layout.
 
 The default shortcut policy chooses the LAN page first when both are offered.
-Reloading either page preserves its control layer and keeps the expanded map
-open. During a held press, only the chosen target that owns the pressed control
-can reload.
+Reloading either page preserves its control layer relative to other desktop
+controls and keeps the expanded map open. The candidate layout supplies the
+hit order within the page layer. During a held press, only the chosen target
+that owns the pressed control can reload.
 The active shortcut policy selects the
 `layers` reload. Desktop evaluates candidate HUD and page eligibility and validates
 the candidate registrations against the eligible live owners, then probes the candidate shortcut policy with all eight

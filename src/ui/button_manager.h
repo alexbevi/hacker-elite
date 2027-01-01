@@ -80,7 +80,7 @@ public:
         };
         void placeLayers(std::span<const Layer> layers);
         // PreviousLayer inserts the new controls where the first detached control was.
-        // Keep surviving controls in order after a nested page replacement.
+        // Keep the page layer in place and use the candidate's order within it.
         void commitPreservingLayer(std::span<const std::shared_ptr<Button>> previousOwner) noexcept;
         void commit(Interaction interaction = Interaction::Reset, Placement placement = Placement::Front) noexcept;
     private:
