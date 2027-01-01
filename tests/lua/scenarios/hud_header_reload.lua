@@ -73,6 +73,20 @@ local function run()
   assert(host.control("clock") == clock and host.control(login) == page)
   assert(host.caption("clock") == short and host.caption("endpoint") == "Node " .. location)
   host.dismiss()
+
+  local named = string.format("%02d:%02d.%02d, %d Month %02d %d",
+    seconds // 3600 % 24, seconds // 60 % 60, seconds % 60,
+    day % 30 + 1, day // 30 % 12 + 1, 1970 + day // 360)
+  state = host.record()
+  reload_manifest("renamed-months")
+  assert(not host.modal() and host.caption("clock") == named)
+  clock = host.control("clock")
+
+  reload_manifest("missing-month")
+  assert(host.modal() and host.contains(host.diagnostic(), "compact-header:month1"))
+  assert(host.control("clock") == clock and host.caption("clock") == named)
+  assert(host.record() == state and host.control(login) == page)
+  host.dismiss()
   return nil
 end
 

@@ -1215,6 +1215,14 @@ return {
         (pack / view["script"]).write_text(layout, encoding="utf-8")
         write_json(pack / (label + ".json"), replacement)
 
+    view["script"] = "src/ui/widgets/renamed_months.lua"
+    for label, first in (("renamed-months", 1), ("missing-month", 2)):
+        months = {f"month{i}": f"Month {i:02d}" for i in range(first, 13)}
+        catalog = label + "-en.json"
+        replacement["catalogs"] = {"en": catalog}
+        write_json(pack / catalog, {"format_version": 1, "locale": "en", "messages": months})
+        write_json(pack / (label + ".json"), replacement)
+
 
 def input_reload_fixtures(root, base):
     scripts = base / "src/app/desktop"

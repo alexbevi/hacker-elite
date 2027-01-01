@@ -1,5 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local icon = (...).hud_icon.draw
+local modules = ...
+local icon = modules.hud_icon.draw
+local calendar = modules.calendar
 local key = "hacker-elite:hud."
 local speeds = { "paused", "normal", "fast", "veryfast" }
 
@@ -11,7 +13,8 @@ local function compose()
   icon("hud_mainmenu", "close", 3, 4, 13, "logoff", "logoff")
   host.region("hud_topleftclick", 0, 0, 3, 3, "logoff", key .. "logoff.tooltip")
   label("date", 20, 147)
-  host.date_caption("hacker-elite:calendar.long", true)
+  host.date_caption(calendar.long, true)
+  host.date_months(calendar.month_keys())
   label("location", 170, 90)
   host.location_caption(key .. "location.caption")
   for index, name in ipairs(speeds) do

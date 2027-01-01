@@ -1998,6 +1998,7 @@ for tutorial highlights.
 | Composition operation | Effect |
 | --- | --- |
 | `host.date_caption(key, named_month)` | Bind the preceding button to a date message with integer `year`, `day`, `hour` and `minute`. Pass true for integer `second` and localized string `month_name`, or false for integer `month`. |
+| `host.date_months(january, ..., december)` | Resolve twelve month label keys during composition for the named-month date caption. Declare at most one set. When omitted, the compatibility binding uses the base calendar labels. |
 | `host.location_caption(key)` | Bind the preceding button to a message with one string argument, `address`. |
 | `host.bind_caption(field)` | Compatibility binding for the long date message or the unformatted address. |
 | `host.pressed_when(speed)` | Use the preceding image's pressed texture at speed 0 through 4, independently of pointer state. |
@@ -2006,10 +2007,11 @@ for tutorial highlights.
 
 Bind each field at most once using a catalog key the view can read. The host
 centers and clips each caption and populates it when the view opens or reloads.
-A missing key or argument mismatch rejects the candidate. Later frame updates
-follow the policy captured during composition. An undeclared speed
-uses the legacy policy. Speed zero holds both captions and other speeds
-refresh both. A committed navigation can still publish the location immediately.
+A missing key or argument mismatch rejects the candidate. The month labels
+are cached with the view. Later frame updates follow the policy captured during
+composition. An undeclared speed uses the legacy policy. Speed zero holds both
+captions and other speeds refresh both. A committed navigation can still publish
+the location immediately.
 
 `handle(state, action, responding)` receives the action routed by the entry.
 Return the same state with one `host.command(name, argument)` or return an

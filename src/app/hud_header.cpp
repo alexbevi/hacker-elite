@@ -5,6 +5,7 @@
 #include "game/game_date_text.h"
 #include <array>
 #include <utility>
+#include <vector>
 
 namespace HackerElite {
 struct HudHeader::State : std::enable_shared_from_this<State> {
@@ -21,6 +22,7 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
     };
     std::optional<CaptionBinding> date, location;
     bool namedMonth = true;
+    std::optional<std::array<std::string, 12>> monthNames;
     struct RefreshFields {
         bool date, location;
     };
@@ -63,6 +65,13 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
             namedMonth = std::get<bool>(args[1]);
             return {};
         }});
+        host.push_back({"date_months", std::vector<ScriptKind>(12, String), Nil, [this](auto args) -> ScriptValue {
+            if (monthNames) throw std::runtime_error("Duplicate HUD month labels");
+            auto &names = monthNames.emplace();
+            for (std::size_t i = 0; i < names.size(); ++i)
+                names[i] = form.content.viewText(form.target, locale, string(args[i])).message.text;
+            return {};
+        }});
         host.push_back({"location_caption", {String}, Nil, [this, bind](auto args) -> ScriptValue {
             if (string(args[0]).empty()) throw std::runtime_error("Expected a location caption key");
             bind(location, string(args[0]));
@@ -90,14 +99,18 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
         if (form.content.invokeView(form.target, "compose", args, std::move(host)) != "form" ||
             view->registrations().empty() || resume.empty())
             throw std::runtime_error("Incomplete HUD header");
+        if (monthNames && (!date || !namedMonth))
+            throw std::runtime_error("HUD month labels require a named-month date caption");
     }
 
     ViewCanvas::Caption prepareDate(std::uint32_t seconds) const {
         const auto fields = GameDate(seconds).fields();
-        std::optional<CatalogSelection> month;
-        if (namedMonth) month = formatGameMonth(form.content.catalogs(), locale, fields.month);
-        const auto args = gameDateArguments(fields, month ? std::optional<std::string_view>(month->message.text)
-                                                        : std::nullopt);
+        const auto args = [&] {
+            if (monthNames) return gameDateArguments(fields, monthNames->at(fields.month - 1));
+            if (namedMonth)
+                return gameDateArguments(fields, formatGameMonth(form.content.catalogs(), locale, fields.month).message.text);
+            return gameDateArguments(fields);
+        }();
         return view->prepareCaption(date->control, form.content.viewText(form.target, locale, date->key, args));
     }
 
