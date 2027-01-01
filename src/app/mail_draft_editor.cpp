@@ -556,9 +556,21 @@ void MailDraftEditor::prepareReload(const MailDraftEditor &previous) {
     for (std::size_t i = 0; i < old.captions.size(); ++i)
         if (old.captions[i] && old.captions[i]->active())
             next.validateCaption(i, std::string(old.captions[i]->target()));
-    if (old.files && !old.filesInFront) next.openPicker(false);
-    if (old.addresses) next.openPicker(true);
-    if (old.files && old.filesInFront) next.openPicker(false);
+    if (old.addresses && old.files) {
+        const std::array<ScriptValue, 1> args{std::string(old.filesInFront ? "files" : "contacts")};
+        auto stack = next.form.content().activateView("hacker-elite:mail-composer-picker-stack");
+        const auto result = stack->invoke("handle", args);
+        const auto *front = std::get_if<std::string>(&result);
+        if (!front || (*front != "contacts" && *front != "files"))
+            throw std::runtime_error("Composer picker stack must name contacts or files");
+        const bool contactsInFront = *front == "contacts";
+        next.openPicker(!contactsInFront);
+        next.openPicker(contactsInFront);
+    } else if (old.addresses) {
+        next.openPicker(true);
+    } else if (old.files) {
+        next.openPicker(false);
+    }
     next.windowFocused = old.windowFocused;
 }
 

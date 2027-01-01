@@ -1625,10 +1625,16 @@ The [replacement](../../tests/fixtures/view-packs/alternate-composer/src/ui/pane
 changes focus order, reveal durations, the close cue and the available actions.
 Its file picker shows only the final snapshot entry.
 
-**F5** stages the form and any open pickers using the new layout. It keeps
-committed text, attachment, mission claims and the original clock for a
-pending text reveal. The focused field is restored by role. The editor scroll
-starts at the top and successful replacement ends any uncommitted IME
+**F5** stages the form and any open pickers using the new layout. When both
+pickers are open, the
+[picker stack view](../../packs/hacker-elite/src/ui/panes/mail_composer_picker_stack.lua)
+exports `handle(previous)` to select which picker appears on top. Both the
+argument and result are `"contacts"` or `"files"`. The bundled view preserves
+the previous order. An invalid result rejects the reload.
+
+Reload keeps committed text, attachment, mission claims and the original
+clock for a pending text reveal. The focused field is restored by role. The
+editor scroll starts at the top and successful replacement ends any uncommitted IME
 composition. The preedit view must export `handle`. Preparation checks the
 committed-text policy with an empty string for each field and starts a fresh
 policy instance for live input. If the form, picker or either input policy

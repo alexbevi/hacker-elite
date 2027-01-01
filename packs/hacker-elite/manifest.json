@@ -1203,6 +1203,7 @@
     "mail-composer": {"script": "src/ui/panes/mail_composer.lua", "imports": ["mail_pickers"], "desktop_form": true, "desktop_snapshot": "mail-draft"},
     "mail-composer-preedit": {"script": "src/ui/panes/mail_composer_preedit.lua"},
     "mail-composer-commit": {"script": "src/ui/panes/mail_composer_commit.lua"},
+    "mail-composer-picker-stack": {"script": "src/ui/panes/mail_composer_picker_stack.lua"},
     "mail-reader": {"script": "src/ui/panes/mail_reader.lua", "imports": ["document"]},
     "mission-details": {"script": "src/ui/panes/mission.lua", "imports": ["document"]},
     "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "gateway-files"},

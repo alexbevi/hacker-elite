@@ -8,6 +8,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -91,6 +92,13 @@ struct MailScenario {
         desktop.start(0);
         std::vector<ScriptHostFunction> bindings{
             {"editable", {String}, Boolean, [&](auto a) { return desktop.buttons().editable(text(a[0])); }},
+            {"above", {String, String}, Boolean, [&](auto a) {
+                const auto controls = desktop.buttons().drawing();
+                const auto id = [](const auto &entry) { return entry.button->id(); };
+                const auto front = std::ranges::find(controls, text(a[0]), id);
+                const auto back = std::ranges::find(controls, text(a[1]), id);
+                return front != controls.end() && back != controls.end() && back < front;
+            }},
             {"focus", {}, String, [&](auto) {
                 auto focused = desktop.buttons().highlighted();
                 return focused ? focused->id() : std::string{};

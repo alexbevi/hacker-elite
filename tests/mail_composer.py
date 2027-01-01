@@ -40,7 +40,23 @@ local function accept(field, text)
 end
 return {accept = accept}
 """, encoding="utf-8")
+    stack = "src/ui/panes/picker_stack.lua"
+    replacement["views"]["picker-stack"] = {
+        "script": stack, "replaces": "hacker-elite:mail-composer-picker-stack",
+    }
+    (alternate / stack).write_text("""
+local function front(previous)
+  assert(previous == "files")
+  return "contacts"
+end
+return {handle = front}
+""", encoding="utf-8")
     write_json(replacement_path, replacement)
+    rejected_stack = copy.deepcopy(replacement)
+    rejected_stack["views"]["picker-stack"]["script"] = "src/ui/panes/invalid_picker_stack.lua"
+    (alternate / "src/ui/panes/invalid_picker_stack.lua").write_text(
+        'return {handle = function() return "body" end}\n', encoding="utf-8")
+    write_json(alternate / "invalid-picker-stack.json", rejected_stack)
     rejected_commit = copy.deepcopy(replacement)
     rejected_commit["views"]["commit"]["script"] = "src/ui/panes/invalid_commit.lua"
     (alternate / "src/ui/panes/invalid_commit.lua").write_text("""

@@ -6,6 +6,15 @@ local function open()
 end
 
 local function compose(_, mode, value)
+  if mode == "contacts" then
+    host.picker("compact_contact", 520, 365, 160, 20, -25)
+    if value == 0 then
+      host.row(0, key .. "address.empty", "", "", 0, 0)
+    else
+      host.row(1, key .. "address.contact", "value", "", 0, 0)
+    end
+    return "picker"
+  end
   if mode == "files" then
     host.picker("latest", 520, 390, 160, 20, 25)
     if value == 0 then
