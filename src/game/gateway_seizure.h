@@ -22,7 +22,8 @@ struct GatewaySeizureOutcome {
     std::int32_t uplinkDelta, neuromancerDelta;
     bool operator==(const GatewaySeizureOutcome &) const = default;
 };
-std::int32_t applyGatewayWarningProximity(const ContentSet &content, std::int32_t proximity, std::int32_t increment,
+std::int32_t applyGatewayWarningProximity(const ContentSet &content, std::string_view target, std::int32_t proximity,
+                                         std::int32_t increment,
                                          ScriptCancellation cancellation = {});
 // ContentSet outlives this owner. Each query uses a fresh selected VM and returns
 // private semantic candidates; it grants no event, score, mail or UI authority.

@@ -13,7 +13,8 @@ local selector = "world.gateway-seizure-selector"
 
 local function warn_once()
   host.stub_boolean("seizure_warning", true)
-  host.expect_string("select_gateway_warning", selector)
+  host.expect_string("prepare_gateway_warning", selector)
+  host.expect_string("apply_gateway_warning", "world.gateway-warning-proximity")
   host.dispatch("v1", 10, 11)
   assert(host.accepts("v1"))
   assert(not host.accepts(""))

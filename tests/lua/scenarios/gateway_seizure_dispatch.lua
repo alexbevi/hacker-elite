@@ -35,6 +35,10 @@ local function run()
     unchanged(provider)
   end
 
+  local warning = "seizure-proximity-incomplete"
+  assert(host.prepare(warning, "") == "host-error", "A warning returned without applying its increment")
+  unchanged(warning)
+
   local incomplete = "seizure-handler-incomplete"
   assert(host.prepare(incomplete, "") == "host-error", "The incomplete handler must return before rejection")
   unchanged(incomplete)

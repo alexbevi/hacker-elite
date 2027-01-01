@@ -14,9 +14,9 @@ std::int32_t integer(const ScriptValue &value) {
     require(n >= INT32_MIN && n <= INT32_MAX); return std::int32_t(n);
 }
 }
-std::int32_t applyGatewayWarningProximity(const ContentSet &content, std::int32_t proximity, std::int32_t increment,
+std::int32_t applyGatewayWarningProximity(const ContentSet &content, std::string_view target, std::int32_t proximity,
+                                         std::int32_t increment,
                                          ScriptCancellation cancellation) {
-    constexpr auto target = "hacker-elite:world.gateway-warning-proximity";
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto apply = exports.find("apply");

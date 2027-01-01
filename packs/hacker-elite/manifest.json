@@ -313,6 +313,7 @@
     "gateway-seizure-effects-v1",
     "gateway-seizure-selector-v1",
     "pack-gateway-seizure-selector-v1",
+    "pack-gateway-warning-effects-v1",
     "legacy-seizure-effects-v1",
     "financial-record-v1",
     "financial-record-bank-index-v1",
@@ -4596,6 +4597,14 @@
       "state_schema": null,
       "exports": {
         "run": {"function": "run", "arguments": [], "result": "nil"}
+      }
+    },
+    "world.gateway-warning-legacy-effects": {
+      "script": "src/game/security/gateway_seizure_legacy_effects.lua",
+      "imports": ["gateway_seizure_effects"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "warn", "arguments": [], "result": "nil"}
       }
     },
     "world.gateway-seizure-subject": {

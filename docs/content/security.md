@@ -517,11 +517,17 @@ same named event before dispatch. The handler can read the captured stage,
 subject and gateway with `host.seizure_warning()`, `host.seizure_subject()`
 and `host.seizure_gateway_id()`.
 
-Handlers declaring `pack-gateway-seizure-selector-v1` call
-`host.select_gateway_warning(selector)` for a warning or
-`host.select_gateway_seizure(selector)` to prepare a resolution. These calls
-apply to the saved capture. Bare selector IDs resolve in the event's owning
-pack. Qualified IDs can also name a selector in the handler provider's pack.
+Handlers declaring `pack-gateway-warning-effects-v1` can stage a warning
+increment with `host.prepare_gateway_warning(selector)`, then apply it with
+`host.apply_gateway_warning(proximity_rule)`. The host checks that the captured
+proximity is still current and rejects missing or repeated application. The
+bundled handler uses `world.gateway-warning-proximity` for the projection.
+Handlers declaring `pack-gateway-seizure-selector-v1` can still use
+`host.select_gateway_warning(selector)` to do both steps. Resolution starts
+with `host.select_gateway_seizure(selector)`.
+
+These calls apply to the saved capture. Bare rule IDs resolve in the event's
+owning pack. Qualified IDs can also name a rule in the handler provider's pack.
 The bundled handler chooses
 [`world.gateway-seizure-selector`](../../packs/hacker-elite/src/game/security/gateway_seizure_selector.lua).
 The selector requires `gateway-seizure-selector-v1` and exports
@@ -542,6 +548,9 @@ for warnings. With `gateway-seizure-effects-v1`, they call
 for resolution. Earlier interfaces use
 `host.resolve_gateway_seizure(subject, gateway_id)` or `host.apply()`.
 These calls select the default selector through the compatibility path.
+The `world.gateway-warning-legacy-effects` behavior stages and applies warnings
+using the shared Lua projection choice. It requires
+`pack-gateway-warning-effects-v1` and exports `run() -> nil`.
 
 Starting in runtime v1265, legacy resolution runs the stateless
 [compatibility flow](../../packs/hacker-elite/src/game/security/gateway_seizure_legacy_effects.lua)

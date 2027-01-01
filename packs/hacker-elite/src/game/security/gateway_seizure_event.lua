@@ -9,7 +9,8 @@ local selector = "world.gateway-seizure-selector"
 
 local function dispatch()
   if host.seizure_warning() then
-    host.select_gateway_warning(selector)
+    host.prepare_gateway_warning(selector)
+    effects.complete_warning()
     return nil
   end
 

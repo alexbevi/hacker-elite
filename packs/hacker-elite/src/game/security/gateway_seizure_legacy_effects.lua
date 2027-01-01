@@ -7,4 +7,10 @@ local function run()
   return nil
 end
 
-return {run = run}
+local function warn()
+  host.prepare_gateway_warning()
+  effects.complete_warning()
+  return nil
+end
+
+return {run = run, warn = warn}

@@ -214,7 +214,18 @@ end}
             rule = dict(model["behaviors"][proximity_target], script="scripts/proximity.lua")
             manifest["requires"].append("gateway-warning-proximity-v1")
             manifest["behaviors"]["proximity"] = rule
-            manifest["replacements"][f"hacker-elite:{proximity_target}"] = "proximity"
+            if name == "seizure-proximity-selected":
+                manifest["requires"].append("pack-gateway-warning-effects-v1")
+                warning = folder / manifest["behaviors"]["gateway-seizure-warning"]["script"]
+                warning.write_text("""
+return {accepts = function(payload) return payload == "v1" end, dispatch = function()
+  host.prepare_gateway_warning("org.example.flow:selector")
+  host.apply_gateway_warning("org.example.flow:proximity")
+  return nil
+end}
+""", encoding="utf-8")
+            else:
+                manifest["replacements"][f"hacker-elite:{proximity_target}"] = "proximity"
             write_json(path, manifest)
             (folder / rule["script"]).write_text(f"""
 return {{apply = function(proximity, increment)
@@ -224,6 +235,10 @@ return {{apply = function(proximity, increment)
   {update}
 end}}
 """, encoding="utf-8")
+        incomplete = shutil.copytree(root / "seizure-proximity-selected", root / "seizure-proximity-incomplete")
+        warning = incomplete / "scripts/gateway-seizure-warning.lua"
+        warning.write_text(warning.read_text(encoding="utf-8").replace(
+            '  host.apply_gateway_warning("org.example.flow:proximity")\n', ""), encoding="utf-8")
         for name,source in {
             'declined': 'return {warning=function(n)return -3 end,resolve=function()host.outcome("none",0,0);return nil end}',
             'forced': 'return {warning=function(n)return 2 end,resolve=function()host.outcome(host.is_player() and \"disavow\" or \"none\",0,0);return nil end}',

@@ -11,4 +11,8 @@ local function complete(outcome)
   end
 end
 
-return {complete = complete}
+local function complete_warning()
+  host.apply_gateway_warning("world.gateway-warning-proximity")
+end
+
+return {complete = complete, complete_warning = complete_warning}

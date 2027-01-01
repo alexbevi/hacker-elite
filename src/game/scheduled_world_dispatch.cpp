@@ -1747,6 +1747,11 @@ public:
         actions.push_back({"seizure_subject", {}, String, [this](auto) { return _payload.name; }});
         actions.push_back({"seizure_gateway_id", {}, Integer,
             [this](auto) { return std::int64_t(_payload.gatewayId); }});
+        if (_warning && handler.requirements.contains("pack-gateway-warning-effects-v1")) {
+            actions.push_back(packRuleOperation("prepare_gateway_warning", Nil, owner, handler,
+                "Unavailable Gateway warning selector", [this](std::string_view selector) { return stageWarning(selector); }));
+            actions.push_back(warningProjectionBinding(owner, handler));
+        }
         if (_warning && selectsRule) {
             actions.push_back(packRuleOperation("select_gateway_warning", Nil, owner, handler,
                 "Unavailable Gateway warning selector", [this](std::string_view selector) { return warn(selector); }));
@@ -1807,10 +1812,20 @@ private:
                                "gateway-seizure-selector-v1", security._cancellation, args);
     }
 
+    ScriptHostFunction warningProjectionBinding(std::string_view owner, const ResolvedBehavior &handler) {
+        return packRuleOperation("apply_gateway_warning", ScriptKind::Nil, owner, handler,
+            "Unavailable Gateway warning proximity rule", [this](std::string_view rule) { return applyWarning(rule); });
+    }
+
     ScriptValue warn(std::string_view selector = legacySelector) {
-        if (_applied) throw std::runtime_error("Duplicate pack event effect");
-        applyWarning(selectRule(selector));
-        _applied = true;
+        const auto &security = _dispatch._security;
+        constexpr auto flow = "hacker-elite:world.gateway-warning-legacy-effects";
+        const auto &content = *security._content;
+        invokeCheckedPackEffect(content, flow, "pack-gateway-warning-effects-v1", {
+            {"prepare_gateway_warning", {}, ScriptKind::Nil, [this, selector](auto) { return stageWarning(selector); }},
+            warningProjectionBinding("hacker-elite", content.behavior(flow)),
+        }, security._cancellation);
+        if (!_applied) throw std::runtime_error("Legacy Gateway warning omitted its effect");
         return {};
     }
 
@@ -1865,7 +1880,8 @@ private:
     }
 
     bool playerSubject() const;
-    void applyWarning(std::string_view target);
+    ScriptValue stageWarning(std::string_view selector);
+    ScriptValue applyWarning(std::string_view target);
     GatewaySeizureOutcome resolve(std::string_view target);
     void applyEscape(const GatewaySeizureOutcome &outcome);
     void captureDisavowal(std::string producer, std::string key);
@@ -1873,6 +1889,10 @@ private:
     ScheduledDispatch &_dispatch;
     const GatewaySeizureEventData &_payload;
     const bool _warning;
+    struct Warning {
+        std::int32_t proximity, increment;
+    };
+    std::optional<Warning> _preparedWarning;
     std::optional<GatewaySeizureOutcome> _prepared;
     bool _applied = false;
 };
@@ -1888,13 +1908,28 @@ bool SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::playerSubject() co
     return std::get<bool>(rule->invoke("classify", args, security._cancellation));
 }
 
-void SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::applyWarning(std::string_view target) {
-    auto &gateway = _dispatch._after.gateway;
+ScriptValue SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::stageWarning(std::string_view selector) {
+    if (_applied || _preparedWarning) throw std::runtime_error("Duplicate Gateway warning preparation");
+    const auto &gateway = _dispatch._after.gateway;
     if (!gateway.proximity) throw std::runtime_error("Gateway proximity history is unknown");
     const auto &security = _dispatch._security;
+    const auto target = selectRule(selector);
     GatewaySeizureRule rule(*security._content, target, security._cancellation);
     const auto delta = rule.warning({playerSubject(), _payload.gatewayId, gateway.instanceId}, *gateway.proximity);
-    gateway.proximity = applyGatewayWarningProximity(*security._content, *gateway.proximity, delta, security._cancellation);
+    _preparedWarning = Warning{*gateway.proximity, delta};
+    return {};
+}
+
+ScriptValue SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::applyWarning(std::string_view target) {
+    auto &gateway = _dispatch._after.gateway;
+    if (_applied || !_preparedWarning || gateway.proximity != _preparedWarning->proximity)
+        throw std::runtime_error("Gateway warning requires its prepared proximity");
+    const auto &security = _dispatch._security;
+    gateway.proximity = applyGatewayWarningProximity(*security._content, target, _preparedWarning->proximity,
+                                                     _preparedWarning->increment, security._cancellation);
+    _preparedWarning.reset();
+    _applied = true;
+    return {};
 }
 
 GatewaySeizureOutcome SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::resolve(std::string_view target) {
