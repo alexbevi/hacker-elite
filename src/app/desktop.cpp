@@ -2675,18 +2675,47 @@ void Desktop::ActiveRemotePage::dispatchPresentationTimers(std::uint32_t now) {
             pageTarget(page)->dispatchPresentationTimers(now);
     }, _page);
 }
-Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::earlyEvent(const SDL_Event &event, std::uint32_t now) {
-    if (auto *bank = bankMenu())
-        return bank->bankKey(event) ? EventResult::Handled : EventResult::Unhandled;
-    if (auto *service = get<PublicServicePage>(); service && service->isContact() && event.type == SDL_EVENT_KEY_DOWN)
-        return service->event(event, now) ? EventResult::Handled : EventResult::Unhandled;
-    auto *page = dynamic_cast<RemotePageInput *>(presentation<PanePresentation>(_page));
-    if (!page)
-        return EventResult::Unhandled;
+namespace {
+constexpr auto remotePageInputTarget = "hacker-elite:desktop-remote-page-input";
+}
 
-    const auto *view = get<RemoteView>();
-    const auto handled = view && view->editableForm() ? EventResult::HandledWithTaskRefresh : EventResult::Handled;
-    return page->event(event, now) ? handled : EventResult::Unhandled;
+Desktop::ActiveRemotePage::EventResult Desktop::ActiveRemotePage::earlyEvent(Desktop &desktop, const SDL_Event &event,
+                                                                           std::uint32_t now) {
+    auto &policy = desktop._inputRouting.remotePage;
+    if (!policy) return EventResult::Unhandled;
+
+    auto *bank = bankMenu();
+    auto *service = get<PublicServicePage>();
+    const bool contact = service && service->isContact();
+    auto *page = dynamic_cast<RemotePageInput *>(presentation<PanePresentation>(_page));
+    if (!bank && !contact && !page) return EventResult::Unhandled;
+
+    std::string adapter = "page";
+    if (bank) adapter = "bank-menu";
+    else if (contact) adapter = "company-contacts";
+    else if (const auto *view = get<RemoteView>(); view && view->editableForm()) adapter = "editable-page";
+
+    bool refresh;
+    try {
+        const std::array<ScriptValue, 2> args{
+            std::move(adapter), std::string(event.type == SDL_EVENT_KEY_DOWN ? "key-down" : "other"),
+        };
+        const auto route = std::get<std::string>(policy->invoke("route", args));
+        if (route.empty()) return EventResult::Unhandled;
+        if (route != "deliver" && route != "deliver-refresh")
+            throw std::runtime_error("Unknown Desktop remote page input route");
+        refresh = route == "deliver-refresh";
+    } catch (const std::exception &error) {
+        policy.reset();
+        desktop.record(remotePageInputTarget, error.what());
+        desktop._viewFailure = true;
+        return EventResult::Unhandled;
+    }
+
+    const auto accepted = refresh ? EventResult::HandledWithTaskRefresh : EventResult::Handled;
+    if (bank) return bank->bankKey(event) ? accepted : EventResult::Unhandled;
+    if (contact) return service->event(event, now) ? accepted : EventResult::Unhandled;
+    return page->event(event, now) ? accepted : EventResult::Unhandled;
 }
 bool Desktop::ActiveRemotePage::formEvent(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter) {
     const auto deliver = [&]<class Page>(FormInput owner, std::string_view operation, Page &page) {
@@ -4927,7 +4956,7 @@ std::vector<Desktop::InputHandler> Desktop::selectEarlyInput(const ContentSet &c
         }},
         {"remote-page", [](Desktop &d, const SDL_Event &event, std::uint32_t now, bool) {
             using RemoteEvent = ActiveRemotePage::EventResult;
-            const auto result = d._remotePage.earlyEvent(event, now);
+            const auto result = d._remotePage.earlyEvent(d, event, now);
             if (result == RemoteEvent::Unhandled) return false;
             const auto route = result == RemoteEvent::HandledWithTaskRefresh
                 ? EarlyInputRoute::RemotePageRefresh : EarlyInputRoute::RemotePage;
@@ -5264,6 +5293,9 @@ Desktop::InputRouting Desktop::selectInputRouting(const ContentSet &content, boo
     }, [] {});
     routing.capture = select(pointerCaptureTarget, "route", [&](const auto &error) {
         record(pointerCaptureTarget, error.what());
+    }, [] {});
+    routing.remotePage = select(remotePageInputTarget, "route", [&](const auto &error) {
+        record(remotePageInputTarget, error.what());
     }, [] {});
     routing.local = select(localInputTarget, "route", [&](const auto &) { reportLocalInputFailure(); }, [] {});
     routing.task = select(taskInputTarget, "order", [&](const auto &error) { record(taskInputTarget, error.what()); }, [] {});

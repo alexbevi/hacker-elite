@@ -97,6 +97,17 @@ def fixtures(root, base):
     model=json.loads((base/'manifest.json').read_text())
     no_offers(root, model)
     bank_aliases(root, base, model)
+    teller = root / "teller"
+    routing = json.loads((teller / "aliases.json").read_text())
+    routing["views"]["input"] = {
+        "script": "skip-bank-keys.lua", "replaces": "hacker-elite:desktop-remote-page-input",
+    }
+    source = (base / "src/app/desktop/remote_page_input.lua").read_text(encoding="utf-8")
+    (teller / "skip-bank-keys.lua").write_text(source.replace(
+        'local function route(adapter, event)\n',
+        'local function route(adapter, event)\n  if adapter == "bank-menu" then return "" end\n',
+    ), encoding="utf-8")
+    write_json(teller / "routing-skip-keys.json", routing)
     bank_navigation_pack(root, model["version"], "redirect-account")
     for case, missing in (("repay-only", "borrowing"), ("borrow-only", "repayment")):
         folder = shutil.copytree(base, root / case)

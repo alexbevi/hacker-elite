@@ -2154,6 +2154,18 @@ retains the checked callbacks for delivery. An invalid reload keeps the
 active orders. Startup uses the native recovery orders if this view is absent
 or invalid.
 
+The retained [remote-page input view](../../packs/hacker-elite/src/app/desktop/remote_page_input.lua)
+exports `route(adapter, event)` for the `remote-page` handler. Adapters are
+`bank-menu`, `company-contacts`, `editable-page` and `page`. Events are
+`key-down` or `other`. Return `deliver` or `deliver-refresh` to use the live
+adapter, or an empty string to continue input routing without delivering to
+it. If the adapter handles the event, the choice selects the matching early
+input services above. The bundled view sends only key presses to bank menus
+and company contacts and requests a task refresh for editable remote pages.
+The adapters still validate window identity, authorization and focus. An
+invalid result disables the policy and reports a view error. Layer reload
+can replace the policy while the current page stays open.
+
 The retained [task window input view](../../packs/hacker-elite/src/ui/tasks/window_input.lua)
 supplies `order(slot, kind, modal, ...)` for `file-tool` and `ip-lookup`. The
 trailing arguments are the capabilities of live windows registered for the

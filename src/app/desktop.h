@@ -584,7 +584,7 @@ private:
         void update(std::uint32_t now);
         void dispatchPresentationTimers(std::uint32_t now);
         enum class EventResult { Unhandled, Handled, HandledWithTaskRefresh };
-        EventResult earlyEvent(const SDL_Event &event, std::uint32_t now);
+        EventResult earlyEvent(Desktop &desktop, const SDL_Event &event, std::uint32_t now);
         bool formEvent(Desktop &desktop, const SDL_Event &event, std::uint32_t now, bool enter);
         void draw();
 
@@ -788,7 +788,7 @@ private:
         std::vector<InputPreparation> preparation;
         std::vector<InputFollowup> followups;
         EarlyInputServices earlyServices;
-        std::unique_ptr<ScriptProgram> task, local, form, earlyForm, capture;
+        std::unique_ptr<ScriptProgram> task, local, form, earlyForm, capture, remotePage;
     };
     std::vector<InputPreparation> selectInputPreparation(const ContentSet &content, bool recover);
     std::vector<InputHandler> selectEarlyInput(const ContentSet &content, bool recover);
