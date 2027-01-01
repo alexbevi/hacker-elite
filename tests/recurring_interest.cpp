@@ -962,9 +962,19 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
         verify(loaded);
         require(disk(fixture.home) == saved, "A replacement handler wrote the saved checkpoint");
     };
-    verifyReplacement("growth-handler-legacy", [&](const SessionState &loaded) {
-        require(loaded.sameWorld(restored), "The legacy handler diverged on tied growth");
-    });
+    const auto source = Detail::readFile(fixture.home.parent_path() / "registered_company_growth.lua", 65536);
+    const auto verifyLegacy = [&](std::string_view provider, const SessionState &named) {
+        verifyReplacement(provider, [&](const SessionState &loaded) {
+            ScriptProgram replay(std::string(source.begin(), source.end()), "registered_company_growth.lua", {
+                {"same_world", {}, ScriptKind::Boolean, [&](auto) { return loaded.sameWorld(named); }},
+            });
+            replay.invoke("verify_legacy_rules");
+        });
+    };
+    verifyLegacy("growth-handler-legacy", restored);
+    std::optional<SessionState> namedGrowth;
+    verifyReplacement("growth-custom", [&](const SessionState &loaded) { namedGrowth = loaded; });
+    verifyLegacy("growth-legacy-selected", *namedGrowth);
     verifyReplacement("growth-handler-combined", [&](const SessionState &loaded) {
         require(loaded.sameWorld(restored), "The combined handler diverged on tied growth");
     });
@@ -975,7 +985,6 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
                     std::ranges::count_if(loaded.worldSchedule->events, isCompanyGrowth) == 2,
                 "The replacement handler could not defer growth while the tied fee ran");
     });
-    const auto source = Detail::readFile(fixture.home.parent_path() / "registered_company_growth.lua", 65536);
     const auto verifyTraversal = [&](const SessionState &loaded, const char *entry,
                                      std::span<const ScriptValue> args = {}) {
         using enum ScriptKind;

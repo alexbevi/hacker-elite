@@ -19,6 +19,11 @@ local function verify_active_month()
   return nil
 end
 
+local function verify_legacy_rules()
+  assert(host.same_world(), "Legacy rule selection changed stock, RNG, tied fees, or successors")
+  return nil
+end
+
 local function verify_traversal(reordered)
   assert(host.same_other_effects(), "Growth traversal changed the tied fee or the saved successors")
   assert(host.same_companies() == (not reordered), "Growth traversal produced the wrong stock history")
@@ -30,5 +35,6 @@ return {
   run = run,
   verify_indices = verify_indices,
   verify_active_month = verify_active_month,
+  verify_legacy_rules = verify_legacy_rules,
   verify_traversal = verify_traversal,
 }

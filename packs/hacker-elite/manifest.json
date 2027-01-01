@@ -250,6 +250,7 @@
     "company-stock-v1",
     "company-stock-active-month-v1",
     "company-growth-v1",
+    "company-growth-legacy-rules-v1",
     "company-growth-indices-v1",
     "company-growth-traversal-v1",
     "legacy-company-growth-flow-v1",
@@ -3394,6 +3395,13 @@
         "dispatch": {"function": "dispatch", "arguments": ["string", "integer", "integer"], "result": "nil"}
       },
       "state_schema": null
+    },
+    "world.company-growth-legacy-rules": {
+      "script": "src/game/world/company_growth_legacy_rules.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
+      }
     },
     "world.company-growth-compatibility": {
       "script": "src/game/world/company_growth_compatibility.lua",

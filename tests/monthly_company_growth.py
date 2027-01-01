@@ -304,6 +304,25 @@ end}
         fee = "events.membership-fee"
         legacy = "host.apply(); host.reschedule(host.next_deadline())"
         handler_pack(root / "growth-handler-legacy", model, growth, legacy)
+        selected = root / "growth-legacy-selected"
+        shutil.copytree(custom, selected)
+        selected_manifest = json.loads((selected / "manifest.json").read_text())
+        selected_manifest["requires"].remove("pack-company-stock-effects-v1")
+        selected_manifest["requires"].remove("pack-event-cadence-v1")
+        selected_manifest["requires"].append("company-growth-legacy-rules-v1")
+        selector = "world.company-growth-legacy-rules"
+        selected_manifest["behaviors"]["rules"] = dict(model["behaviors"][selector], script="scripts/rules.lua")
+        selected_manifest["replacements"] = {
+            f"hacker-elite:{growth}": "event",
+            f"hacker-elite:{selector}": "rules",
+        }
+        write_json(selected / "manifest.json", selected_manifest)
+        (selected / "scripts/event.lua").write_text(
+            'return {accepts = function(payload) return payload == "" end, '
+            f'dispatch = function() {legacy}; return nil end}}', encoding="utf-8")
+        (selected / "scripts/rules.lua").write_text(
+            'return {select = function() host.bind("org.example.flow:growth", "org.example.flow:stock"); return nil end}',
+            encoding="utf-8")
         denied = root / "growth-routing-denied"
         handler_pack(denied, model, growth, legacy)
         manifest_path = denied / "manifest.json"

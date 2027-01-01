@@ -69,6 +69,7 @@
   "company-administrators-v2": ["behaviors-v1"],
   "company-factory-v1": ["company-world-v1"],
   "company-growth-effects-v1": ["company-growth-v1"],
+  "company-growth-legacy-rules-v1": ["company-growth-v1", "company-stock-v1"],
   "company-growth-order-v1": ["company-growth-v1"],
   "company-growth-indices-v1": ["company-growth-v1"],
   "company-growth-traversal-v1": ["behaviors-v1"],

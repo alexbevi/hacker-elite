@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/company_stock.h"
+#include "engine/event_cadence.h"
 #include "game/game_date.h"
 #include "engine/legacy_recurring_event.h"
 #include "engine/pack_rule.h"
 #include "scripts/extended_math.h"
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <numeric>
 
 namespace HackerElite {
@@ -47,6 +49,12 @@ void validateGrowth(const ResolvedBehavior &selected) {
         (apply->second.arguments == std::vector{Integer} && apply->second.result == Nil));
     require(advance == exports.end() ||
         (advance->second.arguments == std::vector{Integer} && advance->second.result == Integer));
+}
+
+std::uint32_t legacyGrowthDeadline(const ContentSet &content, std::string_view growth, std::uint32_t date,
+                                   const ScriptCancellation &cancellation) {
+    validateGrowth(content.behavior(growth));
+    return packEventCadence(content, growth, {date, false}, nullptr, cancellation);
 }
 
 std::unique_ptr<BehaviorInstance> activateGrowth(const ContentSet &content, std::string_view target,
@@ -149,15 +157,6 @@ bool companyGrowthSeedAllowed(const ContentSet &content, std::string_view target
     const auto allowed = std::get<bool>(rule->invoke("seed_allowed", args, cancellation));
     require(!allowed || (companies > 0 && histories == companies));
     return allowed;
-}
-
-std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t date, bool initial,
-                                    ScriptCancellation cancellation) {
-    auto rule = activateGrowth(content, companyGrowthTarget, {}, cancellation);
-    const std::array<ScriptValue, 2> args{std::int64_t(date), initial};
-    const auto next = std::get<std::int64_t>(rule->invoke("next_deadline", args, cancellation));
-    require(next > 0 && next <= UINT32_MAX && (initial ? next >= date : next > date));
-    return static_cast<std::uint32_t>(next);
 }
 
 CompanyGrowthPlan::Stock CompanyGrowthPlan::currentStock(const SessionCompany &company) {
@@ -346,15 +345,28 @@ void bindCompanyStockEvent(std::vector<ScriptHostFunction> &actions, std::option
         return;
     }
 
+    const auto selection = std::make_shared<std::array<std::string, 2>>();
+    const auto legacyRules = [&content, cancellation, selection]() -> const auto & {
+        if (selection->front().empty())
+            selectPackPolicyTargets(content, "hacker-elite:world.company-growth-legacy-rules",
+                                    "company-growth-legacy-rules-v1", *selection, cancellation);
+        return *selection;
+    };
     bindLegacyRecurringEvent(actions,
         {"grow_companies", "company_growth_deadline",
-         [apply] { apply(companyGrowthTarget, stockTarget); },
+         [apply, legacyRules] {
+             const auto &[growth, stock] = legacyRules();
+             apply(growth, stock);
+         },
          [&plan] { return plan.has_value(); },
-         [&content, cancellation](auto date) { return companyGrowthDeadline(content, date, false, cancellation); }},
+         [&content, legacyRules, cancellation](auto date) {
+             return legacyGrowthDeadline(content, legacyRules().front(), date, cancellation);
+         }},
         originalDate);
     if (handler.requirements.contains("company-growth-effects-v1")) {
-        actions.push_back({"prepare_company_growth", {}, Integer, [prepare](auto) {
-            return prepare(companyGrowthTarget, stockTarget);
+        actions.push_back({"prepare_company_growth", {}, Integer, [prepare, legacyRules](auto) {
+            const auto &[growth, stock] = legacyRules();
+            return prepare(growth, stock);
         }});
         bindSteps("apply_company_growth");
     }

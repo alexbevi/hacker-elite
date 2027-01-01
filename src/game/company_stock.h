@@ -12,8 +12,6 @@ void growCompanyStock(const ContentSet &content, SessionCompany &company, std::u
 bool companyGrowthFactsKnown(const SessionState &state);
 bool companyGrowthSeedAllowed(const ContentSet &content, std::string_view target, const SessionState &state,
                               ScriptCancellation cancellation = {});
-std::uint32_t companyGrowthDeadline(const ContentSet &content, std::uint32_t date, bool initial,
-                                    ScriptCancellation cancellation = {});
 struct WorldEvent;
 class CompanyGrowthPlan {
 public:

@@ -371,8 +371,14 @@ consume individual updates with `host.prepare_company_growth()` and
 `host.apply_company_growth()`, then publish RNG with
 `host.publish_company_growth_rng()`. Other earlier handlers can use
 `host.grow_companies()` and `host.company_growth_deadline(date)` or the
-original event's `host.apply()` and `host.next_deadline()`. The behavior requires
-`company-growth-v1` and declares no provider state. `next_deadline(date, initial) -> integer`
+original event's `host.apply()` and `host.next_deadline()`. These operations use
+[`world.company-growth-legacy-rules`](../../packs/hacker-elite/src/game/world/company_growth_legacy_rules.lua),
+a stateless `company-growth-legacy-rules-v1` selector with `select() -> nil`.
+It calls `host.bind(growth, stock)` with bare Hacker Elite IDs or qualified IDs
+in Hacker Elite or the selector provider's pack. One selected pair applies
+throughout the dispatch. The bundled selector binds `world.company-growth` and
+`world.company-stock`. The growth behavior requires `company-growth-v1` and
+declares no provider state. `next_deadline(date, initial) -> integer`
 receives the opening date for a missing event and the recorded deadline on
 recurrence. The default uses the opening date for new worlds. A restored
 world with known history and no event starts on day one of the next month
