@@ -319,11 +319,11 @@ It requires `person-legal-rule-selector-v1` and exports
 once with a bare name in Hacker Elite or a qualified name in Hacker Elite or
 the selector provider's pack. The bundled selector binds `world.person-legal`.
 
-Opening converts legacy rows in place, preserving the subject, reason,
-optional arrest address, wrapped date, deadline and insertion sequence.
-The event's saved deadline controls dispatch, and news uses the processing
-date. A later arrest still assigns status after a shooting. Default warnings
-leave person/address resolution, proximity and RNG untouched.
+[Saved legal events](sessions.md#saved-person-legal-events-and-news) retain
+their captured subject and payload. The saved deadline controls dispatch, and
+news uses the processing date. A later arrest still assigns status after a
+shooting. Default warnings leave person/address resolution, proximity and RNG
+untouched.
 
 GameSession retains the complete before/after worlds for presentation preflight.
 Queue removal, canonical Player/person/mailbox status, administrator replacement,
@@ -563,9 +563,9 @@ The compatibility flow records disavowal reasons under
 that disagrees with the outcome, or failing after staging it rejects the
 pending update.
 
-Opening converts typed rows while preserving dates,
-insertion order and the captured seizure data. Warning requires known current
-proximity and evaluates its update using the preceding candidate value. It does
+[Saved seizure events](sessions.md#stateless-pack-events) retain their captured
+payload and queue position. Warning requires known current proximity and
+evaluates its update using the preceding candidate value. It does
 not resolve the captured name or compare IDs. Seizure resolves canonical PLAYER
 or a member of the saved actor cohort before invoking selected resolve. Unknown
 names reject; a non-Player none outcome consumes the event without changing status.

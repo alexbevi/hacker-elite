@@ -5,47 +5,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace HackerElite {
-std::string_view worldEventKindName(WorldEventKind kind) {
-    switch (kind) {
-    case WorldEventKind::Pack: return "pack";
-    case WorldEventKind::GatewaySeizure: return gatewaySeizureEventName;
-    case WorldEventKind::GatewaySeizureWarning: return gatewaySeizureWarningEventName;
-    case WorldEventKind::Arrest: return arrestEventName;
-    case WorldEventKind::ArrestWarning: return arrestWarningEventName;
-    case WorldEventKind::ShotByFeds: return shootingEventName;
-    case WorldEventKind::ShotByFedsWarning: return shootingWarningEventName;
-    }
-    return {};
-}
-
-void upgradeLegacyWorldSchedule(WorldSchedule &schedule) {
-    if (std::ranges::all_of(schedule.events, [](const auto &event) { return event.kind == WorldEventKind::Pack; }))
-        return;
-
-    using namespace SessionRecordCodec;
-    auto upgraded = schedule.events;
-    for (auto &event : upgraded) {
-        if (event.kind == WorldEventKind::Pack) continue;
-        validateLegacyWorldEvent(event);
-        const auto payload = event.seizure || event.legal ? attachedEventPayload : std::string_view{};
-        event = WorldEvent{.kind = WorldEventKind::Pack, .date = event.date, .sequence = event.sequence,
-            .seizure = std::move(event.seizure), .legal = std::move(event.legal),
-            .pack = PackEvent{std::string(basePackId), std::string(worldEventKindName(event.kind)),
-                              std::string(payload), true}};
-    }
-    schedule.events.swap(upgraded);
-}
-} // namespace HackerElite
-
 namespace HackerElite::SessionRecordCodec {
-void validateLegacyWorldEvent(const WorldEvent &event) {
-    const auto kind = event.kind;
-    require(kind != WorldEventKind::Pack && !event.pack && !worldEventKindName(kind).empty() &&
-            event.date && event.sequence);
-    validateWorldEventAttachments(event);
-}
-
 namespace {
 struct LegacyRecurringRow {
     std::string_view name;
@@ -133,11 +93,9 @@ PlotScene plotSceneValue(const Json &value) {
 Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
     for (const auto &event : schedule.events) {
-        Json item{{"kind", worldEventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence}};
-        if (event.pack) {
-            if (event.pack->stateless) item["kind"] = "pack-stateless";
-            item["pack"] = {{"owner", event.pack->owner}, {"name", event.pack->name}, {"payload", event.pack->payload}};
-        }
+        const auto &pack = *event.pack;
+        Json item{{"kind", pack.stateless ? "pack-stateless" : "pack"}, {"date", event.date}, {"sequence", event.sequence},
+                  {"pack", {{"owner", pack.owner}, {"name", pack.name}, {"payload", pack.payload}}}};
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
         if (event.legal) item["legal"] = legalJson(*event.legal, isArrestEvent(event) || isArrestWarningEvent(event));
         events.push_back(std::move(item));
@@ -235,24 +193,22 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 fields(item, {"kind", "date", "sequence", "plot"});
                 return retiredPackEvent(item, kind, plotSceneJson(plotSceneValue(item.at("plot"))).dump());
             }
-            const bool seizure = kind == gatewaySeizureEventName || kind == gatewaySeizureWarningEventName;
+            const bool seizureWarning = kind == gatewaySeizureWarningEventName;
+            if (seizureWarning || kind == gatewaySeizureEventName) {
+                require(version >= 36);
+                fields(item, {"kind", "date", "sequence", "seizure"});
+                auto event = retiredPackEvent(item, kind, std::string(attachedEventPayload));
+                event.seizure = seizureValue(item.at("seizure"), version, seizureWarning);
+                return event;
+            }
             const bool arrest = kind == arrestEventName || kind == arrestWarningEventName;
             const bool shooting = kind == shootingEventName || kind == shootingWarningEventName;
-            const bool legal = arrest || shooting;
-            fields(item, {"kind", "date", "sequence"},
-                version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr);
-            std::optional<WorldEventKind> parsed;
-            for (const auto candidate : {WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
-                    WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
-                    WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning})
-                if (kind == worldEventKindName(candidate)) parsed = candidate;
-            require(parsed && (!seizure || version >= 36) && (!legal || version >= 46) &&
-                    item.at("sequence").is_number_unsigned());
-            return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
-                seizure ? std::optional(seizureValue(item.at("seizure"), version,
-                    *parsed == WorldEventKind::GatewaySeizureWarning)) : std::nullopt,
-                legal ? std::optional(legalValue(item.at("legal"), version, arrest,
-                    *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt};
+            require(version >= 46 && (arrest || shooting));
+            fields(item, {"kind", "date", "sequence", "legal"});
+            auto event = retiredPackEvent(item, kind, std::string(attachedEventPayload));
+            const bool warning = kind == arrestWarningEventName || kind == shootingWarningEventName;
+            event.legal = legalValue(item.at("legal"), version, arrest, warning);
+            return event;
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256);
     if (version >= packRecordVersion && value.contains("records")) {
         const auto &records = value.at("records");

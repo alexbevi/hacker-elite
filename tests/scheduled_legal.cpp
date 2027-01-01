@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include "administrator_world_fixture.h"
 #include "game/session_record.h"
 #include "game/game_session.h"
@@ -150,11 +151,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         require(archived && archived->state.worldSchedule, "Pending legal checkpoint is absent");
         GameSession game;
         auto failedOpening = prepareSession(storage, late, profile(late), {}, {}, nullptr, read);
-        auto expectedQueue = *archived->state.worldSchedule;
-        require(std::ranges::any_of(expectedQueue.events, [](const WorldEvent &event) {
-                    return !event.pack && isPersonLegalEvent(event) && event.legal;
-                }), "The saved legacy legal fixture was not selected");
-        upgradeLegacyWorldSchedule(expectedQueue);
+        const auto &expectedQueue = *archived->state.worldSchedule;
+        require(std::ranges::count_if(expectedQueue.events, isPersonLegalEvent) == 6,
+                "Inspection lost a captured legal event");
         require(failedOpening.state()->worldSchedule == expectedQueue,
                 "Restore reordered queued legal events or changed their deadlines");
         game.publish(failedOpening, late);
@@ -322,13 +321,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         state.worldSchedule->insertLegal(arrestWarningEventName, state.date - 1, warning);
         state.worldSchedule->insertLegal(shootingEventName, state.date, payload(state));
         state.worldSchedule->insertLegal(arrestEventName, *warning.wrappedDate, payload(state));
-        for (auto &event : state.worldSchedule->events) {
-            if (!event.legal) continue;
-            event.kind = Test::legacyFixtureEventKind(event);
-            event.pack.reset();
-        }
-        SessionStorage storage(root/"pending");
-        game.save(storage,rules);
+        const auto home = root / "pending";
+        SessionStorage storage(home);
+        game.save(storage, rules);
+        const auto saved = storage.load(state.profile, rules);
+        require(saved.has_value(), "Could not write the historical legal fixture");
+        Test::writeLegacyAttachedRows(home / ("Agent.state" + std::to_string(saved->slot)), saved->record, "legal");
     }
     std::cout << "Scheduled legal order, full births, stable owners, checked rollback and saved continuation passed\n";
 }

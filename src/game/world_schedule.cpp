@@ -77,6 +77,19 @@ void validatePackEvent(const WorldEvent &event) {
 }
 } // namespace
 
+std::string_view worldEventKindName(WorldEventKind kind) {
+    switch (kind) {
+    case WorldEventKind::Pack: return "pack";
+    case WorldEventKind::GatewaySeizure: return gatewaySeizureEventName;
+    case WorldEventKind::GatewaySeizureWarning: return gatewaySeizureWarningEventName;
+    case WorldEventKind::Arrest: return arrestEventName;
+    case WorldEventKind::ArrestWarning: return arrestWarningEventName;
+    case WorldEventKind::ShotByFeds: return shootingEventName;
+    case WorldEventKind::ShotByFedsWarning: return shootingWarningEventName;
+    }
+    return {};
+}
+
 void validateWorldEventAttachments(const WorldEvent &event) {
     require(isGatewaySeizureEvent(event) == event.seizure.has_value());
     require(isPersonLegalEvent(event) == event.legal.has_value());
@@ -269,10 +282,6 @@ struct WorldSchedule::InsertionRule {
 void WorldSchedule::selectInsertion(const ContentSet &content) {
     auto selection = content.selectionIdentity();
     if (_insertion && _insertion->selection == selection) return;
-    require(std::ranges::all_of(events, [](const WorldEvent &event) {
-        return event.kind == WorldEventKind::Pack && event.pack;
-    }));
-
     std::array<std::string, 1> policy;
     selectPackPolicyTargets(content, "hacker-elite:world.queue-policy-selector", "queue-policy-selection-v1", policy);
     std::array<std::string, 3> targets;
@@ -439,8 +448,7 @@ void WorldSchedule::validate() const {
     }
     std::uint32_t latestDate = 0;
     for (const auto &event : events) {
-        if (event.kind == WorldEventKind::Pack) validatePackEvent(event);
-        else SessionRecordCodec::validateLegacyWorldEvent(event);
+        validatePackEvent(event);
         if (event.pack && !event.pack->stateless) require(records.contains(event.pack->owner));
         require(event.sequence < nextSequence && seen.insert(event.sequence).second);
         require(latestDate <= std::uint64_t(event.date) + 1);

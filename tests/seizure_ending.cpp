@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include "desktop_input.h"
 #include "app/frontend.h"
 #include "game/bank_robbery_admission.h"
@@ -90,15 +91,13 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
             return events;
         };
         const auto savedEvents = seizureEvents(*seed.worldSchedule);
-        if (failed) {
-            for (auto &event : seed.worldSchedule->events) {
-                if (!event.seizure) continue;
-                event.kind = Test::legacyFixtureEventKind(event);
-                event.pack.reset();
-            }
-        }
         SessionStorage storage(home);
         storage.save(seed, rules);
+        if (failed) {
+            const auto saved = storage.load(profile, rules);
+            require(saved.has_value(), "Could not write the historical seizure fixture");
+            Test::writeLegacyAttachedRows(home / ("Agent.state" + std::to_string(saved->slot)), saved->record, "seizure");
+        }
         const auto disk = files(home);
         auto opening = prepareSession(storage, rules, profile, {});
         require(seizureEvents(*opening.state()->worldSchedule) == savedEvents && files(home) == disk,

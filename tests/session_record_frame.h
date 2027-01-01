@@ -39,6 +39,20 @@ inline void convertToLegacyRecurringRows(nlohmann::json &body, std::initializer_
     }
 }
 
+inline void convertToLegacyAttachedRows(nlohmann::json &body, std::string_view attachment) {
+    bool found = false;
+    for (auto &row : body.at("state").at("world_schedule").at("events")) {
+        if (!row.contains(attachment)) continue;
+        const auto &pack = row.at("pack");
+        if (row.at("kind") != "pack-stateless" || pack.at("owner") != "hacker-elite" || pack.at("payload") != "v1")
+            throw std::runtime_error("Invalid attached event fixture");
+        row["kind"] = pack.at("name");
+        row.erase("pack");
+        found = true;
+    }
+    if (!found) throw std::runtime_error("Missing attached event in saved fixture");
+}
+
 inline void convertToLegacyNpcAttemptRows(nlohmann::json &body) {
     bool found = false;
     for (auto &row : body.at("state").at("world_schedule").at("events")) {
@@ -82,4 +96,12 @@ inline void writeLegacyRecurringRows(const std::filesystem::path &path, std::spa
     convertToLegacyRecurringRows(body, names);
     writeSessionWireFrame(path, body);
 }
+
+inline void writeLegacyAttachedRows(const std::filesystem::path &path, std::span<const std::uint8_t> record,
+                                    std::string_view attachment) {
+    auto body = nlohmann::json::parse(record.begin() + 8, record.end() - 4);
+    convertToLegacyAttachedRows(body, attachment);
+    writeSessionWireFrame(path, body);
+}
+
 }

@@ -74,6 +74,5 @@ Json packPayloadValue(std::string_view payload);
 
 Json scheduleJson(const WorldSchedule &schedule);
 WorldSchedule scheduleValue(const Json &value, unsigned version);
-void validateLegacyWorldEvent(const WorldEvent &event);
 unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value);
 } // namespace HackerElite::SessionRecordCodec

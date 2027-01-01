@@ -2817,10 +2817,10 @@ composition and recurring UI acceptance remain open.
 
 Body 46 introduced typed arrest, arrest-warning, shot-by-feds and
 shot-by-feds-warning rows in [WorldSchedule](../../src/game/world_schedule.h).
-Opening converts them to body 150 pack events with the same deadline,
-insertion sequence and structured legal payload. The payload requires a raw
-name and a SessionText reason. Arrest payloads also require address, either null or a raw
-string; shooting payloads reject that field even when null. Warning payloads may
+They now use the [stateless pack event format](#stateless-pack-events). The
+payload requires a raw name and a SessionText reason. Arrest payloads also
+require address, either null or a raw string. Shooting payloads reject that
+field even when null. Warning payloads may
 retain a separate wrapped_date; omitted/null means unknown. Terminal payloads
 reject wrapped_date, including null. A known wrapped date is nonzero uint32.
 
@@ -3053,8 +3053,10 @@ limit to fit the purchased definition. Bank robbery payloads have a 4 KiB limit 
 Other event payloads retain the 1 KiB limit. Body 149 adds a structured
 `seizure` field to gateway seizure pack events. Body 150 adds a structured
 `legal` field to person-legal pack events. Both retain the full captured
-reason and identifiers within the session record limits. Lua receives the
-`v1` payload marker. World effects and the successor publish together
+reason and identifiers within the session record limits. The save reader
+converts historical typed rows into these pack events, preserving their
+payloads and queue positions. Lua receives the `v1` payload marker. World
+effects and the successor publish together
 through the existing world update. Shared recurring events apply effects
 before reading the successor deadline. A nested rule failure retains its
 typed failure and aborts the event. Stateful `pack` entries retain the body 147 format.

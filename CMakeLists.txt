@@ -282,7 +282,7 @@ if(BUILD_TESTING)
     set_tests_properties(caught-legal-contract PROPERTIES TIMEOUT 240)
 
     add_executable(scheduled-legal-contract tests/scheduled_legal.cpp)
-    target_link_libraries(scheduled-legal-contract PRIVATE hacker-elite-session)
+    target_link_libraries(scheduled-legal-contract PRIVATE hacker-elite-session miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets scheduled-legal-contract)
     add_test(NAME scheduled-legal-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/scheduled_legal.py"
         "$<TARGET_FILE:scheduled-legal-contract>" "${icu_data_file}" "${base_pack_source}")
@@ -1645,7 +1645,7 @@ if(BUILD_TESTING)
     target_link_libraries(session-clock-contract PRIVATE hacker-elite-session miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets session-clock-contract)
     add_executable(seizure-ending-contract tests/seizure_ending.cpp)
-    target_link_libraries(seizure-ending-contract PRIVATE hacker-elite-frontend)
+    target_link_libraries(seizure-ending-contract PRIVATE hacker-elite-frontend miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets seizure-ending-contract)
     add_test(NAME seizure-ending-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/seizure_ending.py"
         "$<TARGET_FILE:seizure-ending-contract>" "${icu_data_file}" "${base_pack_source}")
