@@ -166,12 +166,18 @@ come from the company. Status comes from the existing NPC/mailbox facts.
 | `person_targetable(index: integer) -> boolean` | Captured targetability, with Player false. |
 | `person_status_known(index: integer) -> boolean` | Status presence, separately from its value. |
 | `person_status(index: integer) -> integer` | Captured signed status; unknown rejects. |
-| `create_person() -> integer` | Run selected world.person-factory for an ordinary person, merge its complete candidate and return that exact actor index. No selection rerun follows. |
+| `create_person_with(factory: string) -> integer` | Run the named factory for an ordinary person, merge its complete candidate and return its exact actor index. Requires `administrator-person-factory-v1`. |
 | `random(low, high: integer) -> integer` | One staged session RNG draw over inclusive signed-32 bounds. |
+
+The bundled policies select `world.person-factory`. Bare IDs resolve in Hacker
+Elite. Qualified IDs can name a factory in Hacker Elite or the administrator
+policy provider's pack. A factory must implement `person-factory-v1` and
+`create(kind: string) -> integer`. Earlier providers receive `create_person()`,
+which selects `world.person-factory`.
 
 The default reconstructs company and complete-person tree preorder from captured
 creation order. It retains targetable status-zero actors, makes one scaled draw
-from the eligible list or uses create_person directly when none qualify. A
+from the eligible list or uses the chosen factory directly when none qualify. A
 factory changes the cohort for the next selection. Untargetable actors still participate in the
 tree shape but do not require known status. The Lua implementation sorts raw
 keys and reconstructs the same insertion tree using creation indices, avoiding
@@ -249,7 +255,7 @@ names and resolved status zero remain unchanged. A resolved unknown status
 rejects instead of assuming zero. Untargetability does not suppress this status
 check. Repair never changes existing actor status.
 
-The common company/person observation, comparison, random and create_person
+The common company/person observation, comparison, random and factory
 hosts above retain their original scope. capture_administrator is absent in this
 provider. Additional invocation-only hosts are:
 

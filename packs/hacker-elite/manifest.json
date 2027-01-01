@@ -311,6 +311,7 @@
     "person-factory-v1",
     "obituary-v1",
     "company-administrators-v2",
+    "administrator-person-factory-v1",
     "player-runtime-v1",
     "company-admin-replacement-v1",
     "voice-identification-v1",
@@ -4621,7 +4622,7 @@
       }
     },
     "world.company-administrators": {
-      "script": "src/company_administrators.lua",
+      "script": "src/game/world/company_administrators.lua",
       "exports": {
         "initialize": {
           "function": "initialize",
@@ -4655,7 +4656,7 @@
       }
     },
     "world.company-admin-replacement": {
-      "script": "src/company_administrators.lua",
+      "script": "src/game/world/company_administrators.lua",
       "exports": {
         "replace": {
           "function": "replace",

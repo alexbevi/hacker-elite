@@ -68,6 +68,7 @@
   "company-access-terminal-v1": [["company-world-v1", "financial-world-v1", "financial-world-v2"]],
   "company-admin-replacement-v1": ["behaviors-v1"],
   "company-administrators-v2": ["behaviors-v1"],
+  "administrator-person-factory-v1": ["person-factory-v1"],
   "company-factory-v1": ["company-world-v1"],
   "site-company-selection-v1": ["company-factory-v1"],
   "company-growth-effects-v1": ["company-growth-v1"],

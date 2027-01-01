@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/company_administrators.h"
+#include "engine/pack_rule.h"
 #include "game/world_population.h"
 #include "game/session_random.h"
 #include <algorithm>
@@ -92,6 +93,24 @@ SessionState prepareAdministrators(Mode mode, const ContentSet &content, const S
         return resources.emplace(std::string(key), std::move(bytes)).first->second;
     }};
     std::set<std::size_t> captured, directors;
+    const auto createPerson = [&](std::string_view factory) -> ScriptValue {
+        active();
+        auto pending = candidate;
+        pending.randomSeed = random.state();
+        auto created = [&] {
+            try {
+                return preparePersonCreation(content, pending, cachedSource, PersonKind::Ordinary, cancellation, factory);
+            } catch (const ScriptError &error) {
+                creationFailure = error.reason;
+                throw;
+            }
+        }();
+        candidate = std::move(created.state);
+        random = SessionRandom(candidate.randomSeed);
+        const auto found = std::ranges::find(candidate.actorWorld->order, SessionActorReference(PersonActor{created.person}));
+        require(found != candidate.actorWorld->order.end());
+        return std::int64_t(found - candidate.actorWorld->order.begin());
+    };
     std::vector<ScriptHostFunction> hosts{
         {"company_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
             active(); return std::int64_t(companies.size());
@@ -142,22 +161,18 @@ SessionState prepareAdministrators(Mode mode, const ContentSet &content, const S
         {"person_status", {ScriptKind::Integer}, ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
             const auto value = facts(a[0]).status; require(value.has_value()); return std::int64_t(*value);
         }},
-        {"create_person", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
-            active(); auto pending = candidate; pending.randomSeed = random.state();
-            auto created = [&] {
-                try { return preparePersonCreation(content, pending, cachedSource, PersonKind::Ordinary, cancellation); }
-                catch (const ScriptError &error) { creationFailure = error.reason; throw; }
-            }();
-            candidate = std::move(created.state); random = SessionRandom(candidate.randomSeed);
-            const auto found = std::ranges::find(candidate.actorWorld->order, SessionActorReference(PersonActor{created.person}));
-            require(found != candidate.actorWorld->order.end());
-            return std::int64_t(found - candidate.actorWorld->order.begin());
-        }},
         {"random", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 active(); return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
             }}
     };
+    if (selected.requirements.contains("administrator-person-factory-v1")) {
+        hosts.push_back(packRuleOperation("create_person_with", ScriptKind::Integer, "hacker-elite", selected,
+                                          "Unavailable administrator person factory", createPerson));
+    } else {
+        hosts.push_back({"create_person", {}, ScriptKind::Integer,
+                         [&](auto) { return createPerson(personFactoryTarget); }});
+    }
     if (initialize) {
         hosts.push_back({"managing_director_known", {ScriptKind::Integer}, ScriptKind::Boolean,
             [&](std::span<const ScriptValue> a) -> ScriptValue {

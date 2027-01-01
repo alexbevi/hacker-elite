@@ -48,5 +48,6 @@ SessionState prepareFinancialRecord(const ContentSet &content, const SessionStat
 // Existing facts are retained; selected rules own names, attributes and records.
 PersonCreation preparePersonCreation(const ContentSet &content, const SessionState &state,
                                      const CompanyWorldSource &source, PersonKind kind,
-                                     ScriptCancellation cancellation = {});
+                                     ScriptCancellation cancellation = {},
+                                     std::string_view factory = personFactoryTarget);
 } // namespace HackerElite

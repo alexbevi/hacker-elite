@@ -399,15 +399,15 @@ struct PopulationInputs {
     std::optional<CompanyNamingPools> *openingNames = nullptr;
     OpeningWarmup *warmup = nullptr;
     const CompanyBirth *birth = nullptr;
-    std::string_view companyFactory{};
+    std::string_view factory{};
 };
 
 ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
                                       const CompanyWorldSource &source, ScriptCancellation cancellation,
                                       PopulationInputs inputs = {}) {
     const auto provider = populationProvider(domain);
-    const auto target = provider.target;
-    const auto ruleTarget = inputs.companyFactory.empty() ? target : inputs.companyFactory;
+    const auto ruleTarget = inputs.factory.empty() ? provider.target : inputs.factory;
+    const auto target = domain == PopulationDomain::PersonFactory ? ruleTarget : provider.target;
     const bool fileServer = domain == PopulationDomain::FileServer;
     const bool internal = domain == PopulationDomain::InternalServices;
     const bool mainframe = domain == PopulationDomain::CentralMainframe;
@@ -1946,7 +1946,7 @@ SessionState prepareCompanyBirth(const ContentSet &content, const SessionState &
     selectPackPolicyTargets(content, "hacker-elite:world.site-company-selector",
                             "site-company-selection-v1", factories, cancellation, facts);
     return prepareGeneratedWorld(PopulationDomain::CompanyBirth, content, state, source, std::move(cancellation),
-                                 {.birth = &birth, .companyFactory = factories.front()}).state;
+                                 {.birth = &birth, .factory = factories.front()}).state;
 }
 SessionState preparePlotCompanies(const ContentSet &content, const SessionState &state,
                                   const CompanyWorldSource &source, ScriptCancellation cancellation) {
@@ -2003,10 +2003,10 @@ SessionState prepareFinancialRecord(const ContentSet &content, const SessionStat
 }
 PersonCreation preparePersonCreation(const ContentSet &content, const SessionState &state,
                                      const CompanyWorldSource &source, PersonKind kind,
-                                     ScriptCancellation cancellation) {
+                                     ScriptCancellation cancellation, std::string_view factory) {
     require(kind == PersonKind::Ordinary || kind == PersonKind::Agent, "Unknown person creation kind");
     auto candidate = prepareGeneratedWorld(PopulationDomain::PersonFactory, content, state, source,
-                                           std::move(cancellation), {.personKind = kind}).state;
+                                           std::move(cancellation), {.personKind = kind, .factory = factory}).state;
     const auto person = candidate.population->people.back().id;
     return {std::move(candidate), person};
 }

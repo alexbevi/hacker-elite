@@ -36,7 +36,7 @@ local function person()
             end
         end
     end
-    if #eligible == 0 then return host.create_person() end
+    if #eligible == 0 then return host.create_person_with("world.person-factory") end
     local slot = (host.random(0, 0x7fffffff) * #eligible) >> 31
     return eligible[slot + 1]
 end

@@ -22,6 +22,28 @@ if __name__ == '__main__':
         shutil.copyfile(scenario, root / scenario.name)
         packs(root, base)
         model = json.loads((base / 'manifest.json').read_text())
+        for name, factory in (("admin-factory", "factory"), ("missing-admin-factory", "missing")):
+            folder = shutil.copytree(root / "factory", root / name)
+            manifest = json.loads((folder / "manifest.json").read_text())
+            manifest["requires"].extend(["company-admin-replacement-v1", "administrator-person-factory-v1"])
+            target = "world.company-admin-replacement"
+            manifest["behaviors"]["administrators"] = dict(model["behaviors"][target], script="scripts/admin.lua")
+            manifest["replacements"] = {f"hacker-elite:{target}": "administrators"}
+            (folder / "scripts/admin.lua").write_text(f"""
+local function replace(name, status)
+    if status == 0 then return nil end
+    for index = 0, host.company_count() - 1 do
+        if host.administrator_name(index) == name then
+            local person = host.create_person_with("org.example.factory:{factory}")
+            host.set_administrator(index, host.person_name(person))
+        end
+    end
+    return nil
+end
+
+return {{replace = replace, repair = function() return nil end}}
+""", encoding="utf-8")
+            write_json(folder / "manifest.json", manifest)
         folder = root / 'player-subject'
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'hacker-elite': model['version']}

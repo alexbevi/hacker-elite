@@ -175,6 +175,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
             std::int64_t playerStatus;
             std::int64_t newsCount;
             std::string newsSubject;
+            std::string administrator;
+            std::int64_t births;
             bool retainedQueue;
         };
         std::optional<LegalResult> result;
@@ -216,6 +218,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
                     std::erase_if(retained, [&](const auto &event) { return event.date < original.date; });
                     result.emplace(*actor->status, *player->status, after.news->size(),
                                    after.news->empty() ? std::string{} : after.news->front().data1,
+                                   after.companyWorld->companies.front().administrator.value(),
+                                   std::int64_t(after.population->people.size() - original.population->people.size()),
                                    after.worldSchedule->events == retained);
                 }
                 const auto saved = storage.load(profile(replacement), replacement);
@@ -227,6 +231,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
             {"player_status", {}, Integer, [&](auto) { return result.value().playerStatus; }},
             {"news_count", {}, Integer, [&](auto) { return result.value().newsCount; }},
             {"news_subject", {}, String, [&](auto) { return result.value().newsSubject; }},
+            {"administrator", {}, String, [&](auto) { return result.value().administrator; }},
+            {"births", {}, Integer, [&](auto) { return result.value().births; }},
             {"retained_queue", {}, Boolean, [&](auto) { return result.value().retainedQueue; }},
             {"world_unchanged", {}, Boolean, [&](auto) { return worldUnchanged; }},
             {"save_unchanged", {}, Boolean, [&](auto) { return saveUnchanged; }},
@@ -306,7 +312,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
     }
     {
         stage = "saved pending legal events";
-        GameSession game; open(game,rules,root/"pending",read);
+        GameSession game; open(game,rules,root/"pending",read,true);
         auto &state = *game.state();
         auto warning = payload(state, "Unresolved warning");
         warning.wrappedDate = state.date + 10;
