@@ -250,6 +250,7 @@
   "log-undeleter-v1": ["behaviors-v1"],
   "membership-fee-effects-v1": ["membership-fee-v1"],
   "membership-fee-notice-v1": ["membership-fee-v1"],
+  "membership-fee-rule-selector-v1": ["membership-fee-v1"],
   "membership-fee-v1": ["behaviors-v1"],
   "mission-board-v6": ["behaviors-v1"],
   "mission-contact-facts-v1": ["behaviors-v1"],

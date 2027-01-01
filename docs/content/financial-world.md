@@ -589,7 +589,13 @@ with `host.prepare_membership_fee()` and consume every effect with
 `host.apply_membership_fee_effect()`. Other earlier handlers can use
 `host.collect_membership_fee()` and
 `host.membership_fee_deadline(date)` or the original event's `host.apply()`
-and `host.next_deadline()`. The fee behavior requires
+and `host.next_deadline()`. These operations choose their rule through
+[`world.membership-fee-compatibility`](../../packs/hacker-elite/src/game/world/membership_fee_compatibility.lua).
+The stateless selector requires `membership-fee-rule-selector-v1` and exports
+`select() -> nil`. It calls `host.bind(rule)` with a bare Hacker Elite
+behavior ID or a qualified ID in Hacker Elite or the selector provider's pack.
+The host retains one choice per dispatch for settlement and recurrence.
+The bundled selector binds `world.membership-fee`. The fee behavior requires
 `membership-fee-v1` and declares no provider state.
 `next_deadline(date, initial) -> integer` receives the current date when seeding a missing event and the saved deadline
 on recurrence. It must return a later uint32 date. The default seeds day 1 of

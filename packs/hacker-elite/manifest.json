@@ -237,6 +237,7 @@
     "plot-outbreak-v2",
     "plot-outbreak-release-v1",
     "membership-fee-v1",
+    "membership-fee-rule-selector-v1",
     "legacy-actor-account-flow-v1",
     "membership-fee-notice-v1",
     "actor-account-balance-v1",
@@ -3713,6 +3714,13 @@
       "state_schema": null,
       "exports": {
         "subtract": {"function": "subtract", "arguments": ["integer", "integer"], "result": "integer"}
+      }
+    },
+    "world.membership-fee-compatibility": {
+      "script": "src/game/world/membership_fee_compatibility.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
       }
     },
     "world.membership-fee": {

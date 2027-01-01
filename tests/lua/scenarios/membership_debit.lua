@@ -23,6 +23,20 @@ local function run(due, sequence)
   end
   check("membership-legacy-charge", false, -800)
   check("membership-legacy-charge", true, -200, true)
+
+  local failure = host.replay("membership-legacy-selected", true)
+  assert(failure == "", failure)
+  assert(host.npc_balance() == -450 and host.player_balance() == 750)
+  assert(host.npc_receipts() == 2 and host.npc_notices() == 2)
+  for i = 0, 1 do
+    assert(host.notice_fee(i) == 125)
+    assert(host.deadline(i) == due + 30 * 86400 + 19)
+    assert(host.sequence(i) == sequence + i)
+  end
+  assert(host.same_rng() and host.same_save())
+
+  failure = host.replay("membership-legacy-foreign", true)
+  assert(failure ~= "" and host.world_unchanged() and host.same_save())
   return nil
 end
 

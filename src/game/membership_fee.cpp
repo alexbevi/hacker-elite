@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/membership_fee.h"
+#include "engine/event_cadence.h"
 #include "game/incoming_mail.h"
 #include "engine/legacy_recurring_event.h"
 #include "engine/pack_rule.h"
@@ -7,6 +8,7 @@
 #include "game/world_schedule.h"
 #include <algorithm>
 #include <array>
+#include <memory>
 
 namespace HackerElite {
 namespace {
@@ -14,8 +16,9 @@ void require(bool value) {
     if (!value) throw std::runtime_error("Invalid actor account effect or recipient");
 }
 
-std::unique_ptr<BehaviorInstance> activateFeeCadence(const ContentSet &content, ScriptCancellation cancellation) {
-    const auto selected = content.behavior(membershipFeeTarget);
+std::uint32_t legacyFeeDeadline(const ContentSet &content, std::string_view rule, std::uint32_t date,
+                                const ScriptCancellation &cancellation) {
+    const auto selected = content.behavior(rule);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
     require(selected.requirements.contains("membership-fee-v1") && !selected.declaration.stateSchema &&
@@ -23,7 +26,7 @@ std::unique_ptr<BehaviorInstance> activateFeeCadence(const ContentSet &content, 
             exports.at("next_deadline").arguments == std::vector{Integer, Boolean} &&
             exports.at("next_deadline").result == Integer &&
             exports.at("collect").arguments == std::vector{Integer} && exports.at("collect").result == Nil);
-    return content.activate(membershipFeeTarget, {}, std::move(cancellation));
+    return packEventCadence(content, rule, {date, false}, nullptr, cancellation);
 }
 
 const SessionPersonFinancial *financialPerson(const SessionState &state, PersonId person) {
@@ -83,15 +86,6 @@ MembershipFeeOpeningFacts membershipFeeOpeningFacts(const SessionState &state) {
         }
     }
     return facts;
-}
-
-std::uint32_t membershipFeeDeadline(const ContentSet &content, std::uint32_t date, bool initial,
-                                   ScriptCancellation cancellation) {
-    auto rule = activateFeeCadence(content, cancellation);
-    const std::array<ScriptValue, 2> args{std::int64_t(date), initial};
-    const auto next = std::get<std::int64_t>(rule->invoke("next_deadline", args, cancellation));
-    require(next > date && next <= UINT32_MAX);
-    return static_cast<std::uint32_t>(next);
 }
 
 ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const SessionState &candidate,
@@ -369,15 +363,24 @@ void bindActorAccountEvent(std::vector<ScriptHostFunction> &actions, std::option
 
     const bool legacy = isStatelessPackEvent(event, "hacker-elite", "membership-fee");
     if (!legacy && !handler.requirements.contains("membership-fee-v1")) return;
+    const auto selection = std::make_shared<std::array<std::string, 1>>();
+    const auto legacyRule = [&content, cancellation, selection]() -> const std::string & {
+        if (selection->front().empty())
+            selectPackPolicyTargets(content, "hacker-elite:world.membership-fee-compatibility",
+                                    "membership-fee-rule-selector-v1", *selection, cancellation);
+        return selection->front();
+    };
     bindLegacyRecurringEvent(actions,
         {"collect_membership_fee", "membership_fee_deadline",
-         [collect] { collect(membershipFeeTarget); },
+         [collect, legacyRule] { collect(legacyRule()); },
          [&plan] { return plan.has_value(); },
-         [&content, cancellation](auto date) { return membershipFeeDeadline(content, date, false, cancellation); }},
+         [&content, legacyRule, cancellation](auto date) {
+             return legacyFeeDeadline(content, legacyRule(), date, cancellation);
+         }},
         legacy ? std::optional{event.date} : std::nullopt);
     if (handler.requirements.contains("membership-fee-effects-v1")) {
-        actions.push_back({"prepare_membership_fee", {}, Integer, [prepare](auto) {
-            return prepare(membershipFeeTarget);
+        actions.push_back({"prepare_membership_fee", {}, Integer, [prepare, legacyRule](auto) {
+            return prepare(legacyRule());
         }});
         actions.push_back({"apply_membership_fee_effect", {}, Nil, applyNext});
     }

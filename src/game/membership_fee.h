@@ -5,7 +5,6 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-inline constexpr std::string_view membershipFeeTarget = "hacker-elite:world.membership-fee";
 struct MembershipFeeOpeningFacts {
     bool ratings = false, accounts = false, inboxes = false;
 
@@ -13,8 +12,6 @@ struct MembershipFeeOpeningFacts {
     void requireComplete() const;
 };
 MembershipFeeOpeningFacts membershipFeeOpeningFacts(const SessionState &state);
-std::uint32_t membershipFeeDeadline(const ContentSet &content, std::uint32_t date, bool initial,
-                                   ScriptCancellation cancellation = {});
 struct WorldEvent;
 class ActorAccountEffects {
 public:

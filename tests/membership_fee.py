@@ -119,6 +119,22 @@ return {
             "body": body,
         }})
         replacement(root / "membership-compat", model, fee_rule(legacy_charge(300), cadence=0))
+        for name, rule in (
+            ("membership-legacy-selected", "org.example.membership-legacy-selected:fee"),
+            ("membership-legacy-foreign", "unrelated:fee"),
+        ):
+            folder = root / name
+            replacement(folder, model, fee_rule(legacy_charge(125)))
+            path = folder / "manifest.json"
+            manifest = json.loads(path.read_text())
+            manifest["id"] = f"org.example.{name}"
+            manifest["requires"].append("membership-fee-rule-selector-v1")
+            target = "world.membership-fee-compatibility"
+            manifest["behaviors"]["selector"] = dict(model["behaviors"][target], script="scripts/select.lua")
+            manifest["replacements"] = {f"hacker-elite:{target}": "selector"}
+            write_json(path, manifest)
+            (folder / "scripts/select.lua").write_text(
+                f"return {{select = function() host.bind({json.dumps(rule)}); return nil end}}", encoding="utf-8")
         folder = root / "membership-legacy-charge"
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.membership-legacy-charge"

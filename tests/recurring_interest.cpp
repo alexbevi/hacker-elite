@@ -482,6 +482,7 @@ void checkNpcDebitReplay(CatalogLoginData &shared, const fs::path &base, const f
         }},
         {"world_unchanged", {}, Boolean, [&](auto) { return unchanged; }},
         {"same_save", {}, Boolean, [&](auto) { return disk(fixture.home) == original; }},
+        {"same_rng", {}, Boolean, [&](auto) { return result->randomSeed == state.randomSeed; }},
     });
     const std::array<ScriptValue, 2> args{std::int64_t(due), std::int64_t(sequence)};
     std::get<std::monostate>(replay.invoke("run", args));
