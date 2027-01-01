@@ -2,6 +2,7 @@
 """Exercise the authenticated catalogue using disposable profiles and authored images."""
 
 from pathlib import Path
+import copy
 import json
 import shutil
 import subprocess
@@ -504,6 +505,30 @@ def dynamic_resources(root, base, ledger):
     (graphics / "custom.tif").write_bytes(tiff(200, 140, 3, bytes([43, 85, 147]) * 200 * 140))
 
 
+def thumbnail_reloads(root, pack, original):
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_catalogue_artwork.lua",
+                    root / "gateway_catalogue_artwork.lua")
+    write_json(pack / "thumbnail-original.json", original)
+    for name, stem in (("replacement", "alternate-preview"), ("invalid", "../alternate-preview")):
+        script = f"thumbnail-{name}.lua"
+        (pack / script).write_text(f'''return {{select = function(key, selected)
+  if key == "source:1" then
+    assert(host.image_index("source", 1) == 0)
+    return "gateway_t0"
+  end
+  assert(key == "offer:" .. selected and host.artwork_stem("offer", selected) == "")
+  return "{stem}"
+end}}
+''', encoding="utf-8")
+        manifest = copy.deepcopy(original)
+        manifest["views"]["thumbnail-artwork"] = {
+            "script": script, "replaces": "hacker-elite:gateway-thumbnail-artwork",
+        }
+        write_json(pack / f"thumbnail-{name}.json", manifest)
+    artwork = root / "graphics/gateway/alternate-preview.tif"
+    artwork.write_bytes(tiff(200, 140, 3, bytes([155, 35, 89]) * 200 * 140))
+
+
 if __name__ == "__main__":
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     repository = Path(__file__).resolve().parent.parent
@@ -544,6 +569,7 @@ if __name__ == "__main__":
                 (repository / "tests/fixtures/gateway-catalogue.json").read_text()
             )
             resources(root, ledger)
+            thumbnail_reloads(root, exchange, original)
             for name, extra in (("scroll", 2), ("short", 1)):
                 folder = root / (name + "-resources")
                 folder.mkdir()

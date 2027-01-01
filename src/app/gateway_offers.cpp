@@ -7,7 +7,9 @@
 #include "i18n/utf8.h"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
+#include <limits>
 #include <utility>
 
 namespace HackerElite {
@@ -229,22 +231,31 @@ private:
             },
             {mode, std::int64_t(baseOffset), std::int64_t(balance(world)), outcome, std::int64_t(index)}};
         model.layout = mode.empty() ? ViewList::Layout::Sheet : ViewList::Layout::Form;
+        using enum ScriptKind;
+        std::unique_ptr<ScriptProgram> artwork;
+        const auto pictureDefinition = [this](std::span<const ScriptValue> args) -> const GatewayDefinition & {
+            const auto &list = ViewArguments::string(args[0]);
+            const auto row = ViewArguments::number(args[1], 1, std::numeric_limits<int>::max());
+            if (list == "source") return catalogue.definition(row - 1);
+            if (list == "offer") return definition(row);
+            throw std::runtime_error("Unknown gateway artwork list");
+        };
         model.image = [&](std::string_view field) {
-            constexpr std::string_view sourcePrefix = "source:", offerPrefix = "offer:";
-            if (field == "thumbnail" && index) return definition(index).thumbnailPath();
-            if (field == "first") field = "source:1";
-            if (field.starts_with(sourcePrefix)) {
-                const int row = offerIndex(field.substr(sourcePrefix.size()));
-                if (row > 0) return catalogue.definition(row - 1).thumbnailPath();
+            if (!artwork) {
+                artwork = source.content.activateView("hacker-elite:gateway-thumbnail-artwork", {
+                    {"image_index", {String, Integer}, Integer, [pictureDefinition](auto args) {
+                        return std::int64_t(pictureDefinition(args).imageIndex);
+                    }},
+                    {"artwork_stem", {String, Integer}, String, [pictureDefinition](auto args) {
+                        return pictureDefinition(args).artworkStem;
+                    }},
+                });
             }
-            if (field.starts_with(offerPrefix)) {
-                const int row = offerIndex(field.substr(offerPrefix.size()));
-                if (row > 0) return definition(row).thumbnailPath();
-            }
-            throw std::runtime_error("Unknown gateway image");
+            const std::array<ScriptValue, 2> args{std::string(field), std::int64_t(index)};
+            const auto stem = artwork->invoke("select", args);
+            return GatewayDefinition::artworkPath(ViewArguments::string(stem));
         };
         Notice notice;
-        using enum ScriptKind;
         model.bindings.push_back({"alert", {String, String}, Nil, [&](auto args) -> ScriptValue {
             if (notice || !order || outcome == "ordered") throw std::runtime_error("Unexpected exchange alert");
             const auto text = [&](const auto &arg) {

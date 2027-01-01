@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "desktop_input.h"
+#include "inspection_scenario.h"
 #include "game/session_creation.h"
 #include "game/gateway_catalogue.h"
 #include "game/gateway_exchange.h"
@@ -485,6 +486,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             gateway.definitionValue = gateway.snapshot->cost;
         };
         if (reload) {
+            const auto beforeArtwork = snapshot();
+            const Test::InspectionScenario artwork(*renderer, *window, root, "gateway_catalogue_artwork.lua");
+            now = artwork("run", desktop, *shared, now);
+            require(snapshot() == beforeArtwork && diskSnapshot(home) == disk,
+                    "Thumbnail artwork reload changed world or profile data");
             const auto replace = [&](const char *manifest) {
                 std::filesystem::copy_file(root / manifest, root / "exchange/manifest.json",
                                            std::filesystem::copy_options::overwrite_existing);

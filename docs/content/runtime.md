@@ -1858,8 +1858,10 @@ The [artwork view](../../packs/hacker-elite/src/ui/panes/gateway_layout_artwork.
 `hacker-elite:gateway-layout-artwork` exports `select(image_index, saved_stem)`.
 It receives the captured definition's zero-based image index and its saved
 artwork stem, which is empty for numbered artwork. The bundled view uses
-the saved stem when present and `gateway<image_index>` otherwise. Return a
-single stem without an extension. The host validates it and loads
+the saved stem when present and `gateway<image_index>` otherwise. The
+[artwork module](../../packs/hacker-elite/src/ui/gateway_artwork.lua) shares
+numbered and authored naming with the [Gateway Catalogue](services.md#gateway-catalogue-presentation).
+Return a single stem without an extension. The host validates it and loads
 `graphics/gateway/<stem>.tif` from mounted resources. Selection and decoding
 run only when the layout requests `@diagram`. A failed selection or load
 rejects the candidate overlay.

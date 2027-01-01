@@ -150,6 +150,14 @@ Reader definitionReader(std::span<const std::uint8_t> bytes) {
     return Reader(text);
 }
 
+constexpr std::size_t maxDefinitionArtworkStem = 255;
+
+bool validArtworkStem(std::string_view stem, std::size_t limit) {
+    return !stem.empty() && stem.size() <= limit && std::ranges::none_of(stem, [](unsigned char c) {
+        return c < 32 || c == 127 || c == '/' || c == '\\' || c == '.' || c == ':';
+    });
+}
+
 } // namespace
 
 bool GatewayDefinition::validSnapshot() const {
@@ -164,17 +172,14 @@ bool GatewayDefinition::validSnapshot() const {
            !cpus.empty() && cpus.size() <= 32 && !memory.empty() && memory.size() <= 1024 && security.size() <= 64 &&
            std::ranges::all_of(cpus, validPoint) && std::ranges::all_of(memory, validPoint) &&
            std::ranges::all_of(security, validPoint) && validPoint(modem) && validPoint(power) &&
-           imageIndex < 128 && (artworkStem.empty() || (imageIndex == 0 && validArtworkStem(artworkStem)));
+           imageIndex < 128 && (artworkStem.empty() ||
+                                (imageIndex == 0 && validArtworkStem(artworkStem, maxDefinitionArtworkStem)));
 }
 
-bool GatewayDefinition::validArtworkStem(std::string_view stem) {
-    return !stem.empty() && stem.size() <= 255 && std::ranges::none_of(stem, [](unsigned char c) {
-        return c < 32 || c == 127 || c == '/' || c == '\\' || c == '.' || c == ':';
-    });
-}
-
-std::string GatewayDefinition::thumbnailPath() const {
-    return "graphics/gateway/" + (artworkStem.empty() ? "gateway_t" + std::to_string(imageIndex) : artworkStem + "_t") + ".tif";
+std::string GatewayDefinition::artworkPath(std::string_view stem) {
+    if (!validArtworkStem(stem, maxDefinitionArtworkStem + 2))
+        throw std::runtime_error("Invalid gateway artwork stem");
+    return "graphics/gateway/" + std::string(stem) + ".tif";
 }
 
 void GatewayDefinitions::load(const Resources &resources) {

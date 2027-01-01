@@ -31,8 +31,7 @@ struct GatewayDefinition {
 
     bool operator==(const GatewayDefinition &) const = default;
     bool validSnapshot() const;
-    static bool validArtworkStem(std::string_view stem);
-    std::string thumbnailPath() const;
+    static std::string artworkPath(std::string_view stem);
 };
 
 class GatewayDefinitions {

@@ -784,8 +784,22 @@ Use `cell` for `name` and `description` and `number` for `quote`, `cpus`,
 with `source:N` for the Nth mounted definition or `offer:N` for the Nth
 offer. Both indices start at one. The bundled view draws `source:1` on open
 and uses the selected offer for the preview. Earlier views can use `first`
-and `thumbnail` for the same lookups. The
-[reference layout and timing](../evidence/gateway-catalogue.md#view-and-input)
+and `thumbnail` for the same lookups.
+
+The [thumbnail artwork view](../../packs/hacker-elite/src/ui/screens/gateway_thumbnail_artwork.lua)
+`hacker-elite:gateway-thumbnail-artwork` exports `select(key, selected)`.
+It interprets the picture key and returns a stem without an extension.
+It can read `host.image_index(list, row)` and `host.artwork_stem(list, row)`
+for the `source` or `offer` list. Rows are one-based. The selected definition's
+image index is zero-based and its authored artwork stem is empty for numbered
+definitions. The bundled policy uses `gateway_t<index>` for numbered thumbnails
+and appends `_t` to authored stems. C++ validates the selected stem and loads
+`graphics/gateway/<stem>.tif` from mounted resources during candidate preparation.
+Reloading the catalogue can replace this selector while retaining the current
+gameplay providers. An invalid selection or failed load leaves the accepted
+catalogue in place.
+
+The [reference layout and timing](../evidence/gateway-catalogue.md#view-and-input)
 apply to stock English. Other providers and locales use measured columns.
 
 During purchase preview, the view receives the proposed balance and
