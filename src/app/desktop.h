@@ -467,14 +467,14 @@ private:
     void installTask(TaskHandle handle, std::uint32_t now, TaskHandle previous);
     void presentPasswordBreaker(TaskHandle task, std::uint32_t now, std::string target);
     void presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::string target);
-    void presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target);
     void presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target);
     void serviceAnalysisTarget(const LocalFormPane::TargetRequest &target, std::uint32_t now);
     void serviceAnalysisTargetRequest(std::uint32_t now);
     void publishGatewayDestruction(SessionSecurityChange &change);
     void publishIpLookupWorld(const SessionState &preview, const std::function<void()> &commit);
     void presentDecypher(TaskHandle task, std::uint32_t now, std::string target);
-    void presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target);
+    auto traceTrackerStatus(TaskHandle task);
+    auto gatewayDevicePanel(TaskHandle task);
     void presentProgressTool(TaskHandle task, std::uint32_t now, std::string target);
     void presentFileTool(FileToolState state, std::uint32_t now, std::string target);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::string target, std::optional<TutorialObservation> recreate);

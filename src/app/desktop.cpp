@@ -6774,52 +6774,6 @@ void Desktop::presentDecypher(TaskHandle task, std::uint32_t now, std::string ta
             return page ? page->decypherGrid() : nullptr;
         }, taskWindowActions(task), taskFrameServiceCheck(), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
-void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target) {
-    const auto tracker = [session = _session, task]() -> const TraceTrackerState & {
-        const auto *state = session->traceTracker(task);
-        if (!state) throw std::runtime_error("Trace Tracker task is not current");
-        return *state;
-    };
-    const auto tracing = [session = _session] {
-        const auto *security = session->security();
-        return security && security->progress.tracing;
-    };
-    auto clock = _taskClock ? _taskClock : TaskClock([this] { return _now; });
-    CanvasTaskWindow::Status status{
-        .current = [session = _session, task, revision = _session->revision()] {
-            auto *tasks = session->tasks();
-            return session->revision() == revision && tasks && tasks->active() && tasks->contains(task);
-        },
-        .phases = traceTrackerPhases,
-        .caption = [tracker](bool opening) {
-            auto state = tracker();
-            if (opening) state.recreate();
-            return state.panelStatus();
-        },
-        .attach = [session = _session, task](auto view) { session->attachTraceTracker(task, std::move(view)); },
-        .animating = tracing,
-        .signals = [tracker, tracing, clock = std::move(clock)](const auto &style) {
-            constexpr TaskPanelSignalStyle legacyHighlight{100, .8f, .7f};
-            const auto &state = tracker();
-            return std::pair{state.highlight(clock, tracing(), style.value_or(legacyHighlight)), state.audio};
-        },
-        .audioEnabled = [tracker] { return tracker().audio; },
-        .command = [session = _session, task, tracker](std::string_view name, std::string_view argument) {
-            if (name == "toggle-audio" && argument.empty()) {
-                session->setTraceTrackerAudio(task, !tracker().audio);
-                return;
-            }
-            if (name != "set-audio" || (argument != "on" && argument != "off"))
-                throw std::runtime_error("Invalid Trace Tracker audio command");
-            session->setTraceTrackerAudio(task, argument == "on");
-        },
-        .sounds = _taskSounds,
-    };
-    const auto accepted = _viewSources.find(target);
-    _taskWindows.add(std::make_unique<CanvasTaskWindow>(
-        *_renderer, *_shared, _buttons, _messages, task, now, std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second, std::move(status), taskWindowActions(task)));
-}
 void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now, std::string target) {
     const auto accepted = _viewSources.find(target);
     _taskWindows.add(makeProgressToolPanel(
@@ -6976,6 +6930,7 @@ CanvasTaskWindow::Document trackerReport(GameSession &session, TaskHandle task) 
         ScriptLimits{.hostCalls = 3 * maxWorldHosts + 8},
     };
 }
+
 } // namespace
 
 void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::string target) {
@@ -6987,7 +6942,50 @@ void Desktop::presentSecurityBypass(TaskHandle task, std::uint32_t now, std::str
         *_renderer, *_shared, _buttons, _messages, task, now, std::move(target),
         accepted == _viewSources.end() ? nullptr : accepted->second, std::move(model), TaskWindowActionHandler{}));
 }
-void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::string target) {
+auto Desktop::traceTrackerStatus(TaskHandle task) {
+    const auto tracker = [session = _session, task]() -> const TraceTrackerState & {
+        const auto *state = session->traceTracker(task);
+        if (!state) throw std::runtime_error("Trace Tracker task is not current");
+        return *state;
+    };
+    const auto tracing = [session = _session] {
+        const auto *security = session->security();
+        return security && security->progress.tracing;
+    };
+    auto clock = _taskClock ? _taskClock : TaskClock([this] { return _now; });
+    return CanvasTaskWindow::Status{
+        .current = [session = _session, task, revision = _session->revision()] {
+            auto *tasks = session->tasks();
+            return session->revision() == revision && tasks && tasks->active() && tasks->contains(task);
+        },
+        .phases = traceTrackerPhases,
+        .caption = [tracker](bool opening) {
+            auto state = tracker();
+            if (opening) state.recreate();
+            return state.panelStatus();
+        },
+        .attach = [session = _session, task](auto view) { session->attachTraceTracker(task, std::move(view)); },
+        .animating = tracing,
+        .signals = [tracker, tracing, clock = std::move(clock)](const auto &style) {
+            constexpr TaskPanelSignalStyle legacyHighlight{100, .8f, .7f};
+            const auto &state = tracker();
+            return std::pair{state.highlight(clock, tracing(), style.value_or(legacyHighlight)), state.audio};
+        },
+        .audioEnabled = [tracker] { return tracker().audio; },
+        .command = [session = _session, task, tracker](std::string_view name, std::string_view argument) {
+            if (name == "toggle-audio" && argument.empty()) {
+                session->setTraceTrackerAudio(task, !tracker().audio);
+                return;
+            }
+            if (name != "set-audio" || (argument != "on" && argument != "off"))
+                throw std::runtime_error("Invalid Trace Tracker audio command");
+            session->setTraceTrackerAudio(task, argument == "on");
+        },
+        .sounds = _taskSounds,
+    };
+}
+
+auto Desktop::gatewayDevicePanel(TaskHandle task) {
     if (!_shared->resources) throw std::logic_error("Gateway device needs mounted graphics");
     const auto *device = _session->gatewayDevice(task);
     if (!device) throw std::logic_error("Gateway driver window requires a current task");
@@ -7019,11 +7017,9 @@ void Desktop::presentGatewayDevice(TaskHandle task, std::uint32_t now, std::stri
             return state->proximity;
         }});
     }
-    const auto accepted = _viewSources.find(target);
-    _taskWindows.add(std::make_unique<CanvasTaskWindow>(
-        *_renderer, *_shared, _buttons, _messages, task, now, std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second, std::move(model), taskWindowActions(task)));
+    return model;
 }
+
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::string target,
                               std::optional<TutorialObservation> recreate) {
     TutorialDaemon::FrameServices services{
@@ -7087,8 +7083,17 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         struct CanvasSource {
             TaskWindowKind kind;
             CanvasTaskWindow::Model (*observe)(Desktop &, TaskHandle);
+            std::string_view legacyPresenter = "canvas-task";
+        };
+        static constexpr auto gatewayDevice = [](Desktop &desktop, TaskHandle task) -> CanvasTaskWindow::Model {
+            return desktop.gatewayDevicePanel(task);
         };
         static constexpr CanvasSource canvasSources[]{
+            {TraceTracker, [](Desktop &desktop, TaskHandle task) -> CanvasTaskWindow::Model {
+                return desktop.traceTrackerStatus(task);
+            }},
+            {MotionSensor, gatewayDevice, "gateway-device"},
+            {SelfDestruct, gatewayDevice, "gateway-device"},
             {AgentDirectory, [](Desktop &desktop, TaskHandle handle) -> CanvasTaskWindow::Model {
                 return directoryRows(*desktop._session, handle);
             }},
@@ -7125,13 +7130,6 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
             taskPresenter<&Desktop::presentProgressTool, ProgressTool>("progress-tool"),
             taskPresenter<&Desktop::presentDecypher, Decypher>("decypher"),
             taskPresenter<&Desktop::presentPasswordBreaker, PasswordBreaker>("password-breaker"),
-            {"gateway-device",
-                [](const GameSession &session, const TaskRecord &record) {
-                    return session.gatewayDevice(record.handle) != nullptr;
-                },
-                [](Desktop &desktop, TaskWindowPresentation request) {
-                    desktop.presentGatewayDevice(request.handle, request.now, std::move(request.target));
-                }},
             {"file-tool",
                 [](const GameSession &, const TaskRecord &record) {
                     return fileToolKind(record.window).has_value();
@@ -7141,7 +7139,6 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
                     if (!tool) throw std::logic_error("File tool is no longer available");
                     desktop.presentFileTool(std::move(*tool), request.now, std::move(request.target));
                 }},
-            taskPresenter<&Desktop::presentTraceTracker, TraceTracker>("trace-tracker"),
             {"tutorial", acceptsWindowKind<Tutorial>,
                 [](Desktop &desktop, TaskWindowPresentation request) {
                     const auto observation = request.reopening ? std::optional{desktop.tutorialObservation()} : std::nullopt;
@@ -7149,7 +7146,9 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
                 }},
         };
         const auto &[presenter, capability] = *binding;
-        const auto name = presenter == kind && canvasSource(task->window) ? canvasAdapter : std::string_view(presenter);
+        const auto *canvas = canvasSource(task->window);
+        const bool canvasAlias = canvas && (presenter == kind || presenter == canvas->legacyPresenter);
+        const auto name = canvasAlias ? canvasAdapter : std::string_view(presenter);
         const auto adapter = std::ranges::find(presenters, name, &TaskWindowPresenter::name);
         if (adapter == std::end(presenters) || !adapter->accepts(*_session, *task))
             throw std::runtime_error("Unavailable task window presenter");

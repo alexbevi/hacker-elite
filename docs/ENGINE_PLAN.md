@@ -240,9 +240,10 @@ common canvas for control ownership, pointer callbacks and drawing scope.
 Control and caption consolidation in the file-tool family cut a further
 **43 nonblank native lines**.
 
-Trace Tracker uses the same canvas task host for live captions, signal drawing,
-and control lifetime. Its reload scenario exercises the default layout, a
-replacement, and window retirement through Lua.
+Trace Tracker, Motion Sensor and Gateway Nuke use the shared canvas presenter.
+Their checked models supply live captions, signals and commands. The Trace
+Tracker reload scenario exercises the default layout, a replacement and
+window retirement through Lua.
 
 The queued board housekeeping rule selects news and offer removals in Lua.
 The [saved event check](content/mission-scheduling.md#type-8-housekeeping)
@@ -255,9 +256,6 @@ rest of the header during a successful reload.
 The membership fee calculates NPC balances in Lua. The settlement host verifies
 the selected account and captured balance before publishing the replacement and
 receipt in event order.
-
-The motion sensor and gateway confirmation share the canvas task host for
-input, appearance, caption reveals and reload.
 
 The campaign recovery gate is a pack-state value. The game save reader
 imports the historical boolean and the compatibility bindings share the

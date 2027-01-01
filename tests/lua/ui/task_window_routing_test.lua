@@ -14,28 +14,32 @@ end
 local function presenter_binding()
   for kind, adapter in pairs({
     ["file-copier"] = "file-tool", ["log-modifier"] = "file-tool", defrag = "file-tool",
-    ["motion-sensor"] = "gateway-device", ["self-destruct"] = "gateway-device",
+    ["motion-sensor"] = "canvas-task", ["self-destruct"] = "canvas-task",
+    ["trace-tracker"] = "canvas-task",
     ["ip-lookup"] = "canvas-task", ["agent-directory"] = "canvas-task", ["revelation-tracker"] = "canvas-task",
   }) do
-    local capability = adapter == "gateway-device" and "gateway.device" or kind
+    local gateway = kind == "motion-sensor" or kind == "self-destruct"
+    local capability = gateway and "gateway.device" or kind
     host.expect_strings("command", adapter, capability)
     host.task_window_presenter_binding(kind, kind, "attach", false)
     host.expect_strings("command", adapter, capability)
     host.task_window_presenter_binding(kind, adapter, "reopen", true)
+    if gateway then
+      host.expect_strings("command", "gateway-device", "gateway.device")
+      host.task_window_presenter_binding(kind, "gateway-device", "reopen", true)
+    end
   end
   return nil
 end
 
 local function presenter()
   local select_presenter = host.task_window_presenter
-  for _, kind in ipairs({"motion-sensor", "self-destruct"}) do
-    assert(select_presenter("Device", "launch", false, kind) == "gateway-device")
-  end
   for _, kind in ipairs({"file-copier", "file-deleter", "defrag", "decrypter",
                          "log-deleter", "log-undeleter", "log-modifier"}) do
     assert(select_presenter("Tool", "attach", false, kind) == "file-tool")
   end
-  for _, kind in ipairs({"agent-directory", "revelation-tracker", "ip-lookup"}) do
+  for _, kind in ipairs({"agent-directory", "revelation-tracker", "ip-lookup", "trace-tracker",
+                         "motion-sensor", "self-destruct"}) do
     assert(select_presenter("Tool", "reopen", true, kind) == "canvas-task")
   end
   assert(select_presenter("Unknown", "launch", false, "") == "")
