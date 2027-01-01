@@ -1506,6 +1506,13 @@
       },
       "state_schema": null
     },
+    "onboarding.draft-admission": {
+      "script": "src/game/session/onboarding_draft_admission.lua",
+      "state_schema": null,
+      "exports": {
+        "reject": {"function": "reject", "arguments": ["boolean", "boolean", "boolean"], "result": "string"}
+      }
+    },
     "session.registration-flow": {
       "script": "src/game/session/registration_flow.lua",
       "state_schema": null,

@@ -78,10 +78,6 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         check(SDL_RenderPresent(renderer.get()));
         submit(*screen,SDLK_RETURN,SDL_GetWindowID(window.get())+1);require(!screen->messages.visible(),"Foreign-window Enter submitted");
         submit(*screen);message(*screen,"username");
-        for(const char invalid:std::string(":/\\?.,\"<>|*")) {fill(*screen,std::string("Name")+invalid,"","");submit(*screen);message(*screen,"characters");}
-        for(const auto name:{"admin","readwrite","readonly"}) {fill(*screen,name,"","");submit(*screen);message(*screen,"reserved");}
-        fill(*screen,"Admin","","");submit(*screen);message(*screen,"password");
-        fill(*screen,"Admin","one","two");submit(*screen);message(*screen,"mismatch");
         for(const auto name:{"","NUL","COM1","End "}) {fill(*screen,name,"pw","pw");submit(*screen);message(*screen,"invalid-name");}
         fill(*screen,"aGeNt","pw","pw");submit(*screen);message(*screen,"duplicate");
         const std::string name(63,'N'),password(32,'p');fill(*screen,name+":ignored",password+"a",password+"b");
@@ -99,6 +95,38 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(submit(*screen)==AgentRegistration{"NEWAGENT","pw"},"NEWAGENT was not accepted as a name");
         submit(*screen, SDLK_RETURN, 0, true);message(*screen,"registered");
     }
+    {
+        auto screen = page();
+        const auto script = Detail::readFile(root / "onboarding_draft.lua", maxScriptSourceBytes);
+        using enum ScriptKind;
+        ScriptProgram suite(std::string(script.begin(), script.end()), "onboarding draft", {
+            {"submit", {String, String, String}, Boolean, [&](auto args) -> ScriptValue {
+                fill(*screen, std::get<std::string>(args[0]), std::get<std::string>(args[1]),
+                     std::get<std::string>(args[2]));
+                return submit(*screen).has_value();
+            }},
+            {"feedback", {String}, Boolean, [&](auto args) -> ScriptValue {
+                screen->update(100000);
+                const auto key = "hacker-elite:registration.error." + std::get<std::string>(args[0]);
+                const auto expected = shared->content->catalogs().lookup(shared->locale, key).message.text;
+                return screen->messages.visible() && screen->messages.text() == expected && !screen->takeError();
+            }},
+            {"dismiss", {}, Nil, [&](auto) -> ScriptValue {
+                screen->messages.close();
+                return {};
+            }},
+            {"select_replacement", {}, Nil, [&](auto) -> ScriptValue {
+                screen.reset();
+                shared->content = std::make_unique<const ContentSet>(
+                    ContentSet::load({base, root / "registration-policy"}, &shared->data));
+                screen = page();
+                return {};
+            }},
+            {"failed", {}, Boolean, [&](auto) -> ScriptValue { return screen->takeError().has_value(); }},
+        });
+        suite.invoke("run");
+    }
+    restore();
     for(const auto suffix:{".usr.backup",".tmp",".state0",".state1"}) {
         const auto path=root/"active"/(std::string("Reserved")+suffix);std::ofstream(path)<<"reserved";
         require(shared->profiles->checkNewAgent("RESERVED")==NewAgentStatus::Duplicate,"Sidecar or roster prefix did not reserve a name");fs::remove(path);

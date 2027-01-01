@@ -61,9 +61,10 @@ read the fields.
 
 [PublicServerForm](../../src/app/public_server_form.cpp) prepares all controls
 before replacing Membership. It reads the private editors only on an onboarding
-submit. The host still checks the native name exclusions and validation order
-alongside credential and filesystem checks. Moving name policy into a pack
-rule remains open. It must keep raw credentials out of view calls and errors.
+submit. The [draft admission rule](../content/runtime.md#agent-registration)
+selects the native name exclusions and validation order using checked
+predicates and password comparison results. The host applies the credential
+and filesystem checks before accepting the draft.
 A feedback failure preserves the fields and disables further submission until
 a successful reload or fresh visit. The onboarding exit stays available.
 
@@ -88,7 +89,9 @@ visible without claiming a profile has been saved.
 
 ## Verification boundary
 
-[Registration checks](../../tests/registration.cpp) cover byte limits, order,
+[Draft admission](../../tests/lua/scenarios/onboarding_draft.lua) covers
+validation order, name exclusions, and selected replacement policy.
+[Registration checks](../../tests/registration.cpp) cover byte limits,
 Unicode prefixes, storage preflight, focus and the gateway handoff.
 [Lua actions](../../tests/lua/ui/screens/public_server_test.lua) and the
 [desktop scenario](../../tests/lua/scenarios/public_server.lua) exercise refusal,

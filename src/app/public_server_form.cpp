@@ -2,6 +2,7 @@
 #include "app/public_server_form.h"
 #include "game/gateway_locations.h"
 #include <algorithm>
+#include <array>
 
 namespace HackerElite {
 namespace {
@@ -33,19 +34,35 @@ std::string bounded(const IcuData &data, const std::string &value, std::size_t l
 
 std::optional<PublicServerForm::Destination> submit(ViewForm &form, const CatalogLoginData &shared,
                                                      bool registered, std::uint32_t now) {
-    const auto reject = [&](const char *reason) {
+    const auto reject = [&](const std::string &reason) {
         form.show(reason, now);
         return std::nullopt;
     };
     if (registered) return reject("registered");
-    auto name = bounded(shared.data, form.field("name")->caption, 63);
-    if (name == bounded(shared.data, form.placeholder(), 63)) return reject("username");
-    if (name.find_first_of(R"(:/\?.,"<>|*)") != std::string::npos) return reject("characters");
-    if (name == "admin" || name == "readwrite" || name == "readonly") return reject("reserved");
 
+    auto name = bounded(shared.data, form.field("name")->caption, 63);
     auto password = bounded(shared.data, form.field("password")->caption, 32);
-    if (password.empty()) return reject("password");
-    if (password != bounded(shared.data, form.field("confirmation")->caption, 32)) return reject("mismatch");
+    const bool passwordMatches = password == bounded(shared.data, form.field("confirmation")->caption, 32);
+    const bool placeholder = name == bounded(shared.data, form.placeholder(), 63);
+    const std::array<ScriptValue, 3> facts{placeholder, !password.empty(), passwordMatches};
+    using enum ScriptKind;
+    bool evaluating = false;
+    const auto rule = form.content().activate("hacker-elite:onboarding.draft-admission", {
+        {"name_contains_any", {String}, Boolean, [&](auto args) -> ScriptValue {
+            if (!evaluating) throw std::logic_error("Registration draft is unavailable");
+            return name.find_first_of(std::get<std::string>(args[0])) != std::string::npos;
+        }},
+        {"name_is", {String}, Boolean, [&](auto args) -> ScriptValue {
+            if (!evaluating) throw std::logic_error("Registration draft is unavailable");
+            return name == std::get<std::string>(args[0]);
+        }},
+    });
+    evaluating = true;
+    const auto reason = std::get<std::string>(rule->invoke("reject", facts));
+    if (!reason.empty()) return reject(reason);
+    if (password.empty() || !passwordMatches)
+        throw std::runtime_error("Registration policy accepted invalid credentials");
+
     if (!shared.profiles) return reject("io");
     switch (shared.profiles->checkNewAgent(name)) {
     case NewAgentStatus::Available: return AgentRegistration{std::move(name), std::move(password)};

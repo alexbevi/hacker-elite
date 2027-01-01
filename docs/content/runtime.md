@@ -3438,9 +3438,20 @@ desktop editor ignores Return while paused. Pointer submission still works.
   default form requests `host.command("feedback", "registered")` immediately.
   Even a replacement cannot submit a draft from this connection.
 
-The view receives no field contents. Successful F5 keeps the name and focus
-by role, clears both password fields and drops queued actions. A rejected
-candidate leaves the original editors and their contents in place.
+The selected `hacker-elite:onboarding.draft-admission` behavior runs for
+an eligible onboarding submit. Its stateless
+`reject(placeholder, has_password, passwords_match) -> string` export takes
+three booleans after the host applies the draft's grapheme and byte limits.
+It can call `name_contains_any(bytes: string) -> boolean` and
+`name_is(candidate: string) -> boolean` to test the bounded name. Both
+comparisons are bytewise. Return a form feedback ID to reject the draft or an
+empty string to proceed to the checked password and profile-directory
+preflight. No entered field value is passed to the rule or view. The host
+rejects a rule that accepts empty or mismatched passwords.
+
+Successful F5 keeps the name and focus by role, clears both password fields
+and drops queued actions. A rejected candidate leaves the original editors
+and their contents in place.
 
 ### Public-server onboarding transitions
 

@@ -66,6 +66,23 @@ def fixtures(root, base):
     translation(root / "registration-glyph", {"registration.body": "\U0010ffff"})
     translation(root / "registration-tooltip-glyph", {"registration.done-tooltip": "\U0010ffff"})
     translation(root / "registration-feedback-glyph", {"registration.error.username": "\U0010ffff"}, "en")
+    folder = root / "registration-policy"
+    policy = gameplay_pack(folder)
+    policy["dependencies"] = {"hacker-elite": "0.1.0"}
+    policy["behaviors"] = {"admission": {
+        "script": "scripts/flow.lua", "state_schema": None,
+        "exports": {"reject": {"function": "reject", "arguments": ["boolean"] * 3, "result": "string"}},
+    }}
+    policy["replacements"] = {"hacker-elite:onboarding.draft-admission": "admission"}
+    write_json(folder / "manifest.json", policy)
+    (folder / "scripts/flow.lua").write_text('''
+local function reject()
+    if host.name_is("Fixture Reserved") then return "reserved" end
+    return ""
+end
+return {reject = reject}
+''', encoding="utf-8")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/onboarding_draft.lua", root / "onboarding_draft.lua")
     retired_registration(root / "registration-retired-feature", True)
     retired_registration(root / "registration-retired-target")
     shutil.copytree(base, root / "registration-missing-base")
