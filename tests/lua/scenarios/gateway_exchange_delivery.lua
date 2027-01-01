@@ -2,59 +2,80 @@
 
 local selected = "exchange-selected-delivery"
 
-local function run()
-  local disk = host.disk()
+local function checkpoint()
   host.restore(selected)
-  local order, empty = host.pending(), host.ready()
-  local gateway, deadline = host.installed(), host.deadline()
-  local balance, messages = host.balance(), host.messages()
-  assert(order ~= empty and deadline > 0)
+  local saved = {
+    disk = host.disk(), order = host.pending(), empty = host.ready(),
+    gateway = host.installed(), deadline = host.deadline(),
+    balance = host.balance(), messages = host.messages(),
+  }
+  assert(saved.order ~= saved.empty and saved.deadline > 0)
+  return saved
+end
 
-  local function still_paid()
-    assert(host.pending() == order and host.deadline() == deadline and host.ready() == empty)
-    assert(host.installed() == gateway and host.balance() == balance)
-    assert(host.messages() == messages and host.disk() == disk)
-  end
+local function still_paid(saved)
+  assert(host.pending() == saved.order and host.deadline() == saved.deadline and host.ready() == saved.empty)
+  assert(host.installed() == saved.gateway and host.balance() == saved.balance)
+  assert(host.messages() == saved.messages and host.disk() == saved.disk)
+end
 
-  local function reject_at(date)
-    host.at(date)
-    local before = host.record()
-    assert(not host.dispatch() and host.record() == before)
-    still_paid()
-  end
+local function reject_at(saved, date)
+  host.at(date)
+  local before = host.record()
+  assert(not host.dispatch() and host.record() == before)
+  still_paid(saved)
+end
 
-  host.at(deadline)
+local function deliver(saved, sender)
+  still_paid(saved)
+  host.at(saved.deadline + 2)
   assert(host.dispatch())
-  still_paid()
-  reject_at(deadline + 1)
+  assert(host.pending() == saved.empty and host.deadline() == 0 and host.ready() == saved.order)
+  assert(host.installed() == saved.gateway and host.balance() == saved.balance and host.disk() == saved.disk)
+  assert(host.messages() == saved.messages + 1 and host.subject_key() == "hacker-elite:gateway.exchange.ready.subject")
+  assert(host.sender() == sender)
+end
 
+local function run()
+  local saved = checkpoint()
+  host.at(saved.deadline)
+  assert(host.dispatch())
+  still_paid(saved)
+  reject_at(saved, saved.deadline + 1)
   for _, provider in ipairs({"exchange-foreign-delivery", "exchange-invalid-delivery",
+                             "exchange-invalid-sender",
                              "exchange-handler-missing-legacy-recipe", "exchange-legacy-flow-no-notice",
                              "exchange-legacy-flow-early-notice", "exchange-legacy-flow-late-error"}) do
     host.restore(provider)
-    reject_at(deadline + 2)
+    reject_at(saved, saved.deadline + 2)
   end
 
+  host.restore("")
+  deliver(saved, "Uplink Corporation")
+  local ready_notice, ready_random = host.notice(), host.random()
+  host.restore("exchange-custom-sender")
+  deliver(saved, "Gateway Service")
+  assert(host.saved_sender() == "Gateway Service")
+  assert(host.notice() == ready_notice and host.random() == ready_random)
   host.restore(selected)
-  still_paid()
-  host.at(deadline + 2)
-  assert(host.dispatch())
-  assert(host.pending() == empty and host.deadline() == 0 and host.ready() == order)
-  assert(host.installed() == gateway and host.balance() == balance and host.disk() == disk)
-  assert(host.messages() == messages + 1 and host.subject_key() == "hacker-elite:gateway.exchange.ready.subject")
-  local ready_notice = host.notice()
-  host.at(deadline + 3)
-  assert(host.dispatch() and host.ready() == order and host.messages() == messages + 1)
+  deliver(saved, "Uplink Corporation")
+  assert(host.notice() == ready_notice and host.random() == ready_random)
+  host.at(saved.deadline + 3)
+  assert(host.dispatch() and host.ready() == saved.order and host.messages() == saved.messages + 1)
+  return nil
+end
 
+local function run_legacy()
+  local saved = checkpoint()
+  host.restore("")
+  deliver(saved, "Uplink Corporation")
+  local ready_notice, ready_random = host.notice(), host.random()
   for _, provider in ipairs({"exchange-handler-legacy", "exchange-compat-apply", "exchange-compat-immediate",
                              "exchange-compat-authored", "exchange-compat-staged"}) do
     host.restore(provider)
-    still_paid()
-    if provider ~= "exchange-handler-legacy" then reject_at(deadline + 1) end
-    host.at(deadline + 2)
-    assert(host.dispatch() and host.pending() == empty and host.ready() == order)
-    assert(host.messages() == messages + 1 and host.notice() == ready_notice)
-    assert(host.installed() == gateway and host.balance() == balance and host.disk() == disk)
+    if provider ~= "exchange-handler-legacy" then reject_at(saved, saved.deadline + 1) end
+    deliver(saved, "Uplink Corporation")
+    assert(host.notice() == ready_notice and host.random() == ready_random)
   end
   return nil
 end
@@ -84,4 +105,4 @@ local function install_proximity()
   return nil
 end
 
-return {run = run, reject_renamed_order = reject_renamed_order, install_proximity = install_proximity}
+return {run = run, run_legacy = run_legacy, reject_renamed_order = reject_renamed_order, install_proximity = install_proximity}

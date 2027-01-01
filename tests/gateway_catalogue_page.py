@@ -294,6 +294,8 @@ end}}
     }
     for name, rule in {
         "exchange-selected-delivery": "org.example.flow:delivery",
+        "exchange-custom-sender": "org.example.flow:delivery",
+        "exchange-invalid-sender": "org.example.flow:delivery",
         "exchange-foreign-delivery": "unrelated:delivery",
         "exchange-invalid-delivery": "org.example.flow:event",
         **dict.fromkeys(legacy_delivery, "org.example.flow:delivery"),
@@ -310,6 +312,8 @@ end}}
             copy_notice_module(folder, manifest)
         if staged or not compatibility:
             manifest["requires"].append("gateway-ready-effects-v1")
+        if not compatibility:
+            manifest["requires"].append("gateway-ready-sender-v1")
         manifest["requires"].append("gateway-delivery-selector-v1" if compatibility else "pack-gateway-delivery-rule-v1")
         event = "events.gateway-exchange"
         declaration = dict(model["behaviors"][event], script="scripts/flow.lua")
@@ -339,6 +343,9 @@ end}}
         else:
             source = behavior_script(base, event).read_text(encoding="utf-8")
             source = source.replace('"hacker-elite:gateway.exchange"', json.dumps(rule))
+            sender = {"exchange-custom-sender": "Gateway Service", "exchange-invalid-sender": "PLAYER"}.get(name)
+            if sender is not None:
+                source = source.replace('"Uplink Corporation"', json.dumps(sender))
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
         (folder / "scripts/delivery.lua").write_text(

@@ -46,15 +46,18 @@ void runDeliveryScenario(const std::filesystem::path &root, const std::filesyste
     Snapshots<std::vector<std::uint8_t>> records;
     Snapshots<std::optional<GatewayExchange>> orders;
     Snapshots<SessionGateway> gateways;
-    Snapshots<std::array<std::string, 4>> notices;
+    Snapshots<std::array<std::string, 3>> notices;
+    Snapshots<SessionRandomState> randomStates;
     const auto world = [&]() -> SessionState & { return *session->state(); };
     const auto bytes = Detail::readFile(root / "gateway_exchange_delivery.lua", maxScriptSourceBytes);
     using enum ScriptKind;
     using Args = std::span<const ScriptValue>;
     ScriptProgram suite(std::string(bytes.begin(), bytes.end()), "gateway_exchange_delivery.lua", {
         {"restore", {String}, Nil, [&](Args args) -> ScriptValue {
-            auto selected = std::make_unique<ContentSet>(ContentSet::load(
-                {base, root / leaf(std::get<std::string>(args[0]))}, &shared.data));
+            const auto &provider = std::get<std::string>(args[0]);
+            std::vector<std::filesystem::path> packs{base};
+            if (!provider.empty()) packs.push_back(root / leaf(provider));
+            auto selected = std::make_unique<ContentSet>(ContentSet::load(packs, &shared.data));
             auto opened = prepareSession(*shared.sessions, *selected, profile, {}, {}, nullptr, shared.resources->reader());
             auto next = std::make_unique<GameSession>();
             next->publish(opened, *selected);
@@ -101,14 +104,21 @@ void runDeliveryScenario(const std::filesystem::path &root, const std::filesyste
         }},
         {"balance", {}, Integer, [&](Args) -> std::int64_t { return world().account.balance; }},
         {"messages", {}, Integer, [&](Args) -> std::int64_t { return world().messages.size(); }},
+        {"random", {}, Integer, [&](Args) { return randomStates.capture(world().randomSeed); }},
+        {"sender", {}, String, [&](Args) { return world().messages.back().sender; }},
+        {"saved_sender", {}, String, [&](Args) {
+            const auto record = encodeSessionRecord(world(), *content);
+            return decodeSessionRecord(record, profile, *content).messages.back().sender;
+        }},
         {"subject_key", {}, String, [&](Args) { return world().messages.back().subject.key; }},
         {"notice", {}, Integer, [&](Args) {
             const auto &notice = world().messages.back();
-            return notices.capture({notice.sender, formatSessionText(*content, "en", notice.from),
+            return notices.capture({formatSessionText(*content, "en", notice.from),
                 formatSessionText(*content, "en", notice.subject), formatSessionText(*content, "en", notice.body)});
         }},
     });
     suite.invoke("run");
+    suite.invoke("run_legacy");
     suite.invoke("reject_renamed_order");
 }
 
@@ -803,8 +813,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         require(!pendingGatewayExchange(world) && world.gateway.readyExchange == destination &&
                     world.gateway.definition == oldGateway.definition && world.messages.size() == initialMessages + 2 &&
                     world.messages.back().subject.key.ends_with("ready.subject") &&
-                    world.messages.back().subject.behavior == "hacker-elite:events.gateway-exchange" &&
-                    world.messages.back().sender == "Uplink Corporation",
+                    world.messages.back().subject.behavior == "hacker-elite:events.gateway-exchange",
                 "Due order did not publish Ready mail while preserving the current gateway");
         if (dynamic) {
             const auto saved = diskSnapshot(home);

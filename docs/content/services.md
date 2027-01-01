@@ -846,12 +846,15 @@ behavior declaring `gateway-delivery-v1` with one required export,
 `deliver(date, deadline) -> boolean`. The host passes the candidate clock
 and saved deadline. The export has no host operations.
 
-After staging, the handler calls
-`host.send_gateway_ready_notice(from_key, subject_key, body_key)` once with
-qualified catalog keys it may read. The host assigns the gateway service
-sender identity and commits the Ready state, mail and queue consumption
-together. A false delivery result, unavailable rule, missing notice or full
-inbox aborts the candidate and leaves the paid event queued for retry.
+After staging, a handler declaring `gateway-ready-sender-v1` calls
+`host.send_gateway_ready_notice(sender, from_key, subject_key, body_key)` once.
+The saved sender identity must be nonempty UTF-8 of at most 127 bytes, with
+no NUL and distinct from `PLAYER`. The display fields use qualified catalog
+keys available to the handler. The bundled handler supplies `Uplink Corporation`.
+Earlier staged handlers pass only the three catalog keys and retain that
+identity. The host commits the Ready state, mail and queue consumption
+together. A false delivery result, unavailable rule, invalid or missing notice,
+or full inbox aborts the candidate and leaves the paid event queued for retry.
 
 Earlier handlers declaring `gateway-ready-effects-v1` can stage the exact
 saved name with `host.stage_gateway_exchange(definition)`. Handlers with
