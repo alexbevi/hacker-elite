@@ -1697,9 +1697,16 @@ The [adapter](../../src/app/local_form_pane.cpp) checks that the chosen slot
 has a displayed row and resolves its file identity and anchor. A changed
 bank refreshes the view and discards the stale release.
 The [file target](../../src/game/session_file_target.cpp) and
-the rendered rows publish together. A successful F5 reload passes the current
-offset and highlighted group to the new layout. The active file task keeps its
-target and continues through the same checked publication. See the
+the rendered rows publish together. Before opening or reloading Memory, the
+[viewport view](../../packs/hacker-elite/src/ui/panes/memory_viewport.lua)
+receives `restore(previous_offset, previous_group, capacity)`. It calls
+`host.viewport(offset, group)` once and returns nil. It can inspect the
+captured file bank with the same `host.group(slot)` query as the layout.
+The offset must be within the file bank's supported range. The layout clamps
+it to the current viewport. Use zero to clear the highlight, retain the
+previous group, or choose a group in the captured bank. The bundled rule
+retains the group and bounds the previous offset by capacity. A rejected
+viewport keeps the current controls and any active file target. See the
 [replacement](../../tests/fixtures/view-packs/alternate-memory/src/ui/panes/memory.lua).
 
 ### Finance pane

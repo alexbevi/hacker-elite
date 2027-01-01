@@ -222,9 +222,35 @@ private:
 };
 
 struct LocalFormPane::FileTable {
-    explicit FileTable(const Files &source)
-        : session(source.session), bank(session.state()->gateway.files), hovered(source.initial.hoveredGroup),
-          initialOffset(source.initial.offset) {}
+    FileTable(const Files &source, const ContentSet &content)
+        : session(source.session), bank(session.state()->gateway.files) {
+        using enum ScriptKind;
+        using ViewArguments::number;
+        const int capacity = int(bank.memory().size());
+        std::optional<MemoryViewState> restored;
+        bool restoring = false;
+        auto rule = content.activateView("hacker-elite:memory-viewport", {
+            {"group", {Integer}, Integer, [&](auto args) {
+                return groupAt(bank, number(args[0], -1, capacity));
+            }},
+            {"viewport", {Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+                if (!restoring || restored) throw std::runtime_error("Expected one Memory viewport");
+                const int offset = number(args[0], 0, FileBank::maxCapacity);
+                const int group = number(args[1], 0, std::max(int(FileBank::maxFiles), source.initial.hoveredGroup));
+                if (group && group != source.initial.hoveredGroup && !bank.at(group - 1))
+                    throw std::runtime_error("Memory viewport selected an unknown file group");
+                restored = MemoryViewState{offset, group};
+                return {};
+            }},
+        });
+        const std::array<ScriptValue, 3> args{std::int64_t(source.initial.offset),
+                                            std::int64_t(source.initial.hoveredGroup), std::int64_t(capacity)};
+        restoring = true;
+        if (!std::holds_alternative<std::monostate>(rule->invoke("restore", args)) || !restored)
+            throw std::runtime_error("Incomplete Memory viewport");
+        hovered = restored->hoveredGroup;
+        initialOffset = restored->offset;
+    }
 
     ViewList::Model rows(const FileBank &snapshot, int offset) const {
         using enum ScriptKind;
@@ -235,8 +261,7 @@ struct LocalFormPane::FileTable {
         model.extra = {std::int64_t(offset)};
         model.selectedRow = hovered;
         model.bindings.push_back({"group", {Integer}, Integer, [&snapshot, capacity](auto args) -> ScriptValue {
-            const auto slot = number(args[0], -1, capacity);
-            return std::int64_t(slot < 0 || slot >= capacity ? 0 : snapshot.memory()[slot] + 1);
+            return groupAt(snapshot, number(args[0], -1, capacity));
         }});
         const auto file = [&snapshot](const ScriptValue &group) -> const FileData & {
             const auto *entry = snapshot.at(number(group, 1, FileBank::maxFiles) - 1);
@@ -255,6 +280,11 @@ struct LocalFormPane::FileTable {
             return double(entry->data.version);
         };
         return model;
+    }
+
+    static std::int64_t groupAt(const FileBank &bank, int slot) {
+        const auto &memory = bank.memory();
+        return slot < 0 || slot >= int(memory.size()) ? 0 : memory[slot] + 1;
     }
 
     GameSession &session;
@@ -398,7 +428,7 @@ LocalFormPane::LocalFormPane(SDL_Renderer &renderer, const CatalogLoginData &sha
     else if (const auto *accounts = std::get_if<Accounts>(&source))
         _accounts = std::make_unique<AccountTable>(accounts->session);
     else if (const auto *files = std::get_if<Files>(&source))
-        _files = std::make_unique<FileTable>(*files);
+        _files = std::make_unique<FileTable>(*files, content);
     else if (const auto *connection = std::get_if<Connection>(&source))
         _connection = std::make_unique<ConnectionScan>(connection->session, content);
     else if (notification)
@@ -673,7 +703,7 @@ void LocalFormPane::reload(const ContentSet &content, std::uint32_t now) {
     Replacement replacement(_buttons, registrations());
     std::optional<PlaySound> cue;
     auto accounts = _accounts ? std::make_unique<AccountTable>(_accounts->session) : nullptr;
-    auto files = _files ? std::make_unique<FileTable>(Files{_files->session, memoryViewState()}) : nullptr;
+    auto files = _files ? std::make_unique<FileTable>(Files{_files->session, memoryViewState()}, content) : nullptr;
     auto connection = _connection ? std::make_unique<ConnectionScan>(*_connection) : nullptr;
     auto document = _document ? std::make_unique<NotificationDocument>(_shared, _document->session(), _document->entry())
                               : nullptr;

@@ -30,7 +30,23 @@ def fixtures(root, base):
     manifest_path = root / "alternate-memory/replacement.json"
     manifest = json.loads(manifest_path.read_text())
     manifest["views"]["alternate-memory"]["script"] = "src/ui/panes/reload.lua"
-    write_json(manifest_path, manifest)
+    alternate = root / "alternate-memory"
+    for name, manifest_name, viewport in (
+        ("replacement", "replacement", "host.viewport(offset, 0)"),
+        ("invalid-viewport", "replacement", "host.viewport(offset, -1)"),
+        ("jump-viewport", "original", "host.viewport(15, host.group(15))"),
+    ):
+        source = manifest if manifest_name == "replacement" else json.loads((alternate / "original.json").read_text())
+        candidate = dict(source, views=dict(source["views"]))
+        script = f"src/ui/panes/{name}.lua"
+        candidate["views"]["viewport"] = {"script": script, "replaces": "hacker-elite:memory-viewport"}
+        (alternate / script).write_text(f"""
+return {{restore = function(offset)
+  {viewport}
+  return nil
+end}}
+""", encoding="utf-8")
+        write_json(alternate / f"{name}.json", candidate)
     (root / "alternate-memory/src/ui/panes/reload.lua").write_text("""
 return {
   open = function() return "reload" end,

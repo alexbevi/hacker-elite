@@ -1209,6 +1209,7 @@
     "mail-reader": {"script": "src/ui/panes/mail_reader.lua", "imports": ["document"]},
     "mission-details": {"script": "src/ui/panes/mission.lua", "imports": ["document"]},
     "memory-pane": {"script": "src/ui/panes/memory.lua", "imports": ["inspection"], "desktop_form": true, "desktop_snapshot": "gateway-files"},
+    "memory-viewport": {"script": "src/ui/panes/memory_viewport.lua"},
     "finance-account-order": {"script": "src/ui/panes/finance_account_order.lua"},
     "finance-animation": {"script": "src/ui/panes/finance_animation.lua"},
     "finance-poll": {"script": "src/ui/panes/finance_poll.lua", "imports": ["view_poll"]},

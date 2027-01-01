@@ -265,9 +265,9 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move another Desktop pane decision into a reloadable Lua view.**
-Apply a pack edit on the running session and verify that a rejected edit
-preserves the accepted controls and session state.
+**Move another queued world decision into a replaceable Lua rule.**
+Check its effects and ordering through the live scheduler and across a
+save and reload.
 
 ## Desktop and core simulation priorities
 
