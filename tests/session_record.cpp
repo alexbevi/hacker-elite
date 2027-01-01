@@ -2106,7 +2106,7 @@ void missionDefinitionRecords(SessionState state, const ContentSet &content) {
     typedDeadline.erase("pack");
     typedDeadline["kind"] = "mission-deadline";
     typedDeadline["mission"] = assignment;
-    require(missionDeadlineAssignment(decodeSessionRecord(wireFrame(typed), state.profile, content)
+    require(missionDeadlineAssignment(content, decodeSessionRecord(wireFrame(typed), state.profile, content)
                     .worldSchedule->events[1]) == assignment,
             "A typed assignment deadline with a live reference was rejected");
 

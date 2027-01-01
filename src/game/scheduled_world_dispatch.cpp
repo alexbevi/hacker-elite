@@ -2318,7 +2318,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         return true;
     };
     interest.bindSelected(actions, handler, matchesEffect("loan-interest"));
-    if (matchesEffect("assignment-expiry"))
+    if (matchesEffect(assignmentExpiryEffect))
         bindAssignmentDeadline(actions, event, handler, expiryAllowed);
     else if (matchesEffect("npc-attempt"))
         npcAttempt.bind(actions, handler);

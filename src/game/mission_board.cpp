@@ -2,6 +2,7 @@
 #include "game/mission_board.h"
 #include "content/mission_offer.h"
 #include "engine/pack_rule.h"
+#include "engine/stateless_event.h"
 #include "game/mission_contact_facts.h"
 #include "game/player_balance_change.h"
 #include "game/game_session.h"
@@ -432,8 +433,10 @@ std::optional<AssignmentDeadline> prepareAssignmentDeadline(const ContentSet &co
     const auto selected = content.behavior(definition->second);
 
     using enum ScriptKind;
+    constexpr std::string_view assignmentScheduling = "hacker-elite:missions.assignment-scheduling";
+    const auto scheduler = content.behavior(assignmentScheduling);
     std::optional<AssignmentDeadline> deadline;
-    invokeCheckedPackEffect(content, "hacker-elite:missions.assignment-scheduling", "mission-assignment-scheduling-v1", {
+    invokeCheckedPackEffect(content, assignmentScheduling, "mission-assignment-scheduling-v1", {
         {"authored_deadline", {}, Integer, [&](auto) -> ScriptValue {
             if (!hasAuthoredDeadline(selected.declaration)) return std::int64_t(0);
             auto instance = content.activate(definition->second, {}, cancellation);
@@ -441,15 +444,17 @@ std::optional<AssignmentDeadline> prepareAssignmentDeadline(const ContentSet &co
             return instance->invoke("deadline", args, cancellation);
         }},
         {"queue_assignment_deadline", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
-            const auto &event = std::get<std::string>(args[0]);
+            const auto identity = resolvePackBehavior(std::get<std::string>(args[0]), "hacker-elite", scheduler.provider);
             const auto date = std::get<std::int64_t>(args[1]);
-            require(event == missionDeadlineEventName && state.worldSchedule && date > state.date && date <= UINT32_MAX,
-                    "Assignment deadline requires a known event, prepared schedule and future date");
-            require(!deadline && mission.id && std::ranges::none_of(state.worldSchedule->events, [id = mission.id](const auto &queued) {
-                return missionDeadlineAssignment(queued) == id;
+            require(identity && state.worldSchedule && date > state.date && date <= UINT32_MAX,
+                    "Assignment deadline requires an allowed event, prepared schedule and future date");
+            require(!deadline && mission.id && std::ranges::none_of(state.worldSchedule->events, [&](const auto &queued) {
+                return missionDeadlineAssignment(content, queued) == mission.id;
             }), "Authored assignment requires a unique deadline");
-            deadline = AssignmentDeadline{static_cast<std::uint32_t>(date),
-                {"hacker-elite", event, std::to_string(mission.id), true}};
+            PackEvent event{std::string(identity->owner), std::string(identity->name), std::to_string(mission.id), true};
+            require(isAssignmentDeadlineEvent(content, event), "Event does not register an assignment expiry effect");
+            validateStatelessEventPayload(content, statelessEventTarget(event.owner, event.name), event.payload, cancellation);
+            deadline = AssignmentDeadline{static_cast<std::uint32_t>(date), std::move(event)};
             return {};
         }},
     }, cancellation);

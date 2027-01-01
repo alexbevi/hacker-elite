@@ -501,6 +501,10 @@ void SessionState::validate(const ContentSet &content) const {
         bool hasMissionDueCheck = false;
         std::set<std::uint32_t> missionDeadlines;
         for (const auto &event : worldSchedule->events) {
+            if (const auto id = missionDeadlineAssignment(content, event)) {
+                const auto mission = std::ranges::find(missions, *id, &SessionMission::id);
+                require(mission != missions.end() && mission->definition && missionDeadlines.insert(*id).second);
+            }
             std::string_view name;
             if (!event.pack)
                 name = worldEventKindName(event.kind);
@@ -521,10 +525,6 @@ void SessionState::validate(const ContentSet &content) const {
                 require(companyGrowthFactsKnown(*this));
             } else if (name == "offer-expiry") {
                 require(missionBoard.has_value());
-            } else if (name == missionDeadlineEventName) {
-                const auto id = missionDeadlineAssignment(event).value();
-                const auto mission = std::ranges::find(missions, id, &SessionMission::id);
-                require(mission != missions.end() && mission->definition && missionDeadlines.insert(id).second);
             } else if (name == "npc-dispatch") {
                 require(npcWorld.has_value());
             } else if (name == npcAttemptEventName) {

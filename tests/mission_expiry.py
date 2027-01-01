@@ -165,6 +165,7 @@ def fixtures(root, base):
     manifest = gameplay_pack(folder)
     manifest["dependencies"] = {"hacker-elite": model["version"]}
     manifest["requires"].extend(["world-event-handlers-v1", "mission-deadline-v1", "pack-mission-deadline-rule-v1"])
+    manifest["requires"].append("mission-assignment-scheduling-v1")
     event = dict(event_declaration, script="scripts/event.lua")
     event.pop("imports", None)
     unregistered = dict(event)
@@ -174,7 +175,13 @@ def fixtures(root, base):
         "events.registered": event,
         "events.unregistered": unregistered,
         "deadline": deadline,
+        "scheduling": dict(model["behaviors"][scheduling_target], script="scripts/scheduling.lua"),
     }
+    manifest["replacements"] = {"hacker-elite:" + scheduling_target: "scheduling"}
+    (folder / "scripts/scheduling.lua").write_text(
+        'return {run = function()\n'
+        f'  host.queue_assignment_deadline("{manifest["id"]}:registered", host.authored_deadline())\n'
+        '  return nil\nend}\n', encoding="utf-8")
     (folder / "scripts/event.lua").write_text("""
 return {
   accepts = function() return true end,

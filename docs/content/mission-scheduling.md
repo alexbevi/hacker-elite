@@ -684,11 +684,13 @@ acceptance share this behavior. The bundled rule reads
 `host.authored_deadline()`, which evaluates the definition's optional
 `deadline` export at acceptance time and returns zero when it is absent.
 It requests a nonzero date through
-`host.queue_assignment_deadline("mission-deadline", date)`.
-The native queue checks the date, binds the request to the accepted assignment
-ID and enforces a single deadline. A replacement can omit the request or supply
-a different future date. A script failure discards any request before queue
-insertion. Completion cleanup uses the same built-in event ID.
+`host.queue_assignment_deadline("mission-deadline", date)`. A replacement can
+omit the request, supply a different future date, or use a qualified event name
+in its own pack. The host requires the event's `assignment-expiry` registration,
+checks its date and payload, and binds it to the accepted assignment ID. One
+assignment can have at most one deadline across all registered event names.
+A script failure discards the request before queue insertion. Completion and
+abandonment cancel the deadline by its declared effect and assignment ID.
 
 `host.assignment_present()` reports whether the captured assignment exists at
 the start of dispatch. The bundled handler

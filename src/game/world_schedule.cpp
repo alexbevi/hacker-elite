@@ -6,6 +6,7 @@
 #include "engine/queue_position.h"
 #include "engine/queue_reservations.h"
 #include "engine/state_key.h"
+#include "engine/stateless_event.h"
 #include "content/content_pack.h"
 #include "content/content_set.h"
 #include <algorithm>
@@ -61,7 +62,7 @@ void validatePackEvent(const WorldEvent &event) {
         require(!event.pack->payload.empty());
         validateText(event.pack->payload, 127);
     } else if (isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) {
-        require(missionDeadlineAssignment(event).has_value());
+        require(parseMissionAssignmentId(event.pack->payload).has_value());
     } else if (isGatewayExchangeEvent(event)) {
         (void)gatewayExchangeOrder(event);
     } else if (isHardwareOrderEvent(event)) {
@@ -223,9 +224,17 @@ std::optional<std::uint32_t> parseMissionAssignmentId(std::string_view payload) 
     return id;
 }
 
-std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event) {
-    if (!isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) return std::nullopt;
-    return parseMissionAssignmentId(event.pack->payload);
+bool isAssignmentDeadlineEvent(const ContentSet &content, const PackEvent &event) {
+    if (!event.stateless) return false;
+    const auto target = statelessEventTarget(event.owner, event.name);
+    return content.providers().contains(target) && content.eventEffect(target) == assignmentExpiryEffect;
+}
+
+std::optional<std::uint32_t> missionDeadlineAssignment(const ContentSet &content, const WorldEvent &event) {
+    if (!event.pack || !isAssignmentDeadlineEvent(content, *event.pack)) return std::nullopt;
+    const auto assignment = parseMissionAssignmentId(event.pack->payload);
+    require(assignment.has_value());
+    return assignment;
 }
 
 std::string_view hardwareKindName(HardwareKind kind) {

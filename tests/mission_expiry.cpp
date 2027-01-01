@@ -141,26 +141,29 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     const auto due = world.date + 5;
     const auto admissionSeed = world;
     for (const auto id : ids) assignMissionOffer(content, world, id, std::nullopt, {});
-    const auto deadlines = [](const SessionState &state) {
+    const auto deadlines = [](const ContentSet &pack, const SessionState &state) {
         std::vector<std::uint32_t> result;
         for (const auto &event : state.worldSchedule->events)
-            if (const auto assignment = missionDeadlineAssignment(event)) result.push_back(*assignment);
+            if (const auto assignment = missionDeadlineAssignment(pack, event)) result.push_back(*assignment);
         return result;
     };
-    require(deadlines(world) == ids, "Lua deadline lost assignment identity or equal-time insertion order");
+    require(deadlines(content, world) == ids, "Lua deadline lost assignment identity or equal-time insertion order");
     for (const auto &event : world.worldSchedule->events) {
-        if (!missionDeadlineAssignment(event)) continue;
+        if (!missionDeadlineAssignment(content, event)) continue;
         require(event.kind == WorldEventKind::Pack &&
                     isStatelessPackEvent(event, "hacker-elite", "mission-deadline") && event.date == due,
                 "Authored deadline did not use the selected date and pack event name");
     }
     SessionMail mail(content);
     const auto paidId = ids.back();
-    auto send = mail.prepareSend(world, {"internal@Uplink.net", "Report", "Attached",
-        FileData{"timed.dat", 1, 2}, {{paidId, "Timed assignment"}}}, "en");
-    auto paid = mail.prepare(send.state);
+    const auto submit = [paidId](SessionMail &recipient, const SessionState &state) {
+        auto send = recipient.prepareSend(state, {"internal@Uplink.net", "Report", "Attached",
+            FileData{"timed.dat", 1, 2}, {{paidId, "Timed assignment"}}}, "en");
+        return recipient.prepare(send.state);
+    };
+    auto paid = submit(mail, world);
     ids.pop_back();
-    const auto afterPayment = deadlines(paid.state);
+    const auto afterPayment = deadlines(content, paid.state);
     world = std::move(paid.state);
     const auto tick = [](GameSession &session, std::uint32_t now) {
         auto &state = *session.state();
@@ -170,7 +173,7 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
         session.commitSecurity(pending);
     };
     tick(live, due);
-    const auto atDeadline = deadlines(*live.state());
+    const auto atDeadline = deadlines(content, *live.state());
     const auto expectedQueue = *live.state()->worldSchedule;
     live.save(storage, content);
     const auto packed = storage.load(profile, content);
@@ -231,7 +234,7 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     const auto registeredReplay = [&](const std::string &name, const std::string &payload) {
         restoreReplay("deadline-registration");
         for (auto &event : replay->state()->worldSchedule->events) {
-            if (!missionDeadlineAssignment(event)) continue;
+            if (!missionDeadlineAssignment(*selection, event)) continue;
             event.pack->owner = "org.example.flow";
             event.pack->name = name;
             if (!payload.empty()) event.pack->payload = payload;
@@ -246,7 +249,7 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
             const auto restored = decodeSessionRecord(encodeSessionRecord(candidate, custom), profile, custom);
             const auto &events = restored.worldSchedule->events;
             const auto deadline = std::ranges::find_if(events, [&](const auto &event) {
-                return missionDeadlineAssignment(event) == ids.front();
+                return missionDeadlineAssignment(custom, event) == ids.front();
             });
             require(deadline != events.end(), "The selected scheduler lost its deadline after reload");
             return std::int64_t(deadline->date - restored.date);
@@ -273,18 +276,41 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
             restoreReplay(std::get<std::string>(args[0]));
             return rejectedDispatch();
         }},
-        {"replay_registered", {}, Nil, [&](Args) -> ScriptValue {
-            registeredReplay("registered", "");
+        {"replay_registered", {}, Boolean, [&](Args) -> ScriptValue {
+            restoreReplay("deadline-registration");
+            auto candidate = admissionSeed;
+            for (const auto id : ids) assignMissionOffer(*selection, candidate, id, std::nullopt, {});
+            assignMissionOffer(*selection, candidate, paidId, std::nullopt, {});
+            auto duplicate = candidate;
+            duplicate.worldSchedule->insertPack(due, Test::basePackEvent("mission-deadline", std::to_string(ids.front())));
+            rejects([&] { duplicate.validate(*selection); });
+
+            SessionMail customMail(*selection);
+            const auto abandoned = customMail.prepareAbandonment(candidate, paidId);
+            auto completed = submit(customMail, candidate);
+            completed.state.generation = 1;
+            auto restored = decodeSessionRecord(encodeSessionRecord(completed.state, *selection), profile, *selection);
+            const bool cleanup = completed.completed == 1 && deadlines(*selection, abandoned.state) == ids &&
+                deadlines(*selection, restored) == ids &&
+                std::ranges::count_if(restored.worldSchedule->events, [](const auto &event) {
+                    return isStatelessPackEvent(event, "org.example.flow", "registered");
+                }) == std::ssize(ids);
+            *replay->state() = std::move(restored);
             tick(*replay, due + 1);
-            return {};
+            return cleanup;
         }},
-        {"reject_registered", {String, String}, String, [&](Args args) -> ScriptValue {
-            registeredReplay(std::get<std::string>(args[0]), std::get<std::string>(args[1]));
+        {"reject_unregistered", {}, String, [&](Args) -> ScriptValue {
+            registeredReplay("unregistered", "");
             return rejectedDispatch();
+        }},
+        {"reject_malformed_deadline", {}, Nil, [&](Args) -> ScriptValue {
+            registeredReplay("registered", "01");
+            rejects([&] { replay->state()->validate(*selection); });
+            return {};
         }},
         {"live_unchanged", {}, Boolean, [&](Args) { return rejectedLiveUnchanged; }},
         {"save_unchanged", {}, Boolean, [&](Args) { return rejectedSaveUnchanged; }},
-        {"pending_deadlines", {}, Integer, [&](Args) -> std::int64_t { return deadlines(*replay->state()).size(); }},
+        {"pending_deadlines", {}, Integer, [&](Args) -> std::int64_t { return deadlines(*selection, *replay->state()).size(); }},
         {"assignment_count", {}, Integer, [&](Args) -> std::int64_t { return replay->state()->missions.size(); }},
         {"late_assignment_active", {}, Boolean, [&](Args) {
             const auto &missions = replay->state()->missions;
@@ -294,7 +320,7 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
         {"save_and_reopen", {}, Boolean, [&](Args) {
             replay->save(storage, *selection);
             auto settled = prepareSession(storage, *selection, profile, {});
-            return settled.state()->sameWorld(*replay->state()) && deadlines(*settled.state()).empty();
+            return settled.state()->sameWorld(*replay->state()) && deadlines(*selection, *settled.state()).empty();
         }},
     });
     std::get<std::monostate>(suite.invoke("run"));

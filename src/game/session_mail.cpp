@@ -168,7 +168,7 @@ MailInput mailInput(const ContentSet &content, SessionState &after, MailSubmissi
 struct AppliedMail {
     std::size_t hidden = 0, completed = 0, failed = 0, contributionStates = 0;
 };
-void applyMailEffects(SessionState &after, const MailEvaluation &result, AppliedMail &applied) {
+void applyMailEffects(const ContentSet &content, SessionState &after, const MailEvaluation &result, AppliedMail &applied) {
     if (after.account.balance != result.balance || applied.hidden > result.hidden.size() ||
         applied.completed > result.completed.size() || applied.failed > result.failed.size() ||
         applied.contributionStates > result.contributionStates.size())
@@ -207,7 +207,7 @@ void applyMailEffects(SessionState &after, const MailEvaluation &result, Applied
     if (removed != removedIds.size()) throw std::runtime_error("Removed mission is missing");
     if (after.worldSchedule && !removedIds.empty())
         std::erase_if(after.worldSchedule->events, [&](const WorldEvent &event) {
-            const auto id = missionDeadlineAssignment(event);
+            const auto id = missionDeadlineAssignment(content, event);
             return id && removedIds.contains(*id);
         });
     applied = {result.hidden.size(), result.completed.size(), result.failed.size()};
@@ -227,9 +227,9 @@ void applyMailReplies(SessionState &after, std::vector<MailResponse> responses) 
                                   std::move(response.sender)});
     }
 }
-void applyMail(SessionState &after, MailEvaluation result) {
+void applyMail(const ContentSet &content, SessionState &after, MailEvaluation result) {
     AppliedMail applied;
-    applyMailEffects(after, result, applied);
+    applyMailEffects(content, after, result, applied);
     applyMailReplies(after, std::move(result.responses));
 }
 MailAdmission selectMailAdmission(const ContentSet &content, std::string_view recipient,
@@ -624,7 +624,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                 AppliedMail applied;
                 if (dispatchPlot && orderedPlot) {
                     input.campaignAssignment = [&](MailEvaluation &effects, const SessionMission &mission) {
-                        applyMailEffects(after, effects, applied);
+                        applyMailEffects(*_content, after, effects, applied);
                         std::vector<MailResponse> replies;
                         replies.swap(effects.responses);
                         applyMailReplies(after, std::move(replies));
@@ -644,7 +644,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                 }
                 const auto recordProgress = [&](const MailEvaluation &effects, std::int32_t SessionProgress::*field,
                                                 std::string_view name) {
-                    applyMailEffects(after, effects, applied);
+                    applyMailEffects(*_content, after, effects, applied);
                     if (after.progress) {
                         auto &value = (*after.progress).*field;
                         value = advanceMissionProgress(*_content, name, value, _cancellation);
@@ -657,14 +657,14 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                     recordProgress(effects, &SessionProgress::systemsDestroyed, "systems-destroyed");
                 };
                 input.traceConsequence = [&](const MailEvaluation &effects, const SessionMission &mission) {
-                    applyMailEffects(after, effects, applied);
+                    applyMailEffects(*_content, after, effects, applied);
                     if (!traceCompletion) throw std::runtime_error("Trace-user completion mechanism is unavailable");
                     after = traceCompletion(after, mission);
                     ++prepared.traceConsequences;
                     return after.account.balance;
                 };
                 input.completion = [&](const MailEvaluation &effects, const SessionMission &mission, MailCompletionEffect effect) {
-                    applyMailEffects(after, effects, applied);
+                    applyMailEffects(*_content, after, effects, applied);
                     if (effect == MailCompletionEffect::Consequence) {
                         if (!completion) throw std::runtime_error("Mission completion requires investigation admission");
                         auto admitted = completion(after, mission);
@@ -677,7 +677,7 @@ MailDispatch SessionMail::prepare(const SessionState &state, const MissionComple
                 };
                 auto result = _rule.process(MailEvent::Recipient, input);
                 if (!result) throw std::runtime_error("Selected mail outcome is unsupported");
-                applyMailEffects(after, *result, applied);
+                applyMailEffects(*_content, after, *result, applied);
                 prepared.completed += static_cast<std::uint32_t>(result->completed.size());
                 applyMailReplies(after, std::move(result->responses));
             };
@@ -717,7 +717,7 @@ SessionState SessionMail::prepareGatewayEscape(const SessionState &state, MailRa
         input.ratingDelta = delta;
         auto result = _rule.process(MailEvent::GatewayEscape, input);
         if (!result) throw std::runtime_error("Selected gateway escape mail outcome is unsupported");
-        applyMail(after, std::move(*result));
+        applyMail(*_content, after, std::move(*result));
         after.validate(*_content);
         if (!_rule.checkActive()) throw std::runtime_error("Gateway escape mail is inactive");
         return after;
@@ -738,7 +738,7 @@ MailSendResult SessionMail::prepareAbandonment(const SessionState &state, std::u
         auto result = _rule.process(MailEvent::Abandon, input);
         if (!result || result->failed != std::vector<std::uint32_t>{id} || !result->completed.empty() || !result->hidden.empty())
             throw std::runtime_error("Selected abandonment outcome is unsupported");
-        applyMail(prepared.state, std::move(*result));
+        applyMail(*_content, prepared.state, std::move(*result));
         prepared.state.validate(*_content);
         if (!_rule.checkActive()) throw std::runtime_error("Mission abandonment is inactive");
         return prepared;
@@ -776,7 +776,7 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
         auto response = _rule.process(MailEvent::Bounce, input);
         if (!response) throw std::runtime_error("Selected bounce outcome is unsupported");
         try {
-            applyMail(after, std::move(*response));
+            applyMail(*_content, after, std::move(*response));
             after.validate(*_content);
         } catch (...) {
             _rule.cancel();
