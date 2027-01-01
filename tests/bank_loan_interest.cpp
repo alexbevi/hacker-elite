@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <memory>
 #include <nlohmann/json.hpp>
 
 using namespace HackerElite;
@@ -38,6 +39,13 @@ std::pair<SessionState, std::uint32_t> prepareEvent(BankLoanInterest &rule, cons
     rule.settleEvent(candidate, std::move(settlement));
     return {std::move(candidate), nextDeadline};
 }
+struct InterestProvider {
+    explicit InterestProvider(const ContentSet &selected) : content(selected), terms(content), rule(content, terms) {}
+    const ContentSet &content;
+    BankLoanTerms terms;
+    BankLoanInterest rule;
+};
+
 void replayArithmetic(const std::filesystem::path &root, const IcuData &data, const std::filesystem::path &base,
                       const std::filesystem::path &evidence, const std::filesystem::path &examples,
                       const ContentSet &content) {
@@ -46,15 +54,9 @@ void replayArithmetic(const std::filesystem::path &root, const IcuData &data, co
     const auto &vectors = ledger.at("arithmetic_vectors");
     const auto translated = ContentSet::load({base, root / "translation"}, &data);
     const auto replacement = ContentSet::load({base, examples / "org.example.loan-terms"}, &data);
-    struct Provider {
-        explicit Provider(const ContentSet &selected) : content(selected), terms(content), rule(content, terms) {}
-        const ContentSet &content;
-        BankLoanTerms terms;
-        BankLoanInterest rule;
-    };
-    Provider bundled(content), localized(translated), lowerRate(replacement);
+    InterestProvider bundled(content), localized(translated), lowerRate(replacement);
     auto *active = &bundled;
-    const std::map<std::string_view, Provider *> providers{
+    const std::map<std::string_view, InterestProvider *> providers{
         {"default", &bundled}, {"translated", &localized}, {"replacement-rate", &lowerRate},
     };
     auto captured = input();
@@ -102,6 +104,138 @@ void replayArithmetic(const std::filesystem::path &root, const IcuData &data, co
         {"same_recipe", {}, Boolean, [&](auto) { return evaluated == reference; }},
         {"same_gameplay", {}, Boolean, [&](auto) { return active->content.sha256() == content.sha256(); }},
     });
+    replay.invoke("run");
+}
+
+bool sameExceptInterest(SessionState charged, const SessionState &before) {
+    charged.account.loan = before.account.loan;
+    charged.messages = before.messages;
+    charged.mail = before.mail;
+    for (auto &bank : charged.financial->banks) {
+        auto entries = bank.accounts.entries();
+        const auto *original = before.findFinancialBank(bank.host);
+        if (!original) return false;
+        for (auto &entry : entries) {
+            if (auto *player = std::get_if<PlayerFinancialAccount>(&entry.value)) {
+                const auto *old = original->find(entry.number);
+                if (!old || !std::holds_alternative<PlayerFinancialAccount>(old->value)) return false;
+                player->loan = std::get<PlayerFinancialAccount>(old->value).loan;
+            }
+        }
+        bank.accounts = FinancialBank::restore(std::move(entries), bank.accounts.previousNumber());
+    }
+    return charged.sameWorld(before);
+}
+
+void replaySettlement(const std::filesystem::path &root, const ContentSet &content, const ContentSet &custom,
+                      const OnboardingProfile &profile, const SessionState &world) {
+    using enum ScriptKind;
+    SessionState current = world;
+    std::unique_ptr<InterestProvider> provider;
+    std::optional<std::pair<SessionState, std::uint32_t>> proposed;
+    std::vector<std::uint8_t> before;
+    const std::map<std::string_view, const ContentSet *> choices{{"default", &content}, {"capped", &custom}};
+    const auto &accounts = *world.financial->playerAccounts;
+    const auto index = [](auto args) {
+        const auto number = std::get<std::int64_t>(args[0]);
+        if (number < 1) throw std::runtime_error("Expected a one-based fixture index");
+        return static_cast<std::size_t>(number - 1);
+    };
+    const auto account = [&](auto args) -> const FinancialAccountReference & { return accounts.at(index(args)); };
+    const auto notice = [&](auto args) -> const SessionMessage & {
+        return proposed.value().first.messages.at(current.messages.size() + index(args));
+    };
+    const auto source = Detail::readFile(root / "loan_interest_settlement.lua", maxScriptSourceBytes);
+    ScriptProgram replay(std::string(source.begin(), source.end()), "loan_interest_settlement.lua", {
+        {"reset", {String}, Nil, [&](auto args) -> ScriptValue {
+            provider = std::make_unique<InterestProvider>(*choices.at(std::get<std::string>(args[0])));
+            current = world;
+            proposed.reset();
+            return {};
+        }},
+        {"set_fixture_loan", {Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto loan = std::get<std::int64_t>(args[1]);
+            if (loan < INT32_MIN || loan > INT32_MAX) throw std::runtime_error("Invalid fixture loan");
+            const auto &reference = account(args);
+            auto &bank = *std::ranges::find(current.financial->banks, reference.bank, &SessionFinancialBank::host);
+            auto entries = bank.accounts.entries();
+            auto found = std::ranges::find(entries, reference.number, &FinancialAccount::number);
+            std::get<PlayerFinancialAccount>(found->value).loan = static_cast<std::int32_t>(loan);
+            bank.accounts = FinancialBank::restore(std::move(entries), bank.accounts.previousNumber());
+            return {};
+        }},
+        {"prepare", {}, String, [&](auto) -> std::string {
+            before = encodeSessionRecord(current, provider->content);
+            proposed.reset();
+            try {
+                proposed = prepareEvent(provider->rule, current);
+                return {};
+            } catch (const std::exception &error) {
+                return error.what();
+            }
+        }},
+        {"source_unchanged", {}, Boolean, [&](auto) {
+            return before == encodeSessionRecord(current, provider->content);
+        }},
+        {"only_interest_changed", {}, Boolean, [&](auto) {
+            return sameExceptInterest(proposed.value().first, current);
+        }},
+        {"active", {}, Boolean, [&](auto) { return provider->rule.checkActive(); }},
+        {"replay", {}, Boolean, [&](auto) {
+            auto restored = decodeSessionRecord(before, profile, provider->content);
+            InterestProvider fresh(provider->content);
+            auto [state, deadline] = prepareEvent(fresh.rule, restored);
+            return state.sameWorld(proposed.value().first) && deadline == proposed->second;
+        }},
+        {"commit", {}, Nil, [&](auto) -> ScriptValue {
+            current = std::move(proposed.value().first);
+            current.loanInterestNext = proposed->second;
+            proposed.reset();
+            return {};
+        }},
+        {"reopen", {String}, Nil, [&](auto args) -> ScriptValue {
+            const auto record = encodeSessionRecord(current, provider->content);
+            const auto &selected = *choices.at(std::get<std::string>(args[0]));
+            current = decodeSessionRecord(record, profile, selected);
+            provider = std::make_unique<InterestProvider>(selected);
+            return {};
+        }},
+        {"date", {}, Integer, [&](auto) { return std::int64_t(current.date); }},
+        {"current_deadline", {}, Integer, [&](auto) { return std::int64_t(current.loanInterestNext.value()); }},
+        {"staged_deadline", {}, Integer, [&](auto) { return std::int64_t(proposed.value().first.loanInterestNext.value()); }},
+        {"successor", {}, Integer, [&](auto) { return std::int64_t(proposed.value().second); }},
+        {"account_count", {}, Integer, [&](auto) { return std::int64_t(accounts.size()); }},
+        {"account_number", {Integer}, Integer, [&](auto args) { return std::int64_t(account(args).number); }},
+        {"account_bank", {Integer}, String, [&](auto args) { return account(args).bank; }},
+        {"account_sender", {Integer}, String, [&](auto args) { return current.findComputer(account(args).bank)->name; }},
+        {"current_loan", {Integer}, Integer, [&](auto args) {
+            return std::int64_t(current.financialAccount(account(args)).value().loan);
+        }},
+        {"staged_loan", {Integer}, Integer, [&](auto args) {
+            return std::int64_t(proposed.value().first.financialAccount(account(args)).value().loan);
+        }},
+        {"notice_count", {}, Integer, [&](auto) {
+            return std::int64_t(proposed.value().first.messages.size()) - std::int64_t(current.messages.size());
+        }},
+        {"notice_number", {Integer, String}, Integer, [&](auto args) {
+            return std::get<std::int64_t>(notice(args).body.arguments.at(std::get<std::string>(args[1])));
+        }},
+        {"notice_address", {Integer}, String, [&](auto args) {
+            return std::get<std::string>(notice(args).body.arguments.at("address"));
+        }},
+        {"notice_sender", {Integer}, String, [&](auto args) { return notice(args).sender; }},
+        {"notice_date", {Integer}, Integer, [&](auto args) { return std::int64_t(notice(args).date); }},
+        {"fill_inbox", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            const auto size = std::get<std::int64_t>(args[0]);
+            if (size < 0 || size > 256) throw std::runtime_error("Invalid fixture inbox size");
+            auto message = current.messages.front();
+            while (current.messages.size() < static_cast<std::size_t>(size)) {
+                message.id = current.mail->nextMessageId++;
+                current.messages.push_back(message);
+            }
+            return {};
+        }},
+    }, {.hostCalls = 512});
     replay.invoke("run");
 }
 
@@ -221,79 +355,9 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     world.generation = 1;
     Test::addFinancialWorld(world);
     Test::addPlayerFinancialAccounts(world);
-    // Make both banks chargeable while retaining a negative account and an NPC loan.
-    auto &other = world.financial->banks.front().accounts;
-    auto accounts = other.entries();
-    std::get<PlayerFinancialAccount>(std::ranges::find(accounts, INT32_MAX, &FinancialAccount::number)->value).loan = 7200;
-    other = FinancialBank::restore(std::move(accounts), other.previousNumber());
     world.worldSchedule.reset();
     world.validate(content);
-    for (const auto *selection : {&content, &custom}) {
-        BankLoanTerms selectedRate(*selection);
-        BankLoanInterest event(*selection, selectedRate);
-        auto expected = world;
-        const bool cap = selection == &custom;
-        const std::array<std::int32_t,3> currentLoans = cap ? std::array{3005,3010,3015} : std::array{3050,3151,3256};
-        const std::array<std::int32_t,3> otherLoans = cap ? std::array{7205,7210,7215} : std::array{7619,8063,8533};
-        for (unsigned month = 0; month < 3; ++month) {
-            const auto before = encodeSessionRecord(expected, *selection);
-            auto [charged, nextDeadline] = prepareEvent(event, expected);
-            require(encodeSessionRecord(expected, *selection) == before, "Event preparation changed accepted world");
-            const auto &refs = *expected.financial->playerAccounts;
-            std::vector<FinancialAccountReference> chargedRefs;
-            for (const auto &ref : refs) if (expected.financialAccount(ref)->loan > 0) chargedRefs.push_back(ref);
-            require(charged.messages.size() == expected.messages.size() + chargedRefs.size() &&
-                        charged.account.balance == world.account.balance && charged.account.logs == world.account.logs &&
-                        charged.randomSeed == world.randomSeed && charged.financial->people == world.financial->people &&
-                        charged.loanInterestNext == expected.loanInterestNext &&
-                        nextDeadline == *expected.loanInterestNext + 2592000,
-                    "Event changed unrelated facts or scheduled per account");
-            require(charged.account.loan == currentLoans[month] &&
-                        charged.financialAccount({Test::companyInternal,INT32_MAX})->loan == otherLoans[month] &&
-                        charged.financialAccount({world.account.bank,-17})->loan == (cap ? -2147483644 : -1968526679) &&
-                        charged.financialAccount({Test::companyInternal,-17})->loan == INT32_MIN,
-                    "World publication lost a charge, compounding, wrapping or nonpositive skip");
-            for (std::size_t i = 0; i < chargedRefs.size(); ++i) {
-                const auto &ref = chargedRefs[i];
-                const auto &notice = charged.messages[expected.messages.size()+i];
-                require(std::get<std::int64_t>(notice.body.arguments.at("account")) == ref.number &&
-                            std::get<std::string>(notice.body.arguments.at("address")) == ref.bank &&
-                            notice.sender == charged.findComputer(ref.bank)->name && notice.date == expected.date,
-                        "Notice order, raw bank identity or processing date changed");
-                if (cap) require(std::get<std::int64_t>(notice.body.arguments.at("interest")) <= 5,
-                                 "Custom cap bypassed an additional account");
-            }
-            auto restored = decodeSessionRecord(encodeSessionRecord(expected,*selection), profile, *selection);
-            BankLoanTerms freshTerms(*selection);
-            BankLoanInterest fresh(*selection, freshTerms);
-            auto [replayed, replayedDeadline] = prepareEvent(fresh, restored);
-            require(replayed.sameWorld(charged) && replayedDeadline == nextDeadline,
-                    "Saved multi-account continuation diverged");
-            auto unchanged = charged;
-            unchanged.account.loan = expected.account.loan;
-            unchanged.messages = expected.messages; unchanged.mail = expected.mail;
-            for (auto &bank : unchanged.financial->banks) {
-                auto entries = bank.accounts.entries();
-                const auto *original = expected.findFinancialBank(bank.host);
-                for (auto &entry : entries) {
-                    if (auto *player = std::get_if<PlayerFinancialAccount>(&entry.value))
-                        player->loan = std::get<PlayerFinancialAccount>(original->find(entry.number)->value).loan;
-                    else require(entry == *original->find(entry.number), "Interest touched an NPC account");
-                }
-                bank.accounts = FinancialBank::restore(std::move(entries),bank.accounts.previousNumber());
-            }
-            require(unchanged.sameWorld(expected), "Interest changed balance, histories, cursor, links or records");
-            charged.loanInterestNext = nextDeadline;
-            expected = std::move(charged);
-        }
-        auto full = world;
-        auto message = full.messages.front();
-        while (full.messages.size() < 255) { message.id = full.mail->nextMessageId++; full.messages.push_back(message); }
-        const auto before = encodeSessionRecord(full,*selection);
-        rejects([&] { prepareEvent(event, full); });
-        require(!event.checkActive() && encodeSessionRecord(full,*selection) == before,
-                "Later notice failure published some loans or left the rule active");
-    }
+    replaySettlement(root, content, custom, profile, world);
     {
         BankLoanInterest staged(content, terms);
         auto candidate = world;
@@ -308,17 +372,6 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         require(encodeSessionRecord(candidate, content) == changed,
                 "Stale interest settlement changed the candidate");
     }
-    auto [defaultCharge, defaultDeadline] = prepareEvent(rule, world);
-    defaultCharge.loanInterestNext = defaultDeadline;
-    auto changedProvider = decodeSessionRecord(encodeSessionRecord(defaultCharge,content),profile,custom);
-    BankLoanInterest reselected(custom,customTerms);
-    const auto [changedCharge, changedDeadline] = prepareEvent(reselected, changedProvider);
-    require(changedCharge.account.loan == 3055 &&
-                changedCharge.financialAccount({Test::companyInternal,INT32_MAX})->loan == 7624 &&
-                changedCharge.financialAccount({world.account.bank,-17})->loan == -1968526679 &&
-                changedCharge.loanInterestNext == changedProvider.loanInterestNext &&
-                changedDeadline == defaultDeadline + 2592000,
-            "Changed provider reset saved loans or phase instead of applying the new rule");
     for (const auto name : {"terms-error", "terms-overflow"}) {
         const auto selected = ContentSet::load({base, root / name}, &data);
         BankLoanTerms failedTerms(selected);

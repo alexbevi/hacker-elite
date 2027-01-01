@@ -179,8 +179,8 @@ if __name__ == "__main__":
     )
     with tempfile.TemporaryDirectory(prefix="hacker élite loan interest ") as directory:
         fixtures(Path(directory), base)
-        scenario = repository / "tests/lua/scenarios/loan_interest_arithmetic.lua"
-        shutil.copyfile(scenario, Path(directory) / scenario.name)
+        for name in ("loan_interest_arithmetic.lua", "loan_interest_settlement.lua"):
+            shutil.copyfile(repository / "tests/lua/scenarios" / name, Path(directory) / name)
         result = subprocess.run(
             [
                 str(binary),
