@@ -40,9 +40,10 @@ class ProgressSurface final : public TaskPanel::Surface, public SecurityDisableP
 public:
     ProgressSurface(SDL_Renderer &r, const CatalogLoginData &data, ButtonManager &b, GameSession &s,
                     TaskHandle h, std::uint32_t time, std::string view, ProgressWorldPublisher publish,
-                    TaskWindowActionHandler route, std::vector<SoundCommand> *audio,
+                    TaskWindowActionHandler route, TaskPanel::FrameServiceCheck supportsFrameService,
+                    std::vector<SoundCommand> *audio,
                     std::shared_ptr<const ContentSet> selection)
-        : Surface(r, b, s, h, data, std::move(selection), time, std::move(view), TaskPanel::Service::Progress),
+        : Surface(r, b, s, h, data, std::move(selection), time, std::move(view), std::move(supportsFrameService)),
           lan(s.lanDiscoveryKind(h)), sounds(audio), world(std::move(publish)), routeAction(std::move(route)) {
         if (!routeAction) throw std::runtime_error("Progress tool is not current");
         if (lan) {
@@ -69,6 +70,7 @@ private:
             },
             .canStart = !lan || lan == LanDiscoveryKind::Scan,
             .keepPosition = positioned,
+            .diagnostic = "security-disable",
         });
 
         if (opening) {
@@ -172,10 +174,12 @@ private:
 
 std::unique_ptr<TaskPanel> makeProgressToolPanel(SDL_Renderer &renderer, const CatalogLoginData &shared,
     ButtonManager &buttons, GameSession &session, TaskHandle task, std::uint32_t now, std::string target,
-    ProgressWorldPublisher publishWorld, TaskWindowActionHandler routeAction, std::vector<SoundCommand> *sounds,
+    ProgressWorldPublisher publishWorld, TaskWindowActionHandler routeAction, TaskPanel::FrameServiceCheck supportsFrameService,
+    std::vector<SoundCommand> *sounds,
     std::shared_ptr<const ContentSet> accepted) {
     auto surface = std::make_shared<ProgressSurface>(renderer, shared, buttons, session, task, now,
-        std::move(target), std::move(publishWorld), std::move(routeAction), sounds, std::move(accepted));
+        std::move(target), std::move(publishWorld), std::move(routeAction), std::move(supportsFrameService), sounds,
+        std::move(accepted));
     return std::make_unique<TaskPanel>(std::move(surface));
 }
 

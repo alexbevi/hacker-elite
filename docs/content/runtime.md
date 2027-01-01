@@ -2822,6 +2822,16 @@ Desktop delivers input in the chosen slot's order and applies the modal guard
 during frame updates. If a reload proposes an unavailable slot or phase, the
 window keeps its current services and draft.
 
+#### Progress panel service assignment
+
+The [progress panel services view](../../packs/hacker-elite/src/ui/tasks/progress_panel_services.lua)
+supplies `select(kind) -> nil` when a Decypher, LAN tool, or disabler panel opens
+or reloads. Call `host.services(frame, preparation)` once. Use a routine window
+phase from the active Desktop order and a task-window input preparation phase,
+or an empty string to omit early preparation. Decypher uses `decypher` and
+`decypher-panels`. LAN and disabler panels use `progress-tools` without early
+preparation. The selected phases publish with the layout after validation.
+
 #### CPU panel service
 
 The [CPU service view](../../packs/hacker-elite/src/app/desktop/cpu_service.lua)

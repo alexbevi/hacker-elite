@@ -6629,12 +6629,7 @@ void Desktop::presentFileTool(FileToolState state, std::uint32_t now, std::strin
         if (memoryPane()) memoryPane()->publishWorld(preview, remote);
         else remote();
     };
-    options.supportsFrameService = [this](std::string_view phase) {
-        return std::ranges::any_of(_taskViewServices, [phase](const TaskViewService &service) {
-            const auto *name = std::get_if<std::string_view>(&service);
-            return name && *name == phase;
-        });
-    };
+    options.supportsFrameService = taskFrameServiceCheck();
     const auto accepted = _viewSources.find(target);
     auto window = std::make_unique<FileToolWindow>(
         *_renderer, ViewSource(*_shared, *_shared->content), _buttons, _messages, state, now,
@@ -6648,7 +6643,7 @@ void Desktop::presentDecypher(TaskHandle task, std::uint32_t now, std::string ta
         *_renderer, *_shared, _buttons, *_session, task, now, std::move(target), [this] {
             const auto *page = currentCypher();
             return page ? page->decypherGrid() : nullptr;
-        }, taskWindowActions(task), accepted == _viewSources.end() ? nullptr : accepted->second));
+        }, taskWindowActions(task), taskFrameServiceCheck(), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target) {
     const auto tracker = [session = _session, task]() -> const TraceTrackerState & {
@@ -6705,12 +6700,20 @@ void Desktop::presentProgressTool(TaskHandle task, std::uint32_t now, std::strin
             if (auto *view = _remotePage.get<RemoteView>(); view && view->fileView())
                 view->publishWorld(preview, publish);
             else publish();
-        }, taskWindowActions(task), &_taskSounds,
+        }, taskWindowActions(task), taskFrameServiceCheck(), &_taskSounds,
         accepted == _viewSources.end() ? nullptr : accepted->second));
 }
 TaskWindowActionHandler Desktop::taskWindowActions(TaskHandle task) {
     return [this, task](const ContentSet &content, TaskWindowAction action) {
         return applyTaskWindowAction(content, task, action);
+    };
+}
+std::function<bool(std::string_view)> Desktop::taskFrameServiceCheck() const {
+    return [this](std::string_view phase) {
+        return std::ranges::any_of(_taskViewServices, [phase](const TaskViewService &service) {
+            const auto *name = std::get_if<std::string_view>(&service);
+            return name && *name == phase;
+        });
     };
 }
 bool Desktop::applyTaskWindowAction(const ContentSet &content, TaskHandle task, TaskWindowAction action) {

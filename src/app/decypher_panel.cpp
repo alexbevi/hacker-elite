@@ -45,8 +45,8 @@ public:
     DecypherSurface(SDL_Renderer &r, const CatalogLoginData &data, ButtonManager &b, GameSession &s,
                     TaskHandle task, std::uint32_t tick, std::string view,
                     std::function<std::shared_ptr<DecypherGrid>()> resolve, TaskWindowActionHandler route,
-                    std::shared_ptr<const ContentSet> selection)
-        : Surface(r, b, s, task, data, std::move(selection), tick, std::move(view), TaskPanel::Service::Decypher),
+                    TaskPanel::FrameServiceCheck supportsFrameService, std::shared_ptr<const ContentSet> selection)
+        : Surface(r, b, s, task, data, std::move(selection), tick, std::move(view), std::move(supportsFrameService)),
           resolveGrid(std::move(resolve)), routeAction(std::move(route)) {
         if (!session.decypher(handle) || !resolveGrid || !routeAction)
             throw std::runtime_error("Decypher task or context is unavailable");
@@ -185,9 +185,10 @@ private:
 std::unique_ptr<TaskPanel> makeDecypherPanel(SDL_Renderer &renderer, const CatalogLoginData &shared,
     ButtonManager &buttons, GameSession &session, TaskHandle task, std::uint32_t now, std::string target,
     std::function<std::shared_ptr<DecypherGrid>()> resolveGrid, TaskWindowActionHandler routeAction,
-    std::shared_ptr<const ContentSet> accepted) {
+    TaskPanel::FrameServiceCheck supportsFrameService, std::shared_ptr<const ContentSet> accepted) {
     auto surface = std::make_shared<DecypherSurface>(renderer, shared, buttons, session, task, now,
-        std::move(target), std::move(resolveGrid), std::move(routeAction), std::move(accepted));
+        std::move(target), std::move(resolveGrid), std::move(routeAction), std::move(supportsFrameService),
+        std::move(accepted));
     return std::make_unique<TaskPanel>(std::move(surface));
 }
 

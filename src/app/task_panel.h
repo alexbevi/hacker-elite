@@ -45,7 +45,7 @@ private:
 
 class TaskPanel final : public ReloadableTaskWindow {
 public:
-    enum class Service { Progress, Decypher };
+    using FrameServiceCheck = std::function<bool(std::string_view)>;
 
     class Surface : public std::enable_shared_from_this<Surface> {
     public:
@@ -54,16 +54,22 @@ public:
     protected:
         Surface(SDL_Renderer &renderer, ButtonManager &buttons, GameSession &session, TaskHandle handle,
                 const CatalogLoginData &shared, std::shared_ptr<const ContentSet> accepted, std::uint32_t now,
-                std::string target, Service service);
+                std::string target, FrameServiceCheck supportsFrameService);
         struct Layout {
             TaskProgressPolicy::Capabilities capabilities;
             bool canStart = false;
             bool keepPosition = false;
+            std::string_view diagnostic{};
+        };
+        struct Services {
+            std::string frame, preparation;
         };
         struct Presentation {
             std::string program;
             std::unique_ptr<TaskProgressView> view;
             std::unique_ptr<TaskProgressPolicy> policy;
+            Services services;
+            std::string_view diagnostic;
         };
         struct PreparedProgress {
             TaskProgressPolicy::Update effects;
@@ -87,6 +93,7 @@ public:
 
     private:
         friend class TaskPanel;
+        Services prepareServices(const ContentSet &source, std::string_view kind) const;
         std::span<const std::shared_ptr<Button>> controls() const;
         virtual bool moving() const = 0;
         virtual bool reloadReady() const { return true; }
@@ -96,7 +103,7 @@ public:
         const CatalogLoginData &_shared;
         std::shared_ptr<const ContentSet> _accepted;
         const std::uint64_t _revision;
-        const Service _service;
+        const FrameServiceCheck _supportsFrameService;
         bool _retired = false;
 
     protected:

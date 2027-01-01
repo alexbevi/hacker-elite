@@ -644,7 +644,7 @@ void ui(SDL_Renderer &renderer, SDL_Window &window, const fs::path &root, const 
             [] { return std::shared_ptr<DecypherGrid>{}; },
             [&](const ContentSet &, TaskWindowAction action) {
                 return action == TaskWindowAction::Close && f.session.tasks()->remove(h, TaskRetirement::Closed);
-            });
+            }, [](std::string_view phase) { return phase == "decypher"; });
         const auto suffix = " " + std::to_string(h.instance);
         const auto title = buttons.get("decypher_title" + suffix),
                    progress = buttons.get("decypher_progress" + suffix);

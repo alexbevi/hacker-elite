@@ -65,13 +65,39 @@ PointerFollow composePointerFollow(const ContentSet &content, std::string_view t
 
 TaskPanel::Surface::Surface(SDL_Renderer &r, ButtonManager &b, GameSession &s, TaskHandle task,
                             const CatalogLoginData &shared, std::shared_ptr<const ContentSet> accepted,
-                            std::uint32_t tick, std::string name, Service service)
+                            std::uint32_t tick, std::string name, FrameServiceCheck supportsFrameService)
     : renderer(r), buttons(b), session(s), handle(task), now(tick), target(std::move(name)),
-      _shared(shared), _accepted(std::move(accepted)), _revision(s.revision()), _service(service) {}
+      _shared(shared), _accepted(std::move(accepted)), _revision(s.revision()),
+      _supportsFrameService(std::move(supportsFrameService)) {
+    if (!_supportsFrameService) throw std::invalid_argument("Task panel needs a frame service check");
+}
+
+TaskPanel::Surface::Services TaskPanel::Surface::prepareServices(const ContentSet &source, std::string_view kind) const {
+    using enum ScriptKind;
+    Services selected;
+    const auto policy = source.activateView("hacker-elite:progress-panel-services", {
+        {"services", {String, String}, Nil, [&](auto args) -> ScriptValue {
+            const auto &frame = ViewArguments::string(args[0]);
+            const auto &preparation = ViewArguments::string(args[1]);
+            if (!selected.frame.empty() || frame.empty() || !_supportsFrameService(frame))
+                throw std::runtime_error("Invalid progress panel frame service");
+            const auto &phases = TaskInputPreparation::phases;
+            if (!preparation.empty() && std::ranges::find(phases, preparation) == phases.end())
+                throw std::runtime_error("Invalid progress panel input preparation phase");
+            selected = {frame, preparation};
+            return {};
+        }},
+    });
+    const std::array<ScriptValue, 1> facts{std::string(kind)};
+    if (!std::holds_alternative<std::monostate>(policy->invoke("select", facts)) || selected.frame.empty())
+        throw std::runtime_error("Incomplete progress panel service assignment");
+    return selected;
+}
 
 TaskPanel::Surface::Presentation TaskPanel::Surface::preparePanel(const ContentSet &source, std::uint32_t tick,
                                                                   std::string_view kind, Layout layout) {
     auto selectedProgram = selectProgressPanelProgram(source, kind);
+    auto services = prepareServices(source, kind);
     auto view = std::make_unique<TaskProgressView>(renderer, ViewSource(_shared, source), buttons, target);
     view->compose(std::to_string(handle.instance), selectedProgram, {
         .canStart = layout.canStart,
@@ -82,7 +108,7 @@ TaskPanel::Surface::Presentation TaskPanel::Surface::preparePanel(const ContentS
     });
     if (presentation.view) view->restorePresentation(*presentation.view, tick, layout.keepPosition);
     auto policy = std::make_unique<TaskProgressPolicy>(source, selectedProgram, layout.capabilities);
-    return {std::move(selectedProgram), std::move(view), std::move(policy)};
+    return {std::move(selectedProgram), std::move(view), std::move(policy), std::move(services), layout.diagnostic};
 }
 
 TaskPanel::Surface::PreparedProgress TaskPanel::Surface::prepareProgress(std::span<const ScriptValue> arguments) {
@@ -168,18 +194,14 @@ void TaskPanel::reload(std::shared_ptr<const ContentSet> content, std::uint32_t 
 }
 
 std::string_view TaskPanel::inputPreparationPhase() const {
-    if (_surface->_service == Service::Decypher) return TaskInputPreparation::decypherPanels;
-    return {};
+    return _surface->presentation.services.preparation;
 }
 
 void TaskPanel::prepareInput(std::uint32_t now) noexcept { _surface->now = now; }
 
 TaskWindowService TaskPanel::updateService() const {
-    switch (_surface->_service) {
-    case Service::Progress: return {"progress-tools", "security-disable"};
-    case Service::Decypher: return {"decypher"};
-    }
-    return {};
+    const auto &presentation = _surface->presentation;
+    return {presentation.services.frame, presentation.diagnostic};
 }
 
 void TaskPanel::update(std::uint32_t now, bool blocked) {

@@ -140,7 +140,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             [](const auto &,const auto &publish){publish();},
             [&](const ContentSet &, TaskWindowAction action) {
                 return action == TaskWindowAction::Close && f.session.tasks()->remove(task, TaskRetirement::Closed);
-            });
+            }, [](std::string_view phase) { return phase == "progress-tools"; });
         const auto original=f.record(); const auto seed=f.session.state()->randomSeed;
         const auto *bank=&f.session.state()->findComputer(remote?"128.185.0.8":"127.0.0.1")->records;
         const auto records=*bank;
@@ -291,7 +291,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
                 if (!rejectClose) return f.session.tasks()->remove(task, TaskRetirement::Closed);
                 phaseAtClose = f.session.securityDisable(task)->phase;
                 return false;
-            });
+            }, [](std::string_view phase) { return phase == "progress-tools"; });
         const auto id=[&](const char *suffix){return controlPrefix()+suffix+" "+std::to_string(task.instance);};
         require(buttons.get(id("title"))->bounds.x==(custom?245:265)&&buttons.get(id("progress"))->bounds.w==0&&buttons.get(id("progress"))->caption==(firewall?"Firewall Disable":"Proxy Disable"),"Native initial Proxy controls differ");
         buttons.activate(id("title"));

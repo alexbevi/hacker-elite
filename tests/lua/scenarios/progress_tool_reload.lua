@@ -59,6 +59,8 @@ local function play()
   reject("mixed-work", "Progress panel inputs must use the same work command")
   reject("invalid-dispatch", "Unavailable or duplicate progress panel dispatch command")
   reject("bad-program", "Invalid progress panel program key")
+  reject("invalid-frame", "Invalid progress panel frame service")
+  reject("invalid-preparation", "Invalid progress panel input preparation phase")
 
   local function reload(manifest)
     host.select_manifest("software-progress-reload", manifest)

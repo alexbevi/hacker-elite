@@ -458,7 +458,23 @@ end}
 ''', encoding="utf-8")
     write_json(progress_pack / "invalid-dispatch.json", invalid_dispatch)
     shutil.copyfile(progress_pack / "moved.json", progress_pack / "manifest.json")
-    alternate = json.loads((progress_pack / "moved.json").read_text(encoding="utf-8"))
+    for name, frame, preparation in (
+        ("invalid-frame", "stacking", ""),
+        ("invalid-preparation", "file-tools", "hud-header"),
+        ("alternate-services", "file-tools", "voice-analysers"),
+    ):
+        services = json.loads((progress_pack / "moved.json").read_text(encoding="utf-8"))
+        services["views"]["services"] = {
+            "script": f"{name}.lua", "replaces": "hacker-elite:progress-panel-services",
+        }
+        (progress_pack / f"{name}.lua").write_text(f'''return {{select = function(kind)
+  assert(kind == "proxy-disable")
+  host.services("{frame}", "{preparation}")
+  return nil
+end}}
+''', encoding="utf-8")
+        write_json(progress_pack / f"{name}.json", services)
+    alternate = json.loads((progress_pack / "alternate-services.json").read_text(encoding="utf-8"))
     alternate["views"]["program"] = {
         "script": "program.lua", "replaces": "hacker-elite:progress-panel-program",
     }
