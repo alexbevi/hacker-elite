@@ -790,6 +790,7 @@
     "task-window-presenter": { "script": "src/ui/tasks/window_presenter.lua", "imports": ["task_presenter_adapters"] },
     "task-window-role": { "script": "src/ui/tasks/window_role.lua" },
     "task-window-presenter-binding": { "script": "src/ui/tasks/window_presenter_binding.lua", "imports": ["task_presenter_adapters"] },
+    "task-window-presenter-compatibility": { "script": "src/ui/tasks/window_presenter_compatibility.lua", "imports": ["task_presenter_adapters"] },
     "task-window-input": { "script": "src/ui/tasks/window_input.lua" },
     "task-window-registration": { "script": "src/ui/tasks/window_registration.lua", "imports": ["file_tool_registration"] },
     "task-window-routing": { "script": "src/ui/tasks/window_routing.lua", "imports": ["file_tool_registration"] },

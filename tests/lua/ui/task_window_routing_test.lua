@@ -3,6 +3,7 @@
 local function cases()
   host.test("presenter", "hacker-elite:task-window-presenter", "")
   host.test("presenter_binding", "hacker-elite:task-window-presenter-binding", "")
+  host.test("legacy_canvas_aliases", "hacker-elite:task-window-presenter-compatibility", "")
   host.test("registration", "hacker-elite:task-window-registration", "")
   host.test("route", "hacker-elite:entry", "")
   host.test("windows", "hacker-elite:task-window-routing", "")
@@ -25,10 +26,20 @@ local function presenter_binding()
     host.expect_strings("command", adapter, capability)
     host.task_window_presenter_binding(kind, adapter, "reopen", true)
     if gateway then
-      host.expect_strings("command", "gateway-device", "gateway.device")
+      host.expect_strings("command", "canvas-task", "gateway.device")
       host.task_window_presenter_binding(kind, "gateway-device", "reopen", true)
     end
   end
+  return nil
+end
+
+local function legacy_canvas_aliases()
+  local normalize = host.task_window_presenter_compatibility
+  assert(normalize("motion-sensor", "gateway-device") == "canvas-task")
+  assert(normalize("self-destruct", "gateway-device") == "canvas-task")
+  assert(normalize("ip-lookup", "ip-lookup") == "canvas-task")
+  assert(normalize("agent-directory", "gateway-device") == "gateway-device")
+  assert(normalize("log-modifier", "log-modifier") == "log-modifier")
   return nil
 end
 
@@ -145,6 +156,7 @@ local function devices()
 end
 
 return {
-  cases = cases, presenter = presenter, presenter_binding = presenter_binding, registration = registration, route = route,
+  cases = cases, presenter = presenter, presenter_binding = presenter_binding, legacy_canvas_aliases = legacy_canvas_aliases,
+  registration = registration, route = route,
   windows = windows, foreground = foreground, devices = devices,
 }

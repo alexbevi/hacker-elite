@@ -19,11 +19,21 @@ local function for_kind(kind)
   return shared[kind] or kind or ""
 end
 
+local function normalize_canvas_alias(kind, adapter)
+  if gateway[kind] and adapter == "gateway-device" then
+    return "canvas-task"
+  end
+  if adapter == kind and for_kind(kind) == "canvas-task" then
+    return "canvas-task"
+  end
+  return adapter
+end
+
 local function capability(kind, adapter)
-  if adapter == "gateway-device" or (adapter == "canvas-task" and gateway[kind]) then
+  if adapter == "canvas-task" and gateway[kind] then
     return "gateway.device"
   end
   return kind
 end
 
-return {for_kind = for_kind, capability = capability}
+return {for_kind = for_kind, normalize_canvas_alias = normalize_canvas_alias, capability = capability}

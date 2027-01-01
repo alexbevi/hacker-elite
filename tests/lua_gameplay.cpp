@@ -503,6 +503,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             return callRetainedView("route", args);
         }});
     }
+    if (test.target == "hacker-elite:task-window-presenter-compatibility") {
+        hosts.push_back({"task_window_presenter_compatibility", {String, String}, String, [&](Args args) {
+            return callRetainedView("normalize", args);
+        }});
+    }
     if (test.target == "hacker-elite:lan-preview") {
         hosts.insert(hosts.end(), {
             {"expect_viewport", {String, Boolean, Integer, Integer, Integer}, Nil, cues.expect()},

@@ -39,6 +39,7 @@ public:
 constexpr std::string_view reloadPolicy = "hacker-elite:desktop-reload";
 constexpr auto taskPresenterTarget = "hacker-elite:task-window-presenter";
 constexpr auto taskPresenterBinding = "hacker-elite:task-window-presenter-binding";
+constexpr auto taskPresenterCompatibility = "hacker-elite:task-window-presenter-compatibility";
 constexpr auto taskRoleTarget = "hacker-elite:task-window-role";
 
 std::string selectGatewayPolicy(const ContentSet &content, std::string_view selector,
@@ -119,6 +120,7 @@ void validateTaskPresenterPolicies(const ContentSet &content) {
     std::optional<ViewCommand> binding;
     check(taskPresenterTarget, "select");
     check(taskPresenterBinding, "resolve", {Engine::commandBinding(binding)});
+    check(taskPresenterCompatibility, "normalize");
     check(taskRoleTarget, "resolve");
 }
 
@@ -7112,7 +7114,6 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         struct CanvasSource {
             TaskWindowKind kind;
             CanvasTaskWindow::Model (*observe)(Desktop &, TaskHandle);
-            std::string_view legacyPresenter = "canvas-task";
         };
         static constexpr auto gatewayDevice = [](Desktop &desktop, TaskHandle task) -> CanvasTaskWindow::Model {
             return desktop.gatewayDevicePanel(task);
@@ -7121,8 +7122,8 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
             {TraceTracker, [](Desktop &desktop, TaskHandle task) -> CanvasTaskWindow::Model {
                 return desktop.traceTrackerStatus(task);
             }},
-            {MotionSensor, gatewayDevice, "gateway-device"},
-            {SelfDestruct, gatewayDevice, "gateway-device"},
+            {MotionSensor, gatewayDevice},
+            {SelfDestruct, gatewayDevice},
             {AgentDirectory, [](Desktop &desktop, TaskHandle handle) -> CanvasTaskWindow::Model {
                 return directoryRows(*desktop._session, handle);
             }},
@@ -7140,10 +7141,9 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
             const auto source = std::ranges::find(canvasSources, kind, &CanvasSource::kind);
             return source == std::end(canvasSources) ? nullptr : source;
         };
-        constexpr std::string_view canvasAdapter = "canvas-task";
         static constexpr TaskWindowPresenter presenters[]{
             taskPresenter<&Desktop::presentVoiceAnalyser, VoiceAnalyser>("voice-analyser"),
-            {canvasAdapter, [](const GameSession &, const TaskRecord &record) {
+            {"canvas-task", [](const GameSession &, const TaskRecord &record) {
                     return canvasSource(record.window) != nullptr;
                 },
                 [](Desktop &desktop, TaskWindowPresentation request) {
@@ -7175,10 +7175,13 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
                 }},
         };
         const auto &[presenter, capability] = *binding;
-        const auto *canvas = canvasSource(task->window);
-        const bool canvasAlias = canvas && (presenter == kind || presenter == canvas->legacyPresenter);
-        const auto name = canvasAlias ? canvasAdapter : std::string_view(presenter);
-        const auto adapter = std::ranges::find(presenters, name, &TaskWindowPresenter::name);
+        auto adapter = std::ranges::find(presenters, presenter, &TaskWindowPresenter::name);
+        if (adapter == std::end(presenters)) {
+            const std::array<ScriptValue, 2> legacy{std::string(kind), presenter};
+            auto compatibility = presentersContent.activateView(taskPresenterCompatibility);
+            const auto name = std::get<std::string>(compatibility->invoke("normalize", legacy));
+            adapter = std::ranges::find(presenters, name, &TaskWindowPresenter::name);
+        }
         if (adapter == std::end(presenters) || !adapter->accepts(*_session, *task))
             throw std::runtime_error("Unavailable task window presenter");
 

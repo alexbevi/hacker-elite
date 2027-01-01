@@ -3119,7 +3119,11 @@ existing window.
 The [presenter binding](../../packs/hacker-elite/src/ui/tasks/window_presenter_binding.lua)
 receives `resolve(kind, requested, phase, visible)` after a presenter has been
 selected. It issues one `host.command(adapter, capability)` and returns
-`nil`. The bundled binding resolves task-kind aliases to shared adapters.
+`nil`. The bundled binding resolves task-kind and older Gateway device
+aliases to shared adapters. If a replacement binding returns an unknown
+adapter name, the [compatibility view](../../packs/hacker-elite/src/ui/tasks/window_presenter_compatibility.lua)
+normalizes the older canvas aliases before the native adapter checks the task.
+The binding's capability stays the same.
 The [file-tool registration](../../packs/hacker-elite/src/ui/tasks/file_tool_registration.lua)
 supplies the tool kinds shared by presenter selection, layout lookup and
 foreground routing. File tools use their task-specific routing capabilities.
