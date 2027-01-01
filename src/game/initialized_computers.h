@@ -18,6 +18,7 @@ void recoverStockMarketRole(const ContentSet &content, SessionState &candidate, 
 void recoverFixedNoticeRoles(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation = {});
 void recoverIntroversionRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation = {});
 void recoverProtovisionRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation = {});
+void recoverServiceRoles(const ContentSet &content, SessionState &candidate, const ScriptCancellation &cancellation);
 enum class FixedComputerOpeningPhase { Gateway, Services, WarmupServices };
 SessionState prepareFixedComputerOpening(const ContentSet &content, const SessionState &state,
                                          const CompanyWorldSource &source, FixedComputerOpeningPhase phase,

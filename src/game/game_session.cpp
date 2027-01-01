@@ -489,10 +489,7 @@ void repairRestoredWorld(const ContentSet &content, SessionState &state,
             state = preparePasswordChallenges(content, state, source->read, cancellation);
         }),
         steps.bind("recover_service_roles", roles, repairs, [&] {
-            recoverStockMarketRole(content, state, cancellation);
-            recoverFixedNoticeRoles(content, state, cancellation);
-            recoverIntroversionRole(content, state, cancellation);
-            recoverProtovisionRole(content, state, cancellation);
+            recoverServiceRoles(content, state, cancellation);
         }),
         steps.bind("prepare_player_accounts", accounts, roles, [&] {
             state = preparePlayerFinancial(content, state, false, cancellation);

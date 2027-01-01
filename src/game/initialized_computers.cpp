@@ -8,6 +8,7 @@
 #include "game/company_world.h"
 #include "game/criminal_record.h"
 #include "game/game_date.h"
+#include "game/opening_steps.h"
 #include "game/session_random.h"
 #include "game/session_files.h"
 #include "game/social_security_record.h"
@@ -614,6 +615,26 @@ const SessionComputer *unassignedTypeZeroSite(const SessionState &candidate, std
     return computer;
 }
 } // namespace
+void recoverServiceRoles(const ContentSet &content, SessionState &candidate, const ScriptCancellation &cancellation) {
+    if (!candidate.initializedWorld || !candidate.companyWorld) return;
+    constexpr auto target = "hacker-elite:session.restore-service-roles";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto run = exports.find("run");
+    require(selected.requirements.contains("restore-service-roles-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && run != exports.end() && run->second.arguments.empty() &&
+            run->second.result == ScriptKind::Nil, "Invalid service role recovery contract");
+    constexpr unsigned market = 1u, notices = 2u, introversion = 4u, protovision = 8u;
+    OpeningSteps steps("Service role recovery", market | notices | introversion | protovision, cancellation);
+    auto flow = content.activate(target, {
+        steps.bind("recover_stock_market", market, 0, [&] { recoverStockMarketRole(content, candidate, cancellation); }),
+        steps.bind("recover_fixed_notices", notices, 0, [&] { recoverFixedNoticeRoles(content, candidate, cancellation); }),
+        steps.bind("recover_introversion", introversion, 0, [&] { recoverIntroversionRole(content, candidate, cancellation); }),
+        steps.bind("recover_protovision", protovision, 0, [&] { recoverProtovisionRole(content, candidate, cancellation); }),
+    }, cancellation);
+    steps.invoke(*flow, "run");
+}
+
 void recoverStockMarketRole(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
     if (!candidate.initializedWorld || !candidate.companyWorld ||
         candidate.initializedWorld->roles.contains(InitializedComputerRole::StockMarket)) return;

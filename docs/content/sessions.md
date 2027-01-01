@@ -2222,6 +2222,15 @@ accounts when applicable, and checks administration state. The host rejects
 attempts to repair known facts or to use a missing resource source. Storage
 inspection still only decodes the save.
 
+`host.recover_service_roles()` runs the stateless
+[service-role flow](../../packs/hacker-elite/src/game/session/restore_service_roles.lua)
+under `restore-service-roles-v1`. Its `run() -> nil` calls
+`recover_stock_market()`, `recover_fixed_notices()`, `recover_introversion()`
+and `recover_protovision()` once each. The bundled flow uses that order.
+Replacement flows can reorder the checks. Each check sees roles recovered
+earlier in the candidate and preserves captured roles. Repeated or missing
+steps reject the restore before the candidate can publish.
+
 After those repairs, the [Lua restore flow](../../packs/hacker-elite/src/game/session/restore_world.lua)
 `hacker-elite:session.restore-world` runs on the private candidate. It
 requires `restore-session-world-v1` and exports stateless

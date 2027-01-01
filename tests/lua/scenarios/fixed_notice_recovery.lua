@@ -9,7 +9,9 @@ end
 local function run()
     recovered("default", "ocp-notice")
     recovered("notice-priority", "sjgames-notice")
-    for _, pack in ipairs({"notice-duplicate", "notice-foreign"}) do
+    recovered("service-stock-first", "stock-market")
+    recovered("service-notices-first", "ocp-notice")
+    for _, pack in ipairs({"notice-duplicate", "notice-foreign", "service-duplicate", "service-incomplete"}) do
         assert(not host.restore(pack), pack .. " accepted invalid role recovery")
         assert(host.same_save(), pack .. " changed the checkpoint")
     end

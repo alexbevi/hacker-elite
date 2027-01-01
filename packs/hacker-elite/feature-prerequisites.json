@@ -478,6 +478,7 @@
   "repeatable-special-v1": ["behaviors-v1", ["plot-reply-v22", "plot-scene-v41"]],
   "restore-session-world-v1": ["behaviors-v1"],
   "restore-world-repairs-v1": ["behaviors-v1"],
+  "restore-service-roles-v1": ["behaviors-v1"],
   "revelation-clock-v1": ["behaviors-v1"],
   "revelation-dispatch-v1": ["behaviors-v1"],
   "revelation-launch-v1": ["behaviors-v1"],

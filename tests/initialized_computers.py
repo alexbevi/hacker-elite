@@ -13,6 +13,41 @@ from gameplay_pack_fixture import behavior_script, gameplay_pack
 from security_reset import WORDS, computer, reference
 
 
+def service_recovery_packs(root, model):
+    market = "host.recover_stock_market()"
+    notices = "host.recover_fixed_notices()"
+    studios = "host.recover_introversion(); host.recover_protovision()"
+    for name, calls in (
+        ("service-stock-first", ""),
+        ("service-notices-first", f"{notices}; {market}; {studios}"),
+        ("service-incomplete", f"{market}; {notices}"),
+        ("service-duplicate", f"{market}; {market}; {notices}; {studios}"),
+    ):
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["dependencies"] = {"hacker-elite": model["version"]}
+        market_rule = "world.stock-market"
+        pack["behaviors"] = {
+            "market": dict(model["behaviors"][market_rule], script="scripts/market.lua"),
+        }
+        pack["replacements"] = {f"hacker-elite:{market_rule}": "market"}
+        (folder / "scripts/market.lua").write_text("""
+local function recover_market()
+    local address = "265.125.767.1"
+    return host.existing_site(address, "OCP remote monitoring system", "OCP") and address or ""
+end
+return {recover_market = recover_market}
+""", encoding="utf-8")
+        if calls:
+            flow = "session.restore-service-roles"
+            pack["requires"].append("restore-service-roles-v1")
+            pack["behaviors"]["flow"] = dict(model["behaviors"][flow], script="scripts/flow.lua")
+            pack["replacements"][f"hacker-elite:{flow}"] = "flow"
+            (folder / "scripts/flow.lua").write_text(
+                f"return {{run = function() {calls}; return nil end}}\n", encoding="utf-8")
+        write_json(folder / "manifest.json", pack)
+
+
 def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
     folder = root / 'opening-policy'
@@ -73,6 +108,7 @@ return {recover_notice = recover_notice}
 """, encoding="utf-8")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/fixed_notice_recovery.lua",
                     root / "fixed_notice_recovery.lua")
+    service_recovery_packs(root, model)
     default = behavior_script(base, "world.initialized-computers").read_text()
     custom = """local function f(new_world)
  host.company("Lua Company", "", "", 7, 3, -2, 4, false)

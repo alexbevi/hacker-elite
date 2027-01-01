@@ -54,6 +54,7 @@
     "new-session-world-v1",
     "restore-session-world-v1",
     "restore-world-repairs-v1",
+    "restore-service-roles-v1",
     "opening-route-handoff-v1",
     "opening-public-connection-v1",
     "opening-public-route-v1",
@@ -1031,6 +1032,13 @@
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": ["boolean", "boolean"], "result": "nil"}
+      }
+    },
+    "session.restore-service-roles": {
+      "script": "src/game/session/restore_service_roles.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": [], "result": "nil"}
       }
     },
     "session.restore-world": {
