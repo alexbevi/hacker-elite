@@ -76,6 +76,42 @@ local function invalid_capture_route()
   return nil
 end
 
+local function reload_capture_route()
+  local function release(x, y, handed_off)
+    host.probe_release(x + 120, y + 75)
+    host.pointer("release", x + 120, y + 75)
+    assert(host.probe_released() == handed_off, "Unexpected pointer release recipient")
+    assert(host.axis(title, "x") == x + (handed_off and 40 or 80))
+  end
+
+  local x, y = drag_started()
+  host.write_capture_policy([[
+    return {route = function(event, owner)
+      assert(owner == "tutorial")
+      return event == "primary-release" and "desktop" or "capture"
+    end}
+  ]])
+  host.key("Shift+Alt+F5", false)
+  release(x, y, false)
+  local drag_diagnostic = host.diagnostic()
+  assert(drag_diagnostic == "", drag_diagnostic)
+
+  host.key("Shift+Alt+F5", false)
+  assert(not host.reported() and not host.modal(), "Valid capture policy was rejected")
+  x, y = drag_started()
+  release(x, y, true)
+
+  host.write_capture_policy("return {wrong = function() return 'capture' end}")
+  host.key("Shift+Alt+F5", false)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "desktop-pointer-capture"), diagnostic)
+  host.dismiss()
+  x, y = drag_started()
+  release(x, y, true)
+  assert(not host.reported())
+  return nil
+end
+
 local function followup()
   assert(host.diagnostic() == "")
   local body = "sendmail_body box"
@@ -109,4 +145,5 @@ return {
   bundled = bundled, replacement = replacement,
   capture_lifetime = capture_lifetime, route_to_desktop = route_to_desktop,
   invalid_capture_route = invalid_capture_route,
+  reload_capture_route = reload_capture_route,
 }

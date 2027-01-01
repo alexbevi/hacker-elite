@@ -4570,6 +4570,10 @@ std::vector<Desktop::RequestDelivery> Desktop::selectDesktopRequests(const Conte
     });
 }
 
+namespace {
+constexpr auto pointerCaptureTarget = "hacker-elite:desktop-pointer-capture";
+}
+
 bool Desktop::deliverCapturedPointer(Desktop &desktop, const SDL_Event &event, std::uint32_t, bool) {
     if (event.type != SDL_EVENT_MOUSE_MOTION && event.type != SDL_EVENT_MOUSE_BUTTON_UP) return false;
     const auto window = SDL_GetWindowID(SDL_GetRenderWindow(desktop._renderer));
@@ -4586,22 +4590,25 @@ bool Desktop::routeCapturedPointer(const SDL_Event &event, SDL_WindowID window) 
     if (captures.empty()) return false;
     auto *owner = captures.front();
 
-    constexpr auto target = "hacker-elite:desktop-pointer-capture";
     bool routingFailed = false;
     try {
-        if (!_pointerCaptureView) _pointerCaptureView = _shared->content->activateView(target);
+        if (!_inputRouting.capture) {
+            const auto *layers = selectedView("hacker-elite:desktop-reload");
+            const auto &content = layers ? *layers : *_shared->content;
+            _inputRouting.capture = content.activateView(pointerCaptureTarget);
+        }
         const std::array<ScriptValue, 2> args{
             std::string(motion ? "motion" : "primary-release"), std::string(owner->capability()),
         };
-        const auto action = std::get<std::string>(_pointerCaptureView->invoke("route", args));
+        const auto action = std::get<std::string>(_inputRouting.capture->invoke("route", args));
         if (action == "desktop") {
             owner->pointerEvent(event, true);
             return false;
         }
         if (action != "capture") throw std::runtime_error("Unavailable desktop pointer route");
     } catch (const std::exception &error) {
-        _pointerCaptureView.reset();
-        record(target, error.what());
+        _inputRouting.capture.reset();
+        record(pointerCaptureTarget, error.what());
         _viewFailure = true;
         routingFailed = true;
     }
@@ -5190,6 +5197,9 @@ Desktop::InputRouting Desktop::selectInputRouting(const ContentSet &content, boo
     };
 
     InputRouting routing;
+    routing.capture = select(pointerCaptureTarget, "route", [&](const auto &error) {
+        record(pointerCaptureTarget, error.what());
+    }, [] {});
     routing.local = select(localInputTarget, "route", [&](const auto &) { reportLocalInputFailure(); }, [] {});
     routing.task = select(taskInputTarget, "order", [&](const auto &error) { record(taskInputTarget, error.what()); }, [] {});
     routing.preparation = selectInputPreparation(content, recover);

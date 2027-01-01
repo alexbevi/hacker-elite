@@ -2046,8 +2046,11 @@ running a hit callback. `desktop` cancels the capture and
 continues ordinary input routing. An invalid route cancels the gesture,
 consumes the event and reports a view error. C++ checks the window and
 [validates the capture lifetime](../evidence/task-window-movement.md).
-Both policies use normal view selection. The capture view is retained for the
-Desktop lifetime. Relaunch after editing it.
+Both policies use normal view selection. The bundled **Shift+Alt+F5** shortcut
+reloads the capture view with Desktop input routing while the primary pointer
+button is up. Desktop checks the candidate's `route` export before publication.
+A failed reload keeps the last accepted capture policy available for the next
+gesture.
 
 ### Desktop early input order
 

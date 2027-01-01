@@ -7,6 +7,7 @@
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <map>
 
@@ -121,6 +122,8 @@ void desktopInput(const fs::path &root, SDL_Window &window, Desktop &desktop, Ga
             return {};
         }},
         {"probe_release", {Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
+            desktop.buttons().remove("pointer capture probe");
+            probeReleased = false;
             const auto x = int(std::get<std::int64_t>(args[0]));
             const auto y = int(std::get<std::int64_t>(args[1]));
             auto probe = desktop.buttons().add("pointer capture probe", {x - 2, y - 2, 5, 5});
@@ -128,6 +131,14 @@ void desktopInput(const fs::path &root, SDL_Window &window, Desktop &desktop, Ga
             return {};
         }},
         {"probe_released", {}, Boolean, [&](Args) { return probeReleased; }},
+        {"write_capture_policy", {String}, Nil, [&](Args args) -> ScriptValue {
+            std::ofstream output;
+            output.exceptions(std::ios::failbit | std::ios::badbit);
+            output.open(root / "reload-capture" / "layout.lua", std::ios::binary);
+            output << std::get<std::string>(args[0]);
+            output.close();
+            return {};
+        }},
         {"retire_tutorial", {}, Nil, [&](Args) -> ScriptValue {
             require(session.tasks()->remove(session.tasks()->first("Tutorial")), "Cannot retire capture owner");
             desktop.update(++now);
@@ -161,7 +172,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     unsigned number = 0;
     const auto sharedData = [&](std::string locale = "en", bool custom = false, bool reload = false,
-                                const fs::path &view = {}) {
+                                const fs::path &view = {}, bool cpuFixture = true) {
         const auto home = root / ("replay-profiles-" + std::to_string(++number));
         fs::create_directory(home);
         const auto &resources = retail.empty() ? root : retail;
@@ -172,7 +183,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             for (const auto &name : {"org.example.tutorial", "org.example.cpu-policy"})
                 args.insert(args.end(), {"--pack", utf8(examples / name)});
         if (reload)
-            args.insert(args.end(), {"--pack", utf8(root / "compact-cpu"), "--dev-pack", utf8(base)});
+            args.insert(args.end(), {"--dev-pack", utf8(base)});
+        if (reload && cpuFixture)
+            args.insert(args.end(), {"--pack", utf8(root / "compact-cpu")});
         if (!view.empty())
             args.insert(args.end(), {"--pack", utf8(view)});
         std::vector<char *> argv;
@@ -964,10 +977,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                        std::pair{"return-release", "route_to_desktop"},
                                        std::pair{"renamed-capture", "route_to_desktop"},
                                        std::pair{"reject-release", "invalid_capture_route"},
+                                       std::pair{"reload-capture", "reload_capture_route"},
                                        std::pair{"", "followup"},
                                        std::pair{"composer-focus-first", "followup"},
                                        std::pair{"reject-followup-order", "invalid_followup_order"}}) {
-        auto [shared, home] = sharedData("en", false, false, *pack ? root / pack : fs::path{});
+        const bool reloadCapture = std::string_view(pack) == "reload-capture";
+        if (reloadCapture && !retail.empty()) continue;
+        auto [shared, home] = sharedData("en", false, reloadCapture, *pack ? root / pack : fs::path{}, !reloadCapture);
         const auto profile = put(*shared);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});

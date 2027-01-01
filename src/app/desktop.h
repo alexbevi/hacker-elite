@@ -784,7 +784,7 @@ private:
         std::vector<InputPreparation> preparation;
         std::vector<InputFollowup> followups;
         EarlyInputServices earlyServices;
-        std::unique_ptr<ScriptProgram> task, local, form, earlyForm;
+        std::unique_ptr<ScriptProgram> task, local, form, earlyForm, capture;
     };
     std::vector<InputPreparation> selectInputPreparation(const ContentSet &content, bool recover);
     std::vector<InputHandler> selectEarlyInput(const ContentSet &content, bool recover);
@@ -831,7 +831,6 @@ private:
     std::unique_ptr<ScriptProgram> _taskViewAttachment;
     std::unique_ptr<ScriptProgram> _taskAttachmentLifecycle;
     std::optional<std::pair<EarlyFormContext, FormDelivery>> _earlyFormRoute;
-    std::unique_ptr<ScriptProgram> _pointerCaptureView;
     std::optional<std::pair<FormInputContext, FormDelivery>> _formInputRoute;
     std::optional<std::string> _error;
     std::optional<std::pair<std::string_view, bool>> _remotePriorityResult;
