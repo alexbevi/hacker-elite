@@ -969,7 +969,8 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
                 "The replacement handler could not defer growth while the tied fee ran");
     });
     const auto source = Detail::readFile(fixture.home.parent_path() / "registered_company_growth.lua", 65536);
-    verifyReplacement("growth-index-selection", [&](const SessionState &loaded) {
+    const auto verifyTraversal = [&](const SessionState &loaded, const char *entry,
+                                     std::span<const ScriptValue> args = {}) {
         using enum ScriptKind;
         ScriptProgram replay(std::string(source.begin(), source.end()), "registered_company_growth.lua", {
             {"company_changed", {Integer}, Boolean, [&](auto args) {
@@ -982,9 +983,23 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
                 expectedWorld.randomSeed = loaded.randomSeed;
                 return loaded.sameWorld(expectedWorld);
             }},
+            {"same_companies", {}, Boolean, [&](auto) {
+                return loaded.companyWorld->companies == restored.companyWorld->companies;
+            }},
+            {"same_rng", {}, Boolean, [&](auto) { return loaded.randomSeed == restored.randomSeed; }},
         });
-        replay.invoke("verify_indices");
+        replay.invoke(entry, args);
+    };
+    verifyReplacement("growth-index-selection", [&](const SessionState &loaded) {
+        verifyTraversal(loaded, "verify_indices");
     });
+    for (const std::string_view provider : {"growth-explicit-traversal", "growth-implicit-traversal",
+                                            "growth-reverse-traversal"}) {
+        verifyReplacement(provider, [&](const SessionState &loaded) {
+            const std::array<ScriptValue, 1> args{provider == "growth-reverse-traversal"};
+            verifyTraversal(loaded, "verify_traversal", args);
+        });
+    }
     verifyReplacement("growth-alternate-month", [&](const SessionState &loaded) {
         using enum ScriptKind;
         ScriptProgram replay(std::string(source.begin(), source.end()), "registered_company_growth.lua", {

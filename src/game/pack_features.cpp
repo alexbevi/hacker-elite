@@ -182,6 +182,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "company-growth-v1",
     "company-growth-order-v1",
     "company-growth-indices-v1",
+    "company-growth-traversal-v1",
     "company-growth-effects-v1",
     "legacy-company-growth-flow-v1",
     "company-lan-creation-v1",

@@ -19,4 +19,16 @@ local function verify_active_month()
   return nil
 end
 
-return {run = run, verify_indices = verify_indices, verify_active_month = verify_active_month}
+local function verify_traversal(reordered)
+  assert(host.same_other_effects(), "Growth traversal changed the tied fee or the saved successors")
+  assert(host.same_companies() == (not reordered), "Growth traversal produced the wrong stock history")
+  if not reordered then assert(host.same_rng(), "Legacy name traversal changed the RNG state") end
+  return nil
+end
+
+return {
+  run = run,
+  verify_indices = verify_indices,
+  verify_active_month = verify_active_month,
+  verify_traversal = verify_traversal,
+}

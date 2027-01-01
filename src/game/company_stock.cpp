@@ -3,7 +3,6 @@
 #include "game/game_date.h"
 #include "engine/legacy_recurring_event.h"
 #include "engine/pack_rule.h"
-#include "game/world_name_index.h"
 #include "scripts/extended_math.h"
 #include <algorithm>
 #include <array>
@@ -15,6 +14,34 @@ constexpr std::string_view stockTarget = "hacker-elite:world.company-stock";
 
 void require(bool condition) {
     if (!condition) throw std::runtime_error("Invalid company stock operation");
+}
+
+std::vector<std::size_t> companyGrowthOrder(const ContentSet &content, std::span<const SessionCompany> companies,
+                                           const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    std::vector<std::size_t> order;
+    order.reserve(companies.size());
+    std::vector<bool> seen(companies.size());
+    const auto index = [&](const ScriptValue &value) {
+        const auto ordinal = std::get<std::int64_t>(value);
+        require(ordinal > 0 && std::uint64_t(ordinal) <= companies.size());
+        return static_cast<std::size_t>(ordinal - 1);
+    };
+    const std::array<ScriptValue, 1> args{std::int64_t(companies.size())};
+    invokeCheckedPackEffect(content, "hacker-elite:world.company-growth-traversal", "company-growth-traversal-v1", {
+        {"company_compare", {Integer, Integer}, Integer, [&](auto a) -> ScriptValue {
+            return std::int64_t(companies[index(a[0])].nativeName().compare(companies[index(a[1])].nativeName()));
+        }},
+        {"visit", {Integer}, Nil, [&](auto a) -> ScriptValue {
+            const auto at = index(a[0]);
+            require(!seen[at]);
+            seen[at] = true;
+            order.push_back(at);
+            return {};
+        }},
+    }, cancellation, args);
+    require(order.size() == companies.size());
+    return order;
 }
 
 void validateGrowth(const ResolvedBehavior &selected) {
@@ -166,16 +193,13 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
     const auto selected = content.behavior(growth);
     const bool usesCapturedIndices = selected.requirements.contains("company-growth-indices-v1");
     const bool selectsOrder = selected.requirements.contains("company-growth-order-v1");
-    const auto namesPreorder = [&] {
-        return namePreorder(captured.size(), [&](auto i) { return captured[i].nativeName(); });
-    };
     std::vector<std::size_t> order;
     const auto useStorageOrder = [&] {
         order.resize(captured.size());
         std::iota(order.begin(), order.end(), std::size_t{0});
     };
     if (usesCapturedIndices) useStorageOrder();
-    else if (!selectsOrder) order = namesPreorder();
+    else if (!selectsOrder) order = companyGrowthOrder(content, captured, cancellation);
     const bool batch = selected.declaration.exports.contains("apply");
     SessionRandom random(_seedBefore);
     ScriptExtendedMath math;
@@ -221,7 +245,7 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
             require(invoking && order.empty());
             const auto &traversal = std::get<std::string>(args[0]);
             if (traversal == "name-preorder") {
-                order = namesPreorder();
+                order = companyGrowthOrder(content, captured, cancellation);
             } else {
                 require(traversal == "storage");
                 useStorageOrder();

@@ -398,7 +398,13 @@ indices.
 
 Providers declaring the earlier `company-growth-order-v1` call
 `host.company_order(traversal)` once to use `name-preorder` or `storage`.
-Earlier providers without either feature receive name preorder automatically.
+Earlier providers without either feature use the name traversal automatically.
+Both paths resolve `hacker-elite:world.company-growth-traversal` for name
+order. This stateless `company-growth-traversal-v1` rule exports
+`run(company_count) -> nil`, reads `host.company_compare(first, second)` in
+saved company order, and calls `host.visit(index)` for each company in the
+chosen order. The bundled rule uses the same Lua name tree as the indexed
+provider. The host requires a complete permutation before staging growth.
 Lua reads the signed
 rate with `host.growth_rate(index)`, requests `host.grow_stock(index, days)`
 and publishes the new signed rate with `host.set_growth_rate(index, rate)`.

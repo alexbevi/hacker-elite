@@ -265,9 +265,10 @@ canonical value with the Lua campaign.
 
 ## Next checkpoint
 
-**Move another queued world decision into a replaceable Lua rule.**
-Check its effects and ordering through the live scheduler and across a
-save and reload.
+**Retire a Desktop-specific presentation path by using the shared view host.**
+Move its remaining presentation choices into the pack and remove the
+superseded native path. Apply a pack edit during play and verify that a
+rejected edit preserves the accepted controls and session state.
 
 ## Desktop and core simulation priorities
 

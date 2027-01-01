@@ -191,6 +191,26 @@ end}"""),
             growth_pack(root / name, model, stock.replace(traversal, f"    for _, index in ipairs({{{indices}}}) do"),
                         captured_indices=True)
         legacy_order = stock.replace(traversal, '    host.company_order("name-preorder")\n    for index = 1, company_count do')
+        growth_pack(root / "growth-explicit-traversal", model, legacy_order, selects_order=True)
+        implicit_order = stock.replace(traversal, "    for index = 1, company_count do")
+        growth_pack(root / "growth-implicit-traversal", model, implicit_order)
+        for name, visits in (
+            ("growth-reverse-traversal", "for index = count, 1, -1 do host.visit(index) end"),
+            ("growth-invalid-traversal", "host.visit(1); host.visit(1)"),
+        ):
+            pack = root / name
+            growth_pack(pack, model, legacy_order, selects_order=True)
+            manifest_path = pack / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            traversal_id = "world.company-growth-traversal"
+            declaration = dict(model["behaviors"][traversal_id], script="scripts/traversal.lua")
+            declaration.pop("imports")
+            manifest["requires"].append("company-growth-traversal-v1")
+            manifest["behaviors"]["traversal"] = declaration
+            manifest["replacements"]["hacker-elite:" + traversal_id] = "traversal"
+            write_json(manifest_path, manifest)
+            (pack / declaration["script"]).write_text(
+                f"return {{run = function(count) {visits}; return nil end}}\n", encoding="utf-8")
         duplicate_order = legacy_order.replace(
             "    return nil\nend\n\nlocal function next_deadline",
             '    host.company_order("storage")\n    return nil\nend\n\nlocal function next_deadline',

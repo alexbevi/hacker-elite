@@ -71,6 +71,7 @@
     "company-growth-effects-v1": ["company-growth-v1"],
     "company-growth-order-v1": ["company-growth-v1"],
     "company-growth-indices-v1": ["company-growth-v1"],
+    "company-growth-traversal-v1": ["behaviors-v1"],
     "company-growth-v1": ["behaviors-v1"],
     "company-lan-creation-v1": [["company-world-v1", "financial-world-v1", "financial-world-v2"]],
     "company-mainframe-creation-v1": [["company-world-v1", "financial-world-v1", "financial-world-v2"]],
@@ -799,6 +800,7 @@
     "company-stock-active-month-v1",
     "company-growth-v1",
     "company-growth-indices-v1",
+    "company-growth-traversal-v1",
     "legacy-company-growth-flow-v1",
     "pack-company-stock-effects-v1",
     "pack-company-stock-effects-v2",
@@ -3850,6 +3852,15 @@
         "bind": {"function": "bind", "arguments": ["string", "string"], "result": "nil"}
       },
       "state_schema": null
+    },
+    "world.company-growth-traversal": {
+      "script": "src/game/world/company_growth_traversal.lua",
+      "imports": ["name_tree"],
+      "exports": {
+        "run": {"function": "run", "arguments": ["integer"], "result": "nil"}
+      },
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 8192}
     },
     "world.company-growth-legacy-flow": {
       "script": "src/game/world/company_growth_legacy_flow.lua",
