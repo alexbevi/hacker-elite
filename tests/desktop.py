@@ -544,10 +544,11 @@ def request_order_fixtures(root, base):
         pack = view_pack(root, "0.1.0", name, "desktop-shell-requests")
         (pack / "layout.lua").write_text(f'return {{order = function() return "{order}" end}}', encoding="utf-8")
 
-    widgets = base / "src/ui/widgets"
-    pack = view_pack(root, "0.1.0", "notification-actions", "hud-notifications",
-                     modules={"hud_icon": widgets / "hud_icon.lua"})
-    source = (widgets / "hud_notifications.lua").read_text(encoding="utf-8")
+    model = json.loads((base / "manifest.json").read_text())
+    target = "hud-notifications"
+    pack = view_pack(root, model["version"], "notification-actions", target,
+                     modules=view_imports(base, model, target))
+    source = (base / model["views"][target]["script"]).read_text(encoding="utf-8")
     start = source.index("local function handle(")
     (pack / "layout.lua").write_text(source[:start] + """local function handle(state, action, selected)
   if action == "mission" then
@@ -599,7 +600,6 @@ return {open = empty, compose = empty, handle = handle}
         manifest["views"][name] = {"script": script, "replaces": f"hacker-elite:desktop-{name}-requests"}
     write_json(manifest_path, manifest)
 
-    model = json.loads((base / "manifest.json").read_text())
     pane_route = view_pack(root, model["version"], "pane-route-development", "desktop-panes",
                            modules=view_imports(base, model, "desktop-panes"))
     (pane_route / "layout.lua").write_bytes((scripts / "panes.lua").read_bytes())

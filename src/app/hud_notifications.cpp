@@ -203,11 +203,14 @@ struct HudNotifications::State {
                            form.content.catalogs().lookup(locale, "hacker-elite:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
     }
-    std::string composeTooltip(const HudNotificationState &model, NotificationIdentity entry) const {
+    std::string tooltip(const HudNotificationState &model, NotificationIdentity entry) const {
         using enum ScriptKind;
         using ViewArguments::string;
-        const std::array<ScriptValue, 4> args{form.page, std::int64_t(width), std::int64_t(height),
-                                               std::string(name(entry.kind))};
+        const auto &strip = stripFor(entry.kind);
+        const bool scripted = strip.hover == "script";
+        const std::vector<ScriptValue> args = scripted
+            ? std::vector<ScriptValue>{form.page, std::int64_t(width), std::int64_t(height), std::string(name(entry.kind))}
+            : std::vector<ScriptValue>{std::string(name(entry.kind)), strip.hover, strip.tip};
         return composeViewText(form, locale, args, {
             {"value", {String}, String, [&](auto values) -> ScriptValue {
                 const auto &field = string(values[0]);
@@ -220,21 +223,7 @@ struct HudNotifications::State {
                 }
                 throw std::runtime_error("Unknown notification tooltip field");
             }}
-        });
-    }
-    std::string tooltip(const HudNotificationState &model, NotificationIdentity entry) const {
-        const auto &strip = stripFor(entry.kind);
-        if (strip.hover == "script") return composeTooltip(model, entry);
-        if (strip.hover.empty()) return form.content.viewText(form.target, locale, strip.tip).message.text;
-        if (strip.hover == "description")
-            return formatSessionText(form.content, locale, model.missions.at(entry.index).description);
-        MessageArguments arguments;
-        if (entry.kind == NotificationKind::Message) {
-            const auto &message = model.messages.at(entry.index);
-            arguments = {{"subject", formatSessionText(form.content, locale, message.subject)},
-                         {"sender", formatSessionText(form.content, locale, message.from)}};
-        }
-        return form.content.viewText(form.target, locale, strip.hover, arguments).message.text;
+        }, scripted ? std::string_view{} : "hacker-elite:hud-notification-tooltip");
     }
     void hover(NotificationIdentity entry, const std::shared_ptr<Button> &button) {
         if (!started || stopped() || failed || messages->visible() || !buttons->contains(button))

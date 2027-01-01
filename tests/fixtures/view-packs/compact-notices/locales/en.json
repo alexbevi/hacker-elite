@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "locale": "en",
+  "messages": {
+    "notice.tooltip": {"format": "plain", "text": "Open selected notice"},
+    "mail.hover": {
+      "format": "icu-mf1",
+      "text": "Inbox: {subject} / {sender}",
+      "arguments": {"subject": "string", "sender": "string"}
+    }
+  }
+}

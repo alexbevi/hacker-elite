@@ -1028,6 +1028,7 @@
     "map_controls": { "script": "src/ui/widgets/map_controls.lua" },
     "toolbar_panes": { "script": "src/ui/widgets/toolbar_panes.lua" },
     "hud_icon": { "script": "src/ui/widgets/hud_icon.lua" },
+    "hud_notification_tooltip": { "script": "src/ui/widgets/hud_notification_tooltip.lua" },
     "dialler": { "script": "src/ui/widgets/dialler.lua" },
     "connection": { "script": "src/ui/widgets/connection.lua", "imports": ["dialler"] },
     "startup": { "script": "src/app/startup.lua" },
@@ -1313,7 +1314,11 @@
     "hud-cpu-gradients": { "script": "src/ui/widgets/hud_cpu_gradients.lua" },
     "hud-header": { "script": "src/ui/widgets/hud_header.lua", "imports": ["hud_icon"] },
     "hud-notification-appearance": {"script": "src/ui/widgets/hud_notification_appearance.lua"},
-    "hud-notifications": { "script": "src/ui/widgets/hud_notifications.lua", "imports": ["hud_icon"] },
+    "hud-notifications": { "script": "src/ui/widgets/hud_notifications.lua", "imports": ["hud_icon", "hud_notification_tooltip"] },
+    "hud-notification-tooltip": {
+      "script": "src/ui/widgets/hud_notification_legacy_tooltip.lua",
+      "imports": ["hud_notification_tooltip"]
+    },
     "software-label-source": {"script": "src/ui/widgets/software_label_source.lua"},
     "software-launcher": { "script": "src/ui/widgets/software_launcher.lua", "imports": ["installed_software"], "desktop_form": true, "desktop_snapshot": "installed-software" },
     "hud-toolbar": { "script": "src/ui/widgets/hud_toolbar.lua", "imports": ["hud_icon", "toolbar_panes"] },

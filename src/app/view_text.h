@@ -5,7 +5,8 @@
 
 namespace HackerElite {
 inline std::string composeViewText(const GameEntry::Form &form, std::string_view locale,
-                                   std::span<const ScriptValue> args, std::vector<ScriptHostFunction> host) {
+                                   std::span<const ScriptValue> args, std::vector<ScriptHostFunction> host,
+                                   std::string_view composer = {}) {
     using enum ScriptKind;
     MessageArguments arguments;
     host.push_back({"string_arg", {String, String}, Nil, [&](auto values) -> ScriptValue {
@@ -20,7 +21,8 @@ inline std::string composeViewText(const GameEntry::Form &form, std::string_view
         arguments.clear();
         return text;
     }});
-    auto result = form.content.invokeView(form.target, "compose", args, std::move(host));
+    auto result = form.content.invokeView(composer.empty() ? std::string_view(form.target) : composer,
+                                          "compose", args, std::move(host));
     if (!arguments.empty()) throw std::runtime_error("Unused view text arguments");
     return result;
 }

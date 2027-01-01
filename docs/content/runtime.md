@@ -1984,7 +1984,9 @@ or arrival cues. Pointer movement reads the accepted text.
 
 Existing views can use an empty hover value to keep the generic tooltip,
 `"description"` for a mission description, or a qualified catalog key.
-This last form supplies `subject` and `sender` arguments for mail.
+The [shared Lua formatter](../../packs/hacker-elite/src/ui/widgets/hud_notification_tooltip.lua)
+supplies `subject` and `sender` for a mail hover key. Catalog lookup uses the
+strip's selected view, including for keys declared by a replacement pack.
 
 The [appearance view](../../packs/hacker-elite/src/ui/widgets/hud_notification_appearance.lua)
 receives `select(kind, pointer, selected)`. The pointer and result use

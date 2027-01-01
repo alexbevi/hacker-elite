@@ -139,6 +139,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 pointer(hud, buttons, id(a), SDL_EVENT_MOUSE_BUTTON_UP, number(a[1]));
                 return {};
             }},
+            {"hover", {String, Integer}, String, [&](Args a) {
+                pointer(hud, buttons, id(a), SDL_EVENT_MOUSE_MOTION, number(a[1]));
+                auto tooltip = buttons.get(id(a))->tooltip;
+                buttons.resetInteraction();
+                return tooltip;
+            }},
             {"pending", {}, Boolean, [&](Args) { return hud.takeRequest().has_value(); }},
             {"opened", {String, Integer, Integer}, Boolean, [&](Args a) {
                 const auto request = hud.takeRequest();
