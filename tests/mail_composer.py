@@ -32,7 +32,24 @@ local function handle(key)
 end
 return {handle = handle}
 ''', encoding="utf-8")
+    commit = "src/ui/panes/commit.lua"
+    replacement["views"]["commit"] = {"script": commit, "replaces": "hacker-elite:mail-composer-commit"}
+    (alternate / commit).write_text("""
+local function accept(field, text)
+  return field == "body" or text ~= "`"
+end
+return {accept = accept}
+""", encoding="utf-8")
     write_json(replacement_path, replacement)
+    rejected_commit = copy.deepcopy(replacement)
+    rejected_commit["views"]["commit"]["script"] = "src/ui/panes/invalid_commit.lua"
+    (alternate / "src/ui/panes/invalid_commit.lua").write_text("""
+return {accept = function(field)
+  if field == "subject" then return "invalid" end
+  return true
+end}
+""", encoding="utf-8")
+    write_json(alternate / "invalid-commit.json", rejected_commit)
     replacement["views"]["preedit"]["script"] = "src/ui/panes/invalid_preedit.lua"
     (alternate / "src/ui/panes/invalid_preedit.lua").write_text("return {}\n", encoding="utf-8")
     write_json(alternate / "invalid-preedit.json", replacement)

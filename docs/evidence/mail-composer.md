@@ -41,8 +41,8 @@ preview/commit. Header English wrapping/clips retain the reference path; measure
 Unicode layouts and body ranges keep wrapped translated text reachable. Body
 range refresh follows the source adapter. These are localization mechanisms,
 not native Unicode or rasterization claims. To/Subject remain bounded to 127
-bytes and body to 32768 bytes. Typed control characters except LF, DEL and the
-reserved backtick reject without modifying committed text.
+bytes and body to 32768 bytes. The editor rejects DEL and control bytes other
+than LF. The bundled input policy reserves backtick.
 
 ## Standalone mapping
 

@@ -21,6 +21,7 @@ namespace {
 using namespace ViewArguments;
 using Args = std::span<const ScriptValue>;
 constexpr std::array<std::size_t, 3> byteLimits{127, 127, 32768};
+constexpr std::array<std::string_view, 3> fieldRoles{"to", "subject", "body"};
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
@@ -29,6 +30,28 @@ void validate(const IcuData &data, std::string_view value, std::size_t maximum) 
     if (value.size() > maximum)
         throw std::runtime_error("Draft field exceeds its byte limit");
     TextBuffer text(data, std::string(value));
+}
+bool acceptsText(ScriptProgram &policy, std::size_t field, std::string_view committed) {
+    const std::array<ScriptValue, 2> args{std::string(fieldRoles.at(field)), std::string(committed)};
+    ScriptValue result;
+    try {
+        result = policy.invoke("accept", args);
+    } catch (const std::exception &) {
+        throw std::runtime_error("Composer committed text policy evaluation failed");
+    }
+    const auto *accepted = std::get_if<bool>(&result);
+    if (!accepted) throw std::runtime_error("Composer committed text policy must return a boolean");
+    return *accepted;
+}
+std::unique_ptr<ScriptProgram> selectTextPolicy(const ContentSet &content) {
+    constexpr auto target = "hacker-elite:mail-composer-commit";
+    constexpr ScriptLimits limits{.instructions = 500000};
+    auto probe = content.activateView(target, {}, limits);
+    const std::array<std::string, 1> exports{"accept"};
+    probe->requireExports(exports);
+    for (std::size_t field = 0; field < fieldRoles.size(); ++field)
+        acceptsText(*probe, field, {});
+    return content.activateView(target, {}, limits);
 }
 struct AttachmentLabel {
     std::size_t index;
@@ -73,6 +96,7 @@ struct MailDraftEditor::State : std::enable_shared_from_this<State> {
     std::optional<std::size_t> active;
     std::optional<Composition> composition;
     std::unique_ptr<ScriptProgram> preeditRoute;
+    std::unique_ptr<ScriptProgram> textPolicy;
     std::array<std::unique_ptr<CaptionReveal>, 3> captions;
     std::array<bool, 3> captionWrites{};
     std::optional<SessionDraft> sendRequest;
@@ -88,6 +112,7 @@ struct MailDraftEditor::State : std::enable_shared_from_this<State> {
           reference(!shared.localized && locale == "en"), now(time),
           backgrounds(r, *theme), glyphs(r, fonts->cascade(FontRole::Small)), input(*window),
           preeditRoute(view.content().activateView("hacker-elite:mail-composer-preedit")),
+          textPolicy(selectTextPolicy(view.content())),
           foreground(theme->color("DefaultText").rgb()), hover(theme->color("ButtonHighlightedB").rgb()),
           pressed(theme->color("ButtonClickedB").rgb()) {
         static const std::array<std::string, 1> exports{"handle"};
@@ -583,9 +608,22 @@ bool MailDraftEditor::event(const SDL_Event &event) {
         if (event.type == SDL_EVENT_TEXT_INPUT && event.text.windowID == window) {
             if (event.text.text) {
                 const std::string_view committed(event.text.text);
-                if (std::ranges::any_of(committed,
-                                        [](unsigned char c) { return (c < 32 && c != '\n') || c == 127 || c == '`'; }))
-                    throw std::runtime_error("Draft input contains a reserved control character");
+                if (committed.size() > byteLimits[*focused] ||
+                    std::ranges::any_of(committed, [](unsigned char c) { return (c < 32 && c != '\n') || c == 127; })) {
+                    s.reject();
+                    return true;
+                }
+                bool accepted;
+                try {
+                    accepted = acceptsText(*s.textPolicy, *focused, committed);
+                } catch (const std::exception &why) {
+                    s.failure(why);
+                    return true;
+                }
+                if (!accepted) {
+                    s.reject();
+                    return true;
+                }
                 TextBuffer value(*s.data, s.fields[*focused]->caption);
                 value.insert(event.text.text);
                 validate(*s.data, value.text(), byteLimits[*focused]);

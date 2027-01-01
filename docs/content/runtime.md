@@ -1614,6 +1614,13 @@ and retain the preview, `cancel` to clear the preview and consume the key, or
 The bundled view cancels on Escape, cancels and delivers Tab, and holds other
 keys. The editor checks the route and owns the preview and input lifetime.
 
+The [committed-text policy](../../packs/hacker-elite/src/ui/panes/mail_composer_commit.lua)
+exports `accept(field, text) -> boolean` for SDL text input. The field is
+`"to"`, `"subject"` or `"body"`. The bundled policy reserves backtick.
+Returning false displays the input-rejected dialog and keeps committed text
+intact. The native editor enforces control-byte, UTF-8 and field-length
+limits. It appends accepted text and retires the pending IME preview.
+
 The [replacement](../../tests/fixtures/view-packs/alternate-composer/src/ui/panes/mail_composer.lua)
 changes focus order, reveal durations, the close cue and the available actions.
 Its file picker shows only the final snapshot entry.
@@ -1622,9 +1629,10 @@ Its file picker shows only the final snapshot entry.
 committed text, attachment, mission claims and the original clock for a
 pending text reveal. The focused field is restored by role. The editor scroll
 starts at the top and successful replacement ends any uncommitted IME
-composition. The replacement preedit view must export `handle` before
-publication. If the form, picker or preedit view fails to prepare, the old
-controls and input routing remain available.
+composition. The preedit view must export `handle`. Preparation checks the
+committed-text policy with an empty string for each field and starts a fresh
+policy instance for live input. If the form, picker or either input policy
+fails to prepare, the old controls and input routing remain available.
 
 ### Mission details
 
