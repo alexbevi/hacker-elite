@@ -235,10 +235,12 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
             deletion.commit(*session);
             return {};
         }},
+        {"sender", {}, String, [&](Args) { return world().messages.back().sender; }},
         {"subject", {}, String, [&](Args) { return world().messages.back().subject.key; }},
         {"body", {}, String, [&](Args) { return formatSessionText(*content, "en", world().messages.back().body); }},
     }, {.hostCalls = 640});
     suite.invoke("run");
+    suite.invoke("notice_replay");
     suite.invoke("partial_refunds");
     suite.invoke("driver_placement");
     suite.invoke("driver_slot_selection");
@@ -1090,10 +1092,9 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
         require(state.gateway.proximity == int(count) && hardwareEvents(state).size() == count &&
                     state.messages.back().subject.key.ends_with("warning.subject"), "Warning checkpoint was not saved");
         const auto &warning = state.messages.back();
-        require(warning.sender == "Uplink Corporation" &&
-                    warning.subject.behavior == "hacker-elite:events.hardware-warning" &&
+        require(warning.subject.behavior == "hacker-elite:events.hardware-warning" &&
                     warning.body.references.contains("item"),
-                "Restoring a warning lost its checked sender or catalog recipe");
+                "Restoring a warning lost its catalog recipe");
         if (custom)
             require(formatSessionText(content, "en", warning.subject) == "Technician on the way" &&
                         formatSessionText(content, "en", warning.body).find("60 GHz") != std::string::npos,
@@ -1184,11 +1185,10 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             require(state.account.balance == expected && state.gateway.files == bank,
                     "Custom price or unrelated hardware changed at delivery");
             const auto &installed = state.messages.back();
-            require(installed.sender == "Uplink Corporation" &&
-                        installed.subject.behavior == "hacker-elite:events.hardware-install" &&
+            require(installed.subject.behavior == "hacker-elite:events.hardware-install" &&
                         formatSessionText(content, "en", installed.subject) == "Upgrade ready" &&
                         formatSessionText(content, "en", installed.body).find("60 GHz") != std::string::npos,
-                    "Selected installation notice lost its subject, saved amount or sender");
+                    "Selected installation notice lost its subject or saved amount");
         }
         sweep(date + installDelay + 2);
         require(state.messages.size() == mailCount + count, "A delivered order replayed");

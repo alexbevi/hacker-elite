@@ -37,7 +37,7 @@ end
 
 local function check_notice(kind, warning, refunded, outcome, partial)
   if refunded then host.stub_boolean("partial_refund", partial == true) end
-  host.expect_four_strings("notice", market .. ".sender", market .. "." .. outcome .. ".subject",
+  host.expect_five_strings("notice", "Uplink Corporation", market .. ".sender", market .. "." .. outcome .. ".subject",
     market .. "." .. outcome .. ".body", market .. "." .. kind)
   host.describe(kind, warning, refunded)
   return nil

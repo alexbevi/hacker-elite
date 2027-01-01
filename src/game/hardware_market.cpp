@@ -443,12 +443,15 @@ void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &
     auto item = field(text.item);
     item.arguments.emplace("amount", std::int64_t(order.amount));
     body.references.emplace("item", std::move(item));
-    appendPlayerNotice(candidate, field(text.from), field(text.subject), std::move(body), "Uplink Corporation");
+    appendActorNotice(candidate, PlayerActor{},
+                      {text.sender, field(text.from), field(text.subject), std::move(body)});
 }
 
 HardwareDeliveryText HardwareDeliveryText::fromScript(std::span<const ScriptValue> args) {
-    return {std::get<std::string>(args[0]), std::get<std::string>(args[1]),
-            std::get<std::string>(args[2]), std::get<std::string>(args[3])};
+    auto sender = args.size() == 5 ? std::get<std::string>(args.front()) : "Uplink Corporation";
+    const auto keys = args.last(4);
+    return {std::move(sender), std::get<std::string>(keys[0]), std::get<std::string>(keys[1]),
+            std::get<std::string>(keys[2]), std::get<std::string>(keys[3])};
 }
 
 HardwareDeliveryText defaultHardwareDeliveryNotice(const ContentSet &content, HardwareKind kind,
@@ -466,8 +469,9 @@ HardwareDeliveryText defaultHardwareDeliveryNotice(const ContentSet &content, Ha
     require(!partialRefund || supportsPartial);
     std::optional<HardwareDeliveryText> notice;
     bool running = false;
+    const auto argumentCount = selected.requirements.contains("hardware-notice-sender-v1") ? 5 : 4;
     std::vector<ScriptHostFunction> hosts{
-        {"notice", {Kind::String, Kind::String, Kind::String, Kind::String}, Kind::Nil, [&](auto args) -> ScriptValue {
+        {"notice", std::vector(argumentCount, Kind::String), Kind::Nil, [&](auto args) -> ScriptValue {
             require(running && !notice);
             notice = HardwareDeliveryText::fromScript(args);
             return {};

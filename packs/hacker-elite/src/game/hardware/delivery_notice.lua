@@ -13,7 +13,7 @@ local function describe(kind, warning, refunded)
       outcome = kind == "security" and "security-refunded" or "refunded"
     end
   end
-  host.notice(market .. "sender", market .. outcome .. ".subject",
+  host.notice("Uplink Corporation", market .. "sender", market .. outcome .. ".subject",
     market .. outcome .. ".body", market .. kind)
   return nil
 end

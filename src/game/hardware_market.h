@@ -13,6 +13,7 @@ inline constexpr std::size_t maxHardwareOffersPerCategory = 16;
 enum class HardwarePurchaseOutcome { Ordered, Credits, Capacity, Denied, SecuritySlot, DriverSpace };
 enum class HardwareDeliveryOutcome { Warning, Installed, Refunded };
 struct HardwareDeliveryText {
+    std::string sender;
     std::string from;
     std::string subject;
     std::string body;

@@ -396,11 +396,14 @@ the current stage.
 `hardware-default-notice-v1` enables the default notice operation on
 handlers with `hardware-delivery-effects-v1`. It also identifies the
 stateless notice rule, whose `describe(kind, warning, refunded)` export
-calls `host.notice(from_key, subject_key, body_key, item_key)` once and
-returns nil. The saved order supplies the kind and the prepared outcome
-supplies both flags. The same rule supplies compatibility notices for
-earlier handlers, which retain the market's catalog scope. Default keys
-must be readable by the producer that stores the notice.
+calls `host.notice` once and returns nil. With `hardware-notice-sender-v1`,
+the call is `notice(sender, from_key, subject_key, body_key, item_key)`. The
+sender is the stored non-Player identity. The visible From caption still uses
+`from_key`. The bundled rule chooses `Uplink Corporation`. Earlier notice
+providers omit the sender and retain that identity. The saved order supplies
+the kind and the prepared outcome supplies both flags. The same rule supplies
+compatibility notices for earlier handlers, which retain the market's catalog
+scope. Default keys must be readable by the producer that stores the notice.
 
 Earlier handlers with `hardware-delivery-effects-v1` pass the exact saved
 fields to `host.prepare_hardware_delivery(kind, amount, price)`. Starting
@@ -418,9 +421,10 @@ the warning. With `hardware-install-notice-v1` the install operation returns
 whether it refunded the order and the handler then supplies the notice.
 The host attaches the captured amount as the item's `amount` argument and
 binds the item recipe to the body's `item` argument in both stages.
-The selected event provider must have catalog access to each key. C++ stores
-the hardware service as the sender. Providers without these capabilities use
-the shared notice rule and may call `host.apply()` for their stage.
+The selected event provider must have catalog access to each key. The legacy
+authored notice calls retain the historical sender. Providers without these
+capabilities use the shared notice rule and may call `host.apply()` for
+their stage.
 
 Starting in runtime v1267, older immediate operations use the stateless
 [legacy hardware delivery flow](../../packs/hacker-elite/src/game/hardware/delivery_legacy_effects.lua).

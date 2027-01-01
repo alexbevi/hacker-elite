@@ -388,7 +388,8 @@ end}}
         (pack / declaration["script"]).write_text(
             'return {accepts=function(payload) return #payload > 0 end,'
             f'dispatch=function(_, deadline) {body}; return nil end}}', encoding="utf-8")
-    for name in ("hardware-notice-override", "hardware-legacy-notice-override", "hardware-invalid-notice"):
+    for name in ("hardware-notice-override", "hardware-legacy-notice-override", "hardware-invalid-notice",
+                 "hardware-authored-sender", "hardware-invalid-sender"):
         pack = root / name
         if name == "hardware-legacy-notice-override":
             shutil.copytree(root / "install-handler-legacy", pack)
@@ -398,15 +399,32 @@ end}}
             manifest["dependencies"] = {"hacker-elite": base_manifest["version"]}
         manifest["requires"].extend(["hardware-default-notice-v1", "hardware-delivery-v1",
                                      "hardware-delivery-refund-v1", "hardware-delivery-refund-v2"])
+        if name != "hardware-legacy-notice-override":
+            manifest["requires"].append("hardware-notice-sender-v1")
         target = "hardware.delivery-notice"
         manifest["behaviors"]["notice"] = dict(base_manifest["behaviors"][target], script="scripts/notice.lua")
         manifest["replacements"][f"hacker-elite:{target}"] = "notice"
         write_json(pack / "manifest.json", manifest)
-        source = behavior_script(base, target).read_text(encoding="utf-8")
         if name == "hardware-invalid-notice":
             source = "return {describe = function() return nil end}"
         else:
-            source = source.replace('market .. outcome .. ".subject"', 'market .. "installed.subject"')
+            sender = {
+                "hardware-authored-sender": "Pack Hardware Service",
+                "hardware-invalid-sender": "PLAYER",
+            }.get(name, "Uplink Corporation")
+            sender_arg = "" if name == "hardware-legacy-notice-override" else json.dumps(sender) + ", "
+            subject = '"installed"' if name.endswith("-override") else "outcome"
+            source = f'''
+local market = "hacker-elite:hardware.market."
+local function describe(kind, warning, refunded)
+    local outcome = warning and "warning" or "installed"
+    if refunded then outcome = kind == "security" and "security-refunded" or "refunded" end
+    host.notice({sender_arg}market .. "sender", market .. {subject} .. ".subject",
+                market .. outcome .. ".body", market .. kind)
+    return nil
+end
+return {{describe = describe}}
+'''
         behavior_script(pack, "notice").write_text(source, encoding="utf-8")
     refund_key = '"hacker-elite:hardware.market.refund"'
     compatibility_handlers = {
