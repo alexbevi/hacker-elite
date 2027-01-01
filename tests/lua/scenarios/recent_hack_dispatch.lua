@@ -3,6 +3,7 @@
 local function run()
   assert(host.recent() == 0 and host.current_period() == 20 and host.previous_period() == 0,
     "The tied events did not both apply the selected counter rule")
+  assert(host.matches_staged(), "The direct counter update diverged from staged dispatch")
   assert(host.queue_matches(), "The tied successors changed order, identity or cadence")
   assert(host.rng_unchanged(), "Dispatch advanced the RNG")
   assert(host.save_round_trip(), "The counter updates and successors changed after save and decode")

@@ -2008,13 +2008,14 @@ The owning declaration registers `"event_effect": "recent-hack-update"` for
 register the effect on its own stateless event, whose successor retains its
 owner and name.
 
-A registered recent-hack handler can declare `pack-recent-hack-effects-v1`,
-`recent-hacks-v1` and `pack-event-cadence-v1` to call
-`host.select_recent_hack_updates(rule)` once. The rule uses the
-[shared cadence namespace](sessions.md#recurring-cadence). The call returns the
-number of staged writes, which the handler applies in order with
-`host.apply_recent_hack_update()`. The bundled handler selects
-`world.recent-hacks` for both counter updates and `host.event_deadline(rule)`.
+A registered handler with `pack-recent-hack-effects-v2` can call
+`host.update_recent_hack_counters(rule)` once. The selected rule writes its
+counters directly to the private world candidate. The bundled handler selects
+`world.recent-hacks` for both that call and `host.event_deadline(rule)`. Rule
+names use the [shared cadence namespace](sessions.md#recurring-cadence).
+
+The v1 `host.select_recent_hack_updates(rule)` returns the number of staged
+writes. Its handler applies them in order with `host.apply_recent_hack_update()`.
 An incomplete batch or a changed counter rejects the event.
 
 Legacy handlers can stage writes with `host.prepare_recent_hack_updates()`
@@ -2032,8 +2033,8 @@ selector binds `world.recent-hacks`.
 Starting in runtime v1276, the immediate and indexed compatibility operations
 run the [legacy Lua flow](../../packs/hacker-elite/src/game/world/recent_hack_legacy_flow.lua).
 It requires `legacy-recent-hack-flow-v1` and exports stateless `run() -> nil`.
-The flow uses the same staged counter sequence as the bundled handler.
-It must prepare and complete the updates before the event can reschedule.
+The compatibility flow must finish applying its staged writes before the
+event can reschedule.
 
 The rule requires `recent-hacks-v1` and has no provider state.
 `next_deadline(date, year, month, day, initial) -> integer` receives the current
@@ -2079,9 +2080,8 @@ The default moves current into previous and clears current on day 1. On other da
 divided by four, rounded toward zero, from recent with 32-bit wrapping. It
 then clamps recent and previous to zero if negative. The rule uses no RNG.
 
-The native recent-hack binding owns the staged counter batch for one event.
 The checked world update publishes the counters and successor together.
-Opening converts legacy body-81 event rows in place, retaining each queued
+The save reader converts historical body-81 rows, retaining each queued
 deadline and sequence. When several checks
 are due, each consumes the counters left by its predecessor and schedules its
 own successor from its stored deadline. The first pending check uses the

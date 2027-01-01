@@ -15,9 +15,7 @@ local function payload()
 end
 
 local function successor()
-  host.stub_integer("select_recent_hack_updates", "world.recent-hacks", 2)
-  host.expect_call("apply_recent_hack_update")
-  host.expect_call("apply_recent_hack_update")
+  host.expect_string("update_recent_hack_counters", "world.recent-hacks")
   host.stub_integer("event_deadline", "world.recent-hacks", 600)
   host.expect_integer("reschedule", 600)
   host.dispatch("", 100, 110)

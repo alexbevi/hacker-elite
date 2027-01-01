@@ -364,6 +364,15 @@ public:
                 return {};
             }});
         }
+        if (effectRegistered && handler.requirements.contains("pack-recent-hack-effects-v2")) {
+            actions.push_back(packRuleOperation("update_recent_hack_counters", Nil, owner, handler,
+                "Unavailable recent-hack provider", [this](std::string_view rule) -> ScriptValue {
+                    beginUpdates();
+                    RecentHackCounters counters(_candidate);
+                    selectRecentHackCounters(_content, counters, _candidate.date, rule, _cancellation);
+                    return {};
+                }));
+        }
         if (effectRegistered && handler.requirements.contains("pack-recent-hack-effects-v1")) {
             actions.push_back(packRuleOperation("select_recent_hack_updates", Integer, owner, handler,
                 "Unavailable recent-hack provider", [this](std::string_view rule) { return prepare(rule); }));
@@ -403,9 +412,13 @@ private:
         return *_legacyRule;
     }
 
-    ScriptValue prepare(std::string_view rule) {
+    void beginUpdates() {
         if ((_direct && _direct->changed()) || std::exchange(_started, true))
             throw std::runtime_error("Invalid or duplicate recent-hack update");
+    }
+
+    ScriptValue prepare(std::string_view rule) {
+        beginUpdates();
         _prepared.emplace(_candidate, RecentHackCounters::Publication::Staged);
         selectRecentHackCounters(_content, *_prepared, _candidate.date, rule, _cancellation);
         return std::int64_t(_prepared->pendingCount());

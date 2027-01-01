@@ -7,7 +7,6 @@ local function cases()
     host.test(name, target, "")
   end
   host.test("opening_eligibility", "hacker-elite:world.recent-hacks-opening", "")
-  host.test("apply_and_reschedule", "hacker-elite:events.recent-hack-check", "")
   host.test("apply_legacy", "hacker-elite:world.recent-hacks-legacy-flow", "")
   host.test("complete_empty_legacy", "hacker-elite:world.recent-hacks-legacy-flow", "")
   return nil
@@ -57,17 +56,6 @@ local function wrapped_decay()
   return nil
 end
 
-local function apply_and_reschedule()
-  local deadline, successor = 100, 604900
-  host.expect_string_count("select_recent_hack_updates", "world.recent-hacks", 2)
-  host.expect_call("apply_recent_hack_update")
-  host.expect_call("apply_recent_hack_update")
-  host.expect_string_count("event_deadline", "world.recent-hacks", successor)
-  host.expect_integer("reschedule", successor)
-  host.dispatch("", deadline, deadline + 1)
-  return nil
-end
-
 local function run_legacy(count)
   host.expect_count("prepare_recent_hack_updates", count)
   for _ = 1, count do host.expect_call("apply_recent_hack_update") end
@@ -82,7 +70,6 @@ return {
   rollover = rollover,
   signed_decay = signed_decay,
   wrapped_decay = wrapped_decay,
-  apply_and_reschedule = apply_and_reschedule,
   apply_legacy = function() return run_legacy(2) end,
   complete_empty_legacy = function() return run_legacy(0) end,
 }

@@ -235,6 +235,7 @@
     "security-reset-rule-selector-v1",
     "legacy-security-reset-flow-v1",
     "pack-recent-hack-effects-v1",
+    "pack-recent-hack-effects-v2",
     "legacy-recent-hack-flow-v1",
     "recent-hack-traversal-v1",
     "computer-shutdown-order-v2",
@@ -3650,7 +3651,6 @@
     "events.recent-hack-check": {
       "event_effect": "recent-hack-update",
       "script": "src/game/world/recent_hack_event.lua",
-      "imports": ["recent_hack_effects"],
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 1024},
       "exports": {
         "accepts": {"function": "accepts", "arguments": ["string"], "result": "boolean"},

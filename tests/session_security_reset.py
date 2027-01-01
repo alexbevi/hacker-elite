@@ -132,23 +132,26 @@ update_hosts=function(day,count)
     end
     return nil
 end}'''
-    selected_counters = """local rule = "org.example.flow:alternate.counters"
-return {
+    def selected_counters(update, successor="host.event_deadline(rule)"):
+        return f"""local rule = "org.example.flow:alternate.counters"
+return {{
   accepts = function(payload) return payload == "" end,
   dispatch = function(_, deadline)
-    for _ = 1, host.select_recent_hack_updates(rule) do
-      host.apply_recent_hack_update()
-    end
-    host.reschedule(host.event_deadline(rule))
+    {update}
+    host.reschedule({successor})
     return nil
   end
-}
+}}
 """
-    scripts['recent-hacks-selected'] = (
-        'events.recent-hack-check', 'pack-recent-hack-effects-v1', selected_counters)
-    scripts['recent-hacks-selected-failure'] = (
+
+    scripts['recent-hacks-selected-staged'] = (
         'events.recent-hack-check', 'pack-recent-hack-effects-v1',
-        selected_counters.replace('host.reschedule(host.event_deadline(rule))', 'host.reschedule(deadline)'))
+        selected_counters('for _ = 1, host.select_recent_hack_updates(rule) do host.apply_recent_hack_update() end'))
+    direct_update = 'host.update_recent_hack_counters(rule)'
+    scripts['recent-hacks-selected'] = (
+        'events.recent-hack-check', 'pack-recent-hack-effects-v2', selected_counters(direct_update))
+    scripts['recent-hacks-selected-failure'] = (
+        'events.recent-hack-check', 'pack-recent-hack-effects-v2', selected_counters(direct_update, 'deadline'))
     old_handler = """return {
   accepts = function(payload) return payload == "" end,
   dispatch = function(_, deadline)
@@ -238,12 +241,14 @@ end}''')
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['requires'].append(feature)
+        if feature == 'pack-recent-hack-effects-v2':
+            manifest['requires'].append('pack-recent-hack-effects-v1')
         if feature in {'security-reset-effects-v1', 'pack-security-reset-effects-v1'}:
             manifest['requires'].append('security-reset-v3')
-        if feature in {'pack-security-reset-effects-v1', 'pack-recent-hack-effects-v1'}:
+        if feature in {'pack-security-reset-effects-v1', 'pack-recent-hack-effects-v1', 'pack-recent-hack-effects-v2'}:
             manifest['requires'].append('pack-event-cadence-v1')
         if feature in {'recent-hack-event-counters-v1', 'recent-hack-effects-v1', 'pack-recent-hack-effects-v1',
-                       'recent-hack-host-selection-v1'}:
+                       'recent-hack-host-selection-v1', 'pack-recent-hack-effects-v2'}:
             manifest['requires'].append('recent-hacks-v1')
         manifest['dependencies'] = {'hacker-elite': model['version']}
         declaration = copy.deepcopy(model['behaviors'][target])
@@ -260,7 +265,7 @@ end}''')
             manifest['requires'].append('pack-security-reset-effects-v2')
             manifest['behaviors']['events.alternate-sweep'] = dict(declaration, event_effect='security-reset')
             manifest['behaviors']['events.unregistered-sweep'] = dict(declaration)
-        if name == 'recent-hacks-selected':
+        if name in {'recent-hacks-selected', 'recent-hacks-selected-staged'}:
             manifest['behaviors']['events.alternate-counters'] = dict(
                 declaration, event_effect='recent-hack-update')
         manifest['replacements'] = {f'hacker-elite:{target}': 'rule'}
@@ -294,7 +299,7 @@ end}''')
             (folder / flow['script']).write_text(
                 f'return {{run = function() {legacy_flows[name]}; return nil end}}', encoding='utf-8')
         compatibility = name.startswith('recent-hacks-compat-')
-        if feature == 'pack-recent-hack-effects-v1' or compatibility:
+        if feature in {'pack-recent-hack-effects-v1', 'pack-recent-hack-effects-v2'} or compatibility:
             alternate = copy.deepcopy(model['behaviors']['world.recent-hacks'])
             alternate['script'] = 'scripts/counters.lua'
             del alternate['exports']['update']

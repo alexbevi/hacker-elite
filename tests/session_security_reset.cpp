@@ -1104,6 +1104,12 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             for (auto &event : std::span(selectedQueue.events).first(2)) event.date = due + 17;
             rename(selectedQueue.events[1]);
             const auto &after = *alternate.state();
+            const auto stagedRules = ContentSet::load({base, root / "recent-hacks-selected-staged"}, &data);
+            auto stagedOpening = prepareSession(storage, stagedRules, tied.profile, {}, {}, nullptr, reader(root));
+            GameSession staged;
+            staged.publish(stagedOpening, stagedRules);
+            rename(staged.state()->worldSchedule->events[1]);
+            advance(staged, processing);
             const auto result = counters(*alternate.state(), Test::companyInternal);
             const auto restored = decodeSessionRecord(encodeSessionRecord(after, selected), tied.profile, selected);
             const auto hostSelection = ContentSet::load({base, root / "recent-hacks-host-selection"}, &data);
@@ -1146,6 +1152,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
                 {"recent", {}, Integer, [&](auto) { return std::int64_t(result.recent); }},
                 {"current_period", {}, Integer, [&](auto) { return std::int64_t(result.currentPeriod); }},
                 {"previous_period", {}, Integer, [&](auto) { return std::int64_t(result.previousPeriod); }},
+                {"matches_staged", {}, Boolean, [&](auto) { return after.sameWorld(*staged.state()); }},
                 {"queue_matches", {}, Boolean, [&](auto) { return after.worldSchedule == selectedQueue; }},
                 {"rng_unchanged", {}, Boolean, [&](auto) { return after.randomSeed == rng; }},
                 {"save_round_trip", {}, Boolean, [&](auto) { return restored.sameWorld(after); }},

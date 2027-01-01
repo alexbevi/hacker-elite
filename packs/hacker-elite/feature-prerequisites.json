@@ -361,6 +361,7 @@
   "plot-scene-reconciliation-v1": ["plot-scene-admission-v1"],
   "pack-plot-scene-rule-v1": ["plot-scene-effects-v1", "world-event-handlers-v1"],
   "pack-recent-hack-effects-v1": ["pack-event-cadence-v1", "recent-hacks-v1"],
+  "pack-recent-hack-effects-v2": ["pack-recent-hack-effects-v1"],
   "pack-robbery-outcome-rule-v1": ["bank-robbery-outcome-v1", "world-event-handlers-v1"],
   "pack-robbery-event-flow-v1": ["pack-robbery-outcome-rule-v1"],
   "pack-security-reset-effects-v1": ["pack-event-cadence-v1", "security-reset-v3"],
