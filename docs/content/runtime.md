@@ -1419,6 +1419,13 @@ the menu first retires the child and discards its undelivered requests.
 Diagnostics and typed request validation stay with their native owners.
 An invalid startup order reports an error and uses the recovery order.
 
+The [remote exit view](../../packs/hacker-elite/src/app/desktop/remote_exit.lua)
+maps the `menu` and `disconnect` intents from remote panes and the Console.
+Its `handle(intent)` returns `menu`, `disconnect`, or an empty string to keep
+the pane open. Desktop validates both routes during preparation and layer
+reload. A rejected reload preserves the active routes. The selected operation
+uses the usual modal checks and checked navigation.
+
 ### Desktop shell requests
 
 [The shell request view](../../packs/hacker-elite/src/app/desktop/shell_requests.lua)

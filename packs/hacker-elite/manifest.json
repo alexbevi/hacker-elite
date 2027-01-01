@@ -633,6 +633,7 @@
     "desktop-requests": {"script": "src/app/desktop/requests.lua"},
     "desktop-remote-presentation": {"script": "src/app/desktop/remote_presentation.lua"},
     "desktop-remote-requests": {"script": "src/app/desktop/remote_requests.lua"},
+    "desktop-remote-exit": {"script": "src/app/desktop/remote_exit.lua"},
     "desktop-shell-requests": {"script": "src/app/desktop/shell_requests.lua"},
     "desktop-lan-view-request": {"script": "src/app/desktop/lan_view_request.lua"},
     "menu-music": {"script": "src/app/menu_music.lua"},

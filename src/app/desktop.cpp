@@ -4252,8 +4252,9 @@ void Desktop::installDisconnection(Disconnection &disconnect, const std::functio
 }
 void Desktop::consumeRemoteViewExit(RemoteView &view, std::uint32_t now) {
     const auto exit = view.takeExit();
-    if (exit == RemoteViewExit::Menu) request(RemoteMenuReturn::View, now);
-    if (exit == RemoteViewExit::Disconnect) request(CompactMapAction::Disconnect, now);
+    if (!exit) return;
+    const auto deliver = *exit == RemoteViewExit::Menu ? _requests.remoteExit.menu : _requests.remoteExit.disconnect;
+    if (deliver) deliver(*this, now);
 }
 void Desktop::publishConsoleDisconnection(SessionConsoleChange &change) {
     try {
@@ -6551,12 +6552,30 @@ bool Desktop::admitsMapRequest(const MapRequestEligibility &eligibility) const {
     return eligibility[static_cast<std::size_t>(MapRequestOverlay::Compact)];
 }
 
+Desktop::RemoteExitRoutes Desktop::selectRemoteExitRoutes(const ContentSet &content) {
+    const auto view = content.activateView("hacker-elite:desktop-remote-exit");
+    const auto select = [&](std::string intent) -> RequestDelivery {
+        const std::array<ScriptValue, 1> args{std::move(intent)};
+        const auto route = std::get<std::string>(view->invoke("handle", args));
+        if (route.empty()) return nullptr;
+        if (route == "menu") return [](Desktop &desktop, std::uint32_t now) {
+            desktop.request(RemoteMenuReturn::View, now);
+        };
+        if (route == "disconnect") return [](Desktop &desktop, std::uint32_t now) {
+            desktop.request(CompactMapAction::Disconnect, now);
+        };
+        throw std::runtime_error("Invalid Desktop remote exit route");
+    };
+    return {select("menu"), select("disconnect")};
+}
+
 Desktop::RequestOrders Desktop::selectRequestOrders(const ContentSet &content, bool recover) {
     auto lanView = content.activateView("hacker-elite:desktop-lan-view-request");
     const std::array<std::string, 1> exports{"handle"};
     lanView->requireExports(exports);
     return {selectRemoteRequests(content, recover), selectShellRequests(content, recover),
-            selectDesktopRequests(content, recover), selectMapRequests(content), std::move(lanView)};
+            selectDesktopRequests(content, recover), selectMapRequests(content), selectRemoteExitRoutes(content),
+            std::move(lanView)};
 }
 
 Desktop::TutorialHalo Desktop::selectTutorialHalo(const ContentSet &content) {

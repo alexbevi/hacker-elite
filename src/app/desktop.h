@@ -810,13 +810,19 @@ private:
     struct MapRequests {
         MapRequestEligibility compact, expanded;
     };
+    struct RemoteExitRoutes {
+        RequestDelivery menu = nullptr;
+        RequestDelivery disconnect = nullptr;
+    };
     struct RequestOrders {
         std::vector<RequestDelivery> remote, shell, desktop;
         MapRequests maps;
+        RemoteExitRoutes remoteExit;
         std::unique_ptr<ScriptProgram> lanView;
     };
     void consumeLanViewRequest();
     static MapRequests selectMapRequests(const ContentSet &content);
+    static RemoteExitRoutes selectRemoteExitRoutes(const ContentSet &content);
     bool admitsMapRequest(const MapRequestEligibility &eligibility) const;
     std::vector<RequestDelivery> selectRemoteRequests(const ContentSet &content, bool recover);
     std::vector<RequestDelivery> selectShellRequests(const ContentSet &content, bool recover);

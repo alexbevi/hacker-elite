@@ -21,6 +21,7 @@ local function cases()
         local reload = name == "reload" or name == "logs" or name == "files" or name == "console"
         host.scenario(name, "en", "", "", reload and "shortcuts" or "", 12345, false)
     end
+    host.scenario("reload-exit", "en", "", "", "shortcuts", 12345, false)
     host.scenario("reload-page-handoff", "en", "", "", "shortcuts", 12345, false)
     host.scenario("reload-page-visibility", "en", "", "", "shortcuts", 12345, false)
     host.scenario("update-priority", "en", "lan-update-priority", "", "", 12345, false)
@@ -424,6 +425,37 @@ local function check_open_only()
     assert(host.control(finish) == auth and host.principal() == "" and host.diagnostic() == "")
 end
 
+local function reload_exit(address, service)
+    click(service.row)
+    host.tick(1200)
+    local close = "fileserverscreen_click 3 " .. address
+    local control = host.control(close)
+    local world = host.record()
+
+    local function assert_stays()
+        click(close)
+        assert(host.control(close) == control and not host.exists("menuscreen_subtitle"), host.diagnostic())
+        assert(host.record() == world)
+    end
+
+    host.manifest("stay-on-exit")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal(), host.diagnostic())
+    assert_stays()
+
+    host.manifest("invalid-exit")
+    host.key("Shift+Alt+F5", false)
+    assert(host.modal() and host.contains(host.diagnostic(), "Invalid Desktop remote exit route"), host.diagnostic())
+    host.dismiss()
+    assert_stays()
+
+    host.manifest("original")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal(), host.diagnostic())
+    click(close)
+    assert(not host.exists(close) and host.caption("menuscreen_subtitle") == "Main Menu", host.diagnostic())
+end
+
 local function run(name)
     local level = name == "limited" and 2 or 1
     local unowned = name == "lan-view-alias-unowned"
@@ -466,6 +498,11 @@ local function run(name)
     end
     if name == "reload" then replace(selected.row) end
     hop(connection, services)
+    if name == "reload-exit" then
+        reload_exit(address, selected)
+        assert(host.disk() == disk)
+        return nil
+    end
     if name == "update-priority" or name == "invalid-priority" then
         priority_handoff(address, services, connection, name == "invalid-priority")
         assert(host.disk() == disk)

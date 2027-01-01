@@ -498,6 +498,11 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
             return callRetainedView("handle", args);
         }});
     }
+    if (test.target == "hacker-elite:desktop-remote-exit") {
+        hosts.push_back({"remote_exit", {String}, String, [&](Args args) {
+            return callRetainedView("handle", args);
+        }});
+    }
     if (test.target == "hacker-elite:desktop-remote-page-input") {
         hosts.push_back({"desktop_remote_page_route", {String, String}, String, [&](Args args) {
             return callRetainedView("route", args);

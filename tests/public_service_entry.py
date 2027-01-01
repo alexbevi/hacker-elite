@@ -1166,6 +1166,16 @@ return {{open = function() error("{marker}") end, compose = empty, handle = empt
 """, encoding="utf-8")
         write_json(pack / f"{name}.json", manifest)
 
+    for name, route in (("stay-on-exit", ""), ("invalid-exit", "unavailable")):
+        manifest = copy.deepcopy(original)
+        script = f"{name}.lua"
+        manifest["views"]["remote-exit"] = {"script": script, "replaces": "hacker-elite:desktop-remote-exit"}
+        (pack / script).write_text(
+            f'return {{handle = function(intent) if intent == "menu" then return "{route}" end return "disconnect" end}}',
+            encoding="utf-8",
+        )
+        write_json(pack / f"{name}.json", manifest)
+
     model = json.loads((base / "manifest.json").read_text())
     preview = model["views"]["lan-preview"]
     script = "lan_map_fixture.lua"
