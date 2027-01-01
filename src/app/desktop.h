@@ -431,7 +431,7 @@ private:
                                                   std::string_view operation,
                                                   std::shared_ptr<const ContentSet> retainedContent = {});
     void installLocal(HudToolbar::Request pane, const MailPrefill *reply = nullptr);
-    std::shared_ptr<const ContentSet> toolbarFormSource(std::string_view operation) const;
+    std::shared_ptr<const ContentSet> paneFormSource(std::string_view operation) const;
     void showSoftware(std::string_view requested, std::string_view overlay);
     std::pair<std::unique_ptr<LocalFormPane>, LocalPane::Phase> prepareNotification(
         NotificationIdentity entry, std::string_view currentPane, const SessionState *candidate = nullptr);

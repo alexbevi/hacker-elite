@@ -21,6 +21,7 @@ local function cases()
     host.scenario("request_order_invalid", "en", "requests-invalid-order", "", "", 12345, false)
     host.scenario("pane_route_reload", "en", "", "", "pane-route-development", 12345, false)
     host.scenario("reader_route_reload", "en", "", "", "reader-route-development", 12345, false)
+    host.scenario("overlay_route_reload", "en", "", "", "overlay-route-development", 12345, false)
     host.scenario("request_orders_reload", "en", "", "", "requests-development", 12345, false)
     host.scenario("map_request_reload", "en", "", "", "map-requests-development", 12345, false)
     host.scenario("stale_map_request", "en", "requests-local-first", "", "", 12345, false)
@@ -336,6 +337,83 @@ return {
     assert(not host.exists("review_subject") and not host.modal(), host.diagnostic())
     click(message)
     assert(host.exists("email_title") and host.fact("messages") == count)
+end
+
+function check.overlay_route_reload()
+    local stock_launcher, custom_launcher = "hud_swmenu 1", "edited_launcher_close"
+    local custom_gateway = "edited_gateway_close"
+    local map = host.control(small)
+    local function reload(launcher)
+        host.write_lua_source("select_overlay", ([[
+local function empty() return "" end
+local function handle(destination)
+    if destination == "hacker-elite:software-launcher" then return "overlay-route-development:" .. %q end
+    if destination == "hacker-elite:gateway-layout" then return "overlay-route-development:gateway" end
+    return destination
+end
+return {open = empty, compose = empty, handle = handle}
+]]):format(launcher))
+        host.key("Shift+Alt+F5", false)
+        assert(not host.modal() and host.diagnostic() == "", host.diagnostic())
+    end
+
+    click("hud_software")
+    local launcher = host.control(stock_launcher)
+    host.write_lua_source("launcher", [[
+return {
+    open = function() return "menu" end,
+    compose = function(state, count)
+        assert(count > 0)
+        host.menu(1)
+        host.row("edited_launcher_close", "hacker-elite:desktop.software.category.files", "",
+                 3, 678, 100, 15, 678, 0, "", "dismiss", false, 255)
+        return state
+    end,
+    handle = function(state, _, action) return action == "dismiss" and "close" or state end,
+}
+]])
+    host.write_lua_source("gateway", [[
+return {
+    open = function() return "gateway" end,
+    compose = function()
+        assert(host.cpu(1) > 0)
+        host.text("edited_gateway_close", "hacker-elite:gateway.layout.title", "button",
+                  25, 55, 100, 30, "close", "")
+        return "form"
+    end,
+    handle = function(state, action)
+        if action == "close" then host.command("close", "") end
+        return state
+    end,
+}
+]])
+    host.select_manifest("overlay-route-development", "registered")
+    reload("launcher")
+    assert(host.control(stock_launcher) == launcher and not host.exists(custom_launcher))
+    click("hud_software")
+    click("hud_software")
+    assert(host.exists(custom_launcher) and not host.exists(stock_launcher), host.diagnostic())
+    click(custom_launcher)
+    assert(not host.exists(custom_launcher) and not host.modal(), host.diagnostic())
+
+    click("hud_hardware")
+    click("hw_showgateway")
+    local gateway = host.control(custom_gateway)
+    assert(not host.exists("gateway_close") and not host.exists(small))
+    reload("gateway")
+    click("hud_software")
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "not registered for this snapshot"), diagnostic)
+    assert(host.control(custom_gateway) == gateway and not host.exists(custom_launcher))
+    host.dismiss()
+
+    host.select_manifest("overlay-route-development", "original")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal() and host.control(custom_gateway) == gateway, host.diagnostic())
+    click(custom_gateway)
+    assert(not host.exists(custom_gateway) and host.control(small) == map, host.diagnostic())
+    click("hud_software")
+    assert(host.exists(stock_launcher) and not host.exists(custom_launcher))
 end
 
 function check.request_orders_reload()

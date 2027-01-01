@@ -3861,21 +3861,22 @@ void Desktop::handleAction(const LocalNavigation &navigation, FailureRoute &fail
         throw std::runtime_error("Invalid desktop pane transition");
     }
 }
-std::shared_ptr<const ContentSet> Desktop::toolbarFormSource(std::string_view operation) const {
+std::shared_ptr<const ContentSet> Desktop::paneFormSource(std::string_view operation) const {
     const auto accepted = _viewSources.find(HudToolbar::operation);
     if (accepted != _viewSources.end() && accepted->second && accepted->second->desktopForm(operation))
         return accepted->second;
-    return {};
+    return _paneRoute->retained;
 }
 void Desktop::showSoftware(std::string_view requested, std::string_view overlay) {
-    const auto operation = selectDesktopForm(*_shared->content, "hacker-elite:desktop-overlay-form", requested, overlay);
+    const auto &routingContent = _paneRoute->form.content;
+    const auto operation = selectDesktopForm(routingContent, "hacker-elite:desktop-overlay-form", requested, overlay);
     ButtonManager::Replacement replacement(_buttons, {});
     const auto *views = selectedView(operation);
-    auto toolbarSource = views ? nullptr : toolbarFormSource(operation);
-    const auto &fallback = toolbarSource ? *toolbarSource : *_shared->content;
+    auto retained = views ? nullptr : paneFormSource(operation);
+    const auto &fallback = retained ? *retained : routingContent;
     ViewSource source(*_shared, views ? *views : fallback);
     auto next = std::make_unique<SoftwareLauncher>(*_renderer, std::move(source), _buttons, _messages, *_session, _now,
-        operation, ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); }, std::move(toolbarSource));
+        operation, ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); }, std::move(retained));
     next->draw();
     _software = std::move(next);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -3936,8 +3937,7 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
         const auto operation = selectDesktopForm(routingContent, "hacker-elite:desktop-pane-form", paneName,
                                                  reply ? "reply" : "show");
         const auto *selected = selectedView(operation);
-        auto retained = selected ? nullptr : toolbarFormSource(operation);
-        if (!selected && !retained) retained = _paneRoute->retained;
+        auto retained = selected ? nullptr : paneFormSource(operation);
         const auto &fallback = retained ? *retained : routingContent;
         const auto &content = selected ? *selected : fallback;
         ActiveLocalPane next;
@@ -4022,7 +4022,8 @@ void Desktop::closeLayout() {
     replacement.commit();
 }
 void Desktop::openLayout(PaneHandoff handoff, std::string_view requested, std::string_view overlay) {
-    const auto operation = selectDesktopForm(*_shared->content, "hacker-elite:desktop-overlay-form", requested, overlay);
+    const auto &routingContent = _paneRoute->form.content;
+    const auto operation = selectDesktopForm(routingContent, "hacker-elite:desktop-overlay-form", requested, overlay);
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
     if (handoff == PaneHandoff::Retire) {
         const auto local = _localPane.registrations();
@@ -4031,8 +4032,9 @@ void Desktop::openLayout(PaneHandoff handoff, std::string_view requested, std::s
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
     const auto *selected = selectedView(operation);
-    const auto &content = selected ? *selected : *_shared->content;
-    auto next = prepareLocalForm(content, gatewaySource(_session->state()->gateway, LocalFormPane::Display::Layout), operation);
+    const auto &content = selected ? *selected : routingContent;
+    auto next = prepareLocalForm(content, gatewaySource(_session->state()->gateway, LocalFormPane::Display::Layout),
+                                 operation, selected ? nullptr : _paneRoute->retained);
     if (handoff == PaneHandoff::Retire) installLocal(HudToolbar::ClosePane{});
     _map->setAnimation(animation);
     if (_expandedActive)

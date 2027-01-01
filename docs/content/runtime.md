@@ -1242,8 +1242,10 @@ continue to use their own draft publication rules.
 receives `handle(destination, overlay)` when opening the launcher or
 Gateway layout. The overlay argument is the current `compact`, `expanded`,
 or `layout` presentation. Return a qualified form ID registered for the
-overlay's snapshot. The default returns the requested ID. The open overlay
-retains its form ID during F5.
+overlay's snapshot. The default returns the requested ID. **Shift+Alt+F5**
+updates the selector and available registrations for subsequent opens. An
+open overlay retains its accepted form. Overlay-targeted F5 reloads that
+form ID.
 A failed form leaves the overlay stack and local pane intact, and the
 player can dismiss the error and retry.
 

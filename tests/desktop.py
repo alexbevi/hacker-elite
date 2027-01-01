@@ -629,6 +629,22 @@ return {open = empty, compose = empty, handle = handle}
     manifest["views"]["reader"] = {"script": "reader.lua"}
     write_json(reader / "registered.json", manifest)
 
+    overlay_target = "desktop-overlay-form"
+    overlays = view_pack(root, model["version"], "overlay-route-development", overlay_target,
+                         modules=view_imports(base, model, overlay_target))
+    (overlays / "layout.lua").write_bytes((base / model["views"][overlay_target]["script"]).read_bytes())
+    manifest = json.loads((overlays / "manifest.json").read_text())
+    write_json(overlays / "original.json", manifest)
+    manifest["requires"].append("desktop-forms-v1")
+    manifest["views"]["window"] = {"script": "select_overlay.lua", "replaces": "hacker-elite:desktop-overlay-form"}
+    manifest["views"]["launcher"] = {
+        "script": "launcher.lua", "desktop_form": True, "desktop_snapshot": "installed-software",
+    }
+    manifest["views"]["gateway"] = {
+        "script": "gateway.lua", "desktop_form": True, "desktop_snapshot": "gateway-layout",
+    }
+    write_json(overlays / "registered.json", manifest)
+
     map_requests = view_pack(root, "0.1.0", "map-requests-development", "desktop-map-requests")
     (map_requests / "layout.lua").write_bytes((scripts / "map_requests.lua").read_bytes())
 
