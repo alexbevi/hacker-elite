@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/fine_generation.h"
-#include "game/game_date_text.h"
+#include "game/behavior_date_text.h"
 #include "game/session_random.h"
 #include "i18n/utf8.h"
 #include <algorithm>
@@ -20,21 +20,6 @@ std::uint32_t date(const ScriptValue &value) {
     require(number > 0 && number <= UINT32_MAX); return std::uint32_t(number);
 }
 const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
-struct FineDateRecipe {
-    std::string key;
-    bool namedMonth;
-};
-std::string formatDueDate(const ContentSet &content, std::uint32_t due, const std::optional<FineDateRecipe> &recipe) {
-    const auto gameDate = GameDate(due);
-    if (!recipe) return formatGameDate(content.catalogs(), "en", gameDate).longText.message.text;
-
-    const auto fields = gameDate.fields();
-    std::optional<CatalogSelection> month;
-    if (recipe->namedMonth) month = formatGameMonth(content.catalogs(), "en", fields.month);
-    const auto args = gameDateArguments(fields, month ? std::optional<std::string_view>(month->message.text)
-                                                     : std::nullopt);
-    return content.format(fineGenerationTarget, "en", recipe->key, args).message.text;
-}
 }
 GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
         const FineGenerationRequest &request, ScriptCancellation cancellation) {
@@ -57,7 +42,7 @@ GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
         entry->second.result == ScriptKind::Nil);
     SessionRandom random(state.randomSeed);
     std::optional<SessionMission> generated;
-    std::optional<FineDateRecipe> dateRecipe;
+    std::optional<BehaviorDateRecipe> dateRecipe;
     bool running = false;
     const auto active = [&] { stopped(); require(running); };
     const auto computer = [&](const ScriptValue &value) -> const SessionComputer & {
@@ -100,7 +85,7 @@ GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 active();
                 require(!generated && !dateRecipe);
-                dateRecipe = FineDateRecipe{string(a[0]), std::get<bool>(a[1])};
+                dateRecipe = BehaviorDateRecipe{string(a[0]), std::get<bool>(a[1])};
                 return {};
             }},
         {"fine", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer,
@@ -121,7 +106,7 @@ GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
                 mission.details = {std::string(fineGenerationTarget), string(a[11]), {
                     {"offence", offence}, {"bank", target.name}, {"address", target.address},
                     {"account", std::int64_t(number)}, {"amount", std::int64_t(integer(a[2]))},
-                    {"due", formatDueDate(content, due, dateRecipe)},
+                    {"due", formatBehaviorDate(content, fineGenerationTarget, GameDate(due), dateRecipe)},
                     {"contact", mission.contact}}};
                 mission.fine = FineObjective{{target.address, number}, string(a[4]), integer(a[2]), due, request.offence};
                 mission.fine->validate();

@@ -98,7 +98,9 @@ void run(const IcuData &icu, const fs::path &basePath, const fs::path &root, con
             } else if (value.outcome == BankRobberyOutcome::Caught) {
                 const auto *source = state.findComputer(event.transfer.source.bank);
                 require(source != nullptr, "Caught outcome lost its source computer");
-                const auto date = formatGameDate(content.catalogs(), "en", GameDate(state.date)).longText.message.text;
+                const auto formats = formatGameDate(content.catalogs(), "en", GameDate(state.date));
+                const auto &date = test.value("numeric_date", false) ? formats.shortText.message.text
+                                                                    : formats.longText.message.text;
                 const SessionText reason{std::string(bankRobberyOutcomeTarget), test.value("reason", std::string("hacker-elite:bank.robbery.disavowed.reason")),
                     {{"date", date}, {"computer", source->name}}};
                 expected.obituary = captureObituary(content, state, reason); expected.speed = 0;

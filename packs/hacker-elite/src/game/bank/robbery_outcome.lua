@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local function finish_caught(reason)
-    host.capture_obituary(reason)
+    host.capture_obituary_with_date(reason, "hacker-elite:calendar.long", true)
     host.pause_session()
     host.complete_caught()
     return nil

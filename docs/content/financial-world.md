@@ -924,7 +924,8 @@ the candidate. All hosts are resolution-only, including reads.
 | rating_delta(field: string, delta: integer) -> nil | With `robbery-rating-effects-v1`, stage a signed-int32 delta for `uplink` or `neuromancer`. |
 | complete_clear() -> nil | With `robbery-rating-effects-v1`, select clear with the staged effects in call order. An empty list is valid. |
 | clear(uplink: integer, neuromancer: integer) -> nil | Compatibility operation that stages both score deltas in Uplink then Neuromancer order and selects clear. |
-| capture_obituary(reason_id: string) -> nil | With `robbery-ending-effects-v1`, stage an obituary with a producer-authorized catalog key accepting date and computer string arguments. |
+| capture_obituary_with_date(reason_id: string, date_id: string, named_month: boolean) -> nil | With `robbery-ending-effects-v1`, stage an obituary with a producer-authorized reason key accepting date and computer string arguments. The ending rule supplies an authorized date format and chooses a named or numeric month. |
+| capture_obituary(reason_id: string) -> nil | Compatibility capture using the standard long date format. |
 | pause_session() -> nil | With `robbery-ending-effects-v1`, stage a pause after capturing the obituary. |
 | complete_caught() -> nil | With `robbery-ending-effects-v1`, select caught after both effects. |
 | caught(reason_id: string) -> nil | Compatibility operation that runs the [Lua ending flow](../../packs/hacker-elite/src/game/bank/robbery_outcome.lua) through `bank.robbery-legacy-ending` with the caller's reason key. |
@@ -941,8 +942,9 @@ Neuromancer +0 when clear. Either matching receipt selects caught.
 For caught, the bundled rule captures the obituary, pauses the session and
 completes the result in that order. Capture resolves the source computer and
 reads current facts through the selected Player balance and obituary rules.
-It stamps the key with the outcome producer and supplies the processing date's
-long text and source computer name. The bundled key is
+It stamps the reason key with the outcome producer and captures the formatted
+processing date and source computer name. The bundled ending rule selects
+`hacker-elite:calendar.long` with a named month. The bundled reason key is
 `hacker-elite:bank.robbery.disavowed.reason`. The report refreshes current
 statistics and preserves existing demo/warez flags. An ending's effects may
 run only once and cannot be mixed with rating changes. The queue owner handles

@@ -124,6 +124,13 @@ if __name__ == '__main__':
             return nil end}'''})
         assert check([{}], ['clear'], custom)[0]['scores'] == [777,888]
         capture = 'host.capture_obituary("hacker-elite:bank.robbery.disavowed.reason")'
+        capture_with_date = ('host.capture_obituary_with_date("hacker-elite:bank.robbery.disavowed.reason", '
+                             '"hacker-elite:calendar.short", false)')
+        finish = 'host.pause_session();host.complete_caught()'
+        custom = replacement('numeric-date', {OUTCOME: rule(f'{capture_with_date};{finish}')})
+        check([dict(numeric_date=True)], ['caught'], custom)
+        custom = replacement('legacy-capture', {OUTCOME: rule(f'{capture};{finish}')})
+        check([{}], ['caught'], custom)
         for name, body in {
             'late': 'host.clear(150,0);error("outcome-private-error")',
             'twice': 'host.clear(150,0);host.unsupported()', 'missing': '',
@@ -139,6 +146,8 @@ if __name__ == '__main__':
             'ending-without-pause': f'{capture};host.complete_caught()',
             'duplicate-obituary': f'{capture};{capture};host.pause_session();host.complete_caught()',
             'mixed-ending': f'{capture};host.complete_clear()',
+            'bad-date-key': f'{capture_with_date.replace("hacker-elite:calendar.short", "org.missing:date")};{finish}',
+            'bad-date-arguments': f'{capture_with_date.replace("false", "true")};{finish}',
             'bad-reason': 'host.caught("org.missing:reason")',
             'wrong-signature': 'host.caught("hacker-elite:session.mail.welcome.subject")',
             'budget': 'while true do end',

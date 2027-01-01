@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/bank_robbery_outcome.h"
 #include "engine/pack_rule.h"
-#include "game/game_date_text.h"
+#include "game/behavior_date_text.h"
 #include "game/obituary.h"
 #include "game/rating_change.h"
 #include <algorithm>
@@ -64,36 +64,48 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
             return side == 0 ? event.transfer.source : event.transfer.destination;
         };
         using enum ScriptKind;
-        const std::vector<ScriptHostFunction> endingEffects{
-            {"capture_obituary", {String}, Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
-                active();
-                check(!choice && ratings.empty() && !obituary);
-                const auto *source = state.findComputer(event.transfer.source.bank);
-                check(source != nullptr);
-                try {
-                    SessionText text{std::string(target), std::get<std::string>(args[0]),
-                        {{"date", formatGameDate(content.catalogs(), "en", GameDate(state.date)).longText.message.text},
-                         {"computer", source->name}}};
-                    obituary = captureObituary(content, state, std::move(text), cancellation);
-                } catch (...) {
-                    failed = true;
-                    childError = std::current_exception();
-                    throw;
-                }
-                return {};
-            }},
-            {"pause_session", {}, Nil, [&](auto) -> ScriptValue {
-                active();
-                check(!choice && obituary && !paused);
-                paused = true;
-                return {};
-            }},
-            {"complete_caught", {}, Nil, [&](auto) -> ScriptValue {
-                active();
-                check(paused);
-                choose(BankRobberyOutcome::Caught);
-                return {};
-            }},
+        constexpr std::string_view legacyEnding = "hacker-elite:bank.robbery-legacy-ending";
+        const auto capture = [&](const std::string &reason, std::string_view dateAuthority,
+                                 const std::optional<BehaviorDateRecipe> &recipe) {
+            active();
+            check(!choice && ratings.empty() && !obituary);
+            const auto *source = state.findComputer(event.transfer.source.bank);
+            check(source != nullptr);
+            try {
+                auto date = formatBehaviorDate(content, dateAuthority, GameDate(state.date), recipe);
+                SessionText text{std::string(target), reason, {{"date", std::move(date)}, {"computer", source->name}}};
+                obituary = captureObituary(content, state, std::move(text), cancellation);
+            } catch (...) {
+                failed = true;
+                childError = std::current_exception();
+                throw;
+            }
+        };
+        const auto endingEffects = [&](std::string_view dateAuthority) {
+            return std::vector<ScriptHostFunction>{
+                {"capture_obituary", {String}, Nil, [&](std::span<const ScriptValue> args) -> ScriptValue {
+                    capture(std::get<std::string>(args[0]), target, std::nullopt);
+                    return {};
+                }},
+                {"capture_obituary_with_date", {String, String, Boolean}, Nil,
+                    [&, dateAuthority](std::span<const ScriptValue> args) -> ScriptValue {
+                        capture(std::get<std::string>(args[0]), dateAuthority,
+                                BehaviorDateRecipe{std::get<std::string>(args[1]), std::get<bool>(args[2])});
+                        return {};
+                    }},
+                {"pause_session", {}, Nil, [&](auto) -> ScriptValue {
+                    active();
+                    check(!choice && obituary && !paused);
+                    paused = true;
+                    return {};
+                }},
+                {"complete_caught", {}, Nil, [&](auto) -> ScriptValue {
+                    active();
+                    check(paused);
+                    choose(BankRobberyOutcome::Caught);
+                    return {};
+                }},
+            };
         };
         std::vector<ScriptHostFunction> hosts{
             {"query", {}, ScriptKind::String, [&](std::span<const ScriptValue>) -> ScriptValue {
@@ -131,8 +143,9 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
                     active();
                     check(!choice && !obituary && ratings.empty());
                     try {
-                        invokeCheckedPackEffect(content, "hacker-elite:bank.robbery-legacy-ending",
-                                                "robbery-ending-effects-v1", endingEffects, cancellation, a);
+                        const auto legacyEffects = endingEffects(legacyEnding);
+                        invokeCheckedPackEffect(content, legacyEnding, "robbery-ending-effects-v1",
+                                                legacyEffects, cancellation, a);
                     } catch (...) {
                         failed = true;
                         if (!childError) childError = std::current_exception();
@@ -144,8 +157,10 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
             {"unsupported", {}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue>) -> ScriptValue { choose(BankRobberyOutcome::Unsupported); return {}; }}
         };
-        if (selected.requirements.contains("robbery-ending-effects-v1"))
-            hosts.insert(hosts.end(), endingEffects.begin(), endingEffects.end());
+        if (selected.requirements.contains("robbery-ending-effects-v1")) {
+            auto effects = endingEffects(target);
+            for (auto &effect : effects) hosts.push_back(std::move(effect));
+        }
         if (selected.requirements.contains("robbery-rating-effects-v1")) {
             hosts.push_back({"rating_delta", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
                 [&](std::span<const ScriptValue> args) -> ScriptValue {

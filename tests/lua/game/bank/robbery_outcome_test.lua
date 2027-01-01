@@ -20,7 +20,8 @@ end
 
 local function caught_without_ratings()
   host.stub_text("query", "caught")
-  host.expect_string("capture_obituary", "hacker-elite:bank.robbery.disavowed.reason")
+  host.expect_strings_flag("capture_obituary_with_date", "hacker-elite:bank.robbery.disavowed.reason",
+    "hacker-elite:calendar.long", true)
   host.expect_call("pause_session")
   host.expect_call("complete_caught")
   host.resolve()
