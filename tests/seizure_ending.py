@@ -168,6 +168,40 @@ end}
                 (folder / script).write_text(
                     f'return {{warning=function() {warning} end, resolve=function() {resolution} end}}')
             write_json(folder / 'manifest.json', manifest)
+        subject_target = "world.gateway-seizure-subject"
+        seizure_target = "world.gateway-seizure"
+        for name in ("seizure-subject-selected", "seizure-subject-invalid"):
+            folder = root / name
+            manifest = gameplay_pack(folder)
+            manifest["dependencies"] = {"hacker-elite": model["version"]}
+            manifest["behaviors"] = {"subject": dict(model["behaviors"][subject_target], script="scripts/flow.lua")}
+            manifest["replacements"] = {f"hacker-elite:{subject_target}": "subject"}
+            if name == "seizure-subject-selected":
+                source = 'return {classify = function(name) return name == "Unresolved warning target" end}'
+                manifest["requires"].append("gateway-seizure-v2")
+                manifest["behaviors"]["seizure"] = dict(model["behaviors"][seizure_target], script="scripts/seizure.lua")
+                manifest["replacements"][f"hacker-elite:{seizure_target}"] = "seizure"
+                (folder / "scripts/seizure.lua").write_text('''
+local function warning()
+    assert(host.is_player())
+    return 2
+end
+local function resolve()
+    assert(not host.is_player())
+    host.outcome("none", 0, 0)
+    return nil
+end
+return {warning = warning, resolve = resolve}
+''', encoding="utf-8")
+            else:
+                source = '''
+return {classify = function(name)
+    if name == "PLAYER" then error("private-seizure-error") end
+    return false
+end}
+'''
+            (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
+            write_json(folder / "manifest.json", manifest)
         proximity_target = "world.gateway-warning-proximity"
         for name, handler, update in (
             ("seizure-proximity-selected", "seizure-handler-selected", "return proximity + increment + 10"),

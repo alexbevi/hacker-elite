@@ -4422,6 +4422,13 @@
         "run": {"function": "run", "arguments": [], "result": "nil"}
       }
     },
+    "world.gateway-seizure-subject": {
+      "script": "src/game/security/gateway_seizure_subject.lua",
+      "state_schema": null,
+      "exports": {
+        "classify": {"function": "classify", "arguments": ["string"], "result": "boolean"}
+      }
+    },
     "world.gateway-seizure-selector": {
       "script": "src/game/security/gateway_seizure_selector.lua",
       "state_schema": null,

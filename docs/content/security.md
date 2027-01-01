@@ -438,11 +438,14 @@ resolve() -> nil
 
 [GatewaySeizureRule](../../src/game/gateway_seizure.h) prepares private warning increments and
 semantic terminal outcomes. The caller supplies stable
-captured facts: whether the event names canonical PLAYER, its signed-int32 captured
-gateway ID and the optional current gateway ID. This is not the registered handle.
-Resolve requires a successful named-person lookup first; a non-Player
-classification is not a substitute for a failed lookup. Warning performs no such
-lookup, matching its unconditional native increment.
+captured facts: whether the event names the Player, its signed-int32 captured
+gateway ID and the optional current gateway ID. The stateless
+[subject rule](../../packs/hacker-elite/src/game/security/gateway_seizure_subject.lua)
+`world.gateway-seizure-subject` exports `classify(name: string) -> boolean`.
+Both stages pass the raw saved name. The bundled rule matches the exact
+protocol name `PLAYER`. For a false result, resolution requires a match in
+the canonical actor index. Warning accepts the classification without an
+actor lookup, matching its unconditional native increment.
 The API grants no live event, score, mail, profile or UI authority. The live C++
 executor and presentation contract are described below. Identity advance and
 admission of new caught events remain separate.

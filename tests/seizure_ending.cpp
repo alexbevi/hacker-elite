@@ -180,23 +180,27 @@ void kernel(const fs::path &root,const IcuData &icu,const fs::path &base) {
                 {"random_unchanged", {}, Boolean, [&](auto) { return replayed.value().randomSeed == state.randomSeed; }},
                 {"prepare", {String, String}, String, [&](auto args) -> ScriptValue {
                     const auto &handler = std::get<std::string>(args[0]);
-                    const auto &rename = std::get<std::string>(args[1]);
+                    const auto &fault = std::get<std::string>(args[1]);
                     const auto replacement = selected(handler);
                     auto restored = prepareSession(storage, replacement, profile, {});
                     GameSession replay;
                     replay.publish(restored, replacement);
                     auto &live = *replay.state();
-                    if (!rename.empty()) {
+                    if (!fault.empty()) {
                         auto events = live.worldSchedule->events | std::views::reverse;
-                        const auto warning = rename == "warning";
+                        const auto warning = fault == "warning";
                         const auto entry = std::ranges::find_if(events, [&](const WorldEvent &event) {
                             return event.date < live.date && isGatewaySeizureEvent(event) &&
                                    isGatewaySeizureWarningEvent(event) == warning;
                         });
-                        require(entry != events.end() && entry->pack.has_value(), "Missing due seizure event");
-                        entry->pack->owner = "org.example.flow";
-                        entry->pack->name = "copied-seizure";
-                        entry->seizure.reset();
+                        require(entry != events.end() && entry->pack && entry->seizure, "Missing due seizure event");
+                        if (fault == "missing-subject") {
+                            entry->seizure->name = "Unresolved terminal target";
+                        } else {
+                            entry->pack->owner = "org.example.flow";
+                            entry->pack->name = "copied-seizure";
+                            entry->seizure.reset();
+                        }
                     }
                     const auto snapshot = encodeSessionRecord(live, replacement);
                     std::string result;

@@ -1833,6 +1833,7 @@ private:
         return {};
     }
 
+    bool playerSubject() const;
     void applyWarning(std::string_view target);
     GatewaySeizureOutcome resolve(std::string_view target);
     void applyEscape(const GatewaySeizureOutcome &outcome);
@@ -1845,30 +1846,34 @@ private:
     bool _applied = false;
 };
 
+bool SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::playerSubject() const {
+    constexpr auto target = "hacker-elite:world.gateway-seizure-subject";
+    const auto &security = _dispatch._security;
+    const auto &content = *security._content;
+    if (content.behavior(target).declaration.stateSchema)
+        throw std::runtime_error("Gateway seizure subject policy must be stateless");
+    const auto rule = content.activate(target, {}, security._cancellation);
+    const std::array<ScriptValue, 1> args{_payload.name};
+    return std::get<bool>(rule->invoke("classify", args, security._cancellation));
+}
+
 void SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::applyWarning(std::string_view target) {
     auto &gateway = _dispatch._after.gateway;
     if (!gateway.proximity) throw std::runtime_error("Gateway proximity history is unknown");
     const auto &security = _dispatch._security;
     GatewaySeizureRule rule(*security._content, target, security._cancellation);
-    const auto delta = rule.warning({_payload.name == "PLAYER", _payload.gatewayId, gateway.instanceId}, *gateway.proximity);
+    const auto delta = rule.warning({playerSubject(), _payload.gatewayId, gateway.instanceId}, *gateway.proximity);
     gateway.proximity = applyGatewayWarningProximity(*security._content, *gateway.proximity, delta, security._cancellation);
 }
 
 GatewaySeizureOutcome SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::resolve(std::string_view target) {
     const auto &candidate = _dispatch._after;
-    bool resolved = _payload.name == "PLAYER";
-    if (!resolved && candidate.actorWorld)
-        for (const auto &actor : candidate.actorWorld->order) {
-            const auto person = candidate.actorFacts(actor);
-            if (person && person->name == _payload.name) {
-                resolved = true;
-                break;
-            }
-        }
-    if (!resolved) throw std::runtime_error("Seizure person is unavailable");
+    const bool player = playerSubject();
+    if (!player && !candidate.findActor(_payload.name))
+        throw std::runtime_error("Seizure person is unavailable");
     const auto &security = _dispatch._security;
     GatewaySeizureRule rule(*security._content, target, security._cancellation);
-    const auto outcome = rule.resolve({_payload.name == "PLAYER", _payload.gatewayId, candidate.gateway.instanceId});
+    const auto outcome = rule.resolve({player, _payload.gatewayId, candidate.gateway.instanceId});
     if (outcome.kind != GatewaySeizureKind::Escaped && (outcome.uplinkDelta || outcome.neuromancerDelta))
         throw std::runtime_error("Non-escape seizure rating effects are unavailable");
     return outcome;

@@ -18,6 +18,13 @@ local function run()
   end
   replay("seizure-proximity-selected", 20)
   replay("seizure-proximity-legacy", 20)
+  replay("seizure-subject-selected", 0x7fffffff + 4 - 0x100000000)
+
+  assert(host.prepare("seizure-subject-invalid", "") == "script-error")
+  unchanged("Invalid subject provider")
+  assert(host.prepare("seizure-handler-legacy", "missing-subject") ~= "",
+         "A terminal seizure accepted a missing subject")
+  unchanged("Missing resolution subject")
 
   for _, provider in ipairs({
     "seizure-handler-mismatch", "seizure-handler-duplicate", "clock-invalid",

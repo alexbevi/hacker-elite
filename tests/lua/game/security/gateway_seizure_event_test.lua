@@ -5,6 +5,7 @@ local function cases()
   host.test("escape", "hacker-elite:events.gateway-seizure", "")
   host.test("disavow", "hacker-elite:events.gateway-seizure", "")
   host.test("no_effect", "hacker-elite:events.gateway-seizure", "")
+  host.test("classify_subject", "hacker-elite:world.gateway-seizure-subject", "")
   return nil
 end
 
@@ -45,4 +46,17 @@ local function no_effect()
   return nil
 end
 
-return { cases = cases, warn_once = warn_once, escape = escape, disavow = disavow, no_effect = no_effect }
+local function classify_subject()
+  assert(host.classify("PLAYER"))
+  assert(not host.classify("Player") and not host.classify("Agent"))
+  return nil
+end
+
+return {
+  cases = cases,
+  warn_once = warn_once,
+  escape = escape,
+  disavow = disavow,
+  no_effect = no_effect,
+  classify_subject = classify_subject,
+}
