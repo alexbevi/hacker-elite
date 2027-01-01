@@ -16,6 +16,7 @@
 #include "generated_offer_npc_fixture.h"
 #include "software_market_world_fixture.h"
 #include "mission_generation_world_fixture.h"
+#include "session_record_frame.h"
 #include <algorithm>
 #include <array>
 #include <fstream>
@@ -108,7 +109,7 @@ void clockSchedule(const ContentSet &content, const SessionState &initial,
                 seeded.worldSchedule->events.front().date == initial.date && seeded.randomSeed == initial.randomSeed,
             "New-world generation did not use selected opening phase");
     auto pending = seeded;
-    std::erase_if(pending.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+    std::erase_if(pending.worldSchedule->events, Test::matchesScheduledEvent("mission-generation"));
     require(prepareWorldSchedule(decline, pending, false).sameWorld(pending),
             "A replacement could not decline a missing generation event or changed its world");
     require(prepareWorldSchedule(guard, seeded, false).sameWorld(seeded),
@@ -117,7 +118,7 @@ void clockSchedule(const ContentSet &content, const SessionState &initial,
     older.worldSchedule.emplace();
     older.worldSchedule->insertPack(*older.loanInterestNext, Test::basePackEvent("loan-interest"));
     const auto upgraded = prepareWorldSchedule(content, older, false);
-    const auto generation = std::ranges::find_if(upgraded.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+    const auto generation = std::ranges::find_if(upgraded.worldSchedule->events, Test::matchesScheduledEvent("mission-generation"));
     require(generation != upgraded.worldSchedule->events.end() && generation->date == initial.date + 43200 &&
                 upgraded.loanInterestNext == older.loanInterestNext && upgraded.missionBoard == older.missionBoard &&
                 upgraded.randomSeed == older.randomSeed,
@@ -254,9 +255,21 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
         session.commitSecurity(next);
     }
 }
+StoredSession saveLegacyGeneration(SessionState &state, const ContentSet &content, const SessionStorage &storage,
+                                   const fs::path &home) {
+    storage.save(state, content);
+    const auto saved = storage.load(state.profile, content);
+    require(saved.has_value(), "Saved generation checkpoint is missing");
+    Test::writeLegacyRecurringRows(home / ("Agent.state" + std::to_string(saved->slot)), saved->record,
+                                   {"mission-generation"});
+    auto historical = storage.load(state.profile, content);
+    require(historical && historical->state.sameWorld(state),
+            "Legacy generation rows changed the saved queue or world");
+    return std::move(*historical);
+}
+
 void replayGenerationHandlers(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root,
-                              const SessionStorage &storage, SessionState &fixture) {
-    using enum WorldEventKind;
+                              const SessionStorage &storage, const fs::path &home, SessionState &fixture) {
     auto tied = fixture;
     const auto due = tied.date;
     tied.date = due + 1;
@@ -268,9 +281,7 @@ void replayGenerationHandlers(const IcuData &data, const ContentSet &content, co
     std::ranges::sort(tied.worldSchedule->events, {}, [](const auto &event) {
         return std::pair{event.date, event.sequence};
     });
-    storage.save(tied, content);
-    const auto checkpoint = storage.load(tied.profile, content);
-    require(checkpoint.has_value(), "Saved generation tie is missing");
+    const auto checkpoint = saveLegacyGeneration(tied, content, storage, home);
     const auto replay = [&](const ContentSet &selected, bool rejectUpdate = false) {
         auto opening = prepareSession(storage, selected, tied.profile, {});
         GameSession session;
@@ -286,7 +297,7 @@ void replayGenerationHandlers(const IcuData &data, const ContentSet &content, co
             session.commitSecurity(pending);
         }
         const auto saved = storage.load(tied.profile, content);
-        require(saved && saved->record == checkpoint->record, "Replaying the generation tie wrote the checkpoint");
+        require(saved && saved->record == checkpoint.record, "Replaying the generation tie wrote the checkpoint");
         return live;
     };
     const auto reference = replay(content);
@@ -300,7 +311,7 @@ void replayGenerationHandlers(const IcuData &data, const ContentSet &content, co
     const auto defer = ContentSet::load({base, root / "generation-handler-defer"}, &data);
     auto expected = reference;
     expected.randomSeed = tied.randomSeed;
-    auto successor = std::ranges::find_if(expected.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+    auto successor = std::ranges::find_if(expected.worldSchedule->events, Test::matchesScheduledEvent("mission-generation"));
     require(successor != expected.worldSchedule->events.end() && successor->date == due + 43200,
             "Expected generation successor missing from the tie");
     successor->date += 45;
@@ -344,7 +355,7 @@ void scheduledNoOffer(const IcuData &data, const fs::path &base, const fs::path 
                                 "recent-hack-check"})
             fixture.worldSchedule->insertPack(later, Test::basePackEvent(name));
         fixture.loanInterestNext = later;
-        if (name == "default") replayGenerationHandlers(data, content, base, root, storage, fixture);
+        if (name == "default") replayGenerationHandlers(data, content, base, root, storage, home, fixture);
         storage.save(fixture, content);
 
         GameSession session;
@@ -455,13 +466,7 @@ void pairedGeneration(const ContentSet &content, SessionState initial, const fs:
                             "recent-hack-check"})
         initial.worldSchedule->insertPack(backlogDate, Test::basePackEvent(name));
     initial.loanInterestNext = backlogDate;
-    auto legacy = initial;
-    for (auto &event : legacy.worldSchedule->events) {
-        if (!isStatelessPackEvent(event, "hacker-elite", "mission-generation")) continue;
-        event.kind = WorldEventKind::MissionGeneration;
-        event.pack.reset();
-    }
-    storage.save(legacy, content);
+    saveLegacyGeneration(initial, content, storage, home);
 
     GameSession session;
     auto opening = prepareSession(storage, content, profile, {});
@@ -991,7 +996,7 @@ void scheduledSameOwnerFileBirth(const ContentSet &content, const SessionState &
         resumed.state()->worldNextUpdate = nextDue;
         auto uninterrupted = game.prepareWorldUpdate();
         auto afterReload = resumed.prepareWorldUpdate();
-        require(Test::firstScheduledDeadline(*afterReload.state().worldSchedule, WorldEventKind::MissionGeneration) ==
+        require(Test::firstScheduledDeadline(*afterReload.state().worldSchedule, "mission-generation") ==
                     nextDue + 43200 && afterReload.state().findComputer(scheduledBirth.address) &&
                     uninterrupted.state().sameWorld(afterReload.state()),
                 "The next saved generation lost the newborn or diverged from uninterrupted dispatch");
@@ -1280,7 +1285,7 @@ void dispatchAll(const fs::path &dataFile,const fs::path &base,const fs::path &r
         const auto bytes=encodeSessionRecord(*session.state(),content);
         std::cout<<ContentDetail::sha256(std::string(bytes.begin(),bytes.end()))<<'\n';return;
     }
-    const auto event=std::ranges::find_if(session.state()->worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+    const auto event=std::ranges::find_if(session.state()->worldSchedule->events, Test::matchesScheduledEvent("mission-generation"));
     require(event!=session.state()->worldSchedule->events.end(),"Published ALL generation lost recurrence");
     session.state()->date=event->date+1;session.state()->worldNextUpdate=event->date;
     const auto files=savedFiles(home);auto next=session.prepareWorldUpdate();
@@ -1331,7 +1336,7 @@ void indexedCompanies(const ContentSet &content, const SessionState &initial, co
 
 void verifyWarmupStarterRedraw(const ContentSet &content, const SessionState &initial,
                                const CompanyWorldSource &source, const fs::path &root) {
-    constexpr auto generation = WorldEventKind::MissionGeneration;
+    constexpr std::string_view generation = "mission-generation";
     Resources resources;
     resources.load(root / "all-file-resources", ResourceVariant::MacOS);
     const auto reader = resources.reader();
@@ -1348,7 +1353,7 @@ void verifyWarmupStarterRedraw(const ContentSet &content, const SessionState &in
         world.worldSchedule = WorldSchedule{};
         world.worldSchedule->missionDueEnabled = false;
         const auto later = world.date + 1000000;
-        for (auto name : std::array<std::string_view, 5>{worldEventKindName(generation), "loan-interest", "offer-expiry",
+        for (auto name : std::array<std::string_view, 5>{generation, "loan-interest", "offer-expiry",
                           "security-reset", "recent-hack-check"})
             world.worldSchedule->insertPack(later, Test::basePackEvent(name));
         world.loanInterestNext = later;

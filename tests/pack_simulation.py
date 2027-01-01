@@ -98,7 +98,7 @@ def restart(root):
             pack = event.pop("pack")
             assert pack["owner"] == "hacker-elite" and pack["payload"] == ""
             assert pack["name"] in (
-                "offer-expiry", "security-reset", "npc-dispatch", "mission-due-check",
+                "mission-generation", "offer-expiry", "security-reset", "npc-dispatch", "mission-due-check",
                 "recent-hack-check", "membership-fee", "company-growth",
             )
             event["kind"] = pack["name"]

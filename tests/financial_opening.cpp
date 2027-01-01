@@ -1379,7 +1379,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     liveGame.publish(liveOpening, liveRules);
     auto &liveState = *liveGame.state();
     liveState.bootComplete = true;
-    const auto next = std::ranges::find_if(liveState.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+    const auto next = std::ranges::find_if(liveState.worldSchedule->events, Test::matchesScheduledEvent("mission-generation"));
     require(next != liveState.worldSchedule->events.end(), "Live financial fixture lacks its generation deadline");
     liveState.date = std::max(liveState.worldNextUpdate, next->date) + 1;
     const auto accepted = encodeSessionRecord(liveState, liveRules);
@@ -1411,7 +1411,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         failedGame.publish(known, bad);
         auto &state = *failedGame.state();
         state.bootComplete = true;
-        const auto generation = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+        const auto generation = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("mission-generation"));
         state.date = std::max(state.worldNextUpdate, generation->date) + 1;
         const auto before = encodeSessionRecord(state, bad);
         const auto stored = liveStorage.load(profile, bad)->record;

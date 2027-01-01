@@ -759,7 +759,7 @@ struct Tour {
         require(found != offers.end() && (filter.payment ? found->mission.payment==*filter.payment : !custom || found->mission.payment == 777),
                 "Recurring offer lost its selected Lua terms");
         const auto job = *found;
-        const auto event = std::ranges::find_if(session.state()->worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+        const auto event = std::ranges::find_if(session.state()->worldSchedule->events, Test::matchesScheduledEvent("mission-generation"));
         require(event != session.state()->worldSchedule->events.end() &&
                     event->date == job.date - 1 + filter.period.value_or(custom ? 1800 : 43200),
                 "Default/custom cadence did not use the clock-mutated prior event date");
@@ -881,12 +881,12 @@ Json academicContinuation(GameSession &projection,const ContentSet &content) {
     Json hashes=Json::array();
     for (unsigned boundary=0;boundary<3;++boundary) {
         auto &state=*projection.state();
-        const auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+        const auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("mission-generation"));
         require(event!=state.worldSchedule->events.end(),"Academic continuation lost its generation event");
         const auto deadline=event->date;
         state.date=std::max(state.date,deadline)+1;
         auto pending=projection.prepareWorldUpdate();
-        const auto next=std::ranges::find_if(pending.state().worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+        const auto next=std::ranges::find_if(pending.state().worldSchedule->events, Test::matchesScheduledEvent("mission-generation"));
         require(next!=pending.state().worldSchedule->events.end() && next->date>deadline,"Academic continuation did not pass its due boundary");
         hashes.push_back(recordHash(pending.state(),content));
         projection.commitSecurity(pending);
@@ -2375,8 +2375,8 @@ void allFileJourney(const fs::path &root,const fs::path &data,const fs::path &ba
     t.views(views,restart?"restored-paid-":"paid-");
     Json result{{"paid",theftState(state,*shared->content)}};
     for(unsigned i=0;i<2;++i) {
-        const auto previous=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration))->date;
-        t.clockRuns=true;state.speed=4;t.until([&]{return std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration))->date>previous+1;},"Saved ALL recurrence did not advance",30);state.speed=1;t.clockRuns=false;
+        const auto previous=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("mission-generation"))->date;
+        t.clockRuns=true;state.speed=4;t.until([&]{return std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("mission-generation"))->date>previous+1;},"Saved ALL recurrence did not advance",30);state.speed=1;t.clockRuns=false;
         result["boundaries"].push_back(theftState(state,*shared->content));
     }
     std::ofstream(root/(scenario+(restart?"-resumed.json":"-continuous.json")))<<result.dump();
@@ -2749,7 +2749,7 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto initial = traceJourneyWorld(content, profile, 8, 28800);
         auto &events = initial.worldSchedule->events;
-        const auto generation = std::ranges::find_if(events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+        const auto generation = std::ranges::find_if(events, Test::matchesScheduledEvent("mission-generation"));
         events.erase(generation);
         initial.worldSchedule->insertPack(initial.date + 1, Test::basePackEvent("mission-generation"));
         std::ranges::find(initial.npcWorld->people, PersonId(7), &SessionNpcPerson::person)->status = 0;
@@ -2768,17 +2768,17 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
     auto &state = *session.state();
     const auto culprit = state.findPerson(traceCulpritId)->name;
     const auto status = [&] { return state.actorFacts(PersonActor{traceCulpritId})->status; };
-    const auto next = [&](WorldEventKind kind) {
-        const auto event = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(kind));
-        require(event != state.worldSchedule->events.end(), "Missing Remove User boundary " + std::string(worldEventKindName(kind)));
+    const auto next = [&](std::string_view name) {
+        const auto event = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(name));
+        require(event != state.worldSchedule->events.end(), "Missing Remove User boundary " + std::string(name));
         return *event;
     };
     const auto dispatch = [&] {
         state.worldNextUpdate = state.date - 1;
         t.frame(1001);
     };
-    const auto due = [&](WorldEventKind kind) {
-        const auto event = next(kind);
+    const auto due = [&](std::string_view name) {
+        const auto event = next(name);
         require(state.date <= event.date, "Remove User boundary passed before dispatch");
         state.date = event.date + 1;
         dispatch();
@@ -2810,8 +2810,8 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
     if (play) {
         // Set the offer vector after restore has initialized missing event phases.
         state.randomSeed = 144;
-        const auto event = due(WorldEventKind::MissionGeneration);
-        require(next(WorldEventKind::MissionGeneration).date == event.date + period, "Remove User successor used a different period");
+        const auto event = due("mission-generation");
+        require(next("mission-generation").date == event.date + period, "Remove User successor used a different period");
         require(state.missionBoard->offers.size() == 1, "Scheduled generation lost the Remove User offer");
         const auto offer = state.missionBoard->offers.front();
         require(offer.mission.type == 10 && offer.mission.data == culprit && offer.mission.payment == payment &&
@@ -2841,7 +2841,7 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
         require(assigned() && state.mail->pending.empty() && state.progress->livesRuined == 0 &&
                     state.messages.back().body.key == "hacker-elite:mail.incomplete.remove-user",
                 "The early Remove User claim did not return the insufficient-evidence retry");
-        due(WorldEventKind::NpcMissionAttempt);
+        due("npc-attempt");
         require(state.findHost(Test::npcTraceTarget)->files->entries().empty() && state.missionBoard->offers.size() == 1,
                 "NPC deletion did not generate an investigation from its real world effects");
         const auto investigation = state.missionBoard->offers.front();
@@ -2855,8 +2855,8 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
         require(assigned() && state.account.balance == balance + investigation.mission.payment &&
                     state.progress->livesRuined == 1 && state.mail->neuromancerScore == -30 && status() == 0 && arrestCount() == 0,
                 "Correct trace report did not settle while leaving the arrest pending");
-        const auto arrest = next(WorldEventKind::Arrest);
-        const auto warning = next(WorldEventKind::ArrestWarning);
+        const auto arrest = next("arrest");
+        const auto warning = next("arrest-warning");
         require(arrest.date == state.date + 180 * 60 && warning.date == arrest.date - 2 * 60 &&
                     arrest.legal->name == culprit && arrest.legal->address == Test::npcTraceTarget &&
                     warning.legal->wrappedDate == arrest.date && warning.legal->name == culprit,
@@ -2865,9 +2865,9 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
     }
     if (play || mode == "assigned" || mode == "arrest-pending") {
         require(assigned() && status() == 0 && arrestCount() == 0, "Pending arrest reopened as completed");
-        due(WorldEventKind::ArrestWarning);
+        due("arrest-warning");
         require(status() == 0 && arrestCount() == 0, "NPC warning itself manufactured arrest evidence");
-        const auto arrest = due(WorldEventKind::Arrest);
+        const auto arrest = due("arrest");
         require(status() == 1 && arrestCount() == 1 && state.news->front().data2 == Test::npcTraceTarget &&
                     state.news->front().date == arrest.date + 1,
                 "Due arrest did not publish the culprit's status and ordered news together");
@@ -2897,8 +2897,8 @@ void removeUserJourney(const fs::path &root, const fs::path &data, const fs::pat
     unsigned generated = 0;
     for (unsigned count = 0; count < 20 && generated < 2; ++count) {
         const auto first = state.missionBoard->nextMissionId;
-        const auto event = due(WorldEventKind::MissionGeneration);
-        require(next(WorldEventKind::MissionGeneration).date == event.date + period &&
+        const auto event = due("mission-generation");
+        require(next("mission-generation").date == event.date + period &&
                     arrestCount() == 1 && status() == 1 && state.progress->livesRuined == 2,
                 "Recurring generation changed the legal or payment history");
         const auto offer = std::ranges::find_if(state.missionBoard->offers, [&](const auto &value) {
@@ -3477,7 +3477,7 @@ void accountChangeJourney(const fs::path &root, const fs::path &data, const fs::
     Tour t{*renderer, *shared, session, capture ? fs::path(capture)/scenario/std::string(mode) : fs::path{}, false};
     auto &state = *session.state();
     const auto deadline = [&] {
-        const auto event = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+        const auto event = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("mission-generation"));
         require(event != state.worldSchedule->events.end(), "Missing account-change generation event"); return event->date;
     };
     std::unique_ptr<SessionStorage> replayStorage;

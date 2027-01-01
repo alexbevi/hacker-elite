@@ -781,7 +781,7 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:criminal-mission-generation-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(criminal-mission-generation-contract PROPERTIES TIMEOUT 180)
     add_executable(mission-generation-contract tests/mission_generation.cpp)
-    target_link_libraries(mission-generation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    target_link_libraries(mission-generation-contract PRIVATE hacker-elite-session miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets mission-generation-contract)
     add_test(NAME mission-generation-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_generation.py"
         "$<TARGET_FILE:mission-generation-contract>" "${icu_data_file}" "${base_pack_source}"

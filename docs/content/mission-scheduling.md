@@ -70,7 +70,8 @@ their own dates and insertion sequences.
 Generation requires known company and board facts. Expiry requires a
 known board. Generation and expiry can each have multiple pending events.
 Session validation checks these references by bundled pack and event name.
-The record codec maps a legacy typed event to the same name for inspection.
+The save reader converts legacy typed generation and expiry rows into named
+pack events, preserving their saved dates and insertion sequences.
 
 New entries in prepared queues use the selected
 [insertion behavior](../../packs/hacker-elite/src/game/world/scheduler_insertion.lua)

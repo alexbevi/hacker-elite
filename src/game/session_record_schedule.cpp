@@ -11,7 +11,6 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     switch (kind) {
     case WorldEventKind::Pack: return "pack";
     case WorldEventKind::LoanInterest: return loanInterestEventName;
-    case WorldEventKind::MissionGeneration: return "mission-generation";
     case WorldEventKind::PlotScene: return plotSceneEventName;
     case WorldEventKind::GatewayExchange: return gatewayExchangeEventName;
     case WorldEventKind::NpcMissionAttempt: return npcAttemptEventName;
@@ -83,6 +82,7 @@ struct LegacyRecurringRow {
     unsigned version;
 };
 constexpr LegacyRecurringRow legacyRecurringRows[]{
+    {"mission-generation", 11},
     {"offer-expiry", 12},
     {"security-reset", 19},
     {"npc-dispatch", 28},
@@ -258,7 +258,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 version >= 51 && robbery ? "robbery" : nullptr, version >= 64 && hardware ? "hardware" : nullptr,
                 version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr);
             std::optional<WorldEventKind> parsed;
-            for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
+            for (const auto candidate : {WorldEventKind::LoanInterest,
                     WorldEventKind::NpcMissionAttempt,
                     WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,

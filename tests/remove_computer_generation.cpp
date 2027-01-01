@@ -284,7 +284,7 @@ void emptyBankRecurrence(GameSession &game, const fs::path &root) {
 
     const auto next = [&] {
         const auto &events = world.worldSchedule->events;
-        const auto event = std::ranges::find_if(events, Test::matchesScheduledEvent(WorldEventKind::MissionGeneration));
+        const auto event = std::ranges::find_if(events, Test::matchesScheduledEvent("mission-generation"));
         require(event != events.end(), "Missing generation successor");
         return *event;
     };
@@ -506,7 +506,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
         phase = "Remove User after the framing decline";
         game.publish(reopened, content);
         auto &resumed = *game.state();
-        const auto next = Test::firstScheduledDeadline(*resumed.worldSchedule, WorldEventKind::MissionGeneration);
+        const auto next = Test::firstScheduledDeadline(*resumed.worldSchedule, "mission-generation");
         require(next == due + 720 * 60, "The restored framing deadline changed");
         resumed.date = *next + 1;
         resumed.worldNextUpdate = *next - 1;
@@ -520,7 +520,7 @@ void personMission(const fs::path &data, const fs::path &base, const fs::path &r
                     offer.mission.id == beforeRemoval.missionBoard->nextMissionId &&
                     offer.mission.links.empty() && offer.mission.codes.empty() &&
                     resumed.financial == beforeRemoval.financial && resumed.actorWorld == beforeRemoval.actorWorld &&
-                    Test::firstScheduledDeadline(*resumed.worldSchedule, WorldEventKind::MissionGeneration) == *next + 720 * 60,
+                    Test::firstScheduledDeadline(*resumed.worldSchedule, "mission-generation") == *next + 720 * 60,
                 "Remove User lost its target, changed the retained world or failed to recur");
         game.save(storage, content);
         auto outcome = prepareSession(storage, content, profile, {}, {}, nullptr, resources.reader());

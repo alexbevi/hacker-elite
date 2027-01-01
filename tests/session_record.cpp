@@ -1642,7 +1642,8 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
 void scheduleRecords(SessionState state, const ContentSet &content) {
     {
         using namespace SessionRecordCodec;
-        const std::array retired{std::pair{"offer-expiry", 12u}, std::pair{"security-reset", 19u},
+        const std::array retired{std::pair{"mission-generation", 11u}, std::pair{"offer-expiry", 12u},
+                                 std::pair{"security-reset", 19u},
                                  std::pair{"npc-dispatch", 28u}, std::pair{"mission-due-check", 48u},
                                  std::pair{"recent-hack-check", 81u}, std::pair{"membership-fee", 82u},
                                  std::pair{"company-growth", 84u}};

@@ -17,7 +17,7 @@
 namespace HackerElite {
 class ContentSet;
 
-enum class WorldEventKind { MissionGeneration, LoanInterest,
+enum class WorldEventKind { LoanInterest,
                             NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
                             Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery, HardwareWarning, HardwareInstall,
                             PlotScene, GatewayExchange, Pack };
