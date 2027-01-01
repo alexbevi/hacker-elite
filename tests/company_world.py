@@ -51,6 +51,8 @@ end
 return {{select = select}}
 """, encoding="utf-8")
         shutil.copyfile(Path(__file__).parent / "lua/scenarios/world_placement.lua", root / "world_placement.lua")
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios/company_stock_initialization.lua",
+                        root / "company_stock_initialization.lua")
         closed = gameplay_pack(root / 'closed-admin')
         closed['id'] = 'org.example.company-only-administrators'
         closed['dependencies'] = {'hacker-elite': model['version']}
@@ -162,6 +164,7 @@ return nil end}''')
             (folder / "manifest.json").write_text(json.dumps(manifest))
         for name, source in {
             'stock-custom': 'return {grow=function(month,days,size,growth) host.quote(month,987); return size end}',
+            'stock-selector': 'return {grow=function(month,days,size,growth) assert(days == 0); host.quote(month,987); return size end}',
             'stock-error': 'return {grow=function(month,days,size,growth) host.quote(month,987); host.random31(); error("stock fixture failure") end}',
         }.items():
             folder = root / name
@@ -173,6 +176,13 @@ return nil end}''')
             declaration['script'] = 'scripts/flow.lua'
             manifest['behaviors'] = {'stock': declaration}
             manifest['replacements'] = {'hacker-elite:world.company-stock': 'stock'}
+            if name == 'stock-selector':
+                target = 'world.company-stock-initializer'
+                manifest['requires'].append('company-stock-initializer-v1')
+                manifest['behaviors']['selector'] = dict(model['behaviors'][target], script='scripts/select.lua')
+                manifest['replacements'] = {f'hacker-elite:{target}': 'selector'}
+                (folder / 'scripts/select.lua').write_text(
+                    'return {select = function() host.bind("org.example.stock-selector:stock"); return nil end}')
             write_json(folder / 'manifest.json', manifest)
             (folder / declaration['script']).write_text(source)
         custom_lan = '''

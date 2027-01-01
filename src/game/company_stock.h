@@ -3,12 +3,27 @@
 #include "content/content_set.h"
 #include "game/session_random.h"
 #include "game/session_state.h"
+#include <array>
+#include <utility>
 
 namespace HackerElite {
 inline constexpr std::string_view companyGrowthTarget = "hacker-elite:world.company-growth";
 // Apply one selected Grow operation. Publish company fields and RNG together.
-void growCompanyStock(const ContentSet &content, SessionCompany &company, std::uint32_t date,
+void growCompanyStock(const ContentSet &content, std::string_view rule, SessionCompany &company, std::uint32_t date,
                       std::int32_t days, SessionRandom &random, ScriptCancellation cancellation = {});
+
+class CompanyStockInitializer {
+public:
+    CompanyStockInitializer(const ContentSet &content, ScriptCancellation cancellation)
+        : _content(content), _cancellation(std::move(cancellation)) {}
+    void initialize(SessionCompany &company, std::uint32_t date, SessionRandom &random);
+
+private:
+    const ContentSet &_content;
+    ScriptCancellation _cancellation;
+    std::array<std::string, 1> _rule;
+};
+
 bool companyGrowthFactsKnown(const SessionState &state);
 bool companyGrowthSeedAllowed(const ContentSet &content, std::string_view target, const SessionState &state,
                               ScriptCancellation cancellation = {});

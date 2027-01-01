@@ -848,13 +848,14 @@ ComputerCreation prepareGeneratedWorld(PopulationDomain domain, const ContentSet
             bindCompanyFactory("create_lan", prepareLanComputer);
         if (plot || selected.requirements.contains("company-stock-v1")) {
             declarations.push_back({"initialize_stock", {ScriptKind::String}, ScriptKind::Nil,
-                [&, initialized = std::set<std::string>{}](std::span<const ScriptValue> a) mutable -> ScriptValue {
+                [&, initialized = std::set<std::string>{}, stock = CompanyStockInitializer(content, cancellation)]
+                (std::span<const ScriptValue> a) mutable -> ScriptValue {
                     requireCompanyBirthPhase();
                     auto *declared = declaredCompany(string(a[0]));
                     require(declared && initialized.insert(declared->name).second,
                             "Stock initialization requires a company born in this invocation");
                     try {
-                        growCompanyStock(content, *declared, candidate.date, 0, random, cancellation);
+                        stock.initialize(*declared, candidate.date, random);
                     } catch (const ScriptError &error) { childFailure = error.reason; throw; }
                     return {};
                 }});

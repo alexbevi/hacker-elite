@@ -12,8 +12,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view stockTarget = "hacker-elite:world.company-stock";
-
 void require(bool condition) {
     if (!condition) throw std::runtime_error("Invalid company stock operation");
 }
@@ -63,7 +61,8 @@ std::unique_ptr<BehaviorInstance> activateGrowth(const ContentSet &content, std:
     return content.activate(target, std::move(hosts), cancellation);
 }
 
-void updateCompanyStock(const ContentSet &content, std::string_view target, SessionCompany &company,
+}
+void growCompanyStock(const ContentSet &content, std::string_view target, SessionCompany &company,
                         std::uint32_t date, std::int32_t days, SessionRandom &random, ScriptCancellation cancellation) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
@@ -126,10 +125,11 @@ void updateCompanyStock(const ContentSet &content, std::string_view target, Sess
     random = draws;
 }
 
-}
-void growCompanyStock(const ContentSet &content, SessionCompany &company, std::uint32_t date,
-                      std::int32_t days, SessionRandom &random, ScriptCancellation cancellation) {
-    updateCompanyStock(content, stockTarget, company, date, days, random, cancellation);
+void CompanyStockInitializer::initialize(SessionCompany &company, std::uint32_t date, SessionRandom &random) {
+    if (_rule.front().empty())
+        selectPackPolicyTargets(_content, "hacker-elite:world.company-stock-initializer",
+                                "company-stock-initializer-v1", _rule, _cancellation);
+    growCompanyStock(_content, _rule.front(), company, date, 0, random, _cancellation);
 }
 
 bool companyGrowthFactsKnown(const SessionState &state) {
@@ -199,7 +199,7 @@ CompanyGrowthPlan::CompanyGrowthPlan(const ContentSet &content, const SessionSta
     const auto grow = [&](std::size_t at, const ScriptValue &value) {
         const auto days = std::get<std::int64_t>(value);
         require(invoking && updates[at] == UpdateStatus::Pending && days >= 0 && days <= INT32_MAX);
-        updateCompanyStock(content, stock, company(at), state.date, static_cast<std::int32_t>(days), random, cancellation);
+        growCompanyStock(content, stock, company(at), state.date, static_cast<std::int32_t>(days), random, cancellation);
         updates[at] = UpdateStatus::StockGrown;
     };
     const auto setRate = [&](std::size_t at, const ScriptValue &value) {

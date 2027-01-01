@@ -44,7 +44,8 @@ void checkStock(const ContentSet &content, const fs::path &source) {
         if (!test.at("previous").is_null())
             company.stock = CompanyStockHistory{test.at("previous").get<std::array<std::int32_t, 12>>(), 2};
         SessionRandom random(test.at("seed").get<std::uint32_t>());
-        growCompanyStock(content, company, date, test.at("days").get<std::int32_t>(), random);
+        growCompanyStock(content, "hacker-elite:world.company-stock", company, date,
+                         test.at("days").get<std::int32_t>(), random);
         require(company.stock && company.stock->month == month - 1 &&
                     company.stock->prices == test.at("prices").get<std::array<std::int32_t, 12>>() &&
                     company.size == test.at("size_after") && random.state() == test.at("after").get<std::uint32_t>(),
@@ -275,14 +276,21 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     const auto frame = prepareCentralMainframe(content, plain, company, source);
     auto lan = prepareLanComputer(content, frame.state, company, source);
     SessionRandom stockRandom(lan.state.randomSeed);
-    growCompanyStock(content, lan.state.companyWorld->companies.front(), lan.state.date, 0, stockRandom);
+    CompanyStockInitializer(content, {}).initialize(lan.state.companyWorld->companies.front(), lan.state.date, stockRandom);
     lan.state.randomSeed = stockRandom.state();
     require(first.sameWorld(lan.state), "Startup factories did not share the ordered hosts and RNG");
     const auto stockCustom = ContentSet::load({base, root / "first-company", root / "stock-custom"}, &data);
     const auto replacement = prepareCompanyWorld(stockCustom, legacy, source);
-    const auto &selectedStock = replacement.companyWorld->companies.front().stock;
-    require(selectedStock && selectedStock->prices[month] == 987,
-            "Company birth ignored its selected stock rule");
+    const auto stockSelection = ContentSet::load({base, root / "first-company", root / "stock-selector"}, &data);
+    const auto selectedStockWorld = prepareCompanyWorld(stockSelection, legacy, source);
+    const auto stockScript = Detail::readFile(root / "company_stock_initialization.lua", maxScriptSourceBytes);
+    ScriptProgram stockCheck(std::string(stockScript.begin(), stockScript.end()), "company_stock_initialization.lua", {
+        {"price", {}, ScriptKind::Integer, [&](auto) {
+            return std::int64_t(selectedStockWorld.companyWorld->companies.front().stock.value().prices.at(month));
+        }},
+        {"same_world", {}, ScriptKind::Boolean, [&](auto) { return selectedStockWorld.sameWorld(replacement); }},
+    });
+    stockCheck.invoke("check");
     const auto stockError = ContentSet::load({base, root / "first-company", root / "stock-error"}, &data);
     rejects([&] { (void)prepareCompanyWorld(stockError, legacy, source); });
     require(encodeSessionRecord(legacy, content) == original, "Failed stock rule published company or RNG state");

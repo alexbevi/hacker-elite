@@ -248,6 +248,7 @@
     "pack-actor-account-effects-v1",
     "pack-actor-account-effects-v2",
     "company-stock-v1",
+    "company-stock-initializer-v1",
     "company-stock-active-month-v1",
     "company-growth-v1",
     "company-growth-legacy-rules-v1",
@@ -3340,6 +3341,13 @@
         "host_calls": 512
       },
       "state_schema": null
+    },
+    "world.company-stock-initializer": {
+      "script": "src/game/world/company_stock_initializer.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
+      }
     },
     "world.company-stock": {
       "script": "src/game/world/company_stock.lua",

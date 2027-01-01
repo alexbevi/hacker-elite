@@ -320,6 +320,13 @@ after the LAN and any access terminals. The bank company calls it after its
 LAN and before the public bank location and account cursor draws. The opening
 population initializes Government's stock after its LAN.
 
+The first stock request in a constructor uses the stateless
+[`world.company-stock-initializer`](../../packs/hacker-elite/src/game/world/company_stock_initializer.lua)
+selector. It requires `company-stock-initializer-v1`, exports `select() -> nil`,
+and calls `host.bind(rule)` with a bare Hacker Elite ID or a qualified ID in
+Hacker Elite or the selector provider's pack. All births in the invocation
+use that rule. The bundled selector chooses `world.company-stock`.
+
 The C++ host invokes `grow(month, days, size, growth) -> integer` with zero
 days at birth. The zero-based month comes from the candidate's date.
 `host.price(index)` reads a staged signed quote. `host.quote(index, value)`

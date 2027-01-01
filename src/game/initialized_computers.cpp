@@ -299,14 +299,15 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
             }});
         }
         hosts.push_back({"initialize_stock", {String}, Nil,
-            [&, initialized = std::set<std::string>{}](auto args) mutable -> ScriptValue {
+            [&, initialized = std::set<std::string>{}, stock = CompanyStockInitializer(content, cancellation)]
+            (auto args) mutable -> ScriptValue {
                 auto &companies = world().companies;
                 const auto newborn = std::span(companies).subspan(state.companyWorld->companies.size());
                 const auto company = std::ranges::find(newborn, string(args[0]), &SessionCompany::name);
                 require(company != newborn.end() && initialized.emplace(company->name).second,
                         "Fixed stock requires a company born in this invocation");
                 try {
-                    growCompanyStock(content, *company, candidate.date, 0, random, cancellation);
+                    stock.initialize(*company, candidate.date, random);
                 } catch (const ScriptError &error) {
                     childFailure = error.reason;
                     throw;

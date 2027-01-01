@@ -77,6 +77,7 @@
   "company-lan-creation-v1": [["company-world-v1", "financial-world-v1", "financial-world-v2"]],
   "company-mainframe-creation-v1": [["company-world-v1", "financial-world-v1", "financial-world-v2"]],
   "company-stock-v1": ["behaviors-v1"],
+  "company-stock-initializer-v1": ["company-stock-v1"],
   "company-stock-active-month-v1": ["company-stock-v1"],
   "company-world-v1": ["behaviors-v1"],
   "computer-activity-key-order-v1": ["computer-activity-order-v1", "computer-activity-log-order-v1"],
