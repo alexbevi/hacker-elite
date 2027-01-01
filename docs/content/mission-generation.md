@@ -417,7 +417,7 @@ Type-20 fines use separate rules. See [fine assignment, payment and expiry](fine
 ### Target index order
 
 Company, computer and actor index hosts invoke the selected
-[`missions.target-order` rule](../../packs/hacker-elite/src/game/missions/target_order.lua)
+[`missions.target-order` rule](../../packs/hacker-elite/src/game/world/name_order.lua)
 on the saved insertion order of the relevant collection. It requires
 `mission-target-order-v1` and a stateless `run(count) -> nil` export.
 `host.name_compare(left, right)` compares saved names bytewise.

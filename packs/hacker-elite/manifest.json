@@ -392,6 +392,7 @@
     "plot-reply-v8": ["behaviors-v1"],
     "plot-event-admission-v1": ["pack-plot-scene-rule-v1"],
     "plot-scene-completion-v1": ["behaviors-v1"],
+    "plot-target-order-v1": ["behaviors-v1"],
     "plot-reply-v9": ["behaviors-v1"],
     "plot-scene-agent-name-news-v1": ["plot-scene-v41"],
     "plot-scene-calendar-v1": ["plot-scene-v41"],
@@ -967,6 +968,7 @@
     "pack-plot-scene-rule-v1",
     "plot-event-admission-v1",
     "plot-scene-completion-v1",
+    "plot-target-order-v1",
     "plot-scene-rule-selector-v1",
     "plot-scene-try-agent-file-v1",
     "plot-scene-calendar-v1",
@@ -3449,7 +3451,7 @@
       }
     },
     "missions.target-order": {
-      "script": "src/game/missions/target_order.lua",
+      "script": "src/game/world/name_order.lua",
       "imports": ["name_tree"],
       "state_schema": null,
       "exports": {
@@ -6435,6 +6437,15 @@
       "exports": {
         "select": {"function": "select", "arguments": ["integer", "integer"], "result": "nil"}
       }
+    },
+    "world.plot-target-order": {
+      "script": "src/game/world/name_order.lua",
+      "imports": ["name_tree"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["integer"], "result": "nil"}
+      },
+      "limits": {"heap_bytes": 8388608, "instructions": 250000, "host_calls": 16384}
     },
     "world.plot-scene": {
       "script": "src/game/campaign/plot_scene.lua",

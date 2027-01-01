@@ -30,6 +30,32 @@ def fixtures(root, base):
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/world_queue.lua", root / "world_queue.lua")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/recurring_clock.lua", root / "recurring_clock.lua")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/plot_scene_selection.lua", root / "plot_scene_selection.lua")
+    model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+    scene_source = Path(__file__).parent / "lua/scenarios/plot_target_order_rule.lua"
+    for name, visit in (
+        ("target-order-default", None),
+        ("target-order-reversed", "for index = count, 1, -1 do host.visit(index) end"),
+        ("target-order-incomplete", "host.visit(1)"),
+    ):
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["id"] = "org.example.scene-rules"
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].extend(["plot-scene-v39", "campaign-state-v1"])
+        scene = dict(model["behaviors"]["world.plot-scene"], script="scripts/scene.lua")
+        scene.pop("imports", None)
+        manifest["behaviors"] = {"scene": scene}
+        manifest["replacements"] = {"hacker-elite:world.plot-scene": "scene"}
+        shutil.copyfile(scene_source, folder / scene["script"])
+        if visit is not None:
+            manifest["requires"].append("plot-target-order-v1")
+            order = dict(model["behaviors"]["world.plot-target-order"], script="scripts/order.lua")
+            order.pop("imports")
+            manifest["behaviors"]["order"] = order
+            manifest["replacements"]["hacker-elite:world.plot-target-order"] = "order"
+            (folder / order["script"]).write_text(
+                f"return {{run = function(count) {visit}; return nil end}}", encoding="utf-8")
+        write_json(folder / "manifest.json", manifest)
 
     sources = {
         "custom": "return {advance=function(speed,elapsed) if elapsed<=10 then return nil end; host.step(7,false,false); return nil end}",
@@ -116,7 +142,6 @@ def fixtures(root, base):
             'details': 'The island observatory resumed public reports.'}})
         (pack / 'scripts/flow.lua').write_text(scene.replace('FINISH', finish), encoding='utf-8')
 
-    model = json.loads((base / 'manifest.json').read_text(encoding='utf-8'))
     reserve_notice = 'host.reserve_event("org.example.reservations", "notice")'
     bind = ('host.bind("org.example.reservations:reserve", '
             '"world.scheduler-insertion", "world.retained-scene-insertion")')

@@ -406,6 +406,18 @@ checks both dispatches and uses the first scene's saved Agent role in a
 successor after reopening.
 [Native parallel deadlines](../evidence/ordinary-missions.md#parallel-campaign-scenes)
 
+<a id="campaign-target-order"></a>
+
+Scenes and [transmission rules](world.md#computer-activity) use the selected
+[`world.plot-target-order` behavior](../../packs/hacker-elite/src/game/world/name_order.lua)
+when a host exposes a name-index position. The behavior requires
+`plot-target-order-v1` and exports stateless `run(count) -> nil`. It receives
+the extent of the saved collection in insertion order. `name_compare(left,
+right)` compares one-based entries bytewise, and `visit(index)` must emit
+each index once. The default reconstructs the original tree preorder for
+companies, computers, actors and location addresses. The host binds those
+positions to the saved records.
+
 With `plot-scene-calendar-v1` and `plot-scene-v41`, scenes can use the opening's
 checked `date(year, month, day, hour)` conversion. Act 1 scene 1 sets the phase
 and resets Revelation to `0.2f`. It draws one hour from 0 through 11 on 25 March 2010 and queues

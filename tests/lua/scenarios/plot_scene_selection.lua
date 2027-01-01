@@ -195,7 +195,28 @@ local function defaults()
   return nil
 end
 
+local function target_order()
+  host.restore("target-order-incomplete", "")
+  local deadline, sequence = host.deadline(1, 2, false), host.sequence(1, 2, false)
+  assert(deadline > 0 and sequence > 0)
+  host.remember()
+  assert(not host.dispatch() and host.unchanged() and host.storage_unchanged())
+
+  for count, fixture in ipairs({"target-order-default", "target-order-reversed"}) do
+    host.restore(fixture, "")
+    assert(host.deadline(1, 2, false) == deadline and host.sequence(1, 2, false) == sequence)
+    host.remember()
+    assert(host.dispatch() and host.count() == count and host.same_rng())
+    assert(host.deadline(1, 2, false) == 0 and host.storage_unchanged())
+  end
+  host.save()
+  host.restore("target-order-reversed", "")
+  assert(host.count() == 2 and host.deadline(1, 2, false) == 0 and host.same_rng())
+  return nil
+end
+
 return {
+  target_order = target_order,
   execution = execution,
   admission = admission,
   handler_admission = handler_admission,

@@ -17,7 +17,6 @@
 #include "game/rating_change.h"
 #include "game/session_random.h"
 #include "game/world_limits.h"
-#include "game/world_name_index.h"
 #include "game/world_population.h"
 #include "i18n/utf8.h"
 #include "scripts/extended_math.h"
@@ -43,6 +42,16 @@ constexpr std::string_view recoveryTarget = "hacker-elite:world.plot-recovery";
 constexpr std::string_view transmissionTarget = "hacker-elite:world.plot-transmission";
 constexpr std::string_view outbreakTarget = "hacker-elite:world.plot-outbreak";
 constexpr std::string_view programTarget = "hacker-elite:world.plot-program";
+
+template <class Rows, class Name>
+std::vector<std::size_t> plotTargetOrder(const ContentSet &content, const Rows &rows, Name name,
+                                         const ScriptCancellation &cancellation) {
+    std::vector<std::string_view> names;
+    names.reserve(rows.size());
+    for (const auto &row : rows) names.push_back(std::invoke(name, row));
+    return selectPackNameOrder(content,
+        {"hacker-elite:world.plot-target-order", "plot-target-order-v1", "name_compare"}, names, cancellation);
+}
 
 std::int64_t legacyTracePhase(const PlotSecurityContext &context) {
     if (!context.tracing) return 0;
@@ -1131,7 +1140,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             const auto &locations = candidate.hosts;
             require(position <= locations.size(), "Unknown plot location index");
             if (locationOrder.size() != locations.size())
-                locationOrder = namePreorder(locations.size(), [&](auto index) -> std::string_view { return locations[index].address; });
+                locationOrder = plotTargetOrder(content, locations, &SessionHost::address, cancellation);
             return locations[locationOrder[position - 1]].address;
         }});
         hosts.push_back({"append_scene_log", {String, String, String, String}, Nil, [&](auto args) -> ScriptValue {
@@ -1801,7 +1810,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             (void)companyAt(args[0]);
             const auto &companies = candidate.companyWorld->companies;
             if (order.size() != companies.size())
-                order = namePreorder(companies.size(), [&](auto i) { return companies[i].nativeName(); });
+                order = plotTargetOrder(content, companies, &SessionCompany::nativeName, cancellation);
             return std::int64_t(order[positive(args[0]) - 1] + 1);
         }});
         hosts.push_back({"company_name", {Integer}, String, [companyAt](auto args) -> ScriptValue {
@@ -1836,7 +1845,9 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(candidate.actorWorld.has_value(), "Scene person index is unavailable");
             const auto &order = candidate.actorWorld->order;
             if (scenePeople.size() != order.size())
-                scenePeople = namePreorder(order.size(), [&](auto index) { return candidate.actorFacts(order[index])->name; });
+                scenePeople = plotTargetOrder(content, order, [&](const auto &actor) {
+                    return candidate.actorFacts(actor)->name;
+                }, cancellation);
             return std::int64_t(scenePeople.size());
         }});
         hosts.push_back({"scene_person_id", {Integer}, Integer, [actor](auto args) -> ScriptValue {
@@ -1874,7 +1885,7 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
             require(candidate.companyWorld.has_value(), "Scene computer index is unavailable");
             const auto &computers = candidate.companyWorld->computers;
             if (sceneComputers.size() != computers.size())
-                sceneComputers = namePreorder(computers.size(), [&](auto index) { return std::string_view(computers[index].name); });
+                sceneComputers = plotTargetOrder(content, computers, &SessionComputer::name, cancellation);
             return std::int64_t(sceneComputers.size());
         }});
         hosts.push_back({"scene_computer_text", {Integer, String}, String, [&candidate, computer](auto args) -> ScriptValue {
@@ -2233,7 +2244,9 @@ PlotRun runPlot(const ContentSet &content, std::string_view behavior, std::strin
         require(candidate.actorWorld && candidate.population, "Unknown plot Agent cohort");
         if (!agents) {
             const auto &order = candidate.actorWorld->order;
-            const auto traversal = namePreorder(order.size(), [&](std::size_t i) { return candidate.actorFacts(order[i])->name; });
+            const auto traversal = plotTargetOrder(content, order, [&](const auto &actor) {
+                return candidate.actorFacts(actor)->name;
+            }, cancellation);
             agents.emplace();
             for (const auto i : traversal) {
                 const auto *actor = std::get_if<PersonActor>(&order[i]);
@@ -3173,7 +3186,7 @@ std::string runPlotTransmissionRule(const ContentSet &content, SessionState &can
     const auto ordered = [&](const auto &entries, auto &order, const ScriptValue &arg, auto name) -> ScriptValue {
         active();
         if (entries.size() != order.size())
-            order = namePreorder(entries.size(), [&](auto i) -> std::string_view { return std::invoke(name, entries[i]); });
+            order = plotTargetOrder(content, entries, name, cancellation);
         return std::int64_t(order[index(arg, order.size())] + 1);
     };
     const auto attempt = [&](SessionComputer &target, bool infected) {

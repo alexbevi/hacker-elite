@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "npc_trace_fixture.h"
 #include "game/game_date.h"
 #include "game/game_session.h"
 #include "game/plot.h"
@@ -50,6 +51,7 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
     std::unique_ptr<ContentSet> content;
     std::unique_ptr<GameSession> game;
     std::vector<std::uint8_t> before;
+    std::optional<SessionRandomState> random;
     const auto world = [&]() -> SessionState & { return *game->state(); };
     const auto bytes = Detail::readFile(root / "plot_scene_selection.lua", maxScriptSourceBytes);
     using enum ScriptKind;
@@ -73,6 +75,8 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
             const auto &variant = std::get<std::string>(args[0]);
             require(variant == "selected-scene" || variant == "selected-scene-error" ||
                         variant == "selected-scene-foreign" || variant == "compat-scene-apply" ||
+                        variant == "target-order-default" || variant == "target-order-reversed" ||
+                        variant == "target-order-incomplete" ||
                         variant == "compat-scene-immediate" || variant == "compat-scene-staged" ||
                         variant == "compat-scene-error" || variant == "scene-admission-selected" ||
                         variant == "scene-admission-authored" || variant == "scene-admission-foreign" ||
@@ -104,8 +108,10 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
         }},
         {"remember", {}, Nil, [&](Args) -> ScriptValue {
             before = encodeSessionRecord(world(), *content);
+            random = world().randomSeed;
             return {};
         }},
+        {"same_rng", {}, Boolean, [&](Args) { return random == world().randomSeed; }},
         {"unchanged", {}, Boolean, [&](Args) { return encodeSessionRecord(world(), *content) == before; }},
         {"storage_unchanged", {}, Boolean, [&](Args) { return snapshot(home) == saved; }},
         {"dispatch", {}, Boolean, [&](Args) -> ScriptValue {
@@ -607,6 +613,18 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         scenario.invoke("run");
     }
     const auto home = root / "active";
+    {
+        const auto orderHome = root / "plot-target-order-profile";
+        const auto orderProfile = checkpoint(content, orderHome);
+        auto state = createSession(content, orderProfile, mask, SessionRandom(12345));
+        Test::addNpcTraceWorld(state);
+        state.population->people.front().agent = SessionAgentFacts{"Other Agent"};
+        state.setCampaignProgramVersion("revelation", 0.1f);
+        state.worldSchedule->insertPlotScene(state.date - 1, {1, 2});
+        state.generation = 0;
+        SessionStorage(orderHome).save(state, content);
+        runSelectedScene(root, base, orderHome, data, orderProfile, "target_order");
+    }
     for (const auto variant : {"scene", "scene-error"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);
         const auto sceneHome = root / (std::string(variant) + "-profile");
