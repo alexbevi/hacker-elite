@@ -1018,6 +1018,7 @@
   "replacements": {},
   "entry": { "script": "src/app/main.lua", "imports": ["remote_menus", "remote_landings", "startup", "service_topics"] },
   "view_modules": {
+    "name_tree": {"script": "src/game/world/name_tree.lua"},
     "overlay_policy": {"script": "src/app/desktop/overlay_policy.lua"},
     "pointer_follow": { "script": "src/ui/tasks/pointer_follow.lua" },
     "map_failure": {"script": "src/ui/widgets/map_failure.lua"},
@@ -1398,6 +1399,7 @@
     "console-update": { "script": "src/ui/console_update.lua" },
     "remote-console": { "script": "src/ui/screens/remote_console.lua", "imports": ["console_commands"] },
     "stock-market": { "script": "src/ui/screens/stock_market.lua" },
+    "stock-quote-selection": { "script": "src/ui/screens/stock_quote_selection.lua", "imports": ["name_tree"] },
     "account-registration-navigation": { "script": "src/app/account_registration_navigation.lua" },
     "account-registration": { "script": "src/ui/screens/account_registration.lua" },
     "bank-transfer": { "script": "src/ui/screens/bank_transfer.lua", "imports": ["bank-amount", "loan-payment"] },

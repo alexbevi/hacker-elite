@@ -1583,6 +1583,38 @@ end }
 ''')
             shutil.copyfile(Path(__file__).parent / "lua/scenarios/stock_market.lua", root / "stock_market.lua")
             reload_fixture(root, "ticker", routing=True)
+            ticker = root / 'ticker'
+            selection = json.loads((ticker / 'original.json').read_text())
+            selection['views']['selection'] = {
+                'script': 'quote_selection.lua', 'replaces': 'hacker-elite:stock-quote-selection',
+            }
+            write_json(ticker / 'selection.json', selection)
+            (ticker / 'quote_selection.lua').write_text('''
+return {select = function(count, first, last, filter)
+    assert(first == 1 and last == 3 and filter == "")
+    for index = 1, count do
+        if host.name(index) == "Market Fixture 115" then
+            host.include(index)
+            return nil
+        end
+    end
+    error("Missing quote fixture")
+end}
+''')
+            selection['views']['selection']['script'] = 'bad_selection.lua'
+            write_json(ticker / 'bad-selection.json', selection)
+            (ticker / 'bad_selection.lua').write_text('''
+return {select = function(count, first, last)
+    for index = 1, count do
+        local kind = host.company_type(index)
+        if kind >= first and kind <= last then
+            host.include(index)
+            host.include(index)
+        end
+    end
+    return nil
+end}
+''')
             folder = root / 'stock-trading-custom'
             manifest = gameplay_pack(folder)
             manifest['dependencies'] = {'hacker-elite': model['version']}

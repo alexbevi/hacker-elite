@@ -178,6 +178,30 @@ class GameplayPack(unittest.TestCase):
         self.manifest["default_locale"] = None
         self.selected()
 
+    def test_leaf_module_shared_by_behavior_and_view(self):
+        module = self.root / "scripts/common.lua"
+        module.write_text("return {value = 1}")
+        declaration = {"script": "scripts/common.lua"}
+        self.manifest["behavior_modules"] = {"common": declaration}
+        self.manifest["behaviors"]["sample.flow"]["imports"] = ["common"]
+        gameplay = self.selected()["gameplay"]["sha256"]
+
+        view = self.root / "scripts/screen.lua"
+        view.write_text('return {open = function() return "screen" end}')
+        self.manifest["requires"].append("views-v1")
+        self.manifest["view_modules"] = {"common": declaration.copy()}
+        self.manifest["views"] = {"screen": {"script": "scripts/screen.lua", "imports": ["common"]}}
+        self.assertEqual(self.selected()["gameplay"]["sha256"], gameplay)
+        view.write_text('return {open = function() return "other" end}')
+        self.assertEqual(self.selected()["gameplay"]["sha256"], gameplay)
+
+        module.write_text("return {value = 2}")
+        self.assertNotEqual(self.selected()["gameplay"]["sha256"], gameplay)
+        self.manifest["view_modules"]["common"]["imports"] = ["extra"]
+        self.manifest["view_modules"]["extra"] = {"script": "scripts/extra.lua"}
+        (self.root / "scripts/extra.lua").write_text("return {}")
+        self.rejected("file role")
+
     def test_discovery_does_not_execute_lua(self):
         (self.root / "scripts/flow.lua").write_text(
             "while true do end", encoding="utf-8"

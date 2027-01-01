@@ -3,19 +3,12 @@
 #include "app/view_arguments.h"
 #include "app/view_form.h"
 #include "game/game_date.h"
-#include "game/world_name_index.h"
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <utility>
 
 namespace HackerElite {
-namespace {
-std::string foldName(std::string text) {
-    for (auto &c : text) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
-    return text;
-}
-} // namespace
-
 struct StockMarketPage::State {
     struct Company {
         std::string identity, name;
@@ -71,8 +64,8 @@ struct StockMarketPage::State {
         principal = *identity;
         trading = game.canTradeStocks();
         const auto &source = world->companyWorld->companies;
-        for (auto index : namePreorder(source.size(), [&](auto i) { return source[i].nativeName(); })) {
-            const auto &company = source[index];
+        companies.reserve(source.size());
+        for (const auto &company : source) {
             companies.push_back({company.name, std::string(company.nativeName()), company.type});
         }
     }
@@ -98,7 +91,42 @@ struct StockMarketPage::State {
         return result;
     }
 
-    std::vector<ScriptHostFunction> bindings(Display &next, const SessionState &world) const {
+    std::vector<std::size_t> selectMatches(const ContentSet &content, const std::string &filter,
+                                           int first, int last) const {
+        using enum ScriptKind;
+        std::vector<std::size_t> matches;
+        std::vector<bool> included(companies.size());
+        const auto index = [&](const ScriptValue &value) {
+            return ViewArguments::number(value, 1, static_cast<int>(companies.size())) - 1;
+        };
+        const auto projection = content.activateView("hacker-elite:stock-quote-selection", {
+            {"name_compare", {Integer, Integer}, Integer, [&](auto args) -> ScriptValue {
+                return std::int64_t(companies[index(args[0])].name.compare(companies[index(args[1])].name));
+            }},
+            {"name", {Integer}, String, [&](auto args) -> ScriptValue {
+                return companies[index(args[0])].name;
+            }},
+            {"company_type", {Integer}, Integer, [&](auto args) -> ScriptValue {
+                return std::int64_t(companies[index(args[0])].type);
+            }},
+            {"include", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                const auto i = index(args[0]);
+                const auto type = companies[i].type;
+                if (included[i] || type < first || type > last)
+                    throw std::runtime_error("Invalid stock quote selection");
+                included[i] = true;
+                matches.push_back(i);
+                return {};
+            }},
+        }, {.instructions = 500000, .hostCalls = 16384});
+        const std::array<ScriptValue, 4> args{std::int64_t(companies.size()), std::int64_t(first),
+                                               std::int64_t(last), filter};
+        if (!std::holds_alternative<std::monostate>(projection->invoke("select", args)))
+            throw std::runtime_error("Stock quote selection must return nil");
+        return matches;
+    }
+
+    std::vector<ScriptHostFunction> bindings(Display &next, const SessionState &world, const ContentSet &content) const {
         using enum ScriptKind;
         using namespace ViewArguments;
         const auto read = [&](int index) -> const Quote & {
@@ -111,13 +139,7 @@ struct StockMarketPage::State {
                 if (next.location.selected || searched) throw std::runtime_error("Unexpected quote search");
                 searched = true;
                 const auto first = number(args[0], 1, 3), last = number(args[1], first, 3);
-                const auto needle = foldName(next.location.filter);
-                for (std::size_t i = 0; i < companies.size(); ++i) {
-                    const auto &row = companies[i];
-                    if (row.type < first || row.type > last) continue;
-                    if (needle.empty() || foldName(row.name).find(needle) != std::string::npos)
-                        next.matches.push_back(i);
-                }
+                next.matches = selectMatches(content, next.location.filter, first, last);
                 return std::int64_t(next.matches.size());
             }},
             {"company", {Integer}, String, [&, read](auto args) -> ScriptValue {
@@ -166,7 +188,7 @@ struct StockMarketPage::State {
         next.form = std::make_unique<ViewForm>(renderer, shared, content, buttons, messages, std::move(model),
             [this](ViewForm::Event event) {
                 if (interactive() && !pending) pending = std::move(event);
-            }, bindings(next, world));
+            }, bindings(next, world, content));
         const auto restore = focused && !selected ? next.form->field("filter") : nullptr;
         if (trade) publishTrade(*trade);
         display = std::move(next);

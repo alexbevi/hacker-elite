@@ -174,16 +174,20 @@ std::vector<std::string> moduleOrder(const ScriptModules &modules, std::span<con
 }
 
 ScriptModuleSource readModuleSource(const Json &entry, const std::string &label, const std::string &domain,
-                                   const std::filesystem::path &root, std::set<std::string> &paths, std::size_t &total) {
+                                   const std::filesystem::path &root, std::set<std::string> &paths, std::size_t &total,
+                                   const ScriptModuleSource *shared = nullptr) {
     auto script = text(entry.at("script"), label + " script", 240);
-    if (!paths.insert(script).second) fail(label, "script path is already used by another file role");
     auto imports = readImports(entry, label, domain);
+    if (shared && shared->script == script && shared->imports.empty() && imports.empty())
+        return *shared;
+    if (!paths.insert(script).second) fail(label, "script path is already used by another file role");
     auto source = readScript(root, script, total, label);
     return {std::move(script), std::move(source), std::move(imports)};
 }
 
 ScriptModules readPrivateModules(const Json &declarations, const std::string &context, const std::string &domain,
-                                 const std::filesystem::path &root, std::set<std::string> &paths, std::size_t &total) {
+                                 const std::filesystem::path &root, std::set<std::string> &paths, std::size_t &total,
+                                 const ScriptModules *shared = nullptr) {
     if (!declarations.is_object() || declarations.size() > 64)
         fail(context, "expected at most 64 " + domain + " modules");
     ScriptModules modules;
@@ -191,7 +195,12 @@ ScriptModules readPrivateModules(const Json &declarations, const std::string &co
         const auto label = context + " " + domain + " module '" + id + "'";
         if (!identifier(id, false)) fail(label, "invalid local " + domain + " module id");
         fields(entry, {"script"}, label, {"imports"});
-        modules.emplace(id, readModuleSource(entry, label, domain, root, paths, total));
+        const ScriptModuleSource *source = nullptr;
+        if (shared) {
+            const auto existing = shared->find(id);
+            if (existing != shared->end()) source = &existing->second;
+        }
+        modules.emplace(id, readModuleSource(entry, label, domain, root, paths, total, source));
     }
     for (const auto &[id, module] : modules)
         moduleOrder(modules, module.imports, context + " " + module.script, domain);
@@ -621,7 +630,8 @@ ContentPack ContentPack::loadCandidate(const ContentDetail::PackManifest &candid
                                       candidate.prerequisites, paths, total);
     if (views) {
         if (manifest.contains("view_modules"))
-            pack._viewModules = readPrivateModules(manifest.at("view_modules"), context, "view", root, paths, total);
+            pack._viewModules = readPrivateModules(manifest.at("view_modules"), context, "view", root, paths, total,
+                                                   pack._gameplay ? &pack._gameplay->modules : nullptr);
 
         const auto &entries = manifest.at("views");
         if (manifest.contains("entry")) {

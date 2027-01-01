@@ -92,6 +92,23 @@ local function preview_filter(text)
     assert(starts_with(first, "Market Fixture 115") and host.record() == before)
 end
 
+local function preview_selection()
+    local before = host.record()
+    reload("selection")
+    assert(host.diagnostic() == "")
+    assert(starts_with(first, "Market Fixture 115") and not visible("stock_market_row 1"))
+    assert(not visible(next_page))
+
+    local first_row = host.control(first)
+    reload("bad-selection")
+    assert(host.diagnostic() ~= "" and host.modal())
+    assert(host.control(first) == first_row and starts_with(first, "Market Fixture 115"))
+    click("msgbox_close")
+    reload("original")
+    assert(host.diagnostic() == "" and starts_with(first, "Fixture Company"))
+    assert(host.record() == before)
+end
+
 local function browse(market)
     assert(host.difficulty() == 120)
     click("useridscreen_name")
@@ -103,6 +120,7 @@ local function browse(market)
     click(quotes)
     host.snapshot()
     assert(starts_with(first, "Fixture Company"))
+    preview_selection()
     local query = "mArKeT fIXtUrE"
     apply_filter(query)
     assert(host.caption(first) == "Market Fixture 101    91c    -24%")

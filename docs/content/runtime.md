@@ -288,7 +288,8 @@ fields as a rule pack. It can use empty catalogs and a null default locale.
 
 Omit `replaces` to provide a new target. Replacements must name a view in
 an exact direct dependency. Missing targets, competing providers, chains and
-reuse of a source path across roles fail selection. View sources use the
+reuse of a source path across roles fail selection, except for a
+[shared leaf module](#private-behavior-modules). View sources use the
 same contained paths, UTF-8 text and byte budgets as rules. Discovery
 snapshots them without executing Lua. Inspect the selected view providers
 with `hacker-elite-pack-probe --selection`.
@@ -4627,7 +4628,10 @@ with `local credit = (...)["credit-units"]`. Modules may also declare
 imports. Each receives only its direct dependencies and returns one table.
 Discovery enforces the same 64-module, 16-import, source and graph limits as
 [view modules](#private-view-modules), using a separate namespace. The selected
-provider resolves imports within its own pack. Files may serve only one role.
+provider resolves imports within its own pack. A leaf module can serve both
+roles when `behavior_modules` and `view_modules` declare the same module ID
+and script path with no imports. The loader reads the source once and each
+consumer initializes it in its own VM. Other files serve one role.
 
 Each activation initializes the dependency graph once in a fresh VM, with
 the behavior's instruction, memory and host-call limits. Helpers receive
@@ -4639,7 +4643,7 @@ or worker candidate belongs in the published simulation schema.
 The gameplay digest covers a behavior's ordered import list and the
 declarations and source hashes of its reachable modules. Unused module
 declarations are validated during discovery. Changing an unused file or a
-view module leaves gameplay identity intact.
+module used only by views leaves gameplay identity intact.
 
 <a id="implemented-m5b2-selection-and-activation"></a>
 

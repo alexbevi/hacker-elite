@@ -1066,9 +1066,10 @@ the configured filter control. On detail the entry also receives key presses.
 The default entry ignores these keys.
 
 [StockMarketPage](../../src/app/stock_market_page.cpp) snapshots company identities
-and names in saved name-tree preorder. Lua selects types 1 through 3.
-A case-insensitive ASCII
-substring filter preserves that order. The list displays fourteen rows per
+and names in saved insertion order. The
+[Lua quote selection](../../packs/hacker-elite/src/ui/screens/stock_quote_selection.lua)
+rebuilds the name-tree preorder and keeps names of types 1 through 3 that
+match a case-insensitive ASCII substring. The list displays fourteen rows per
 page, the current saved quote and the percentage change from the preceding
 month. The display uses signed 32-bit subtraction and division truncated
 toward zero. The detail page captures the twelve quotes on entry. It shows
@@ -1088,8 +1089,13 @@ it also receives the captured year and zero-based month (−1 if unavailable).
 Indices start at zero.
 
 - On the list, bind the `filter` editor and call `host.search(firstType, lastType)`
-  once with an inclusive range within 1–3. It applies the submitted text and returns
-  the match count. The editor draft stays separate until submission.
+  once with an inclusive range within 1–3. It returns the match count from
+  `hacker-elite:stock-quote-selection`. Its `select(count, firstType, lastType,
+  filter) -> nil` export receives the submitted filter. It can read
+  `name(index)`, `company_type(index)` and `name_compare(left, right)` by
+  one-based captured index. `include(index)` appends a match in display order.
+  The host rejects repeated indices, indices outside the snapshot and entries
+  outside the requested type range. The editor draft stays separate until submission.
 - `host.company(index)` returns the display name. Detail uses index zero for
   the selected company. `host.fact(index, field)` reads live `month` (−1 if
   absent) and `price`. Only traders can read `shares` and `paid`.
