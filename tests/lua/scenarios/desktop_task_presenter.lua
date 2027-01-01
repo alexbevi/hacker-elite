@@ -349,6 +349,56 @@ local function run(name)
     assert(host.control("hw_title") == pane)
     host.key("Ctrl+F5", false)
     assert(host.control("hw_title") ~= pane and host.control(control) == window and not host.modal(), host.diagnostic())
+
+    host.write_lua_source("layout", [[
+      return {select = function(_, phase, visible)
+        assert(phase == "reopen" and visible)
+        return "fixture-alias"
+      end}
+    ]])
+    host.write_lua_source("binding", [[
+      return {resolve = function(kind, requested)
+        assert(kind == "motion-sensor" and requested == "fixture-alias")
+        host.command("gateway-device", "fixture.changed")
+        return nil
+      end}
+    ]])
+    host.write_lua_source("role", 'return {resolve = function() return "" end}')
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal() and host.control(control) == window and host.diagnostic() == "")
+    local function rejected_reopen()
+      reopen()
+      local diagnostic = host.diagnostic()
+      assert(host.contains(diagnostic, "Task window presenter does not match the live window"), diagnostic)
+      assert(host.control(control) == window and host.instance(program) == task)
+      host.tick(1)
+      if host.modal() then host.dismiss() end
+    end
+    rejected_reopen()
+
+    host.write_lua_source("layout", 'return {select = function() return "" end}')
+    host.write_lua_source("binding", "return {}")
+    host.key("Shift+Alt+F5", false)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "task-window-presenter-binding"), diagnostic)
+    host.dismiss()
+    rejected_reopen()
+
+    host.write_lua_source("layout", [[
+      return {select = function() error("A task without a window role reached the presenter") end}
+    ]])
+    host.write_lua_source("binding", "return {resolve = function() return nil end}")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal() and host.control(control) == window and host.diagnostic() == "")
+    host.activate(control)
+    host.tick(1)
+    assert(not host.exists(control) and host.instance(program) == 0)
+    local replacement = host.run_software(program, 1)
+    assert(replacement > 0)
+    host.tick(1)
+    reopen()
+    assert(not host.exists("motionsensor_main " .. replacement) and host.instance(program) == replacement)
+    assert(not host.modal() and host.diagnostic() == "")
   end
   return nil
 end

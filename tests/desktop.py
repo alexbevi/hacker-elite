@@ -989,6 +989,20 @@ local function empty() return "" end
 return {open = empty, compose = empty, handle = handle}
 """, encoding="utf-8")
             if name == "presenter-reopen":
+                manifest["views"]["binding"] = {
+                    "script": "binding.lua", "replaces": "hacker-elite:task-window-presenter-binding",
+                }
+                manifest["views"]["role"] = {
+                    "script": "role.lua", "replaces": "hacker-elite:task-window-role",
+                }
+                (pack / "binding.lua").write_text("""
+return {resolve = function(kind, requested)
+    assert(kind == "motion-sensor" and requested == kind)
+    host.command("gateway-device", "gateway.device")
+    return nil
+end}
+""", encoding="utf-8")
+                (pack / "role.lua").write_text("return {resolve = function(kind) return kind end}", encoding="utf-8")
                 (pack / "sensor_reload.lua").write_text(sensor.replace("303, 24", "312, 24"), encoding="utf-8")
                 reload_manifest = copy.deepcopy(manifest)
                 reload_manifest["views"]["sensor"]["script"] = "sensor_reload.lua"

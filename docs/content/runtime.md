@@ -3052,6 +3052,12 @@ keeps its accepted capability for focus,
 close and stacking. Reopening or attaching with a different capability
 rejects the request and keeps the live window.
 
+The bundled **Shift+Alt+F5** shortcut reloads presenter selection, adapter
+binding, and roles with Desktop layers. Desktop checks their exports before
+publication. A rejected reload keeps the accepted policies. The role policy
+applies when creating a window. Live windows keep their registered roles,
+capabilities, and controls.
+
 Desktop asks the [game entry](#game-entry) for `open("desktop.task-window")`
 when it has a live task with a supported presenter. The route takes no data
 source or parent menu. An empty entry result delegates to the selected
