@@ -42,6 +42,7 @@ candidate. External openness is not part of default destination eligibility.
 | account_count(i) | Canonical bank account count; unknown banks reject. |
 | company_name(), player_name() | Captured employer name and current registered handle. |
 | random(low, high) | Shared candidate RNG with inclusive int32 bounds; singleton ranges draw. |
+| fine_due_recipe(key, named_month) | Select one authorized date message before emitting the fine. True supplies string `month_name` and integer `second`. False supplies integer `month`. Both supply integer `year`, `day`, `hour` and `minute`. |
 | fine(bank, account, amount, due, payer, contact, payment, payment_status, difficulty, employer_key, description_key, details_key) | Emit exactly one typed result. |
 
 fine validates captured bank/account indices, signed amount/payment, nonzero uint32
@@ -50,8 +51,10 @@ difficulty 0..65535 and catalog authority. Strings reject NUL. It supplies emplo
 argument company, description argument amount, and full-detail arguments offence,
 bank, address, account, amount, due and contact. Offence renders the captured recipe
 for the full instructions; the independent objective retains that original recipe.
-due uses the existing C++ long-date formatter. Other objective families and grants
-cannot be emitted through these hosts. Missing, duplicate or invalid results fail.
+The factory formats the emitted deadline using the chosen recipe and stores the
+result as the English `due` argument. Providers that omit the selection use the
+long calendar date. The saved objective retains the numerical deadline.
+Missing, duplicate or invalid results fail.
 
 The default sorts captured indices by the existing raw-byte comparator to obtain
 name ranks, then reconstructs the insertion tree in the original captured order.

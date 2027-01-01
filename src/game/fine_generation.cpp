@@ -20,6 +20,21 @@ std::uint32_t date(const ScriptValue &value) {
     require(number > 0 && number <= UINT32_MAX); return std::uint32_t(number);
 }
 const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
+struct FineDateRecipe {
+    std::string key;
+    bool namedMonth;
+};
+std::string formatDueDate(const ContentSet &content, std::uint32_t due, const std::optional<FineDateRecipe> &recipe) {
+    const auto gameDate = GameDate(due);
+    if (!recipe) return formatGameDate(content.catalogs(), "en", gameDate).longText.message.text;
+
+    const auto fields = gameDate.fields();
+    std::optional<CatalogSelection> month;
+    if (recipe->namedMonth) month = formatGameMonth(content.catalogs(), "en", fields.month);
+    const auto args = gameDateArguments(fields, month ? std::optional<std::string_view>(month->message.text)
+                                                     : std::nullopt);
+    return content.format(fineGenerationTarget, "en", recipe->key, args).message.text;
+}
 }
 GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
         const FineGenerationRequest &request, ScriptCancellation cancellation) {
@@ -42,6 +57,7 @@ GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
         entry->second.result == ScriptKind::Nil);
     SessionRandom random(state.randomSeed);
     std::optional<SessionMission> generated;
+    std::optional<FineDateRecipe> dateRecipe;
     bool running = false;
     const auto active = [&] { stopped(); require(running); };
     const auto computer = [&](const ScriptValue &value) -> const SessionComputer & {
@@ -80,6 +96,13 @@ GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 active(); return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
             }},
+        {"fine_due_recipe", {ScriptKind::String, ScriptKind::Boolean}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active();
+                require(!generated && !dateRecipe);
+                dateRecipe = FineDateRecipe{string(a[0]), std::get<bool>(a[1])};
+                return {};
+            }},
         {"fine", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer,
             ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer,
             ScriptKind::String, ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
@@ -87,6 +110,7 @@ GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
                 active(); require(!generated);
                 const auto &target = computer(a[0]); const auto &accounts = bank(a[0]).entries();
                 const auto number = accounts[integer(a[1], 1, std::int32_t(accounts.size())) - 1].number;
+                const auto due = date(a[3]);
                 SessionMission mission;
                 mission.id = std::uint32_t(state.missionBoard->nextMissionId); mission.type = 20;
                 mission.difficulty = std::uint32_t(integer(a[8], 0, 65535));
@@ -97,9 +121,9 @@ GeneratedFine generateFine(const ContentSet &content, const SessionState &state,
                 mission.details = {std::string(fineGenerationTarget), string(a[11]), {
                     {"offence", offence}, {"bank", target.name}, {"address", target.address},
                     {"account", std::int64_t(number)}, {"amount", std::int64_t(integer(a[2]))},
-                    {"due", formatGameDate(content.catalogs(), "en", GameDate(date(a[3]))).longText.message.text},
+                    {"due", formatDueDate(content, due, dateRecipe)},
                     {"contact", mission.contact}}};
-                mission.fine = FineObjective{{target.address, number}, string(a[4]), integer(a[2]), date(a[3]), request.offence};
+                mission.fine = FineObjective{{target.address, number}, string(a[4]), integer(a[2]), due, request.offence};
                 mission.fine->validate();
                 require(mission.contact.size() <= 127 && mission.contact.find('\0') == mission.contact.npos &&
                     validUtf8(mission.contact));

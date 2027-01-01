@@ -41,6 +41,7 @@ return {generate=function(amount, due, payer)
     if payer == "PLAYER" then payer = host.player_name() end
     scaled_draw(96)
     scaled_draw(60)
+    host.fine_due_recipe("hacker-elite:calendar.long", true)
     host.fine(bank, account, amount, due, payer, "internal@" .. host.company_name() .. ".net", 0, -1, 0,
         "hacker-elite:world.company.name", "hacker-elite:missions.fine.description",
         "hacker-elite:missions.fine.details")

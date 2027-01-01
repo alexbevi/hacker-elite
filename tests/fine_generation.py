@@ -70,6 +70,20 @@ def invoke(binary, data, base, root, cases, replacement=None):
     return json.loads(result.stdout)
 
 
+def display_due(seconds, named_month):
+    days, seconds = divmod(seconds, 86400)
+    hour, seconds = divmod(seconds, 3600)
+    minute, second = divmod(seconds, 60)
+    months, day = divmod(days, 30)
+    year, month = divmod(months, 12)
+    day, year = day + 1, year + 1970
+    if not named_month:
+        return f"Due {hour:02d}:{minute:02d}, {day}-{month + 1}-{year}"
+    names = ("January", "February", "March", "April", "May", "June",
+             "July", "August", "September", "October", "November", "December")
+    return f"{hour:02d}:{minute:02d}.{second:02d}, {day} {names[month]} {year}"
+
+
 def verify(cases, results, variant="default"):
     destinations=set()
     for case,result in zip(cases,results,strict=True):
@@ -92,6 +106,9 @@ def verify(cases, results, variant="default"):
         assert mission["description"]["behavior"]==TARGET and mission["details"]["behavior"]==TARGET
         assert actual["description"]==(f"Lua fine {wanted['amount']}" if variant=="catalog" else f"Pay a {wanted['amount']}c fine")
         details=actual["details"]
+        due = display_due(wanted["due"], named_month=variant != "date")
+        assert mission["details"]["arguments"]["due"]["value"] == due
+        assert f"BEFORE : {due}\n" in details
         for line in [f"IP : {wanted['bank']}\n",f"ACCNO : {wanted['account']}\n",f"FINE : {wanted['amount']} credits\n",
                      "Once you have paid this fine, send a mail to internal@Fixture Company.net to confirm receipt.\nEND.",
                      "Then select 'transfer' from the menu"]:
@@ -155,6 +172,21 @@ if __name__=="__main__":
         write_json(text_pack/"locales/en.json",{"format_version":1,"locale":"en","messages":{
             "description":{"format":"icu-mf1","text":"Lua fine {amount,number,::precision-integer group-off}","arguments":{"amount":"integer"}}}})
         verify(chosen,invoke(binary,data,base,root,chosen,text_pack),variant="catalog")
+        original_date = '    host.fine_due_recipe("hacker-elite:calendar.long", true)\n'
+        assert source.count(original_date) == 1
+        legacy = pack("fine-legacy-date", source.replace(original_date, ""))
+        verify(chosen, invoke(binary, data, base, root, chosen, legacy))
+        date_pack = pack("fine-date", source.replace(original_date,
+            '    host.fine_due_recipe("org.example.fine-date:due", false)\n'))
+        declaration = json.loads((date_pack / "manifest.json").read_text())
+        declaration["requires"].append("messageformat-v1")
+        write_json(date_pack / "manifest.json", declaration)
+        short = json.loads((base / "locales/en.json").read_text())["messages"]["calendar.short"]
+        short["text"] = "Due " + short["text"]
+        write_json(date_pack / "locales/en.json", {
+            "format_version": 1, "locale": "en", "messages": {"due": short},
+        })
+        verify(chosen, invoke(binary, data, base, root, chosen, date_pack), variant="date")
         assert invoke(binary,data,base,root,chosen)==baseline
         saved=invoke(binary,data,base,root,[{"seed":8,"save_candidate":True}])[0]["actual"]
         snapshot=((root/"candidate.state").read_bytes(),(root/"candidate.state").stat().st_mtime_ns)
@@ -162,6 +194,10 @@ if __name__=="__main__":
         inspected=invoke(binary,data,base,root,[{"seed":8,"inspect":True}],erroring)[0]["inspected"]
         assert inspected["missions"][-1]==saved["mission"] and inspected["random_state"]==saved["seed"]
         assert snapshot==((root/"candidate.state").read_bytes(),(root/"candidate.state").stat().st_mtime_ns)
+        saved_date = invoke(binary, data, base, root, [{"seed": 8, "save_candidate": True}], date_pack)[0]["actual"]
+        inspected_date = invoke(binary, data, base, root, [{"seed": 8, "inspect": True}], erroring)[0]["inspected"]
+        assert inspected_date["missions"][-1] == saved_date["mission"]
+        assert inspected_date["random_state"] == saved_date["seed"]
         emission=source[source.index('    host.fine('):source.index('\n    return nil')]
         bad_scripts=[
             'error("private-fine-error")',
@@ -175,6 +211,9 @@ if __name__=="__main__":
             source.replace('"internal@" .. host.company_name() .. ".net"','string.rep("x",128)'),
             source.replace('"hacker-elite:missions.fine.description"','"hacker-elite:missing.fine"')]
         bad_scripts += [
+            source.replace(original_date, original_date + original_date),
+            source.replace(original_date, '    host.fine_due_recipe("org.example.undeclared:due", false)\n'),
+            source.replace(original_date, '    host.fine_due_recipe("hacker-elite:calendar.short", true)\n'),
             source.replace('computer_targetable', 'computer_open'),
             source.replace('host.fine(bank, account, amount,','host.fine(bank, account, amount / 1,'),
             source.replace('.. ".net", 0, -1, 0,','.. ".net", 0, -1, -1,'),
