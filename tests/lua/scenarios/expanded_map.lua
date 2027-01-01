@@ -353,6 +353,26 @@ local function reload_compact()
     local color = host.rgb(x, 300)
     assert(color == stripe[x], string.format("Route animation changed pixel %d from %06x to %06x", x, stripe[x], color))
   end
+
+  click("worldmap_close")
+  host.expect_cue("sounds/close.wav", 25)
+  panel = host.control("panel")
+  local phasePixel = host.rgb(56, 61)
+  assert(phasePixel == 0xaa44ee)
+  host.select_manifest("map-reload", "bad-restore-animation")
+  host.key("Ctrl+F5", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Duplicate compact map animation restore choice"))
+  assert(host.control("panel") == panel and host.control("linksscreen_link 0") == remote)
+  host.dismiss()
+  assert(host.rgb(56, 61) == phasePixel)
+  route(false, a, b, c)
+
+  host.select_manifest("map-reload", "restart-animation")
+  host.key("Ctrl+F5", false)
+  assert(not host.modal() and host.control("panel") ~= panel and host.caption("toggle") == "Disconnect")
+  assert(host.rgb(56, 61) == 0x14283c, "Reload did not restart the route phase")
+  assert(host.control("linksscreen_link 0") == remote and host.silent())
+  route(false, a, b, c)
   return nil
 end
 

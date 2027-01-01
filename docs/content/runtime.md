@@ -845,6 +845,7 @@ callbacks. The map supplies the viewport limits and connection state.
 | `host.route_map(image, intervalMs, radius, border, highlight)` | Use the preceding region for an opaque TIFF from `graphics/` and the route overlay. Set the phase threshold in ms (0–60000), marker radius (0–8 pixels) and two RGB integers. |
 | `host.transition_sound(sample, percent)` | Optional WAV under `sounds/` with gain 0–100. Play once after a successful expansion. |
 | `host.connected_button(labelKey)` | Bind a catalog caption and shared button painter to the preceding region. The button draws and accepts input only while connected. |
+| `host.restore_animation(retain)` | Optional single Boolean choice for live reload. `true` carries the current phase and time boundary. `false` starts the initial pattern at reload time. The bundled view and older views that omit the call retain both values. |
 
 The [surface view](../../packs/hacker-elite/src/ui/widgets/compact_map_surface.lua)
 `hacker-elite:compact-map-surface` exports

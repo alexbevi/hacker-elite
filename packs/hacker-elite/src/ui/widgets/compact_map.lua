@@ -13,6 +13,7 @@ local function compose(state, width, defcon)
   host.connected_button(map.disconnectLabel)
   host.region("worldmap_toprightclick", width - 3, 0, 3, 3, "expand", map.key .. "compact.tooltip")
   map.transition()
+  if host.restore_animation then host.restore_animation(true) end
   return "form"
 end
 

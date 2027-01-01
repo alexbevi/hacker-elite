@@ -93,6 +93,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     std::optional<Pending> pending;
     std::optional<PlaySound> transition;
     std::uint32_t now = 0;
+    bool retainAnimationOnReload = true;
     bool started = false, failed = false, cancelled = false;
 
     State(const ViewSource &source, ButtonManager &manager, MessageBox &dialogs, const GameSession &owner,
@@ -222,13 +223,20 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
             canvas->bindRegionButton(strip, string(a[0]));
             return {};
         };
+        std::optional<bool> retainAnimation;
         const std::array<ScriptValue, 3> args{form.page, std::int64_t(width), gateway.defcon};
         if (form.content.invokeView(form.target, "compose", args, {
                 {"region", {String, Integer, Integer, Integer, Integer, String, String}, Nil, hit},
                 ViewAudio::cue("transition_sound", transition),
                 {"route_map", {String, Integer, Integer, Integer, Integer}, Nil, routeMap},
-                {"connected_button", {String}, Nil, connectedButton}}) != "form" || !image || !strip)
+                {"connected_button", {String}, Nil, connectedButton},
+                {"restore_animation", {Boolean}, Nil, [&](Args a) -> ScriptValue {
+                    if (retainAnimation) throw std::runtime_error("Duplicate compact map animation restore choice");
+                    retainAnimation = std::get<bool>(a[0]);
+                    return {};
+                }}}) != "form" || !image || !strip)
             throw std::runtime_error("Incomplete compact map");
+        retainAnimationOnReload = retainAnimation.value_or(true);
     }
 };
 CompactMap::CompactMap(SDL_Renderer &renderer, const ViewSource &source, ButtonManager &buttons, MessageBox &messages,
@@ -311,7 +319,7 @@ void CompactMap::reload(SDL_Renderer &renderer, const ViewSource &view, int scre
     Replacement replacement(old.buttons, controls);
     CompactMap next(renderer, view, old.buttons, old.messages, *old.session, *model, screenWidth,
                     old.form.operation, old.cancellation);
-    next.setAnimation(animation());
+    next.setAnimation(next._state->retainAnimationOnReload ? animation() : MapAnimation{0, now});
     next.setEventTime(now);
     next._state->routeView.prepare(next._state->form, model->gateway.upgrades, model->connected, model->route.size(),
                                    old.session->displayedTraceCursor().value_or(-1));

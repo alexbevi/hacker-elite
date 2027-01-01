@@ -409,6 +409,15 @@ compose = function(state, part, ...)
   if part == "route" then error("Rejected compact route style") end
   return compose(state, part, ...)
 end"""))
+        for name, choice in (("restart-animation", "host.restore_animation(false)"),
+                             ("bad-restore-animation", "host.restore_animation(false) host.restore_animation(true)")):
+            manifest = copy.deepcopy(compact)
+            script = f"{name}.lua"
+            manifest["views"]["alternate-map"]["script"] = script
+            assert source.count('return "form"') == 1
+            (pack / script).write_text(source.replace('return "form"', f'{choice}\n  return "form"'),
+                                       encoding="utf-8")
+            write_json(pack / f"{name}.json", manifest)
         for name, extra in (("compact-surface", ""), ("bad-compact-surface", "host.route()")):
             manifest = copy.deepcopy(compact)
             script = f"{name}.lua"
