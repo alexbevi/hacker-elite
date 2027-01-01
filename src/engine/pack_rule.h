@@ -35,6 +35,8 @@ void invokeCheckedPackEffect(const ContentSet &content, std::string_view target,
 struct PackNameOrder {
     std::string_view target, feature, compare;
 };
+void visitPackNameOrder(const ContentSet &content, PackNameOrder policy, std::span<const std::string_view> names,
+                       const ScriptCancellation &cancellation, const std::function<void(std::size_t)> &visit);
 std::vector<std::size_t> selectPackNameOrder(const ContentSet &content, PackNameOrder policy,
                                           std::span<const std::string_view> names, const ScriptCancellation &cancellation);
 template<class Row, class NameOf>

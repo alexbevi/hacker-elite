@@ -98,12 +98,11 @@ void invokeCheckedPackEffect(const ContentSet &content, std::string_view target,
     invokeCheckedPackFlow(content, target, "run", std::move(effects), cancellation, arguments, scriptError);
 }
 
-std::vector<std::size_t> selectPackNameOrder(const ContentSet &content, PackNameOrder policy,
-                                          std::span<const std::string_view> names, const ScriptCancellation &cancellation) {
+void visitPackNameOrder(const ContentSet &content, PackNameOrder policy, std::span<const std::string_view> names,
+                       const ScriptCancellation &cancellation, const std::function<void(std::size_t)> &visit) {
     using enum ScriptKind;
-    std::vector<std::size_t> order;
-    order.reserve(names.size());
     std::vector<bool> seen(names.size());
+    std::size_t visits = 0;
     const auto index = [&](const ScriptValue &value) {
         const auto ordinal = std::get<std::int64_t>(value);
         if (ordinal < 1 || std::uint64_t(ordinal) > names.size())
@@ -119,11 +118,19 @@ std::vector<std::size_t> selectPackNameOrder(const ContentSet &content, PackName
             const auto at = index(values[0]);
             if (seen[at]) throw std::runtime_error("Duplicate pack traversal index");
             seen[at] = true;
-            order.push_back(at);
+            visit(at);
+            ++visits;
             return {};
         }},
     }, cancellation, args);
-    if (order.size() != names.size()) throw std::runtime_error("Incomplete pack traversal");
+    if (visits != names.size()) throw std::runtime_error("Incomplete pack traversal");
+}
+
+std::vector<std::size_t> selectPackNameOrder(const ContentSet &content, PackNameOrder policy,
+                                          std::span<const std::string_view> names, const ScriptCancellation &cancellation) {
+    std::vector<std::size_t> order;
+    order.reserve(names.size());
+    visitPackNameOrder(content, policy, names, cancellation, [&](std::size_t index) { order.push_back(index); });
     return order;
 }
 

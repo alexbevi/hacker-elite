@@ -978,7 +978,7 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
                     std::ranges::count_if(loaded.worldSchedule->events, isCompanyGrowth) == 2,
                 "The replacement handler could not defer growth while the tied fee ran");
     });
-    const auto verifyTraversal = [&](const SessionState &loaded, const char *entry,
+    const auto verifyTraversal = [&](const SessionState &loaded, const SessionState &reference, const char *entry,
                                      std::span<const ScriptValue> args = {}) {
         using enum ScriptKind;
         ScriptProgram replay(std::string(source.begin(), source.end()), "registered_company_growth.lua", {
@@ -987,28 +987,32 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
                 return loaded.companyWorld->companies.at(index) != before.at(index);
             }},
             {"same_other_effects", {}, Boolean, [&](auto) {
-                auto expectedWorld = restored;
+                auto expectedWorld = reference;
                 expectedWorld.companyWorld->companies = loaded.companyWorld->companies;
                 expectedWorld.randomSeed = loaded.randomSeed;
                 return loaded.sameWorld(expectedWorld);
             }},
             {"same_companies", {}, Boolean, [&](auto) {
-                return loaded.companyWorld->companies == restored.companyWorld->companies;
+                return loaded.companyWorld->companies == reference.companyWorld->companies;
             }},
-            {"same_rng", {}, Boolean, [&](auto) { return loaded.randomSeed == restored.randomSeed; }},
+            {"same_rng", {}, Boolean, [&](auto) { return loaded.randomSeed == reference.randomSeed; }},
         });
         replay.invoke(entry, args);
     };
     verifyReplacement("growth-index-selection", [&](const SessionState &loaded) {
-        verifyTraversal(loaded, "verify_indices");
+        verifyTraversal(loaded, restored, "verify_indices");
     });
     for (const std::string_view provider : {"growth-explicit-traversal", "growth-implicit-traversal",
                                             "growth-reverse-traversal"}) {
         verifyReplacement(provider, [&](const SessionState &loaded) {
             const std::array<ScriptValue, 1> args{provider == "growth-reverse-traversal"};
-            verifyTraversal(loaded, "verify_traversal", args);
+            verifyTraversal(loaded, restored, "verify_traversal", args);
         });
     }
+    verifyReplacement("growth-advance-reverse", [&](const SessionState &loaded) {
+        const std::array<ScriptValue, 1> args{true};
+        verifyTraversal(loaded, *namedGrowth, "verify_traversal", args);
+    });
     verifyReplacement("growth-alternate-month", [&](const SessionState &loaded) {
         using enum ScriptKind;
         ScriptProgram replay(std::string(source.begin(), source.end()), "registered_company_growth.lua", {

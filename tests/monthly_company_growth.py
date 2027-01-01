@@ -102,6 +102,20 @@ def growth_pack(root, model, script, *, legacy=False, selects_order=False, captu
     (root / "scripts/flow.lua").write_text(script, encoding="utf-8")
 
 
+def replace_traversal(pack, model, visits):
+    manifest_path = pack / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    target = "world.company-growth-traversal"
+    declaration = dict(model["behaviors"][target], script="scripts/traversal.lua")
+    declaration.pop("imports", None)
+    manifest["requires"].append("company-growth-traversal-v1")
+    manifest["behaviors"]["traversal"] = declaration
+    manifest["replacements"]["hacker-elite:" + target] = "traversal"
+    write_json(manifest_path, manifest)
+    (pack / declaration["script"]).write_text(
+        f"return {{run = function(count) {visits}; return nil end}}\n", encoding="utf-8")
+
+
 def handler_pack(root, model, event, body, *, requires=()):
     manifest = gameplay_pack(root)
     manifest["requires"].extend(requires)
@@ -200,17 +214,7 @@ end}"""),
         ):
             pack = root / name
             growth_pack(pack, model, legacy_order, selects_order=True)
-            manifest_path = pack / "manifest.json"
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            traversal_id = "world.company-growth-traversal"
-            declaration = dict(model["behaviors"][traversal_id], script="scripts/traversal.lua")
-            declaration.pop("imports")
-            manifest["requires"].append("company-growth-traversal-v1")
-            manifest["behaviors"]["traversal"] = declaration
-            manifest["replacements"]["hacker-elite:" + traversal_id] = "traversal"
-            write_json(manifest_path, manifest)
-            (pack / declaration["script"]).write_text(
-                f"return {{run = function(count) {visits}; return nil end}}\n", encoding="utf-8")
+            replace_traversal(pack, model, visits)
         duplicate_order = legacy_order.replace(
             "    return nil\nend\n\nlocal function next_deadline",
             '    host.company_order("storage")\n    return nil\nend\n\nlocal function next_deadline',
@@ -231,6 +235,15 @@ return {
   end,
 }
 """, encoding="utf-8")
+        for name, visits in (
+            ("growth-advance-reverse", "for index = count, 1, -1 do host.visit(index) end"),
+            ("growth-advance-duplicate", "host.visit(1); host.visit(1)"),
+            ("growth-advance-incomplete", "host.visit(1)"),
+        ):
+            pack = root / name
+            shutil.copytree(custom, pack)
+            replace_traversal(pack, model, visits)
+
         registered = root / "growth-registered"
         shutil.copytree(custom, registered)
         custom_manifest["requires"].append("pack-company-stock-effects-v2")

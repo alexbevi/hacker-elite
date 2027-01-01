@@ -417,7 +417,7 @@ order. This stateless `company-growth-traversal-v1` rule exports
 `run(company_count) -> nil`, reads `host.company_compare(first, second)` in
 saved company order, and calls `host.visit(index)` for each company in the
 chosen order. The bundled rule uses the same Lua name tree as the indexed
-provider. The host requires a complete permutation before staging growth.
+provider. The host requires a complete permutation before accepting growth.
 Lua reads the signed
 rate with `host.growth_rate(index)`, requests `host.grow_stock(index, days)`
 and publishes the new signed rate with `host.set_growth_rate(index, rate)`.
@@ -427,6 +427,9 @@ scratch space. The stock rule uses the actual dispatch month and staged RNG.
 The default grows every company for 30 days and varies the prior rate by
 20 percent. Older providers can still use
 `advance(growth) -> integer` and `host.grow_company(days)` once per company.
+For these providers each Lua traversal visit stages that company's stock
+and rate update. An invalid or incomplete traversal discards all staged
+updates and RNG.
 
 The live scheduler identifies growth by pack and event name. Opening converts
 older typed rows in place to `hacker-elite:company-growth` with an empty payload.

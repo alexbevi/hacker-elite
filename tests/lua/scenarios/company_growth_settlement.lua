@@ -5,6 +5,8 @@ local function run()
     "growth-error",
     "growth-duplicate-order",
     "growth-invalid-traversal",
+    "growth-advance-duplicate",
+    "growth-advance-incomplete",
     "growth-index-duplicate",
     "growth-handler-partial",
     "growth-handler-partial-named",
