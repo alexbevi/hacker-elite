@@ -2251,7 +2251,11 @@ The bank account form can decline, and an absent form always declines.
 Window and focus checks remain with the input owners. The live Links
 scrollbar observes motion and release even when shared controls claim the
 event. Desktop publishes pending actions once after fallback delivery.
-An invalid form route retires that policy and uses the native form rules.
+An invalid form route retires that policy and invokes the separately selected
+[recovery view](../../packs/hacker-elite/src/app/desktop/form_input_recovery.lua)
+with the same facts. Both bundled views use the same routing rule.
+If recovery fails, the shared controls still receive input. Reload validates
+both candidate views against the last routed form before replacing either.
 
 ### Desktop input follow-up
 

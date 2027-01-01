@@ -5,6 +5,8 @@ local function cases()
   host.scenario("form_input_controls", "en", "form-input-controls", "", "", 12345, false)
   host.scenario("form_input_operation", "en", "form-input-operation", "", "", 12345, false)
   host.scenario("form_input_invalid", "en", "form-input-invalid", "", "", 12345, false)
+  host.scenario("form_input_recovery", "en", "form-input-recovery", "", "", 12345, false)
+  host.scenario("form_input_recovery_invalid", "en", "form-input-recovery-invalid", "", "", 12345, false)
   host.scenario("fallback_controls_first", "en", "fallback-controls-first", "", "", 12345, false)
   host.scenario("form_input_reload", "en", "", "", "form-input-development", 12345, false)
   host.scenario("fallback_invalid", "en", "fallback-invalid", "", "", 12345, false)
@@ -53,6 +55,15 @@ local function run_reload(filter)
   assert(host.caption(filter) == "before-held")
 
   host.write_lua_source("form_input", [[return {route = function() return "form" end}]])
+  host.write_lua_source("form_input_recovery", [[return {route = function() return "unavailable" end}]])
+  local bad_recovery = reload()
+  assert(host.modal() and host.contains(bad_recovery, "desktop-form-input-recovery"), bad_recovery)
+  host.dismiss()
+  host.point_at(filter)
+  host.text_input("-blocked")
+  assert(host.caption(filter) == "before-held", "The invalid recovery accepted the candidate form route")
+
+  host.write_lua_source("form_input_recovery", [[return {route = function() return "form" end}]])
   host.write_lua_source("input_followup", [[return {order = function() return "composer-focus tutorial-pointer consume-actions" end}]])
   local bad_order = reload()
   assert(host.modal() and host.contains(bad_order, "desktop-input-followup"), bad_order)
@@ -74,8 +85,12 @@ local function run(name)
   host.foreign_text("foreign")
   assert(host.caption(filter) == "")
   local diagnostic = host.diagnostic()
-  if name == "form_input_invalid" then
+  local recovery = name == "form_input_recovery" or name == "form_input_recovery_invalid"
+  if name == "form_input_invalid" or recovery then
     assert(host.contains(diagnostic, "Invalid Desktop form route"), diagnostic)
+    if name == "form_input_recovery_invalid" then
+      assert(host.contains(diagnostic, "desktop-form-input-recovery"), diagnostic)
+    end
   elseif name == "fallback_invalid" then
     assert(host.contains(diagnostic, "Invalid Desktop fallback input order"), diagnostic)
   else
@@ -105,7 +120,7 @@ local function run(name)
   end
   host.point_at(filter)
   host.text_input("Fixture")
-  local want = name == "form_input_controls" and "" or "Fixture"
+  local want = (name == "form_input_controls" or recovery) and "" or "Fixture"
   assert(host.caption(filter) == want)
   if name == "form_input_operation" then
     host.set("speed", 1)

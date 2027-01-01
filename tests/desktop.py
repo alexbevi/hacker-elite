@@ -1252,12 +1252,17 @@ end}
         (pack / "layout.lua").write_bytes((scripts / "early_input.lua").read_bytes())
         manifest_path = pack / "manifest.json"
         manifest = json.loads(manifest_path.read_text())
-        for part in ("form_input", "fallback_input", "input_followup", "input_preparation"):
+        shared = "form_input_routes"
+        (pack / f"{shared}.lua").write_bytes((scripts / f"{shared}.lua").read_bytes())
+        manifest["view_modules"] = {shared: {"script": f"{shared}.lua"}}
+        for part in ("form_input", "form_input_recovery", "fallback_input", "input_followup", "input_preparation"):
             script = f"{part}.lua"
             (pack / script).write_bytes((scripts / script).read_bytes())
             manifest["views"][part.replace("_", "-")] = {
                 "script": script, "replaces": f"hacker-elite:desktop-{part.replace('_', '-')}",
             }
+            if part in ("form_input", "form_input_recovery"):
+                manifest["views"][part.replace("_", "-")]["imports"] = [shared]
         write_json(manifest_path, manifest)
 
 
@@ -1268,6 +1273,22 @@ def form_input_fixtures(root):
         pack = view_pack(root, "0.1.0", name, "desktop-form-input")
         (pack / "layout.lua").write_text(
             f'return {{route = function(owner) assert(owner == "links"); return "{action}" end}}', encoding="utf-8")
+
+    for name, action in (("form-input-recovery", "controls"), ("form-input-recovery-invalid", "foreign-form")):
+        pack = view_pack(root, "0.1.0", name, "desktop-form-input")
+        (pack / "layout.lua").write_bytes((root / "form-input-invalid/layout.lua").read_bytes())
+        manifest_path = pack / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["views"]["recovery"] = {
+            "script": "recovery.lua", "replaces": "hacker-elite:desktop-form-input-recovery",
+        }
+        (pack / "recovery.lua").write_text(f"""
+return {{route = function(owner, _, _, _, operation)
+    assert(owner == "links" and operation == "gateway.links")
+    return "{action}"
+end}}
+""", encoding="utf-8")
+        write_json(manifest_path, manifest)
 
     pack = view_pack(root, "0.1.0", "form-input-operation", "desktop-form-input")
     (pack / "layout.lua").write_text("""

@@ -791,7 +791,7 @@ private:
         std::vector<InputFollowup> followups;
         EarlyInputServices earlyServices;
         std::unique_ptr<ScriptProgram> task, local, form, earlyForm, capture, remotePage;
-        std::unique_ptr<ScriptProgram> localRecovery;
+        std::unique_ptr<ScriptProgram> localRecovery, formRecovery;
     };
     std::vector<InputPreparation> selectInputPreparation(const ContentSet &content, bool recover);
     std::vector<InputHandler> selectEarlyInput(const ContentSet &content, bool recover);

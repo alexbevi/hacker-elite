@@ -5187,6 +5187,8 @@ std::vector<Desktop::RequestDelivery> Desktop::selectShellRequests(const Content
 
 namespace {
 constexpr auto earlyFormTarget = "hacker-elite:desktop-early-remote-form";
+constexpr auto formInputTarget = "hacker-elite:desktop-form-input";
+constexpr auto formInputRecoveryTarget = "hacker-elite:desktop-form-input-recovery";
 }
 
 Desktop::FormDelivery Desktop::checkedFormDelivery(std::string_view action, bool formAvailable, bool canIgnore) {
@@ -5273,7 +5275,6 @@ bool Desktop::deliverEarlyRemoteForm(EarlyRemoteForm slot, const SDL_Event &even
 }
 
 Desktop::InputRouting Desktop::selectInputRouting(const ContentSet &content, bool recover) {
-    constexpr auto formTarget = "hacker-elite:desktop-form-input";
     const auto load = [&](std::string_view target, const char *entry) {
         auto view = content.activateView(target);
         const std::array<std::string, 1> exports{entry};
@@ -5321,10 +5322,16 @@ Desktop::InputRouting Desktop::selectInputRouting(const ContentSet &content, boo
     routing.preparation = selectInputPreparation(content, recover);
     routing.early = selectEarlyInput(content, recover);
     routing.earlyServices = selectEarlyInputServices(content, recover);
-    routing.form = select(formTarget, "route", [&](const auto &) { reportFormInputFailure(); }, [&] {
+    const auto probeForm = [&](std::string_view target) {
         if (!recover && _formInputRoute)
-            evaluateFormDelivery(*load(formTarget, "route"), _formInputRoute->first);
+            evaluateFormDelivery(*load(target, "route"), _formInputRoute->first);
+    };
+    routing.form = select(formInputTarget, "route", [&](const auto &) { reportFormInputFailure(); }, [&] {
+        probeForm(formInputTarget);
     });
+    routing.formRecovery = select(formInputRecoveryTarget, "route", [&](const auto &error) {
+        record(formInputRecoveryTarget, error.what());
+    }, [&] { probeForm(formInputRecoveryTarget); });
     routing.earlyForm = select(earlyFormTarget, "route", [&](const auto &) { reportEarlyFormFailure(); }, [&] {
         if (!recover && _earlyFormRoute)
             evaluateEarlyFormDelivery(*load(earlyFormTarget, "route"), _earlyFormRoute->first);
@@ -5337,7 +5344,7 @@ Desktop::InputRouting Desktop::selectInputRouting(const ContentSet &content, boo
 void Desktop::reportFormInputFailure() {
     _inputRouting.form.reset();
     _formInputRoute.reset();
-    record("hacker-elite:desktop-form-input", "Invalid Desktop form route; using recovery input");
+    record(formInputTarget, "Invalid Desktop form route; using recovery input");
 }
 
 Desktop::FormDelivery Desktop::evaluateFormDelivery(ScriptProgram &view, const FormInputContext &context) {
@@ -5356,21 +5363,30 @@ Desktop::FormDelivery Desktop::evaluateFormDelivery(ScriptProgram &view, const F
 
 Desktop::FormDelivery Desktop::selectFormDelivery(FormInput owner, std::string_view operation, bool enter) {
     FormInputContext context{owner, std::string(operation), enter, _session->state()->speed > 0, _messages.visible()};
-    const bool modalBlocked = owner == FormInput::PublicEditor && context.modal;
-    const bool pausedEnter = owner == FormInput::PublicEditor && !context.modal && enter && !context.running;
+    if (_formInputRoute && _formInputRoute->first == context) return _formInputRoute->second;
+
+    const auto route = [&](ScriptProgram &view) {
+        const auto delivery = evaluateFormDelivery(view, context);
+        _formInputRoute.emplace(std::move(context), delivery);
+        return delivery;
+    };
     if (_inputRouting.form) {
-        if (_formInputRoute && _formInputRoute->first == context) return _formInputRoute->second;
         try {
-            const auto route = evaluateFormDelivery(*_inputRouting.form, context);
-            _formInputRoute.emplace(std::move(context), route);
-            return route;
+            return route(*_inputRouting.form);
         } catch (const std::exception &) {
             reportFormInputFailure();
         }
     }
-    if (modalBlocked) return FormDelivery::Controls;
-    if (pausedEnter) return FormDelivery::Ignore;
-    return FormDelivery::Form;
+    if (_inputRouting.formRecovery) {
+        try {
+            return route(*_inputRouting.formRecovery);
+        } catch (const std::exception &error) {
+            _inputRouting.formRecovery.reset();
+            _formInputRoute.reset();
+            record(formInputRecoveryTarget, error.what());
+        }
+    }
+    return FormDelivery::Controls;
 }
 
 void Desktop::updateLocalForm(std::string_view expectedKind) {

@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("delivery", "hacker-elite:desktop-form-input", "")
+  host.test("recovery", "hacker-elite:desktop-form-input-recovery", "")
   return nil
 end
 
@@ -17,4 +18,4 @@ local function delivery()
   return nil
 end
 
-return {cases = cases, delivery = delivery}
+return {cases = cases, delivery = delivery, recovery = delivery}

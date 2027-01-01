@@ -479,6 +479,7 @@
   "entry": { "script": "src/app/main.lua", "imports": ["remote_menus", "remote_landings", "startup", "service_topics"] },
   "view_modules": {
     "early_input_service_order": {"script": "src/app/desktop/early_input_service_order.lua"},
+    "form_input_routes": {"script": "src/app/desktop/form_input_routes.lua"},
     "local_form_routes": {"script": "src/app/desktop/local_form_routes.lua"},
     "name_tree": {"script": "src/game/world/name_tree.lua"},
     "overlay_policy": {"script": "src/app/desktop/overlay_policy.lua"},
@@ -616,7 +617,8 @@
     "desktop-early-input-services-recovery": {"script": "src/app/desktop/early_input_services_recovery.lua", "imports": ["early_input_service_order"]},
     "desktop-remote-page-input": {"script": "src/app/desktop/remote_page_input.lua"},
     "desktop-early-remote-form": {"script": "src/app/desktop/early_remote_form.lua"},
-    "desktop-form-input": {"script": "src/app/desktop/form_input.lua"},
+    "desktop-form-input": {"script": "src/app/desktop/form_input.lua", "imports": ["form_input_routes"]},
+    "desktop-form-input-recovery": {"script": "src/app/desktop/form_input_recovery.lua", "imports": ["form_input_routes"]},
     "desktop-local-form-input": {"script": "src/app/desktop/local_form_input.lua", "imports": ["local_form_routes"]},
     "desktop-local-form-input-recovery": {"script": "src/app/desktop/local_form_input_recovery.lua", "imports": ["local_form_routes"]},
     "desktop-fallback-input": {"script": "src/app/desktop/fallback_input.lua"},
