@@ -53,6 +53,16 @@ def run(root, contract, probe, data, base):
                     ref = entry[field][key]
                     assert ref.startswith("org.hackerelite.base:")
                     entry[field][key] = "hacker-elite:" + ref.split(":", 1)[1]
+    assert expected["version"] == 62
+    expected["version"] = 148
+    special_missions = state["progress"].pop("special_missions")
+    assert special_missions == 0
+    state["progress"]["completed_objectives"] = []
+    for event in state["world_schedule"]["events"]:
+        kind = event["kind"]
+        if kind in {"security-reset", "mission-due-check", "offer-expiry"}:
+            event["kind"] = "pack-stateless"
+            event["pack"] = {"owner": "hacker-elite", "name": kind, "payload": ""}
     assert json.loads(saved["Agent.state1"][0][8:-4]) == expected
     assert inspect() == published
     assert snapshot(home) == saved
