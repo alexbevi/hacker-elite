@@ -103,7 +103,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto files = snapshot(root / "active");
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
-        HudNotifications hud(*shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768,
+        HudNotifications hud(*renderer, *shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768,
                              0);
         cues(hud.takeSoundCommands(), 0);
         hud.start();
@@ -149,7 +149,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         session.state()->missions.clear();
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
-        HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
+        HudNotifications h(*renderer, *shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
                            1024, 768, 0);
         h.start();
         h.update(1001, true);
@@ -167,7 +167,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en",
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
-        HudNotifications hud(*shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768, 0);
+        HudNotifications hud(*renderer, *shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768, 0);
         hud.start();
         cues(hud.takeSoundCommands(), 1);
         const auto old = buttons.get("hud_message 0");
@@ -215,7 +215,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         model.validate(*shared->content);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
-        HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768, 0);
+        HudNotifications h(*renderer, *shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768, 0);
         h.start();
         if (overflow) {
             buttons.remove(buttons.get("hud_message 0"));
@@ -241,7 +241,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         const auto token = std::make_shared<std::atomic<bool>>(false);
-        HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
+        HudNotifications h(*renderer, *shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
                            1024, 768, 0, token);
         h.start();
         token->store(true);

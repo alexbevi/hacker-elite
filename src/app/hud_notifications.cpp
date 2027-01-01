@@ -2,6 +2,7 @@
 #include "app/hud_notifications.h"
 #include "app/game_entry.h"
 #include "app/view_audio.h"
+#include "app/view_canvas.h"
 #include "app/view_text.h"
 #include "ui/restore_clip.h"
 #include "ui/view_image.h"
@@ -40,7 +41,7 @@ struct Strip {
     std::optional<NotificationKind> offsetList;
     std::uint32_t arrival = 0, reflow = 0;
     std::optional<PlaySound> sound;
-    std::array<Image, 3> images;
+    std::array<std::unique_ptr<ImageTexture>, 3> textures;
     std::array<std::array<std::size_t, 3>, 2> appearances{};
 
     std::string controlId(std::uint32_t index) const { return prefix + std::to_string(index); }
@@ -65,7 +66,8 @@ void composeAppearances(const ContentSet &content, std::span<Strip> strips) {
     }
 }
 
-std::array<Strip, 2> compose(const GameEntry::Form &form, const Resources &resources, int width, int height) {
+std::array<Strip, 2> compose(SDL_Renderer &renderer, const GameEntry::Form &form, const Resources &resources,
+                             int width, int height) {
     using enum ScriptKind;
     using ViewArguments::number;
     using ViewArguments::string;
@@ -86,8 +88,9 @@ std::array<Strip, 2> compose(const GameEntry::Form &form, const Resources &resou
         if (strip.origin.x + strip.origin.w > width || strip.origin.y + strip.origin.h > height)
             throw std::runtime_error("Notification origin outside viewport");
         const int opacity = number(a[8], 0, 100);
-        for (std::size_t i = 0; i < strip.images.size(); ++i)
-            strip.images[i] = loadViewImage(resources, string(a[i + 1]), opacity, i, bytes);
+        for (std::size_t i = 0; i < strip.textures.size(); ++i)
+            strip.textures[i] = std::make_unique<ImageTexture>(renderer,
+                loadViewImage(resources, string(a[i + 1]), opacity, i, bytes));
         strip.tip = string(a[10]);
         return {};
     };
@@ -149,6 +152,7 @@ struct Row {
 };
 } // namespace
 struct HudNotifications::State {
+    SDL_Renderer &renderer;
     GameEntry::Form form;
     std::string locale;
     HudNotificationState published;
@@ -165,11 +169,11 @@ struct HudNotifications::State {
     int width, height;
     std::uint32_t now;
     bool started = false, updated = false, failed = false, cancelled = false;
-    State(const ContentSet &packs, std::string language, ButtonManager &manager, MessageBox &dialogs,
+    State(SDL_Renderer &r, const ContentSet &packs, std::string language, ButtonManager &manager, MessageBox &dialogs,
           HudNotificationState initial, const Resources &resources, int w, int h, std::uint32_t time, ScriptCancellation token)
-        : form(packs, HudNotifications::operation, "", "HUD notifications"), locale(std::move(language)),
+        : renderer(r), form(packs, HudNotifications::operation, "", "HUD notifications"), locale(std::move(language)),
           published(std::move(initial)), buttons(&manager), messages(&dialogs), cancellation(std::move(token)),
-          strips(compose(form, resources, w, h)), width(w), height(h), now(time) {}
+          strips(compose(renderer, form, resources, w, h)), width(w), height(h), now(time) {}
     const Strip &stripFor(NotificationKind kind) const {
         return strips.front().kind == kind ? strips.front() : strips.back();
     }
@@ -417,6 +421,23 @@ struct HudNotifications::State {
         auto next = prepareRows(model, weak, now);
         publishRows(*next);
     }
+    void drawRows(std::span<const Row> icons, bool preflight) const {
+        if (icons.empty()) return;
+        const RestoreClip restore(&renderer);
+        if (restore.previous()) check(SDL_SetRenderClipRect(&renderer, nullptr));
+        for (const auto &row : icons) {
+            if (!preflight && !buttons->contains(row.button)) continue;
+            const auto &strip = stripFor(row.entry.kind);
+            std::size_t appearance = 0;
+            if (!preflight) {
+                const auto pointer = static_cast<std::size_t>(buttons->state(row.button));
+                appearance = strip.appearances[selected == row.entry && current(row.entry)][pointer];
+            }
+            const auto bounds = row.button->bounds;
+            const ViewCanvas::SurfaceElement clip = SDL_Rect{0, 0, bounds.w, bounds.h};
+            ViewCanvas::drawSurface(renderer, *strip.textures[appearance], bounds, {}, std::span(&clip, 1));
+        }
+    }
 };
 struct HudNotifications::Change::Data {
     std::shared_ptr<State> owner;
@@ -439,6 +460,7 @@ HudNotifications::Change HudNotifications::prepareChange(HudNotificationState ne
     data->owner = _state;
     data->next = std::move(next);
     data->rows = _state->prepareRows(data->next, _state, now, true);
+    _state->drawRows(data->rows->rows, true);
     return Change(std::move(data));
 }
 void HudNotifications::publishChange(Change &change) noexcept {
@@ -447,11 +469,11 @@ void HudNotifications::publishChange(Change &change) noexcept {
     data.owner->publishRows(*data.rows);
     change._data.reset();
 }
-HudNotifications::HudNotifications(const ContentSet &content, std::string locale, ButtonManager &buttons,
-                                   MessageBox &messages, HudNotificationState initial,
+HudNotifications::HudNotifications(SDL_Renderer &renderer, const ContentSet &content, std::string locale,
+                                   ButtonManager &buttons, MessageBox &messages, HudNotificationState initial,
                                    const Resources &resources, int width, int height, std::uint32_t now,
                                    ScriptCancellation cancellation) {
-    _state = std::make_shared<State>(content, std::move(locale), buttons, messages, std::move(initial), resources,
+    _state = std::make_shared<State>(renderer, content, std::move(locale), buttons, messages, std::move(initial), resources,
                                      width, height, now, std::move(cancellation));
     const std::weak_ptr<State> weak = _state;
     _state->refresh(_state->published, weak);
@@ -468,7 +490,7 @@ std::unique_ptr<HudNotifications> HudNotifications::prepareReload(const ContentS
     const auto &old = *_state;
     if (old.stopped() || !old.started || old.request)
         throw std::runtime_error("HUD notifications are changing");
-    auto next = std::make_unique<HudNotifications>(content, old.locale, *old.buttons, *old.messages, old.published,
+    auto next = std::make_unique<HudNotifications>(old.renderer, content, old.locale, *old.buttons, *old.messages, old.published,
                                                     resources, old.width, old.height, now, old.cancellation);
     next->_state->selected = old.selected;
     next->_state->sounds = old.sounds;
@@ -490,10 +512,10 @@ void HudNotifications::cancel() {
         _state->buttons->remove(row.button);
 }
 void HudNotifications::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
-void HudNotifications::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
+void HudNotifications::event(const SDL_Event &event, std::uint32_t now) {
     if (!_state->stopped() && _state->started) {
         _state->now = now;
-        _state->buttons->event(renderer, event);
+        _state->buttons->event(_state->renderer, event);
     }
 }
 void HudNotifications::update(std::uint32_t now, bool running, std::optional<HudNotificationState> next,
@@ -573,34 +595,7 @@ std::vector<SoundCommand> HudNotifications::takeSoundCommands() {
     }
     return s.started ? std::exchange(s.sounds, {}) : std::vector<SoundCommand>{};
 }
-HudNotificationsView::HudNotificationsView(SDL_Renderer &renderer, const HudNotifications &notifications)
-    : _renderer(&renderer) {
-    for (const auto &strip : notifications._state->strips)
-        for (unsigned j = 0; j < strip.images.size(); ++j)
-            _images[static_cast<unsigned>(strip.kind)][j] = std::make_unique<ImageTexture>(renderer, strip.images[j]);
-}
-void HudNotificationsView::preflight(const HudNotifications::Change &change) {
-    const RestoreClip restore(_renderer);
-    for (const auto &row : change._data->rows->rows) {
-        check(SDL_SetRenderClipRect(_renderer, &row.button->bounds));
-        _images[static_cast<unsigned>(row.entry.kind)][0]->draw(row.button->bounds.x, row.button->bounds.y,
-                                                                ImageDrawMode::Opaque);
-    }
-}
-void HudNotificationsView::draw(const HudNotifications &notifications) {
-    const auto &state = *notifications._state;
-    if (state.stopped())
-        return;
-    const RestoreClip restore(_renderer);
-    for (const auto &row : state.rows)
-        if (state.buttons->contains(row.button)) {
-            const auto &strip = state.stripFor(row.entry.kind);
-            const auto pointer = static_cast<std::size_t>(state.buttons->state(row.button));
-            const bool selected = state.selected == row.entry && state.current(row.entry);
-            const auto appearance = strip.appearances[selected][pointer];
-            check(SDL_SetRenderClipRect(_renderer, &row.button->bounds));
-            _images[static_cast<unsigned>(row.entry.kind)][appearance]->draw(row.button->bounds.x, row.button->bounds.y,
-                                                                             ImageDrawMode::Opaque);
-        }
+void HudNotifications::draw() const {
+    if (!_state->stopped()) _state->drawRows(_state->rows, false);
 }
 } // namespace HackerElite

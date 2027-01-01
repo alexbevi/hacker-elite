@@ -99,16 +99,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &e.button.x,
                                                 &e.button.y));
         }
-        hud.event(*renderer, e, now);
+        hud.event(e, now);
     };
-    const auto pixel = [&](HudNotificationsView &view, const HudNotifications &hud, const Button &button,
-                           Rgb expected) {
+    const auto pixel = [&](const HudNotifications &hud, const Button &button, Rgb expected) {
         check(SDL_SetRenderClipRect(renderer.get(), nullptr));
         check(SDL_SetRenderDrawColor(renderer.get(), 10, 20, 30, 255));
         check(SDL_RenderClear(renderer.get()));
         const SDL_Rect clip{12, 13, 14, 15};
         check(SDL_SetRenderClipRect(renderer.get(), &clip));
-        view.draw(hud);
+        hud.draw();
         SDL_Rect restored{};
         check(SDL_GetRenderClipRect(renderer.get(), &restored));
         require(SDL_RenderClipEnabled(renderer.get()) && restored.x == clip.x && restored.y == clip.y &&
@@ -185,13 +184,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                               selectTooltipLayout(*shared->content, "desktop", 1024, 768), true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         HudHeader header(*renderer, *shared, buttons, messages, [](unsigned) {}, sessionHudHeader(model));
-        HudNotifications hud(*shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768,
+        HudNotifications hud(*renderer, *shared->content, "en", buttons, messages, sessionHudNotifications(model), *shared->resources, 1024, 768,
                              100);
         buttons.activate("hud_message 0");
         require(buttons.get("hud_message 0") && !hud.takeRequest() && !hud.takeError(),
                 "Prepared notifications acted before publication/start");
         hud.start();
-        HudNotificationsView view(*renderer, hud);
         scenario("arrival", hud, buttons, sessionHudNotifications(model));
         const NotificationIdentity entry{NotificationKind::Message, 0, 1};
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_MOTION, 1201);
@@ -231,9 +229,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(request && request->entry == entry && !request->close && !hud.takeRequest(),
                 "Open intent is not identity-bearing/one-shot");
         hud.setSelection(entry);
-        pixel(view, hud, *buttons.get("hud_message 0"), {0, 220, 0});
+        pixel(hud, *buttons.get("hud_message 0"), {0, 220, 0});
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_DOWN, 1204);
-        pixel(view, hud, *buttons.get("hud_message 0"), {220, 0, 0});
+        pixel(hud, *buttons.get("hud_message 0"), {220, 0, 0});
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 1205);
         request = hud.takeRequest();
         require(request && request->close, "Selected icon did not request local close");
@@ -296,10 +294,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, locale,
                             1024, 768);
         const auto token = std::make_shared<std::atomic_bool>(false);
-        HudNotifications hud(*shared->content, locale, buttons, messages, sessionHudNotifications(*session.state()),
+        HudNotifications hud(*renderer, *shared->content, locale, buttons, messages, sessionHudNotifications(*session.state()),
                              *shared->resources, 1024, 768, 100, token);
         hud.start();
-        HudNotificationsView view(*renderer, hud);
         require(buttons.get("hud_message 0")->tooltip ==
                     (french ? "Lire ce message" : "Read this message"),
                 "Notification generic tooltip ignored the frozen catalog");
@@ -320,7 +317,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const NotificationIdentity entry{NotificationKind::Message, 0, 1};
         require(request && request->entry == entry && !request->close, "Translated icon changed open intent");
         hud.setSelection(entry);
-        pixel(view, hud, *buttons.get("hud_message 0"), {0, 220, 0});
+        pixel(hud, *buttons.get("hud_message 0"), {0, 220, 0});
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 1202);
         request = hud.takeRequest();
         require(request && request->close, "Translated selected icon changed close intent");
@@ -339,18 +336,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto rows = sessionHudNotifications(*session.state());
         const auto invalid = ContentSet::load({base, root / "notifications-invalid"}, &shared->data);
         rejects([&] {
-            HudNotifications h(invalid, "en", buttons, messages, rows, *shared->resources, 1024, 768, 0);
+            HudNotifications h(*renderer, invalid, "en", buttons, messages, rows, *shared->resources, 1024, 768, 0);
         });
         require(buttons.drawing().empty(), "Invalid replacement leaked controls or used default notifications");
-        HudNotifications hud(*shared->content, "en", buttons, messages, rows, *shared->resources, 1024, 768, 0);
-        HudNotificationsView view(*renderer, hud);
+        HudNotifications hud(*renderer, *shared->content, "en", buttons, messages, rows, *shared->resources, 1024, 768, 0);
         hud.start();
         const auto cues = hud.takeSoundCommands();
         require(cues.size() == 1 && std::get<PlaySound>(cues.front()).resource == "sounds/click.wav" &&
                     std::get<PlaySound>(cues.front()).gain == 0.5f, "Silent row or replacement cue ignored");
         hud.setSelection(NotificationIdentity{NotificationKind::Mission, 0, rows.missions.front().id});
         scenario("replacement", hud, buttons, rows);
-        pixel(view, hud, *buttons.get("message-0"), {0, 220, 0});
+        pixel(hud, *buttons.get("message-0"), {0, 220, 0});
         require(hud.takeSoundCommands().empty(), "Replacement reflow replayed arrival");
     }
     for (const auto variant : {"retired-feature", "retired-sounds", "retired-target"})
@@ -365,7 +361,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         const auto retained = buttons.add("retained", {0, 0, 1, 1});
         rejects([&] {
-            HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()),
+            HudNotifications h(*renderer, *shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()),
                                *shared->resources, 1024, 768, 0);
         });
         require(buttons.drawing().size() == 1 && buttons.contains(retained) && !messages.visible(),
@@ -379,7 +375,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, *shared->content, "en", 1024, 768);
         auto duplicate = buttons.add("hud_mission 0", {0, 0, 1, 1});
         rejects([&] {
-            HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
+            HudNotifications h(*renderer, *shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
                                1024, 768, 0);
         });
         require(buttons.drawing().size() == 1 && buttons.contains(duplicate),
@@ -388,12 +384,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto image = root / "graphics/hud/mission_c.tif", parked = root / "parked-notification.tif";
         fs::rename(image, parked);
         rejects([&] {
-            HudNotifications h(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
+            HudNotifications h(*renderer, *shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
                                1024, 768, 0);
         });
         require(buttons.drawing().empty(), "Late asset failure published controls");
         fs::rename(parked, image);
-        HudNotifications hud(*shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
+        HudNotifications hud(*renderer, *shared->content, "en", buttons, messages, sessionHudNotifications(*session.state()), *shared->resources,
                              640, 480, 100);
         hud.start();
         hud.rebaseClock(UINT32_MAX - 100);

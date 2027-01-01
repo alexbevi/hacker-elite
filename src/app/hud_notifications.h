@@ -27,14 +27,13 @@ public:
 
     private:
         friend class HudNotifications;
-        friend class HudNotificationsView;
         struct Data;
         explicit Change(std::unique_ptr<Data> data);
         std::unique_ptr<Data> _data;
     };
     // Initial presentation can prepare from a candidate before live publication.
-    HudNotifications(const ContentSet &content, std::string locale, ButtonManager &buttons, MessageBox &messages,
-                     HudNotificationState initial, const Resources &resources, int width,
+    HudNotifications(SDL_Renderer &renderer, const ContentSet &content, std::string locale, ButtonManager &buttons,
+                     MessageBox &messages, HudNotificationState initial, const Resources &resources, int width,
                      int height, std::uint32_t now, ScriptCancellation cancellation = {});
     // After candidate preflight and live publication; does not allocate.
     void start() noexcept;
@@ -43,7 +42,7 @@ public:
     HudNotifications &operator=(const HudNotifications &) = delete;
     // Route shared input/overlays only once in the desktop owner.
     void setEventTime(std::uint32_t now) noexcept;
-    void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
+    void event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now, bool running, std::optional<HudNotificationState> next = {},
                 bool animations = true);
     void rebaseClock(std::uint32_t now) noexcept;
@@ -53,10 +52,10 @@ public:
     std::optional<NotificationRequest> takeRequest();
     std::optional<std::string> takeError();
     std::vector<SoundCommand> takeSoundCommands();
+    void draw() const;
     void cancel();
 
 private:
-    friend class HudNotificationsView;
     friend class Desktop;
     // Synchronous owner-thread preflight; do not dispatch input while it exists.
     std::vector<std::shared_ptr<Button>> registrations() const;
@@ -67,16 +66,5 @@ private:
     void publishChange(Change &change) noexcept;
     struct State;
     std::shared_ptr<State> _state;
-};
-class HudNotificationsView {
-public:
-    HudNotificationsView(SDL_Renderer &renderer, const HudNotifications &notifications);
-    void draw(const HudNotifications &notifications);
-
-private:
-    friend class Desktop;
-    void preflight(const HudNotifications::Change &change);
-    SDL_Renderer *_renderer;
-    std::array<std::array<std::unique_ptr<ImageTexture>, 3>, 2> _images;
 };
 } // namespace HackerElite

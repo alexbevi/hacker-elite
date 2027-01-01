@@ -392,10 +392,9 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     };
     _header = std::make_unique<HudHeader>(renderer, shared, _buttons, _messages, setSpeed, sessionHudHeader(initial));
     _cpu = std::make_unique<HudCpu>(renderer, ViewSource(shared, content), _buttons);
-    _notifications = std::make_unique<HudNotifications>(content, shared.locale, _buttons, _messages,
+    _notifications = std::make_unique<HudNotifications>(renderer, content, shared.locale, _buttons, _messages,
                                                         sessionHudNotifications(initial), *shared.resources, 1024, 768,
                                                         now);
-    _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
     prepareOverlayStacking(content);
     _candidate = &initial;
     try {
@@ -3415,9 +3414,7 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             using Replacement = ButtonManager::Replacement;
             Replacement replacement(_buttons, _notifications->registrations());
             auto next = _notifications->prepareReload(*candidate, *_shared->resources, _now);
-            auto view = std::make_unique<HudNotificationsView>(*_renderer, *next);
-            view->draw(*next);
-            _notificationView = std::move(view);
+            next->draw();
             _notifications = std::move(next);
             replacement.commit(Replacement::Interaction::Retain, Replacement::Placement::PreviousLayer);
         });
@@ -5670,7 +5667,6 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
     const auto result = _shared->content->invokeView("hacker-elite:desktop-world-refresh", "handle", args, {
         {"prepare_notifications", {}, Nil, prepare(needsNotifications, [&] {
             notifications.emplace(_notifications->prepareChange(sessionHudNotifications(after), _now));
-            _notificationView->preflight(*notifications);
         })},
         {"prepare_finance", {}, Nil, prepare(financePending, [&] { pane->preflight(after); })},
         {"prepare_status", {}, Nil, prepare(statusPending, [&] {
@@ -6237,7 +6233,7 @@ std::vector<Desktop::DrawLayer> Desktop::selectDrawLayers(std::optional<std::str
         {"header", [](Desktop &d) { d._header->draw(); }},
         {"cpu", [](Desktop &d) { d._cpu->draw(); }},
         {"quicksaves", [](Desktop &d) { d._quicksaves.draw(); }},
-        {"notices", [](Desktop &d) { d._notificationView->draw(*d._notifications); }},
+        {"notices", [](Desktop &d) { d._notifications->draw(); }},
         {"remote-page", [](Desktop &d) {
             const auto *service = d.publicService();
             if (d._remotePage && (!service || !service->isSimulation())) d._remotePage.draw();

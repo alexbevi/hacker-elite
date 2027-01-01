@@ -68,10 +68,9 @@ and mail content. The checks do not establish physical-input or audible parity.
 
 [HudNotifications](../../src/app/hud_notifications.h) borrows selected content
 and desktop-wide controls and dialogs. It owns the published IDs and tooltip
-recipes. It decodes six images and checks tooltip formatting and registration
-conflicts before publishing controls. HudNotificationsView prepares copied
-textures. The desktop owns first-frame preparation, session lifetime, shared
-input and overlays.
+recipes. It prepares six textures and checks tooltip formatting and control
+registrations before publishing rows. The shared canvas draws both candidate
+and live icons. The desktop owns session lifetime, shared input and overlays.
 
 Callbacks capture kind, index and persisted ID, and validate against the
 published rows. Desktop checks the request against the active session before
