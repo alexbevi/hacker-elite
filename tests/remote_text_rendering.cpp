@@ -71,6 +71,29 @@ void run(const IcuData &data, const FontSet &fonts) {
         }
     }
 
+    check(SDL_SetRenderClipRect(renderer.get(), nullptr));
+    check(SDL_SetRenderDrawColor(renderer.get(), 0, 0, 0, 255));
+    check(SDL_RenderClear(renderer.get()));
+    auto baseline = prepareMeasuredLine(data, fonts, caption, FontRole::Small, 13, 0, false);
+    baseline.shaped->lines.front().left = 5;
+    baseline.shaped->alignment = TextAlignment::PenOrigin;
+    baseline.linePlacement = RemoteText::LinePlacement{{20, 38}, std::nullopt};
+    painter.draw(baseline);
+    baseline.shaped->alignment = TextAlignment::Start;
+    baseline.linePlacement->origin = {25, 78};
+    painter.draw(baseline);
+    check(SDL_RenderPresent(renderer.get()));
+    bool glyphVisible = false;
+    for (int y = 0; y < 40; ++y) {
+        for (int x = 0; x < 60; ++x) {
+            const auto top = pixel(*canvas, x, y + 5);
+            if (top != pixel(*canvas, x, y + 45))
+                throw std::runtime_error("Explicit baseline did not preserve the shaped pen origin");
+            glyphVisible |= top != black;
+        }
+    }
+    if (!glyphVisible) throw std::runtime_error("The shaped baseline check drew no text");
+
     auto invalid = shaped;
     invalid.shaped->lines.front().shaped.runs.front().font = fonts.cascade(FontRole::Small).size();
     check(SDL_SetRenderClipRect(renderer.get(), &parent));

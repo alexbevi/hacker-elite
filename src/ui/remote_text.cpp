@@ -186,7 +186,8 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity, const
         if (part.legacy) text.drawLegacy(part.text, x, y, color, opacity);
         else if (part.shaped) {
             const auto &line = part.shaped->lines.front();
-            text.drawShaped(line.shaped.runs, x - line.left, y, color, opacity);
+            const auto pen = part.shaped->alignment == TextAlignment::PenOrigin ? x : x - line.left;
+            text.drawShaped(line.shaped.runs, pen, y, color, opacity);
         }
         return;
     }

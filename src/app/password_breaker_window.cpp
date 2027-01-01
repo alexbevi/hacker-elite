@@ -65,13 +65,6 @@ std::array<PanelDisplay, updateKinds.size() * 2> selectDisplays(const ContentSet
     return modes;
 }
 
-struct Cell {
-    std::string text;
-    int x, baseline;
-    bool legacy;
-    FontRole role;
-    std::optional<TextBox> shaped;
-};
 } // namespace
 struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enable_shared_from_this<State> {
     SDL_Renderer &renderer;
@@ -94,9 +87,8 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
     std::unique_ptr<ViewCanvas> canvas;
     std::array<std::shared_ptr<Button>, ControlCount> controls;
     RemoteText title;
-    std::vector<Cell> cells;
+    std::vector<RemoteText> cells;
     std::shared_ptr<const ImageTexture> panel;
-    TextRenderer small, medium;
     ButtonBackgrounds backgrounds;
     CatalogSelection titleText, waiting;
     std::string progressKey;
@@ -111,8 +103,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
           locale(login.locale), target(std::move(view)), fonts(login.assets->fonts), buttons(b), messages(m),
           session(game), handle(task), sounds(audio), routeAction(std::move(route)), revision(game.revision()),
           dictionary(game.passwordBreaker(task) && game.passwordBreaker(task)->dictionaryPercent.has_value()),
-          reference(!login.localized && locale == "en"), small(r, fonts.cascade(FontRole::Small)),
-          medium(r, fonts.cascade(FontRole::Medium)), backgrounds(r, login.assets->theme) {}
+          reference(!login.localized && locale == "en"), backgrounds(r, login.assets->theme) {}
     ~State() { retire(); }
     const ContentSet &content() const { return accepted ? *accepted : base; }
     void compose();
@@ -126,24 +117,23 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         cancelled = true;
         if (canvas) canvas->cancelControls();
     }
-    Cell cell(std::string text, TextPlacement placement, FontRole role, bool legacy) {
+    RemoteText prepareCell(std::string text, TextPlacement placement, FontRole role, bool legacy) {
         const auto [x, baseline, width] = placement;
-        Cell result{std::move(text), x, baseline, legacy, role, {}};
-        auto &rendererText = role == FontRole::Small ? small : medium;
+        RemoteText line{std::move(text), RemoteTextStyle::Text, role, {x, baseline - 18, width, 30}, legacy, {}, {}};
+        line.ink = Rgb{255, 255, 255};
+        line.linePlacement = RemoteText::LinePlacement{{x, baseline}, std::nullopt};
         if (legacy) {
-            fonts.get(role).layoutLegacy(result.text);
-            rendererText.drawLegacy(result.text, x, baseline, {255, 255, 255}, 0);
+            fonts.get(role).layoutLegacy(line.text);
         } else {
-            result.shaped = prepareTextLine(data, result.text, locale, "password-breaker", fonts,
-                                            {x, baseline - 18, width, 30}, role);
-            if (result.shaped->lines.size() != 1) throw std::runtime_error("Password character must fit one cell");
-            rendererText.drawShaped(result.shaped->lines.front().shaped.runs, x, baseline, {255, 255, 255}, 0);
+            line.shaped = prepareTextLine(data, line.text, locale, "password-breaker", fonts, line.bounds, role);
+            if (line.shaped->lines.size() != 1) throw std::runtime_error("Password character must fit one cell");
+            line.shaped->alignment = TextAlignment::PenOrigin;
         }
-        return result;
+        canvas->drawText(line, {}, nullptr, 0);
+        return line;
     }
     bool nativeText(const CatalogSelection &text) const {
-        return reference && text.provider == "hacker-elite" && text.message.locale == "en" &&
-               std::ranges::all_of(text.message.text, [](unsigned char c) { return c < 128; });
+        return reference && referenceText(text);
     }
     std::shared_ptr<const PanelLayout> prepareLayout(bool targeted, int count, int slots) {
         if (layout && layout->targeted == targeted && layout->count == count && layout->slots == slots) return layout;
@@ -202,9 +192,9 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         if (legacy) {
             if (next.label || !next.glyphs.empty())
                 throw std::runtime_error("Password panel cannot mix rows and explicit cells");
-            const auto layoutResult = content().invokeView("hacker-elite:password-panel-legacy-rows", "handle",
-                                                           *legacy, std::move(textCells));
-            if (layoutResult != "cells") throw std::runtime_error("Invalid password panel row layout");
+            auto rowLayout = content().activateView("hacker-elite:password-panel-legacy-rows", std::move(textCells));
+            if (rowLayout->invoke("handle", *legacy) != ScriptValue{"cells"})
+                throw std::runtime_error("Invalid password panel row layout");
         }
         if (result != "window" || !next.label || next.glyphs.size() != std::size_t(slots) ||
             !std::ranges::all_of(next.bounds, [](const auto &bounds) { return bounds.w > 0; }))
@@ -230,7 +220,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
             std::shared_ptr<const PanelLayout> layout;
             bool waiting = false;
             RemoteText heading;
-            std::vector<Cell> cells;
+            std::vector<RemoteText> cells;
             std::string caption, headingCaption;
             std::shared_ptr<const ImageTexture> panel;
             std::vector<SoundCommand> sounds;
@@ -258,7 +248,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
                 target, locale, progressKey,
                 {{"percent", static_cast<std::int64_t>(*snapshot.dictionaryPercent)}});
             next->caption = progress.message.text;
-            next->cells.push_back(cell(next->caption, label, FontRole::Medium, nativeText(progress)));
+            next->cells.push_back(prepareCell(next->caption, label, FontRole::Medium, nativeText(progress)));
         } else if (display == PanelDisplay::Retain) {
             next->waiting = displayingWaiting;
             next->cells = cells;
@@ -266,13 +256,13 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
         } else if (display == PanelDisplay::Reflow) {
             for (std::size_t i = 0; i < previous->cells.size(); ++i) {
                 const auto &shown = previous->cells[i];
-                next->cells.push_back(cell(shown.text, glyphs[i], shown.role, shown.legacy));
+                next->cells.push_back(prepareCell(shown.text, glyphs[i], shown.role, shown.legacy));
             }
             next->caption = previous->controls[Body]->caption;
         } else if (display == PanelDisplay::Waiting) {
             next->waiting = true;
             const bool legacy = nativeText(waiting);
-            next->cells.push_back(cell(waiting.message.text, label, FontRole::Medium, legacy));
+            next->cells.push_back(prepareCell(waiting.message.text, label, FontRole::Medium, legacy));
             next->caption = waiting.message.text;
         } else {
             const auto &offsets = secret.byteOffsets();
@@ -290,7 +280,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
                     text = ascii == remaining.end() ? "x" : std::string(1, *ascii);
                 }
                 const bool legacy = reference && std::ranges::all_of(text, [](unsigned char c) { return c < 128; });
-                next->cells.push_back(cell(text, glyphs[i], FontRole::Small, legacy));
+                next->cells.push_back(prepareCell(text, glyphs[i], FontRole::Small, legacy));
                 next->caption += text;
             }
         }
@@ -479,12 +469,7 @@ void PasswordBreakerWindow::draw() {
     s.canvas->drawPanel(panel, {b.x, b.y}, b);
     s.backgrounds.button(s.controls[Heading]->bounds, ButtonState::Normal);
     s.canvas->drawText(s.title, {});
-    check(SDL_SetRenderClipRect(&s.renderer, nullptr));
-    for (const auto &cell : s.cells) {
-        auto &text = cell.role == FontRole::Small ? s.small : s.medium;
-        if (cell.legacy) text.drawLegacy(cell.text, cell.x, cell.baseline, {255, 255, 255}, 204);
-        else text.drawShaped(cell.shaped->lines.front().shaped.runs, cell.x, cell.baseline, {255, 255, 255}, 204);
-    }
+    for (const auto &cell : s.cells) s.canvas->drawText(cell, {}, nullptr, 204);
     s.canvas->drawClippedControl(s.controls[Dismiss], s.controls[Dismiss]->bounds);
 }
 } // namespace HackerElite

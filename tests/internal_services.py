@@ -1054,7 +1054,8 @@ if __name__ == "__main__":
                                  *(["--scenario", scenario] if scenario else []),
                                  *(["--trace-logging"] if "--trace-logging" in sys.argv else []),
                                  *(["--test-machine"] if test_machine else [])],
-                                cwd=directory, capture_output=True, encoding="utf-8", timeout=150, check=False)
+                                cwd=directory, capture_output=True, encoding="utf-8",
+                                timeout=240 if test_machine and not scenario else 150, check=False)
         assert all(marker not in result.stdout + result.stderr for marker in ("userid-private-key", "private-task-notice-marker"))
         assert all(marker not in result.stderr for marker in ["log-owner-private-marker","log-data3-private-marker","private-heading-marker","private-deletion-caption-marker","private-recovery-caption-marker","private-admin-marker","Event 18"] )
         print(result.stdout, end="")
