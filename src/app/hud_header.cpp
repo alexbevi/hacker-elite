@@ -28,6 +28,10 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
     };
     std::array<std::optional<RefreshFields>, 5> refresh;
     std::string title, body, resume;
+    struct ErrorDialog {
+        CatalogSelection title, body;
+    };
+    std::optional<ErrorDialog> actionError;
     std::weak_ptr<Button> ownedDialog;
     std::optional<std::string> error;
     std::uint32_t now = 0, lastDate = 0;
@@ -95,6 +99,14 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
             resume = string(a[2]);
             return {};
         }});
+        host.push_back({"action_error", {String, String}, Nil, [this](auto args) -> ScriptValue {
+            if (actionError) throw std::runtime_error("Duplicate HUD action error dialog");
+            actionError = ErrorDialog{
+                form.content.viewText(form.target, locale, string(args[0])),
+                form.content.viewText(form.target, locale, string(args[1])),
+            };
+            return {};
+        }});
         const std::array<ScriptValue, 1> args{form.page};
         if (form.content.invokeView(form.target, "compose", args, std::move(host)) != "form" ||
             view->registrations().empty() || resume.empty())
@@ -156,8 +168,12 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
                 return;
             }
             unsigned speed = 0;
-            if (command->name == "pause" && arg.empty() && !responding) {
-                if (!showPause(now)) return;
+            if (command->name == "pause" && !responding) {
+                if (arg.empty() || arg == "dialog") {
+                    if (!showPause(now)) return;
+                } else if (arg != "silent") {
+                    throw std::runtime_error("Invalid pause presentation");
+                }
             } else if (command->name == "speed" && arg.size() == 1 && arg[0] >= '1' && arg[0] <= '4') {
                 speed = unsigned(arg[0] - '0');
             } else throw std::runtime_error("Invalid header action");
@@ -169,7 +185,8 @@ struct HudHeader::State : std::enable_shared_from_this<State> {
             failed = true;
             error = failure.what();
             closeOwned();
-            view->showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", now);
+            if (actionError) view->showError(actionError->title, actionError->body, now);
+            else view->showError("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body", now);
         }
     }
 };

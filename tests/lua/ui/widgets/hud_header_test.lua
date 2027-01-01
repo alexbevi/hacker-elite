@@ -32,7 +32,7 @@ end
 local function actions()
   local state = host.open()
   check(state, "logoff", false, "logoff", "")
-  check(state, "paused", false, "pause", "")
+  check(state, "paused", false, "pause", "dialog")
   check(state, "normal", false, "speed", "1")
   check(state, "fast", false, "speed", "2")
   check(state, "veryfast", false, "speed", "3")
@@ -45,6 +45,8 @@ end
 local function replacement()
   local state = host.open()
   check(state, "hold", false, "pause", "")
+  check(state, "quiet", false, "pause", "silent")
+  check(state, "run", false, "speed", "4")
   check(state, "continue", true, "speed", "4")
   return nil
 end

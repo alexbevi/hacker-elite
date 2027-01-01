@@ -121,6 +121,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             {"date", {}, Integer, [&](Args) { return std::int64_t(session.state()->date); }},
             {"speed", {}, Integer, [&](Args) { return std::int64_t(session.state()->speed); }},
             {"modal", {}, Boolean, [&](Args) { return messages.visible(); }},
+            {"message", {Integer}, String, [&](Args a) {
+                messages.update(integer(a[0]), false);
+                return std::string(messages.text());
+            }},
             {"logoff", {}, Boolean, [&](Args) { return header.takeLogoffRequest(); }},
             {"failed", {}, Boolean, [&](Args) { return header.takeError().has_value(); }},
             {"click", {String, Integer}, Nil, [&](Args a) -> ScriptValue {

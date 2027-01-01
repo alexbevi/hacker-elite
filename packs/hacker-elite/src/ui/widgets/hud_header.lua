@@ -27,6 +27,7 @@ local function compose()
     host.refresh_fields(speed, running, running)
   end
   host.dialog(key .. "pause.title", key .. "pause.body", "resume")
+  host.action_error("hacker-elite:ui.action.failed.title", "hacker-elite:ui.action.failed.body")
   return "form"
 end
 
@@ -37,7 +38,7 @@ local function handle(state, action, responding)
   elseif action == "logoff" then
     host.command("logoff", "")
   elseif action == "paused" then
-    host.command("pause", "")
+    host.command("pause", "dialog")
   else
     for index, name in ipairs(speeds) do
       if name == action then

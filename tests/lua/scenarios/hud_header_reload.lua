@@ -74,6 +74,12 @@ local function run()
   assert(host.caption("clock") == short and host.caption("endpoint") == "Node " .. location)
   host.dismiss()
 
+  reload_manifest("missing-action-error")
+  assert(host.modal() and host.contains(host.diagnostic(), "compact-header:missing-error"))
+  assert(host.control("clock") == clock and host.control(login) == page)
+  assert(host.caption("clock") == short and host.caption("endpoint") == "Node " .. location)
+  host.dismiss()
+
   local named = string.format("%02d:%02d.%02d, %d Month %02d %d",
     seconds // 3600 % 24, seconds // 60 % 60, seconds % 60,
     day % 30 + 1, day // 30 % 12 + 1, 1970 + day // 360)

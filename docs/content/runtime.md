@@ -2004,6 +2004,7 @@ for tutorial highlights.
 | `host.pressed_when(speed)` | Use the preceding image's pressed texture at speed 0 through 4, independently of pointer state. |
 | `host.refresh_fields(speed, date, location)` | Select which captions receive frame updates at speed 0 through 4. Pass one boolean for each field. Declare at most one policy per speed. |
 | `host.dialog(titleKey, bodyKey, action)` | Declare one pause dialog. Its title and Close button dispatch the same action. |
+| `host.action_error(titleKey, bodyKey)` | Select and validate the messages displayed when a header command fails. Older views use the shared action error messages. |
 
 Bind each field at most once using a catalog key the view can read. The host
 centers and clips each caption and populates it when the view opens or reloads.
@@ -2016,9 +2017,10 @@ the location immediately.
 `handle(state, action, responding)` receives the action routed by the entry.
 Return the same state with one `host.command(name, argument)` or return an
 empty string to ignore the input. `speed` takes a string from `"1"` through
-`"4"`. `pause` and `logoff` take an empty argument. Pause prepares its modal
-before stopping the clock. Only a speed command can dismiss it when
-`responding` is true.
+`"4"`, and `logoff` takes an empty argument. Pass `"dialog"` to `pause`
+to prepare the declared modal before stopping the clock, or pass `"silent"`
+to stop without a modal. Older views can pass an empty argument for the
+dialog. Only a speed command can dismiss it when `responding` is true.
 
 Before publishing a restored desktop, the engine calls the selected entry's
 `handle("hud.header", "restore", speed, 0, 0, false)`, where `speed` is the

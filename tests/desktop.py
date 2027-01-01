@@ -1210,6 +1210,7 @@ return {
     for label, layout in (
         ("caption-format", captions),
         ("caption-format-invalid", captions.replace("calendar.short", "calendar.long")),
+        ("missing-action-error", captions.replace("hacker-elite:desktop.clock.failed", "compact-header:missing-error")),
     ):
         view["script"] = label + ".lua"
         (pack / view["script"]).write_text(layout, encoding="utf-8")
