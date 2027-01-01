@@ -148,6 +148,27 @@ TerminalDestination selectTerminalDestination(const ContentSet &content, bool ma
     throw std::runtime_error("Invalid destination for saved terminal session");
 }
 
+FontSet::PointSizes selectLoginFontSizes(const ContentSet &content, unsigned preset) {
+    using enum ScriptKind;
+    std::optional<FontSet::PointSizes> sizes;
+    bool selecting = false;
+    auto view = content.activateView("hacker-elite:login-font-preset", {
+        {"points", {Integer, Integer, Integer}, Nil, [&](auto args) -> ScriptValue {
+            if (!selecting || sizes) throw std::runtime_error("Expected one Login font size declaration");
+            const auto points = [](const ScriptValue &value) {
+                return static_cast<unsigned>(ViewArguments::number(value, 1, 256));
+            };
+            sizes.emplace(FontSet::PointSizes{points(args[0]), points(args[1]), points(args[2])});
+            return {};
+        }},
+    });
+    const std::array<ScriptValue, 1> args{std::int64_t(preset)};
+    selecting = true;
+    if (!std::holds_alternative<std::monostate>(view->invoke("select", args)) || !sizes)
+        throw std::runtime_error("Invalid Login font preset");
+    return *sizes;
+}
+
 std::vector<SDL_Point> resolutionPresets(const ContentSet &content, WindowResolution current) {
     using enum ScriptKind;
     std::vector<SDL_Point> presets;
@@ -197,7 +218,7 @@ void stagePreference(PreferenceValues &draft, const ViewCommand &command, std::s
     if (name == "resolution") {
         const auto size = presets[preset(value, presets.size())];
         draft.options.resolution = {size.x, size.y};
-    } else if (name == "font-size") draft.options.fontSize = preset(value, fontPointAdjustments.size());
+    } else if (name == "font-size") draft.options.fontSize = preset(value, fontPresetCount);
     else if (name == "button-animation") draft.options.buttonAnimation = flag(value);
     else if (name == "music-enabled") draft.audio.musicEnabled = flag(value);
     else if (name == "sound-enabled") draft.options.soundEnabled = flag(value);
@@ -442,7 +463,7 @@ void Frontend::chooseStartup(std::uint32_t now) {
     try {
         if (_shared->preferences)
             settings = _shared->preferences->values();
-        auto fonts = prepareLoginFonts(settings.options.fontSize, now);
+        auto fonts = prepareLoginFonts(*_shared->content, settings.options.fontSize, now);
         if (settings.options.resolution != _optionsPreferences.resolution) {
             const auto [width, height] = settings.options.resolution;
             if (!SDL_SetWindowSize(_window, width, height))
@@ -657,16 +678,17 @@ void Frontend::enterOptions(std::uint32_t now) {
     }
 }
 std::unique_ptr<FormScreen> Frontend::prepareOptions(const ContentSet &views, std::uint32_t now) {
+    (void)selectLoginFontSizes(views, _preferenceDraft.options.fontSize);
     auto presets = resolutionPresets(views, _preferenceDraft.options.resolution);
     ViewForm::Model model{settingsOperation, "", preferenceSnapshot(_preferenceDraft, presets), {}, now};
     model.points = std::move(presets);
     return prepareMenu(std::move(model), views);
 }
-Frontend::LoginFontChange Frontend::prepareLoginFonts(unsigned preset, std::uint32_t now) {
-    const int adjustment = fontPointAdjustments[preset];
-    if (adjustment == _shared->assets->fonts.pointAdjustment())
+Frontend::LoginFontChange Frontend::prepareLoginFonts(const ContentSet &views, unsigned preset, std::uint32_t now) {
+    const auto sizes = selectLoginFontSizes(views, preset);
+    if (sizes == _shared->assets->fonts.pointSizes())
         return {};
-    auto assets = std::make_unique<LoginAssets>(*_shared->assets, adjustment);
+    auto assets = std::make_unique<LoginAssets>(*_shared->assets, sizes);
     auto login = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *assets, loginViews(), now);
     const std::array fields{
         InputFieldReplacement{"userid_name", _login->controls.buttons.get("userid_name")->caption},
@@ -701,7 +723,7 @@ void Frontend::consumeOptions(const SDL_Event &event, std::uint32_t now) {
         }
         if (!_shared->preferences)
             throw std::runtime_error("Application preferences directory is unavailable");
-        auto fonts = prepareLoginFonts(settings.options.fontSize, now);
+        auto fonts = prepareLoginFonts(_menu->form.content(), settings.options.fontSize, now);
         if (!SDL_GetWindowSize(_window, &previousWidth, &previousHeight))
             throw std::runtime_error(SDL_GetError());
         const auto [width, height] = settings.options.resolution;

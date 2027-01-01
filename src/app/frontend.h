@@ -157,7 +157,7 @@ private:
         std::unique_ptr<LoginAssets> assets;
         std::unique_ptr<LoginScreen> login;
     };
-    LoginFontChange prepareLoginFonts(unsigned preset, std::uint32_t now);
+    LoginFontChange prepareLoginFonts(const ContentSet &views, unsigned preset, std::uint32_t now);
     void publishLoginFonts(LoginFontChange change);
     enum class StartupTransition { NewUser, ReturnToLogin, Resume, GatewayConnected, GatewayBooted, Logoff };
     struct PreferenceUpdate {

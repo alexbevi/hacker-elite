@@ -10,8 +10,8 @@ namespace HackerElite {
 class LoginAssets {
 public:
     explicit LoginAssets(const Resources &resources, const std::vector<std::vector<std::uint8_t>> &fallbacks = {},
-                         int fontPointAdjustment = 0);
-    LoginAssets(const LoginAssets &source, int fontPointAdjustment);
+                         FontSet::PointSizes sizes = FontSet::bootstrapSizes);
+    LoginAssets(const LoginAssets &source, FontSet::PointSizes sizes);
     Theme theme;
     FontSet fonts;
     Resources::Reader graphics;

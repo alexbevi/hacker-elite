@@ -25,19 +25,16 @@ std::shared_ptr<const FontSet::Files> FontSet::prepareFiles(const std::vector<st
     return files;
 }
 
-FontSet::FontSet(const std::vector<std::uint8_t> &bytes, const Files &fallbacks, int pointAdjustment)
-    : FontSet(prepareFiles(bytes, fallbacks), pointAdjustment) {}
+FontSet::FontSet(const std::vector<std::uint8_t> &bytes, const Files &fallbacks, PointSizes sizes)
+    : FontSet(prepareFiles(bytes, fallbacks), sizes) {}
 
-FontSet::FontSet(const FontSet &source, int pointAdjustment)
-    : FontSet(source._files, pointAdjustment) {}
+FontSet::FontSet(const FontSet &source, PointSizes sizes)
+    : FontSet(source._files, sizes) {}
 
-FontSet::FontSet(std::shared_ptr<const Files> files, int pointAdjustment)
-    : _files(std::move(files)), _pointAdjustment(pointAdjustment) {
-    if (pointAdjustment < -1 || pointAdjustment > 1)
-        throw std::invalid_argument("Unsupported font point adjustment");
-    constexpr int points[] = {7, 8, 12};
+FontSet::FontSet(std::shared_ptr<const Files> files, PointSizes sizes)
+    : _files(std::move(files)), _sizes(sizes) {
     for (std::size_t i = 0; i < _fonts.size(); ++i)
-        _fonts[i] = std::make_unique<FontCascade>(*_files, points[i] + pointAdjustment);
+        _fonts[i] = std::make_unique<FontCascade>(*_files, _sizes[i]);
 }
 
 const Font &FontSet::get(FontRole role) const {

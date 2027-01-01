@@ -12,11 +12,11 @@ Theme loadTheme(const Resources &resources) {
 } // namespace
 
 LoginAssets::LoginAssets(const Resources &resources, const std::vector<std::vector<std::uint8_t>> &fallbacks,
-                         int fontPointAdjustment)
-    : theme(loadTheme(resources)), fonts(resources.read("fonts/dungeon.ttf"), fallbacks, fontPointAdjustment),
+                         FontSet::PointSizes sizes)
+    : theme(loadTheme(resources)), fonts(resources.read("fonts/dungeon.ttf"), fallbacks, sizes),
       graphics(resources.reader()) {}
 
-LoginAssets::LoginAssets(const LoginAssets &source, int fontPointAdjustment)
-    : theme(source.theme), fonts(source.fonts, fontPointAdjustment), graphics(source.graphics) {}
+LoginAssets::LoginAssets(const LoginAssets &source, FontSet::PointSizes sizes)
+    : theme(source.theme), fonts(source.fonts, sizes), graphics(source.graphics) {}
 
 } // namespace HackerElite

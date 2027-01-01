@@ -676,16 +676,26 @@ and height of a window preset. The
 to 32 distinct sizes with dimensions from 1 through 4096. Preferences store
 width and height. Options appends the current draft size when the selected
 list omits it, including when a saved size came from another pack.
+
 Register at least one control and return
 `"form"`. On input, return the current state and optionally issue one
 `host.command(name, value)`. Use decimal indices or `"true"` and `"false"`.
 Each edit prepares a new form with the candidate values. A rejected command
 or composition keeps the previous controls and draft.
 
+The [font preset view](../../packs/hacker-elite/src/app/frontend/login_font_preset.lua)
+`hacker-elite:login-font-preset` receives `select(preset)` with the saved font
+index. Call `host.points(small, medium, large)` once with point sizes from
+1 through 256 and return nil. Frontend uses this view on startup and uses the
+active Options selection on Apply. The selected fonts must fit the Login
+layout before Frontend publishes the change. A rejected startup preset
+leaves the bootstrap fonts available for Login and its Retry dialog.
+
 Send `cancel` or `apply` with an empty argument to discard or
 [save the draft](../evidence/audio-settings.md#options-screen). With
-[development reload](#development-reload), F5 reloads both views and preserves
-unsaved values, including the selected dimensions when presets change order.
+[development reload](#development-reload), F5 reloads the Options layout
+and its preset views. It preserves unsaved values, including the selected
+dimensions when presets change order.
 Reopening Options uses the last accepted view and the active settings.
 See the [replacement](../../tests/fixtures/view-packs/settings/src/ui/screens/settings.lua)
 and [screen journey](../../tests/lua/scenarios/options.lua).

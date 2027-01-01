@@ -92,12 +92,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     unsigned serial = 0;
-    const auto sharedData = [&](const fs::path &config, bool presetPack = false) {
+    const auto sharedData = [&](const fs::path &config, std::string_view presetPack = {}) {
         std::vector<std::string> args{"test",          "--login",    "macos",      utf8(root),
                                       utf8(data),      utf8(base),   "--profiles", utf8(root / "active"),
                                       "--preferences", utf8(config), "--pack",     utf8(root / "quiet-help")};
-        if (presetPack)
-            args.insert(args.end(), {"--pack", utf8(root / "window-presets"), "--dev-pack", utf8(base)});
+        if (!presetPack.empty())
+            args.insert(args.end(), {"--pack", utf8(root / presetPack), "--dev-pack", utf8(base)});
         std::vector<char *> argv;
         for (auto &arg : args)
             argv.push_back(arg.data());
@@ -120,7 +120,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             require(actualWidth == width && actualHeight == height, "Options did not apply the window size");
         };
         const auto script = Detail::readFile(root / "options.lua", 65536);
-        const auto scenario = [&](Frontend &front, std::string_view entry) {
+        const auto scenario = [&](Frontend &front, std::string_view entry, const CatalogLoginData *shared = nullptr) {
             using enum ScriptKind;
             using Args = std::span<const ScriptValue>;
             const auto control = [&](Args a) {
@@ -172,12 +172,23 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                     require(fs::remove(root / "settings/src/ui/screens/settings.lua"), "Missing fixture script");
                     return {};
                 }},
-                {"edit_presets", {String}, Nil, [&](Args args) -> ScriptValue {
-                    const auto &name = std::get<std::string>(args[0]);
+                {"edit_presets", {String, String}, Nil, [&](Args args) -> ScriptValue {
+                    const auto &pack = std::get<std::string>(args[0]);
+                    const auto &name = std::get<std::string>(args[1]);
+                    require(pack == "window-presets" || pack == "font-presets", "Unknown preset pack");
                     require(name == "invalid" || name == "replacement", "Unknown preset fixture");
-                    const auto folder = root / "window-presets";
+                    const auto folder = root / pack;
                     fs::copy_file(folder / (name + ".lua"), folder / "layout.lua", fs::copy_options::overwrite_existing);
                     return {};
+                }},
+                {"font_points", {Integer}, Integer, [&](Args args) {
+                    require(shared, "Font assets are unavailable");
+                    const auto role = std::get<std::int64_t>(args[0]);
+                    return std::int64_t(shared->assets->fonts.pointSizes().at(role - 1));
+                }},
+                {"saved_font", {}, Integer, [&](Args) {
+                    require(shared && shared->preferences, "Preferences are unavailable");
+                    return std::int64_t(shared->preferences->values().options.fontSize);
                 }},
             });
             std::get<std::monostate>(suite.invoke(entry));
@@ -271,13 +282,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         Preferences custom(customDirectory);
         custom.setFirstTime(false);
         {
-            auto shared = sharedData(customDirectory, true);
+            auto shared = sharedData(customDirectory, "window-presets");
             Frontend front(*window, *renderer, *shared, 0);
             scenario(front, "custom_resolution");
             checkSize(1120, 740);
             require(custom.values().options.resolution == WindowResolution{1120, 740}, "Custom window size was not saved");
         }
         check(SDL_SetWindowSize(window.get(), 1024, 768));
+
         {
             auto shared = sharedData(customDirectory);
             Frontend restarted(*window, *renderer, *shared, 0);
@@ -285,6 +297,24 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             scenario(restarted, "custom_restart");
         }
         check(SDL_SetWindowSize(window.get(), 1024, 768));
+
+        const auto fontDirectory = config();
+        Preferences(fontDirectory).setFirstTime(false);
+        {
+            auto shared = sharedData(fontDirectory, "font-presets");
+            Frontend front(*window, *renderer, *shared, 0);
+            scenario(front, "custom_fonts", shared.get());
+        }
+        {
+            auto shared = sharedData(fontDirectory, "font-presets");
+            Frontend restarted(*window, *renderer, *shared, 0);
+            scenario(restarted, "fonts_restart", shared.get());
+        }
+        {
+            auto shared = sharedData(fontDirectory, "font-presets");
+            Frontend rejected(*window, *renderer, *shared, 0);
+            scenario(rejected, "fonts_rejected_startup", shared.get());
+        }
     }
     {
         const auto directory = config(), path = directory / "preferences.json";

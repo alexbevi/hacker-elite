@@ -59,12 +59,6 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
         if (!directory) throw std::runtime_error("Select preferences directory: " + std::string(SDL_GetError()));
         preferences.emplace(path(directory.get()));
     }
-    OptionsPreferences options;
-    try {
-        if (preferences) options = preferences->values().options;
-    } catch (const PreferenceError &) {
-        // Frontend needs the default fonts to show the startup error and offer Retry.
-    }
     std::optional<ProfileRetirement> retirement;
     if (retired) retirement.emplace(*active, *retired);
     std::optional<OnboardingProfiles> onboarding;
@@ -83,7 +77,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     auto resources = std::make_unique<Resources>();
     const auto variant = std::string_view(argv[first + 1]) == "macos" ? ResourceVariant::MacOS : ResourceVariant::WindowsLinux;
     resources->load(path(argv[first + 2]), variant);
-    auto assets = std::make_unique<LoginAssets>(*resources, fallbacks, fontPointAdjustments[options.fontSize]);
+    auto assets = std::make_unique<LoginAssets>(*resources, fallbacks);
     auto login = std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap, std::move(sessions), std::move(preferences)});
     if (development) login->developmentPacks = std::move(packs);
     return login;

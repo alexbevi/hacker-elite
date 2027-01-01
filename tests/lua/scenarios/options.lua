@@ -99,11 +99,11 @@ local function custom_resolution()
   host.click(resolution .. ".next")
   assert(host.caption(resolution) == "1120 x 740")
   host.watch(resolution)
-  host.edit_presets("invalid")
+  host.edit_presets("window-presets", "invalid")
   host.key("F5")
   assert(host.modal() and host.retained(resolution) and host.caption(resolution) == "1120 x 740")
   host.click("msgbox_close")
-  host.edit_presets("replacement")
+  host.edit_presets("window-presets", "replacement")
   host.key("F5")
   assert(not host.modal() and host.caption(resolution) == "1120 x 740")
   host.click(resolution .. ".next")
@@ -121,8 +121,46 @@ local function custom_restart()
   return nil
 end
 
+local function check_font(small, medium, large)
+  assert(host.font_points(1) == small and host.font_points(2) == medium and host.font_points(3) == large)
+end
+
+local function custom_fonts()
+  open()
+  check_font(7, 8, 12)
+  host.click("options.font-size.next")
+  assert(host.caption("options.font-size") == "Large")
+  host.watch("options.font-size")
+  host.edit_presets("font-presets", "invalid")
+  host.key("F5")
+  assert(host.modal() and host.retained("options.font-size") and host.saved_font() == 1)
+  check_font(7, 8, 12)
+  host.click("msgbox_close")
+  host.edit_presets("font-presets", "replacement")
+  host.key("F5")
+  assert(not host.modal() and host.caption("options.font-size") == "Large")
+  host.click("options.apply")
+  assert(not host.editing() and host.saved_font() == 2)
+  check_font(7, 8, 13)
+  return nil
+end
+
+local function fonts_restart()
+  check_font(7, 8, 13)
+  assert(host.saved_font() == 2)
+  host.edit_presets("font-presets", "invalid")
+  return nil
+end
+
+local function fonts_rejected_startup()
+  assert(host.exists("msgbox_title") and host.saved_font() == 2)
+  check_font(7, 8, 12)
+  return nil
+end
+
 return {
   replacement = replacement, footer = footer, cancel = cancel, edit = edit,
   failed_write = failed_write, retry = retry, reapply = reapply, restart = restart,
   custom_resolution = custom_resolution, custom_restart = custom_restart,
+  custom_fonts = custom_fonts, fonts_restart = fonts_restart, fonts_rejected_startup = fonts_rejected_startup,
 }

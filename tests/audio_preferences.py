@@ -164,6 +164,20 @@ def fixtures(root):
     ):
         (presets / filename).write_text(
             f"return {{compose = function() {declarations}; return nil end}}\n", encoding="utf-8")
+    fonts = view_pack(root, "0.1.0", "font-presets", "login-font-preset")
+    for filename, large in (
+        ("layout.lua", "8, 9, 13"),
+        ("replacement.lua", "7, 8, 13"),
+        ("invalid.lua", "0, 11, 15"),
+    ):
+        (fonts / filename).write_text(f"""
+local sizes = {{{{6, 7, 11}}, {{7, 8, 12}}, {{{large}}}}}
+local function select(preset)
+    host.points(table.unpack(sizes[preset + 1]))
+    return nil
+end
+return {{select = select}}
+""", encoding="utf-8")
 
 
 if __name__ == "__main__":

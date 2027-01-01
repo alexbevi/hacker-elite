@@ -101,7 +101,7 @@ Snapshot read(const fs::path &path) {
                 const auto &options = value.at("options");
                 if (!options.is_object() || options.size() != 5 || !options.at("window_width").is_number_unsigned() ||
                     !options.at("window_height").is_number_unsigned() || !options.at("font_size").is_number_unsigned() ||
-                    options.at("font_size") >= fontPointAdjustments.size() ||
+                    options.at("font_size") >= fontPresetCount ||
                     !options.at("button_animation").is_boolean() || !options.at("sound_enabled").is_boolean())
                     fail(PreferenceCode::Invalid);
                 const auto dimension = [](const Json &value) {
@@ -197,7 +197,7 @@ void AudioPreferences::validate() const {
         throw std::invalid_argument("Audio volumes must be 0..256");
 }
 void OptionsPreferences::validate() const {
-    if (!resolution.valid() || fontSize >= fontPointAdjustments.size())
+    if (!resolution.valid() || fontSize >= fontPresetCount)
         throw std::invalid_argument("Invalid window dimensions or font size preset");
 }
 PreferenceValues Preferences::values() const {

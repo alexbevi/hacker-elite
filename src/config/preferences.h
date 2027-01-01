@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include <array>
 #include <filesystem>
 #include <optional>
 #include <stdexcept>
@@ -35,7 +34,7 @@ struct WindowResolution {
     bool valid() const { return width >= 1 && width <= maximum && height >= 1 && height <= maximum; }
     bool operator==(const WindowResolution &) const = default;
 };
-inline constexpr std::array fontPointAdjustments{-1, 0, 1};
+inline constexpr unsigned fontPresetCount = 3;
 struct OptionsPreferences {
     WindowResolution resolution{1024, 768};
     unsigned fontSize = 1;
