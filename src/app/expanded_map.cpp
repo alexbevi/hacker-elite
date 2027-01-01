@@ -302,6 +302,7 @@ MapMotionTable selectMotion(const ContentSet &content) {
 struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     SDL_Renderer *renderer;
     IcuData data;
+    std::shared_ptr<const ContentSet> retainedContent;
     GameEntry::Form form;
     const FontSet *fonts;
     ButtonManager *buttons;
@@ -364,8 +365,9 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     State(SDL_Renderer &output, const IcuData &runtime, const ContentSet &packs, std::string language,
           const FontSet &faces, ButtonManager &manager, MessageBox &dialogs, GameSession &owner,
           const SessionState &initial, std::uint32_t uiSeed, bool localized,
-          ScriptCancellation token, std::string_view route)
-        : renderer(&output), data(runtime), form(packs, route, GameEntry::Form::Direct::Desktop, snapshot),
+          ScriptCancellation token, std::string_view route, std::shared_ptr<const ContentSet> retained)
+        : renderer(&output), data(runtime), retainedContent(std::move(retained)),
+          form(packs, route, GameEntry::Form::Direct::Desktop, snapshot),
           fonts(&faces), buttons(&manager), messages(&dialogs),
           session(&owner), locale(std::move(language)), agent(initial.profile.registration.name),
           gateway(initial.profile.gateway), seed(uiSeed), force(localized), cancellation(std::move(token)),
@@ -1459,10 +1461,12 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
 ExpandedMap::ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                          const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
                          GameSession &session, const SessionState &initial, const Resources &resources, int width,
-                         std::uint32_t seed, std::string_view route, bool force, ScriptCancellation cancellation) {
+                         std::uint32_t seed, std::string_view route, bool force, ScriptCancellation cancellation,
+                         std::shared_ptr<const ContentSet> retainedContent) {
     initial.validate(content);
     _state = std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, messages,
-                                     session, initial, seed, force, std::move(cancellation), route);
+                                     session, initial, seed, force, std::move(cancellation), route,
+                                     std::move(retainedContent));
     _state->compose(resources, theme, width, initial);
     _state->prepareCamera(*_state->camera);
     _state->selectAccessPoll(initial);
@@ -1498,7 +1502,8 @@ void ExpandedMap::prepareResume(const SessionState &model, const std::function<v
     state.localhost->bounds = bounds;
     if (publish) state.routeView = std::move(routeView);
 }
-void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Resources &resources, std::uint32_t now) {
+void ExpandedMap::reload(const std::shared_ptr<const ContentSet> &content, const Theme &theme,
+                         const Resources &resources, std::uint32_t now, std::string_view route) {
     auto &old = *_state;
     const auto *model = old.live();
     if (!model || old.pending)
@@ -1507,9 +1512,9 @@ void ExpandedMap::reload(const ContentSet &content, const Theme &theme, const Re
     using Replacement = ButtonManager::Replacement;
     Replacement replacement(*old.buttons, registrations());
 
-    auto next = std::make_shared<State>(*old.renderer, old.data, content, old.locale, *old.fonts,
+    auto next = std::make_shared<State>(*old.renderer, old.data, *content, old.locale, *old.fonts,
                                         *old.buttons, *old.messages, *old.session, *model, old.seed, old.force,
-                                        old.cancellation, old.form.operation);
+                                        old.cancellation, route, content);
     next->now = now;
     next->compose(resources, theme, old.screenWidth, *model);
     auto camera = *next->camera;

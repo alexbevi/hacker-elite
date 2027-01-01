@@ -24,6 +24,7 @@ local function cases()
     host.scenario("overlay_route_reload", "en", "", "", "overlay-route-development", 12345, false)
     host.scenario("request_orders_reload", "en", "", "", "requests-development", 12345, false)
     host.scenario("map_request_reload", "en", "", "", "map-requests-development", 12345, false)
+    host.scenario("map_form_reload", "en", "", "", "map-form-development", 12345, false)
     host.scenario("stale_map_request", "en", "requests-local-first", "", "", 12345, false)
     host.scenario("map_stack_default", "en", "map-stacking-panes", "", "", 12345, false)
     host.scenario("map_stack_replaced", "en", "map-stacking-panes", "map-stacking-front", "", 12345, false)
@@ -489,6 +490,72 @@ local function map_stacking(map_first)
         assert(not host.exists(title))
     end
     assert(host.record() == before and not host.modal())
+end
+
+function check.map_form_reload()
+    local custom_close, slider = "edited_map_close", "worldmap_zoom"
+    local original, record = host.control(small), host.record()
+    local function select_map(target)
+        host.write_lua_source("select_map", ([[
+local function empty() return "" end
+local function handle(kind, connection)
+    assert(connection == "disconnected")
+    return kind == "expanded" and %q or "hacker-elite:compact-map"
+end
+return {open = empty, compose = empty, handle = handle}
+]]):format(target))
+    end
+    host.write_lua_source("expanded", [[
+local base = (...).base_map
+local function compose(state, kind, defcon, first, ...)
+    local result = base.compose(state, kind, defcon, first, ...)
+    if type(kind) == "number" and first == nil then
+        host.text("edited_map_close", "hacker-elite:map.expanded.close.tooltip", "centered-clipped-button",
+                  650, 574, 160, 15, "close", "hacker-elite:map.expanded.close.tooltip")
+    end
+    return result
+end
+return {open = base.open, compose = compose, handle = base.handle}
+]])
+    select_map("map-form-development:expanded")
+    host.select_manifest("map-form-development", "registered")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal() and host.control(small) == original, host.diagnostic())
+    click(small)
+    assert(host.exists(custom_close), host.diagnostic())
+
+    local function zoom_indicator()
+        local x, y = host.bounds(slider, "x"), host.bounds(slider, "y")
+        for offset = 0, host.bounds(slider, "w") - 1 do
+            if host.rgb(x + offset, y) == 0x0000b2 then return offset end
+        end
+        error("Missing zoom indicator")
+    end
+    local initial_zoom = zoom_indicator()
+    click("worldmap_zoomin")
+    local zoomed = zoom_indicator()
+    assert(initial_zoom ~= zoomed, "Zoom did not move the indicator")
+    local current = host.control(large)
+    select_map("hacker-elite:compact-map")
+    host.key("F5", false)
+    local diagnostic = host.diagnostic()
+    assert(host.modal() and host.contains(diagnostic, "not registered for this snapshot"), diagnostic)
+    assert(host.control(large) == current and zoom_indicator() == zoomed and host.exists(custom_close))
+    host.dismiss()
+
+    host.select_manifest("map-form-development", "original")
+    host.key("Shift+Alt+F5", false)
+    assert(not host.modal() and host.control(large) == current and zoom_indicator() == zoomed, host.diagnostic())
+    click("worldmap_zoomout")
+    assert(zoom_indicator() == initial_zoom and not host.modal(), host.diagnostic())
+    click("worldmap_zoomin")
+    assert(zoom_indicator() == zoomed)
+
+    host.key("F5", false)
+    assert(not host.modal() and not host.exists(custom_close) and zoom_indicator() == zoomed, host.diagnostic())
+    assert(host.control(large) ~= current and host.record() == record)
+    click("worldmap_close")
+    assert(host.control(small) == original)
 end
 
 function check.map_request_reload()

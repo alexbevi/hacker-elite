@@ -66,6 +66,11 @@ std::string selectDesktopForm(const ContentSet &content, std::string_view policy
     return operation;
 }
 
+std::string selectExpandedMapForm(const ContentSet &content, const SessionState &state) {
+    return selectDesktopForm(content, "hacker-elite:desktop-map-form", "expanded",
+                             state.connected ? "connected" : "disconnected");
+}
+
 struct TaskWindowRouteFacts {
     std::string_view capability, phase, role;
     bool visible;
@@ -1953,14 +1958,15 @@ void Desktop::installMap(bool expanded, PaneHandoff handoff) {
     if (expanded) {
         if (!_expanded) {
             const auto &world = *_session->state();
-            const auto operation = selectDesktopForm(*_shared->content, "hacker-elite:desktop-map-form", "expanded",
-                                                     world.connected ? "connected" : "disconnected");
+            const auto &routingContent = _paneRoute->form.content;
+            const auto operation = selectExpandedMapForm(routingContent, world);
             const auto *selected = selectedView(operation);
-            const auto &content = selected ? *selected : *_shared->content;
+            const auto &content = selected ? *selected : routingContent;
             auto next = std::make_unique<ExpandedMap>(*_renderer, _shared->data, content, _shared->locale,
                                                       _shared->assets->fonts, _shared->assets->theme, _buttons,
                                                       _messages, *_session, world, *_shared->resources,
-                                                      1024, _now, operation, _shared->localized);
+                                                      1024, _now, operation, _shared->localized, ScriptCancellation{},
+                                                      selected ? nullptr : _paneRoute->retained);
             next->setAnimation(animation);
             next->draw();
             _expanded = std::move(next);
@@ -3492,9 +3498,10 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
     }}, formPane ? formPane->snapshot() : std::string_view{});
     offerContext(_expandedActive && _expanded ? _expanded->routeName() : std::string_view{},
                  {"expanded-map", [&] { return ownsPress(*_expanded); }, [&] {
-        return publish(_expanded->routeName(), [&](const auto &candidate) {
-            _expanded->reload(*candidate, _shared->assets->theme, *_shared->resources, _now);
-        });
+        const auto candidate = reloadViews();
+        const auto operation = selectExpandedMapForm(*candidate, *_session->state());
+        _expanded->reload(candidate, _shared->assets->theme, *_shared->resources, _now, operation);
+        return true;
     }});
     const auto offerPage = [&](std::string_view id, const std::optional<PageReload> &page) {
         ReloadTarget target{id, [&ownsPress, &page] { return ownsPress(page->owner); }, [&] {

@@ -645,6 +645,20 @@ return {open = empty, compose = empty, handle = handle}
     }
     write_json(overlays / "registered.json", manifest)
 
+    map_target = "desktop-map-form"
+    map_view = model["views"]["expanded-map"]
+    map_forms = view_pack(root, model["version"], "map-form-development", map_target,
+                          modules=view_imports(base, model, "expanded-map"))
+    (map_forms / "layout.lua").write_bytes((base / model["views"][map_target]["script"]).read_bytes())
+    (map_forms / "base_map.lua").write_bytes((base / map_view["script"]).read_bytes())
+    manifest = json.loads((map_forms / "manifest.json").read_text())
+    write_json(map_forms / "original.json", manifest)
+    manifest["requires"].append("desktop-forms-v1")
+    manifest["view_modules"]["base_map"] = {"script": "base_map.lua", "imports": map_view["imports"]}
+    manifest["views"]["window"] = {"script": "select_map.lua", "replaces": f"hacker-elite:{map_target}"}
+    manifest["views"]["expanded"] = dict(map_view, script="expanded.lua", imports=["base_map"])
+    write_json(map_forms / "registered.json", manifest)
+
     map_requests = view_pack(root, "0.1.0", "map-requests-development", "desktop-map-requests")
     (map_requests / "layout.lua").write_bytes((scripts / "map_requests.lua").read_bytes())
 

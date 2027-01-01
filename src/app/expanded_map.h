@@ -21,7 +21,7 @@ public:
                 const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
                 GameSession &session, const SessionState &initial, const Resources &resources, int screenWidth,
                 std::uint32_t uiSeed, std::string_view route, bool forceLocalized = false,
-                ScriptCancellation cancellation = {});
+                ScriptCancellation cancellation = {}, std::shared_ptr<const ContentSet> retainedContent = {});
     ~ExpandedMap();
     ExpandedMap(const ExpandedMap &) = delete;
     ExpandedMap &operator=(const ExpandedMap &) = delete;
@@ -47,7 +47,8 @@ private:
     MapAnimation animation() const noexcept;
     void setAnimation(MapAnimation value) noexcept;
     void prepareResume(const SessionState &model, const std::function<void()> &publish = {});
-    void reload(const ContentSet &content, const Theme &theme, const Resources &resources, std::uint32_t now);
+    void reload(const std::shared_ptr<const ContentSet> &content, const Theme &theme, const Resources &resources,
+                std::uint32_t now, std::string_view route);
     void clearStatus() noexcept;
     struct State;
     std::shared_ptr<State> _state;

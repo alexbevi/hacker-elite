@@ -771,10 +771,14 @@ is `connected` or `disconnected`. Return a qualified form ID registered
 with the corresponding `compact-map` or `expanded-map` snapshot. The bundled
 policy selects `hacker-elite:compact-map` and `hacker-elite:expanded-map`.
 
-Each map retains its selected form ID through collapse, reopening and F5.
-The host validates route edits and preserves camera position and route
-animation across view changes. Failed expanded-map preparation preserves the
-compact map and local pane, including any editable draft.
+The first expansion uses the accepted desktop pack, including changes
+accepted through **Shift+Alt+F5**. Collapse and reopening reuse the
+prepared expanded form. Expanded-map **F5** runs the candidate selector
+again with the current connection and prepares the selected form before
+publication. The compact map keeps its form ID during F5. The host preserves
+the expanded camera, route animation and available marker focus during a
+successful reload. A failed expansion or reload preserves the current map
+and local pane, including any editable draft.
 
 ### Map route styling
 
