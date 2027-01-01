@@ -20,7 +20,7 @@ local function paging()
   expect(false, 14, 15, false, "1")
   expect(false, 0, 15, true, "14")
   expect(false, 0, 0, false, "0")
-  expect(false, 14, 15, false, "apply_filter", "filter")
+  expect(false, 14, 15, false, "apply_filter", "filter", "0")
   expect(false, 0, 0, false, "back", "menu")
   expect(true, 14, 1, false, "back", "list")
   return nil
