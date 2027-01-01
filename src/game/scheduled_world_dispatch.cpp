@@ -905,27 +905,41 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                 return std::int64_t(*state.loanInterestNext);
             }});
         }
-        hosts.push_back({"seed_event", {String, String, Integer}, Nil, [&](auto args) -> ScriptValue {
+        const auto validateSeed = [&](const PackEvent &event, std::uint32_t date) {
+            const bool baseEvent = event.owner == openingScheduleOwner;
+            if (legacy && baseEvent && !legacy->eligible(event.name))
+                throw std::runtime_error("Unavailable stateless opening event or deadline");
+            if (baseEvent && event.name == fineDueEvent) {
+                if (finePhaseKnown) throw std::runtime_error("Opening cannot reset the fine-check phase");
+                if (has(FinePhase))
+                    throw std::runtime_error("Opening must initialize the mission-due phase explicitly");
+                if (!event.payload.empty()) throw std::runtime_error("Unexpected opening event payload");
+                return;
+            }
+            if (!date) throw std::runtime_error("Opening event requires a positive deadline");
+            const std::array<ScriptValue, 5> arguments{
+                event.owner, event.name, event.payload, std::int64_t(date), std::int64_t(state.date),
+            };
+            try {
+                invokeCheckedPackEffect(content, "hacker-elite:world.opening-event-admission",
+                                        "opening-event-admission-v1", {
+                    {"require_membership_data", {}, Nil, [&](auto) -> ScriptValue {
+                        feeOpeningFacts().requireComplete();
+                        return {};
+                    }},
+                    {"prepared_interest_deadline", {}, Integer, [&](auto) -> ScriptValue {
+                        return std::int64_t(state.loanInterestNext.value_or(0));
+                    }},
+                }, cancellation, arguments);
+            } catch (const ScriptError &) {
+                seedFailure = std::current_exception();
+                throw;
+            }
+        };
+        hosts.push_back({"seed_event", {String, String, Integer}, Nil, [&, validateSeed](auto args) -> ScriptValue {
             verifySchedulePreparation(preparing);
             auto [pendingEvent, deadline] = named.seed(std::get<std::string>(args[0]), std::get<std::string>(args[1]),
-                std::get<std::int64_t>(args[2]), [&](const PackEvent &event, std::uint32_t date) {
-                    const bool baseEvent = event.owner == openingScheduleOwner;
-                    if (legacy && baseEvent && !legacy->eligible(event.name))
-                        throw std::runtime_error("Unavailable stateless opening event or deadline");
-                    if (baseEvent && event.name == "membership-fee") feeOpeningFacts().requireComplete();
-                    const bool finePhase = baseEvent && event.name == fineDueEvent;
-                    const bool interest = baseEvent && event.name == loanInterestEventName;
-                    if (finePhase && finePhaseKnown)
-                        throw std::runtime_error("Opening cannot reset the fine-check phase");
-                    if (finePhase && has(FinePhase))
-                        throw std::runtime_error("Opening must initialize the mission-due phase explicitly");
-                    if ((finePhase || interest) && !event.payload.empty())
-                        throw std::runtime_error("Unexpected opening event payload");
-                    if (interest && (date == 0 || date != *state.loanInterestNext))
-                        throw std::runtime_error("Opening interest must keep its prepared deadline");
-                    if (!finePhase && !interest && (date == 0 || date < state.date))
-                        throw std::runtime_error("Opening event deadline precedes the session");
-                });
+                std::get<std::int64_t>(args[2]), validateSeed);
             requests.push_back({std::move(pendingEvent), deadline});
             return {};
         }});

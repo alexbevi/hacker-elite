@@ -187,6 +187,18 @@ handlers, rejects duplicate requests and invokes cadence providers. The game
 supplies world facts, calendar conversion and session-specific seed checks
 before validating the candidate for publication.
 
+After checking the event identity, duplicates and positive uint32 dates,
+`seed_event` invokes the stateless
+[`world.opening-event-admission`](../../packs/hacker-elite/src/game/world/opening_event_admission.lua)
+rule for named events outside the mission-due phase. It requires
+`opening-event-admission-v1` and exports
+`run(owner, name, payload, deadline, opening_date) -> nil`. Raise an error to
+reject the request before it enters the candidate queue. The bundled rule
+requires complete membership facts via `host.require_membership_data()` and
+keeps loan interest at `host.prepared_interest_deadline()` with an empty
+payload. Other events must start on or after the opening date. The rule runs
+only when seeding a new event and leaves saved deadlines intact on restore.
+
 `host.missing(kind)` checks whether a recognized event is absent and has yet to
 be requested. `host.fact(name)` supplies the booleans `company-world`,
 `npc-world`, `fine-phase-unknown` and `new-world`. Either

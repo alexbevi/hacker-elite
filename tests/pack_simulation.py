@@ -220,6 +220,39 @@ def opening_orchestration(root):
         schedule(steps)
         run(home, "open", schedule_pack, delivery, reject=True, error_contains=error)
 
+    overdue = '''
+      if host.missing("offer-expiry") then
+        host.seed_event("offer-expiry", "", host.date() - 1)
+      end
+    '''
+    schedule(overdue + complete)
+    run(home, "open", schedule_pack, delivery, reject=True,
+        error_contains="Opening event deadline precedes the session")
+    admission = root / "opening-admission"
+    admission.mkdir()
+    admission_manifest = json.loads((delivery / "manifest.json").read_text())
+    admission_manifest["id"] = "opening-admission-test"
+    admission_manifest["requires"].append("opening-event-admission-v1")
+    target = "world.opening-event-admission"
+    admission_manifest["behaviors"] = {"admit": dict(model["behaviors"][target], script="admit.lua")}
+    admission_manifest["replacements"] = {"hacker-elite:" + target: "admit"}
+    (admission / "manifest.json").write_text(json.dumps(admission_manifest))
+    (admission / "admit.lua").write_text('''
+      return {run = function(owner, event, payload, deadline, opening_date)
+        assert(owner == "hacker-elite" and event == "offer-expiry" and payload == "")
+        assert(deadline == opening_date - 1)
+        return nil
+      end}
+    ''')
+    copied = shutil.copytree(home, root / "opening-admission-profile")
+    run(copied, "save", schedule_pack, delivery, admission)
+    after = latest(copied)["state"]
+    admitted, = [event for event in after["world_schedule"]["events"] if event not in seeded["events"]]
+    assert admitted["pack"] == dict(owner="hacker-elite", name="offer-expiry", payload="")
+    assert admitted["date"] == after["date"] - 1
+    assert [event for event in after["world_schedule"]["events"] if event != admitted] == seeded["events"]
+    run(copied, "open", schedule_pack, delivery)
+
     schedule(complete)
     broken = variant(root / "opening-migration-failure", """
         return {
