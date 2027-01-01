@@ -880,7 +880,7 @@
     "disconnected": { "script": "src/ui/screens/disconnected.lua", "imports": ["gateway_notice"] },
     "links": { "script": "src/ui/screens/links.lua" },
     "host-records": { "script": "src/ui/screens/host_records.lua" },
-    "criminal-records": { "script": "src/ui/screens/criminal_records.lua", "imports": ["record_browser"] },
+    "criminal-records": { "script": "src/ui/screens/criminal_records.lua", "imports": ["record_browser", "calendar"] },
     "academic-records": { "script": "src/ui/screens/academic_records.lua", "imports": ["person_records"] },
     "social-security-records": { "script": "src/ui/screens/social_security_records.lua", "imports": ["person_records"] },
     "console-history": { "script": "src/ui/console_history.lua" },

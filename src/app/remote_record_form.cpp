@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_record_form.h"
-#include "game/game_date_text.h"
+#include "app/view_date.h"
 #include "ui/view_image.h"
 #include <algorithm>
 #include <array>
@@ -121,9 +121,10 @@ std::optional<RecordId> RemoteRecordForm::selectedRecord() const {
 }
 
 std::optional<ViewCommand> RemoteRecordForm::request(const ViewForm &form, std::string action,
-                                                    std::vector<ScriptValue> args) {
+                                                    std::vector<ScriptValue> args,
+                                                    std::vector<ScriptHostFunction> bindings) {
     args.insert(args.begin(), {std::string("record"), std::move(action)});
-    return handleView(form.content(), form.target(), args).command;
+    return handleView(form.content(), form.target(), args, std::move(bindings)).command;
 }
 
 std::unique_ptr<ImageTexture> RemoteRecordForm::photo(const ViewForm &form, std::int32_t index) const {
@@ -264,12 +265,27 @@ void RemoteRecordForm::update(ViewForm &form, std::uint32_t now, const Current &
 }
 
 void RemoteRecordForm::feedback(const ViewForm &form, std::string_view key, std::uint32_t now,
-                                const std::function<void()> &publish, const MessageArguments &args) {
+                                const std::function<void()> &publish, std::optional<std::uint32_t> deadline) {
     bool opened = false;
     try {
         ButtonManager::Replacement rollback(_buttons, std::span<const std::shared_ptr<Button>>{});
-        const auto choice = request(form, "feedback", {std::string(key)});
+        std::optional<CatalogSelection> date;
+        std::vector<ScriptHostFunction> bindings;
+        if (deadline) {
+            const auto fields = GameDate(*deadline).fields();
+            bindings.push_back({"date_month", {}, ScriptKind::Integer,
+                                [month = fields.month](auto) { return std::int64_t(month); }});
+            bindings.push_back(viewDateTextBinding(form.content(), form.target(), _source.locale, fields, date));
+        }
+        const auto choice = request(form, "feedback", {std::string(key)}, std::move(bindings));
         if (!choice || choice->name != "notice") throw std::runtime_error("Expected record feedback");
+        MessageArguments args;
+        if (date) {
+            args.emplace("scheduled", std::move(date->message.text));
+        } else if (deadline) {
+            const auto legacy = formatGameDate(form.content().catalogs(), _source.locale, GameDate(*deadline));
+            args.emplace("scheduled", legacy.longText.message.text);
+        }
         const auto title = form.content().viewText(form.target(), _source.locale, choice->argument + ".title");
         const auto body = form.content().viewText(form.target(), _source.locale, choice->argument + ".body", args);
         if (publish) _feedback.show(title, body, now);
@@ -313,13 +329,11 @@ void RemoteRecordForm::authoriseArrest(ViewForm &form, RecordId record, std::uin
     const auto due = std::ranges::find(events, sequence, &WorldEvent::sequence);
     if (due == events.end() || !isArrestEvent(*due))
         throw std::logic_error("Arrest candidate has no scheduled deadline");
-    const auto scheduled = formatGameDate(_source.content.catalogs(), _source.locale, GameDate(due->date))
-                               .longText.message.text;
     feedback(form, "arrest-allowed", now, [&] {
         if (!current() || selectedRecord() != record || bank() != _captured)
             throw std::logic_error("Criminal arrest record changed during presentation");
         _session.commitCriminalEdit(arrest, _source.content);
-    }, {{"scheduled", scheduled}});
+    }, due->date);
 }
 
 void RemoteRecordForm::change(ViewForm &form, RecordId record, CriminalEditAction action,

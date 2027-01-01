@@ -904,8 +904,14 @@ history)` returns `allowed`, `denied` or `proxy-denied`. Only `authorise`
 has a `schedule(arrest_delay, warning_delay)` host, taking relative game
 seconds. Acceptance supplies one request. C++ captures the raw record name,
 catalog reason and null address. It validates the schedule and active
-connection, then publishes after preparing the confirmation dialog. The dialog
-shows the queued arrest date.
+connection, then publishes after preparing the confirmation dialog. For the
+`arrest-allowed` feedback action the view can read the queued month with
+`host.date_month()` and choose a date recipe with
+`host.date_text(key, month_key)`. A catalog month key supplies `month_name`
+and `second`. An empty month key supplies numeric `month`. Both supply
+`year`, `day`, `hour` and `minute`. The dialog receives the result as
+`scheduled`. Older views that omit the call receive the long calendar date.
+An invalid recipe leaves the event queue unchanged.
 
 The default inserts the arrest at +180 minutes and its warning at +178.
 Both use the existing saved legal-event format. The warning is consumed

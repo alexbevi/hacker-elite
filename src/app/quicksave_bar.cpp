@@ -3,7 +3,7 @@
 #include "app/game_entry.h"
 #include "app/view_arguments.h"
 #include "app/view_list.h"
-#include "game/game_date_text.h"
+#include "app/view_date.h"
 #include <chrono>
 #include <utility>
 
@@ -22,23 +22,10 @@ std::int64_t metadata(const std::optional<QuicksaveInfo> &slot, std::string_view
 
 CatalogSelection quicksaveDate(const ContentSet &content, std::string_view locale, std::uint32_t seconds,
                                bool shortDate) {
-    using enum ScriptKind;
-    using ViewArguments::string;
     constexpr auto target = "hacker-elite:quicksave-date";
     const auto fields = GameDate(seconds).fields();
     std::optional<CatalogSelection> date;
-    const auto view = content.activateView(target, {
-        {"date_text", {String, String}, Nil, [&](auto args) -> ScriptValue {
-            if (date) throw std::runtime_error("Duplicate quicksave date recipe");
-            const auto &monthKey = string(args[1]);
-            std::optional<CatalogSelection> month;
-            if (!monthKey.empty()) month = content.viewText(target, locale, monthKey);
-            const auto values = gameDateArguments(fields, month ? std::optional<std::string_view>(month->message.text)
-                                                                : std::nullopt);
-            date = content.viewText(target, locale, string(args[0]), values);
-            return {};
-        }},
-    });
+    const auto view = content.activateView(target, {viewDateTextBinding(content, target, locale, fields, date)});
     const std::array<ScriptValue, 7> args{
         std::string(shortDate ? "short" : "long"), std::int64_t(fields.year), std::int64_t(fields.month),
         std::int64_t(fields.day), std::int64_t(fields.hour), std::int64_t(fields.minute), std::int64_t(fields.second),

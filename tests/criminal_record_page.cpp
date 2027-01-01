@@ -590,6 +590,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (custom) {
             const auto sequence = game.state()->worldSchedule->nextSequence;
             const auto date = game.state()->date;
+            game.state()->date = GameDate::fromFields({2010, 1, 24, 1, 1, 1})->seconds();
+            const auto beforeInvalid = *game.state();
+            const auto control = t.button("criminal_arrest");
+            t.click("criminal_arrest");
+            require(game.state()->sameWorld(beforeInvalid), "A missing arrest date recipe changed the world");
+            require(t.button("criminal_arrest") == control, "A missing arrest date recipe retired its record form");
+            const auto notice = desktop->buttons().get("msgbox_title");
+            require(!notice || notice->caption != "Arrest queued", "A missing date recipe leaked the approval dialog");
+            game.state()->date = date;
+            t.advance(0);
+            require(desktop->takeError().value_or("").find("Editable record form action failed") != std::string::npos,
+                    "The invalid date recipe did not reject the record action");
+            desktop->messages().close();
+
             t.click("criminal_arrest");
             t.advance(3000);
             const auto &events = game.state()->worldSchedule->events;
@@ -597,8 +611,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(event != events.end() && isArrestEvent(*event) &&
                         event->date == date + 900 && event->legal->name == "Agent",
                     "Selected arrest policy did not schedule its custom deadline");
-            const auto expected = formatGameDate(shared->content->catalogs(), "en", GameDate(event->date))
-                                      .longText.message.text;
+            const auto expected = shared->content->catalogs().format(
+                "en", "hacker-elite:calendar.short", gameDateArguments(GameDate(event->date).fields())).message.text;
             require(desktop->messages().visible() && desktop->messages().text().find(expected) != std::string_view::npos,
                     "Arrest confirmation did not show the selected deadline");
             desktop->messages().close();

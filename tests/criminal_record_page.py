@@ -40,6 +40,19 @@ def packs(root, base):
             (folder/'scripts/arrest.lua').write_text(
                 'return {visible=function() return true end, authorise=function() '
                 'host.schedule(900,780);return "allowed" end}')
+            m["requires"].append("views-v1")
+            original = model["views"]["criminal-records"]
+            m["view_modules"] = {key: model["view_modules"][key] for key in original["imports"]}
+            m["view_modules"]["criminal_records"] = original
+            for module in m["view_modules"].values():
+                module_path = folder / module["script"]
+                module_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(base / module["script"], module_path)
+            m["views"] = {"arrest-date": {"script": "scripts/arrest_date.lua",
+                                         "replaces": "hacker-elite:criminal-records",
+                                         "imports": ["criminal_records"]}}
+            shutil.copyfile(Path(__file__).parent / "fixtures/view-packs/criminal_arrest_date.lua",
+                            folder / "scripts/arrest_date.lua")
             m['translations'] = [{'namespace': 'hacker-elite', 'locale': 'en',
                 'path': 'locales/text.json', 'replaces': ['remote.criminal.record.history']}]
             write_json(folder/'locales/text.json', {'format_version': 1, 'locale': 'en',

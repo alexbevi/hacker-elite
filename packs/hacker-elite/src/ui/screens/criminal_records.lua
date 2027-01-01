@@ -1,5 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-local browser = (...).record_browser
+local modules = ...
+local browser = modules.record_browser
+local calendar = modules.calendar
 local prefix = "hacker-elite:remote.criminal."
 
 local function label(id, key, style, x, y, width, height)
@@ -57,6 +59,9 @@ local function handle(state, action, first, second, third)
     elseif action == "name-label" then
         host.command("label", "criminal_name")
     elseif action == "feedback" and feedback[first] then
+        if first == "arrest-allowed" then
+            host.date_text(calendar.long, calendar.month_key(host.date_month()))
+        end
         host.command("notice", prefix .. feedback[first])
     elseif state == "record" and (action == "add" or action == "clear" or action == "arrest") then
         host.command(action, "")

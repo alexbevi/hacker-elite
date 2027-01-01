@@ -31,7 +31,8 @@ private:
     static ScanPosition selectRecord(const ViewForm &form, const RecordBank &bank, ScanPosition cursor,
                                      std::string_view query);
     static std::optional<ViewCommand> request(const ViewForm &form, std::string action,
-                                              std::vector<ScriptValue> args = {});
+                                              std::vector<ScriptValue> args = {},
+                                              std::vector<ScriptHostFunction> bindings = {});
     const RecordBank &bank() const;
     std::optional<RecordId> selectedRecord() const;
     std::unique_ptr<ImageTexture> photo(const ViewForm &form, std::int32_t index) const;
@@ -39,7 +40,7 @@ private:
     Preview preview(ViewForm &form, const SessionState &state, RecordId id);
     void publish(ViewForm &form, Preview &preview) noexcept;
     void feedback(const ViewForm &form, std::string_view key, std::uint32_t now,
-                  const std::function<void()> &publish = {}, const MessageArguments &args = {});
+                  const std::function<void()> &publish = {}, std::optional<std::uint32_t> deadline = {});
     void authoriseArrest(ViewForm &form, RecordId record, std::uint32_t now, const Current &current);
     void change(ViewForm &form, RecordId record, CriminalEditAction action,
                 std::uint32_t now, const Current &current);
