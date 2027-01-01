@@ -5,7 +5,7 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  host.select_robbery_outcome("bank.robbery-outcome")
+  assert(host.apply_robbery_outcome("bank.robbery-outcome"), "Bank robbery outcome is unavailable")
   return nil
 end
 

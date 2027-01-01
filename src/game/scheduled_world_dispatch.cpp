@@ -1078,9 +1078,7 @@ private:
     class HardwareDeliveryEvent;
     class GatewayExchangeEvent;
     class GatewaySeizureEvent;
-    class PersonLegalEvent;
     class PlotSceneEvent;
-    class BankRobberyEvent;
     class OneShotEvent;
     static WorldSchedule detachSchedule(SessionState &candidate);
     void dispatchEvent(const WorldEvent &event);
@@ -1958,65 +1956,6 @@ void SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::captureDisavowal(s
     candidate.obituary = captureObituary(content, candidate, std::move(reason), security._cancellation);
 }
 
-class SessionSecurity::ScheduledDispatch::PersonLegalEvent {
-public:
-    PersonLegalEvent(ScheduledDispatch &dispatch, const WorldEvent &event)
-        : _dispatch(dispatch), _payload(savedCapture(event)), _name(event.pack.name), _owner(event.pack.owner),
-          _warning(isPersonLegalWarningEvent(event)) {}
-
-    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
-        using enum ScriptKind;
-        actions.push_back({"legal_event_kind", {}, String, [this](auto) { return _name; }});
-        actions.push_back({"legal_subject", {}, String, [this](auto) { return _payload.name; }});
-        if (handler.requirements.contains("pack-person-legal-rule-v1")) {
-            actions.push_back(packRuleOperation("select_person_legal", Nil, _owner, handler,
-                "Unavailable person legal rule", [this](std::string_view rule) { return apply(rule); }));
-            return;
-        }
-        actions.push_back({_warning ? "warn_person_legal" : "resolve_person_legal", {String}, Nil, [this](auto args) {
-            if (std::get<std::string>(args[0]) != _payload.name)
-                throw std::runtime_error("Person legal event requires the saved subject");
-            return applyLegacy();
-        }});
-        actions.push_back({"apply", {}, Nil, [this](auto) { return applyLegacy(); }});
-    }
-
-    void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
-
-private:
-    static const PersonLegalEventData &savedCapture(const WorldEvent &event) {
-        if (!isPersonLegalEvent(event) || !event.legal)
-            throw std::runtime_error("Person legal effect requires a saved legal capture");
-        return *event.legal;
-    }
-
-    ScriptValue apply(std::string_view rule) {
-        if (_applied) throw std::runtime_error("Duplicate pack event effect");
-        const auto &security = _dispatch._security;
-        auto &candidate = _dispatch._after;
-        candidate = preparePersonLegal(*security._content, candidate, _dispatch._source, rule, _name, _payload,
-                                       security._cancellation);
-        _dispatch._effects.legal = true;
-        _applied = true;
-        return {};
-    }
-
-    ScriptValue applyLegacy() {
-        if (_applied) throw std::runtime_error("Duplicate pack event effect");
-        const auto &security = _dispatch._security;
-        const std::array<ScriptValue, 1> args{_name};
-        return apply(selectEventRule(*security._content, "hacker-elite:world.person-legal-compatibility",
-                                     "person-legal-rule-selector-v1", security._cancellation, args));
-    }
-
-    ScheduledDispatch &_dispatch;
-    const PersonLegalEventData &_payload;
-    const std::string &_name;
-    const std::string &_owner;
-    const bool _warning;
-    bool _applied = false;
-};
-
 class SessionSecurity::ScheduledDispatch::PlotSceneEvent {
 public:
     PlotSceneEvent(ScheduledDispatch &dispatch, const WorldEvent &event)
@@ -2131,52 +2070,6 @@ private:
     bool _applied = false;
 };
 
-class SessionSecurity::ScheduledDispatch::BankRobberyEvent {
-public:
-    BankRobberyEvent(ScheduledDispatch &dispatch, const WorldEvent &event) : _dispatch(dispatch), _event(event) {}
-
-    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
-        using enum ScriptKind;
-        if (handler.requirements.contains("pack-robbery-outcome-rule-v1"))
-            actions.push_back(packRuleOperation("select_robbery_outcome", Nil, _event.pack.owner, handler,
-                "Unavailable bank robbery outcome rule", [this](std::string_view rule) { return resolve(rule); }));
-        actions.push_back({"resolve_bank_robbery", {String}, Nil, [this](auto args) {
-            if (std::get<std::string>(args[0]) != _event.pack.payload)
-                throw std::runtime_error("Bank robbery requires the saved payload");
-            return resolveLegacy();
-        }});
-        actions.push_back({"apply", {}, Nil, [this](auto) { return resolveLegacy(); }});
-    }
-
-    void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
-
-private:
-    ScriptValue resolve(std::string_view rule) {
-        if (_applied) throw std::runtime_error("Duplicate pack event effect");
-        const auto captured = bankRobberyEventData(_event);
-        if (!captured) throw std::runtime_error("Bank robbery requires a saved attempt");
-        const auto &security = _dispatch._security;
-        auto result = prepareBankRobberyOutcome(*security._content, _dispatch._after, *captured, rule,
-                                                security._cancellation);
-        if (result.outcome == BankRobberyOutcome::Unsupported)
-            throw std::runtime_error("Bank robbery outcome is unavailable");
-        _dispatch._after = std::move(result.state);
-        _applied = true;
-        return {};
-    }
-
-    ScriptValue resolveLegacy() {
-        if (_applied) throw std::runtime_error("Duplicate pack event effect");
-        const auto &security = _dispatch._security;
-        return resolve(selectEventRule(*security._content, "hacker-elite:bank.robbery-outcome-compatibility",
-                                       "robbery-outcome-selector-v1", security._cancellation));
-    }
-
-    ScheduledDispatch &_dispatch;
-    const WorldEvent &_event;
-    bool _applied = false;
-};
-
 class SessionSecurity::ScheduledDispatch::OneShotEvent {
 public:
     bool bind(std::string_view effect, ScheduledDispatch &dispatch, const WorldEvent &event,
@@ -2186,11 +2079,11 @@ public:
         else if (effect == "hardware-delivery")
             _binding.emplace<HardwareDeliveryEvent>(dispatch, event, target).bind(actions, handler);
         else if (effect == "bank-robbery")
-            _binding.emplace<BankRobberyEvent>(dispatch, event).bind(actions, handler);
+            bindRobbery(_binding.emplace<RuleEffect>(), dispatch, event, actions, handler);
         else if (effect == "plot-scene")
             _binding.emplace<PlotSceneEvent>(dispatch, event).bind(actions, handler);
         else if (effect == "person-legal")
-            _binding.emplace<PersonLegalEvent>(dispatch, event).bind(actions, handler);
+            bindPersonLegal(_binding.emplace<RuleEffect>(), dispatch, event, actions, handler);
         else if (effect == "gateway-seizure")
             _binding.emplace<GatewaySeizureEvent>(dispatch, event).bind(actions, handler, target, event.pack.owner);
         else
@@ -2210,8 +2103,109 @@ public:
     }
 
 private:
-    std::variant<std::monostate, GatewayExchangeEvent, HardwareDeliveryEvent, BankRobberyEvent,
-                 PlotSceneEvent, PersonLegalEvent, GatewaySeizureEvent> _binding;
+    class RuleEffect {
+    public:
+        template<class Apply>
+        bool apply(Apply operation) {
+            if (std::exchange(_attempted, true)) throw std::runtime_error("Duplicate pack event effect");
+            _applied = operation();
+            return _applied;
+        }
+
+        void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
+
+    private:
+        bool _attempted = false;
+        bool _applied = false;
+    };
+
+    static void bindRobbery(RuleEffect &effect, ScheduledDispatch &dispatch, const WorldEvent &event,
+                            std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
+        using enum ScriptKind;
+        const auto &security = dispatch._security;
+        const auto resolve = [&dispatch, &event, &security](std::string_view rule) {
+            const auto attempt = bankRobberyEventData(event);
+            if (!attempt) throw std::runtime_error("Bank robbery requires a saved attempt");
+            auto result = prepareBankRobberyOutcome(*security._content, dispatch._after, *attempt, rule,
+                                                    security._cancellation);
+            if (result.outcome == BankRobberyOutcome::Unsupported) return false;
+            dispatch._after = std::move(result.state);
+            return true;
+        };
+        const auto requireSupported = [](bool applied) -> ScriptValue {
+            if (!applied) throw std::runtime_error("Bank robbery outcome is unavailable");
+            return {};
+        };
+        if (handler.requirements.contains("pack-robbery-event-flow-v1")) {
+            actions.push_back(packRuleOperation("apply_robbery_outcome", Boolean, event.pack.owner, handler,
+                "Unavailable bank robbery outcome rule", [&effect, resolve](std::string_view rule) {
+                    return effect.apply([&] { return resolve(rule); });
+                }));
+        }
+        if (handler.requirements.contains("pack-robbery-outcome-rule-v1")) {
+            actions.push_back(packRuleOperation("select_robbery_outcome", Nil, event.pack.owner, handler,
+                "Unavailable bank robbery outcome rule", [&effect, resolve, requireSupported](std::string_view rule) {
+                    return requireSupported(effect.apply([&] { return resolve(rule); }));
+                }));
+        }
+        const auto legacy = [&effect, &security, resolve, requireSupported] {
+            return requireSupported(effect.apply([&] {
+                const auto rule = selectEventRule(*security._content, "hacker-elite:bank.robbery-outcome-compatibility",
+                                                  "robbery-outcome-selector-v1", security._cancellation);
+                return resolve(rule);
+            }));
+        };
+        actions.push_back({"resolve_bank_robbery", {String}, Nil, [&event, legacy](auto args) {
+            if (std::get<std::string>(args[0]) != event.pack.payload)
+                throw std::runtime_error("Bank robbery requires the saved payload");
+            return legacy();
+        }});
+        actions.push_back({"apply", {}, Nil, [legacy](auto) { return legacy(); }});
+    }
+
+    static void bindPersonLegal(RuleEffect &effect, ScheduledDispatch &dispatch, const WorldEvent &event,
+                                std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
+        using enum ScriptKind;
+        if (!isPersonLegalEvent(event) || !event.legal)
+            throw std::runtime_error("Person legal effect requires a saved legal capture");
+        const auto &security = dispatch._security;
+        actions.push_back({"legal_event_kind", {}, String, [&event](auto) { return event.pack.name; }});
+        actions.push_back({"legal_subject", {}, String, [&event](auto) { return event.legal->name; }});
+        const auto resolve = [&dispatch, &event, &security](std::string_view rule) {
+            auto &candidate = dispatch._after;
+            candidate = preparePersonLegal(*security._content, candidate, dispatch._source, rule, event.pack.name,
+                                           *event.legal, security._cancellation);
+            dispatch._effects.legal = true;
+            return true;
+        };
+        if (handler.requirements.contains("pack-person-legal-rule-v1")) {
+            actions.push_back(packRuleOperation("select_person_legal", Nil, event.pack.owner, handler,
+                "Unavailable person legal rule", [&effect, resolve](std::string_view rule) -> ScriptValue {
+                    effect.apply([&] { return resolve(rule); });
+                    return {};
+                }));
+            return;
+        }
+        const auto legacy = [&effect, &event, &security, resolve]() -> ScriptValue {
+            effect.apply([&] {
+                const std::array<ScriptValue, 1> args{event.pack.name};
+                const auto rule = selectEventRule(*security._content, "hacker-elite:world.person-legal-compatibility",
+                                                  "person-legal-rule-selector-v1", security._cancellation, args);
+                return resolve(rule);
+            });
+            return {};
+        };
+        const auto *operation = isPersonLegalWarningEvent(event) ? "warn_person_legal" : "resolve_person_legal";
+        actions.push_back({operation, {String}, Nil, [&event, legacy](auto args) {
+            if (std::get<std::string>(args[0]) != event.legal->name)
+                throw std::runtime_error("Person legal event requires the saved subject");
+            return legacy();
+        }});
+        actions.push_back({"apply", {}, Nil, [legacy](auto) { return legacy(); }});
+    }
+
+    std::variant<std::monostate, GatewayExchangeEvent, HardwareDeliveryEvent,
+                 PlotSceneEvent, GatewaySeizureEvent, RuleEffect> _binding;
 };
 
 namespace {

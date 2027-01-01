@@ -17,6 +17,7 @@ local scenarios = {
   {name = "wrong-rule", pack = "wrong-rule", reject = true},
   {name = "missing-rule", pack = "missing-rule", reject = true},
   {name = "unsupported", pack = "unsupported", reject = true},
+  {name = "unsupported-ignored", pack = "unsupported-ignored", reject = true},
   {name = "failure", pack = "failure", fixture = "legacy-save", reject = true,
     retry = {score = 460, rating = 12, notices = 2}},
   {name = "skipped-event", pack = "skipped-event", reject = true},

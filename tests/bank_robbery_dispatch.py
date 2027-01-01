@@ -78,7 +78,7 @@ if __name__ == '__main__':
              }"""),
             ('duplicate-event','events.bank-robbery',
              'return {accepts=function() return true end, dispatch=function(payload) '
-             'host.select_robbery_outcome("bank.robbery-outcome"); host.apply(); return nil end}'),
+             'assert(host.apply_robbery_outcome("bank.robbery-outcome")); host.apply(); return nil end}'),
             ('reselected','bank.robbery','return {evaluate=function(...)return "caught" end}'),
             ('mail-first','world.mail',mail),
         ]:
@@ -94,6 +94,7 @@ if __name__ == '__main__':
             manifest['behaviors']={'rule':declaration}
             manifest['replacements']={'hacker-elite:'+target:'rule'}
             if name in ('legacy-event', 'legacy-resolve'):
+                manifest['requires'].remove('pack-robbery-event-flow-v1')
                 manifest['requires'].remove('pack-robbery-outcome-rule-v1')
             if name == 'legacy-event':
                 manifest['behaviors']['events.copied-robbery'] = dict(
@@ -144,6 +145,7 @@ end}
         ]:
             path = shutil.copytree(root / 'selected', root / name)
             manifest = json.loads((path / 'manifest.json').read_text())
+            manifest['requires'].remove('pack-robbery-event-flow-v1')
             manifest['requires'].remove('pack-robbery-outcome-rule-v1')
             selector = 'bank.robbery-outcome-compatibility'
             manifest['behaviors']['selector'] = dict(model['behaviors'][selector], script='scripts/select.lua')
@@ -157,6 +159,18 @@ end}
                 del manifest['behaviors']['rating']
                 shutil.copyfile(root / 'failure' / 'scripts/rule.lua', path / 'scripts/outcome.lua')
             write_json(path / 'manifest.json', manifest)
+        path = shutil.copytree(root / 'unsupported', root / 'unsupported-ignored')
+        manifest = json.loads((path / 'manifest.json').read_text())
+        manifest['id'] = 'org.example.unsupported-ignored'
+        manifest['behaviors']['event'] = dict(model['behaviors']['events.bank-robbery'],
+                                              script='scripts/event.lua')
+        manifest['behaviors']['event'].pop('event_effect', None)
+        manifest['behaviors']['event'].pop('one_shot', None)
+        manifest['replacements']['hacker-elite:events.bank-robbery'] = 'event'
+        (path / 'scripts/event.lua').write_text(
+            'return {accepts=function() return true end, dispatch=function() '
+            'assert(not host.apply_robbery_outcome("bank.robbery-outcome")); return nil end}')
+        write_json(path / 'manifest.json', manifest)
         scenario = Path(__file__).resolve().parent / 'lua/scenarios/bank_robbery_dispatch.lua'
         result=subprocess.run([str(binary),str(data),str(base),str(root),str(scenario)],capture_output=True,text=True,timeout=180)
         assert all(secret not in result.stdout+result.stderr for secret in ['dispatch-private-key','dispatch-private-error'])

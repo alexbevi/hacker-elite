@@ -982,12 +982,15 @@ Its owning declaration registers `"event_effect": "bank-robbery"`, which
 replacement handlers inherit. The effect requires the saved attempt's
 canonical event identity.
 
-With `pack-robbery-outcome-rule-v1` the handler calls
-`host.select_robbery_outcome(rule)` once. The host applies that rule to the
-captured transfer and attempt date. The rule must implement
+With `pack-robbery-event-flow-v1` the handler calls
+`host.apply_robbery_outcome(rule) -> boolean` once. The host applies the rule to
+the captured transfer and attempt date. The rule must implement
 `bank-robbery-outcome-v1` and belong to the event owner or selected handler's
-provider pack. The default handler selects `bank.robbery-outcome` from the
-event owner. An unavailable or incompatible rule rejects the dispatch.
+provider pack. The default handler selects `bank.robbery-outcome` and rejects
+a false result, which reports an unsupported outcome. An unavailable or
+incompatible rule aborts the call.
+With `pack-robbery-outcome-rule-v1`, `host.select_robbery_outcome(rule)` retains
+its nil result and rejects unsupported outcomes during the call.
 Older handlers can use `host.apply()` or `host.resolve_bank_robbery(payload)`.
 The explicit payload must match the saved attempt exactly. Starting in runtime
 v1263, both callbacks choose the rule through the stateless

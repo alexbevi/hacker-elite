@@ -92,6 +92,7 @@ if __name__ == '__main__':
             custom = replacement(name, {OUTCOME: rule('host.unsupported()')})
             manifest = json.loads((custom/'manifest.json').read_text())
             if name == 'feature':
+                manifest['requires'].remove('pack-robbery-event-flow-v1')
                 manifest['requires'].remove('pack-robbery-outcome-rule-v1')
                 manifest['requires'].remove('robbery-ending-effects-v1')
                 manifest['requires'].remove('robbery-rating-effects-v1')

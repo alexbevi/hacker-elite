@@ -516,6 +516,7 @@ class GameplayPack(unittest.TestCase):
             ("software-lan-launch-v1", ("software-launch-v1",), ()),
             ("software-market-quotes-v2", ("software-market-v1",), ()),
             ("pack-robbery-outcome-rule-v1", ("bank-robbery-outcome-v1", "world-event-handlers-v1"), ()),
+            ("pack-robbery-event-flow-v1", ("pack-robbery-outcome-rule-v1",), ()),
         ))
         for field in ("dependencies", "script_api", "lua", "behaviors", "replacements"):
             del self.manifest[field]
