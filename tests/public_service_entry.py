@@ -983,6 +983,26 @@ return {handle = handle}
         end
         return {{open = empty, compose = empty, handle = handle}}
         ''', encoding="utf-8")
+    passcode = root / "passcode"
+    landing_reload = json.loads((passcode / "manual.json").read_text())
+    cue = "src/app/landing_cue.lua"
+    landing_reload["views"]["cue"] = {"script": cue, "replaces": "hacker-elite:authentication-audio"}
+    (passcode / cue).write_text("""
+local function handle(method, site)
+    assert(method == "password" and site == "internic")
+    host.play("fixture-login.wav", 40)
+    return ""
+end
+local function empty() return "" end
+return {open = empty, compose = empty, handle = handle}
+""", encoding="utf-8")
+    for variant, provider in (("landing-invalid", "password-invalid-landing"),
+                              ("landing-logs", "password-direct-logs")):
+        script = f"src/app/{variant}.lua"
+        shutil.copyfile(root / provider / "layout.lua", passcode / script)
+        landing_reload["views"]["landing"] = {"script": script, "replaces": "hacker-elite:password-landing"}
+        write_json(passcode / f"{variant}.json", landing_reload)
+
     original = behavior_script(base, 'world.authentication').read_text()
     for name in ['password-custom', 'password-denied', 'password-error']:
         folder = root / name

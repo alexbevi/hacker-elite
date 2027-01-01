@@ -8,6 +8,7 @@ local recall = "passwordscreen_codes"
 local secret = "raw-private-password"
 local saved = "NAME:'wrong' CODE:'" .. secret .. "'"
 local cue = "sounds/login.wav"
+local replacement_cue = "sounds/fixture-login.wav"
 local tool = "Password_Breaker"
 
 local function cases(synthetic)
@@ -25,6 +26,7 @@ local function cases(synthetic)
         add("password-tool", "", "passcode")
         add("password-submit", "", "passcode")
         add("password-submit-tool", "", "passcode")
+        add("password-landing-reload", "", "passcode")
         add("password-denied", "", "password-denied")
         add("password-direct-logs", "password-direct-logs")
         add("password-legacy-logs", "password-legacy-logs")
@@ -298,7 +300,35 @@ local function managed_submission(name, before)
     return true
 end
 
+local function reload_landing(before)
+    local input = "passcode_entry"
+    local access, count = host.fact("access"), host.log_count()
+    local function submit(variant)
+        reload(variant)
+        assert(not host.modal() and host.caption(input) == "", host.diagnostic())
+        local control = host.control(input)
+        click(input)
+        host.text_input(secret)
+        click("passcode_skip")
+        host.tick(1)
+        return control
+    end
+
+    local rejected = submit("landing-invalid")
+    local error = host.diagnostic()
+    assert(host.modal() and host.contains(error, "Password destination preparation failed"), error)
+    assert(host.control(input) == rejected and host.caption(input) == secret)
+    assert(host.principal() == "" and host.fact("access") == access and host.log_count() == count)
+    assert(host.record() == before and host.sounds(replacement_cue, -1) == 0)
+    host.dismiss()
+
+    submit("landing-logs")
+    host.manifest("original")
+    return true
+end
+
 local function authenticate(name, before)
+    if name == "password-landing-reload" then return reload_landing(before) end
     if name == "password-submit" or name == "password-submit-tool" then
         return managed_submission(name, before)
     end
@@ -420,11 +450,15 @@ local function run(name)
         assert(host.disk() == disk and host.principal() == "")
         return nil
     end
-    if name == "password-direct-logs" or name == "password-legacy-logs" then
+    if name == "password-direct-logs" or name == "password-legacy-logs" or name == "password-landing-reload" then
         assert(host.principal() == "Admin" and host.fact("security") == 1, host.diagnostic())
         assert(host.exists("logscreen_close") and not host.exists(field) and not host.exists(logs))
         assert(host.log_count() == count + 1 and host.last_log() == "Password authentication accepted")
-        assert(host.sounds(cue, 25) == 1)
+        if name == "password-landing-reload" then
+            assert(not host.exists("passcode_entry") and host.sounds(replacement_cue, 40) == 1)
+        else
+            assert(host.sounds(cue, 25) == 1)
+        end
         local authenticated = host.record()
         key("Escape")
         wait()

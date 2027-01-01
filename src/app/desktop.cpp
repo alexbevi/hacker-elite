@@ -1104,7 +1104,9 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
     const bool internic = scope == "standalone" && site.kind == Destination::InterNic;
     if (internic)
         args.emplace_back(std::string("logs"));
-    const auto landing = _shared->content->invokeView("hacker-elite:password-landing", "handle", args, {});
+    const auto *accepted = selectedView(passwordScreen->routeName());
+    const auto &views = accepted ? *accepted : *_shared->content;
+    const auto landing = views.invokeView("hacker-elite:password-landing", "handle", args, {});
     std::string_view destination = landing;
     std::string_view operation;
     if (internic && landing == "internic.public-admin") {
@@ -1118,7 +1120,7 @@ void Desktop::preparePasswordSubmission(std::string_view attempt) {
     const auto offered = std::span(args).subspan(2);
     if (std::ranges::find(offered, ScriptValue{std::string(destination)}) == offered.end())
         throw std::runtime_error("Unsupported Password landing for " + std::string(site.key));
-    stageAuthenticationCue(*_shared->content, "password", site.key);
+    stageAuthenticationCue(views, "password", site.key);
 
     if (destination == "logs") {
         installLogs(&*authentication, nullptr, operation);

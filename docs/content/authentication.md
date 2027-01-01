@@ -596,7 +596,9 @@ The [Password landing policy](../../packs/hacker-elite/src/app/password_landing.
 receives `handle(site, scope, ...)` after a successful password check.
 The remaining arguments are the destination IDs offered for that scope.
 The policy returns one offered ID or its supported form operation. It
-receives no entered password or grant details.
+receives no entered password or grant details. Password submission uses the
+form’s accepted view selection for the landing and authentication cue. F5
+reloads those policies for the next submission.
 
 | Grant scope | Default destination | Other offered destination |
 | --- | --- | --- |
