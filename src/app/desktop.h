@@ -690,8 +690,13 @@ private:
     std::optional<TaskWindows::StackPlacement> selectTaskStacking(const ContentSet &content, const TaskStacking &facts) const;
     bool _attachTaskViews = false;
     struct TutorialHalo {
+        struct Point {
+            std::uint32_t time;
+            float intensity;
+        };
         ViewCanvas::Halo style;
-        std::uint32_t period, peak;
+        std::uint32_t period;
+        std::vector<Point> pulse;
     };
     TutorialHalo _tutorialHalo{};
     std::optional<std::uint32_t> _tutorialHaloStart;

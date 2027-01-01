@@ -136,14 +136,21 @@ return {classify = classify}
                 )
             reload_fixture(root, "compact-cpu")
             cpu = root / "compact-cpu"
-            for name, width in (("blue-halo", 3), ("invalid-halo", 0)):
+            for name, width, pulse in (
+                ("blue-halo", 3, ""),
+                ("invalid-halo", 0, ""),
+                ("delayed-halo", 3,
+                 "host.pulse_point(0, 0.0) host.pulse_point(1050, 0.0) host.pulse_point(1060, 1.0) "
+                 "host.pulse_point(1900, 1.0) host.pulse_point(2000, 0.0) "),
+                ("invalid-pulse", 3, "host.pulse_point(0, 0.0) host.pulse_point(0, 1.0) "),
+            ):
                 manifest = json.loads((cpu / "original.json").read_text())
                 script = f"{name}.lua"
                 manifest["views"]["halo"] = {"script": script, "replaces": "hacker-elite:tutorial-halo"}
                 write_json(cpu / f"{name}.json", manifest)
                 (cpu / script).write_text(
                     f"return {{compose = function() host.halo({width}, 2000, 1000, 0.85, "
-                    "0.0, 0.0, 1.0, 0.0, 0.0, 0.0) return nil end}\n", encoding="utf-8")
+                    f"0.0, 0.0, 1.0, 0.0, 0.0, 0.0) {pulse}return nil end}}\n", encoding="utf-8")
             gradients = "src/ui/widgets/gradients.lua"
             replacement = json.loads((cpu / "replacement.json").read_text())
             replacement["views"]["gradients"] = {

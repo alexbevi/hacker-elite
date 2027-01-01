@@ -21,7 +21,9 @@
 #include "game/plot.h"
 #include "game/game_date.h"
 #include "game/world_limits.h"
+#include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <set>
 #include <sstream>
 #include <utility>
@@ -6582,27 +6584,43 @@ Desktop::TutorialHalo Desktop::selectTutorialHalo(const ContentSet &content) {
     using enum ScriptKind;
     using ViewArguments::number;
     std::optional<TutorialHalo> halo;
+    std::uint32_t legacyPeak = 0;
+    const auto unit = [](const ScriptValue &arg) {
+        const auto value = std::get<double>(arg);
+        if (!(value >= 0 && value <= 1)) throw std::runtime_error("Tutorial halo value outside supported range");
+        return static_cast<float>(value);
+    };
     const auto view = content.activateView("hacker-elite:tutorial-halo", {
         {"halo", {Integer, Integer, Integer, Number, Number, Number, Number, Number, Number, Number}, Nil,
             [&](auto args) -> ScriptValue {
                 if (halo) throw std::runtime_error("Duplicate tutorial halo");
-                const auto channel = [](const ScriptValue &arg) {
-                    const auto value = std::get<double>(arg);
-                    if (!(value >= 0 && value <= 1)) throw std::runtime_error("Invalid tutorial halo color");
-                    return static_cast<float>(value);
-                };
                 const auto width = static_cast<float>(number(args[0], 1, 16));
                 const auto period = std::uint32_t(number(args[1], 2, 60000));
-                const auto peak = std::uint32_t(number(args[2], 1, period - 1));
-                const auto alpha = channel(args[3]);
-                halo = TutorialHalo{{width, {channel(args[4]), channel(args[5]), channel(args[6]), alpha},
-                                            {channel(args[7]), channel(args[8]), channel(args[9]), alpha}}, period, peak};
+                legacyPeak = std::uint32_t(number(args[2], 1, period - 1));
+                const auto alpha = unit(args[3]);
+                halo = TutorialHalo{{width, {unit(args[4]), unit(args[5]), unit(args[6]), alpha},
+                                            {unit(args[7]), unit(args[8]), unit(args[9]), alpha}}, period, {}};
                 return {};
             }},
+        {"pulse_point", {Integer, Number}, Nil, [&](auto args) -> ScriptValue {
+            if (!halo || halo->pulse.size() >= 8)
+                throw std::runtime_error("Expected a tutorial halo with room for a pulse point");
+            const auto time = std::uint32_t(number(args[0], 0, halo->period));
+            auto &pulse = halo->pulse;
+            if (pulse.empty() ? time != 0 : time <= pulse.back().time)
+                throw std::runtime_error("Tutorial halo pulse points must start at zero and strictly advance");
+            pulse.push_back({time, unit(args[1])});
+            return {};
+        }},
     });
     if (!std::holds_alternative<std::monostate>(view->invoke("compose")) || !halo)
         throw std::runtime_error("Incomplete tutorial halo");
-    return *halo;
+    if (halo->pulse.empty()) {
+        halo->pulse = {{0, 0.f}, {legacyPeak, 1.f}, {halo->period, 0.f}};
+    } else if (halo->pulse.back().time != halo->period) {
+        throw std::runtime_error("Tutorial halo pulse must end at its period");
+    }
+    return std::move(*halo);
 }
 
 void Desktop::drawTutorialHints() {
@@ -6616,14 +6634,15 @@ void Desktop::drawTutorialHints() {
         _tutorialHaloStart = _now;
         elapsed = 0;
     }
-    const float phase = elapsed < halo.peak ? 1.f - float(halo.peak - elapsed) / float(halo.peak)
-        : 1.f - float(elapsed - halo.peak) / float(halo.period - halo.peak);
-    ViewCanvas::drawHalos(*_renderer, bounds, halo.style, phase);
+    const auto next = std::ranges::upper_bound(halo.pulse, elapsed, {}, &TutorialHalo::Point::time);
+    const auto &previous = *(next - 1);
+    const auto progress = float(elapsed - previous.time) / float(next->time - previous.time);
+    ViewCanvas::drawHalos(*_renderer, bounds, halo.style, std::lerp(previous.intensity, next->intensity, progress));
 }
 
 void Desktop::reloadDesktopLayers(const ContentSet &content) {
     auto overlay = selectOverlayPolicy(content);
-    const auto halo = selectTutorialHalo(content);
+    auto halo = selectTutorialHalo(content);
     const auto policy = content.activateView("hacker-elite:desktop-reload-stacking");
     const std::array<ScriptValue, 3> facts{bool(_software), bool(_layout), _expandedActive};
     const auto order = selectOverlayPhases(std::get<std::string>(policy->invoke("order", facts)));
@@ -6633,7 +6652,7 @@ void Desktop::reloadDesktopLayers(const ContentSet &content) {
     for (const auto phase : order)
         raiseOverlays(overlay.phases[static_cast<std::size_t>(phase)]);
     prepareDrawLayers(content, drawLayerFacts());
-    _tutorialHalo = halo;
+    _tutorialHalo = std::move(halo);
     _overlayPolicy = std::move(overlay);
     _taskStacking = {};
     controls.commit(ButtonManager::Replacement::Interaction::Retain);
