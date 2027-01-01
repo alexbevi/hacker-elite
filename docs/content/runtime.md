@@ -860,7 +860,9 @@ nine layers in draw order, then return `nil`.
   positive dimensions and coordinates relative to the bitmap. They must
   fit inside it.
 
-The bundled view draws the bitmap, route and then the border.
+The bundled view draws the bitmap, route and then the border. Both map
+surfaces use the shared canvas to validate rectangles and draw the declared
+layers. The route overlay uses the caller's clip.
 
 The [projection view](../../packs/hacker-elite/src/ui/widgets/compact_map_projection.lua)
 exports `compose(world_width, world_height)`. Call `host.extent(width, height)`

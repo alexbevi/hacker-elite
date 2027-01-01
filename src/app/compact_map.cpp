@@ -54,13 +54,6 @@ Presentation project(const SessionState &model, SDL_Rect bounds, SDL_Point exten
     }
     return result;
 }
-struct RouteLayer {};
-struct SurfaceBorder {
-    SDL_Rect bounds;
-    Rgb normal, highlighted;
-};
-using SurfaceLayer = std::variant<SDL_Rect, RouteLayer, SurfaceBorder>;
-
 struct Pending {
     CompactMapAction action;
     std::vector<std::string> route;
@@ -86,7 +79,7 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
     MapRouteAnimation routeAnimation;
     MapFailureFeedback failureFeedback;
     std::optional<ImageTexture> image;
-    std::vector<SurfaceLayer> surfaceLayers;
+    std::vector<ViewCanvas::SurfaceElement> surfaceLayers;
     float radius = 0;
     std::uint32_t interval = 0;
     std::optional<std::string> error;
@@ -153,38 +146,6 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
         else if (event == PointerAction::Down) buttons.press(button);
         else activate(action, *model);
     }
-    void prepareSurface(const ScriptValue &border, const ScriptValue &highlight) {
-        using enum ScriptKind;
-        using namespace ViewArguments;
-        using Args = std::span<const ScriptValue>;
-        bool hasImage = false, hasRoute = false;
-        const auto rect = [&](Args args) -> SDL_Rect {
-            const auto x = number(args[0], 0, bounds.w - 1);
-            const auto y = number(args[1], 0, bounds.h - 1);
-            return {x, y, number(args[2], 1, bounds.w - x), number(args[3], 1, bounds.h - y)};
-        };
-        const auto view = form.content.activateView("hacker-elite:compact-map-surface", {
-            {"image_clip", {Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
-                if (hasImage) throw std::runtime_error("Repeated compact map image layer");
-                surfaceLayers.emplace_back(rect(args));
-                hasImage = true;
-                return {};
-            }},
-            {"route", {}, Nil, [&](Args) -> ScriptValue {
-                if (hasRoute) throw std::runtime_error("Repeated compact map route layer");
-                surfaceLayers.emplace_back(RouteLayer{});
-                hasRoute = true;
-                return {};
-            }},
-            {"border", {Integer, Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
-                surfaceLayers.emplace_back(SurfaceBorder{rect(args), packedColor(args[4]), packedColor(args[5])});
-                return {};
-            }},
-        }, ScriptLimits{.hostCalls = 9});
-        const std::array<ScriptValue, 4> facts{std::int64_t(bounds.w), std::int64_t(bounds.h), border, highlight};
-        if (!std::holds_alternative<std::monostate>(view->invoke("compose", facts)) || !hasImage || !hasRoute)
-            throw std::runtime_error("Incomplete compact map surface");
-    }
     void compose(SDL_Renderer &renderer, const ViewSource &source, int width) {
         using enum ScriptKind;
         using namespace ViewArguments;
@@ -212,7 +173,8 @@ struct CompactMap::State : std::enable_shared_from_this<State> {
             radius = number(a[2], 0, 8);
             (void)number(a[3], 0, 0xffffff);
             (void)number(a[4], 0, 0xffffff);
-            prepareSurface(a[3], a[4]);
+            surfaceLayers = ViewCanvas::prepareSurface(form.content, "hacker-elite:compact-map-surface",
+                                                       {bounds.w, bounds.h}, a.subspan(3, 2), "route");
             std::size_t bytes = 0;
             image.emplace(renderer, loadViewImage(source.resources, string(a[0]), 100, 0, bytes).scaled(bounds.w, bounds.h));
             return {};
@@ -366,21 +328,10 @@ void CompactMap::draw() {
     const auto &buttons = state.buttons;
     if (buttons.contains(state.surface)) {
         const bool highlighted = buttons.state(state.surface) != ButtonState::Normal;
-        for (const auto &layer : state.surfaceLayers) {
-            if (std::holds_alternative<RouteLayer>(layer)) {
-                if (const auto &style = state.routeView.style(); style && style->visible <= presentation.points.size())
-                    drawMapRoute(renderer, presentation.points, state.routeAnimation.pattern(), *style, state.radius);
-                continue;
-            }
-            ViewCanvas::SurfaceElement element;
-            if (const auto *clip = std::get_if<SDL_Rect>(&layer)) {
-                element = *clip;
-            } else {
-                const auto &stroke = std::get<SurfaceBorder>(layer);
-                element = ViewCanvas::PanelBorder{stroke.bounds, highlighted ? stroke.highlighted : stroke.normal};
-            }
-            ViewCanvas::drawSurface(renderer, *state.image, state.bounds, {}, std::span(&element, 1));
-        }
+        ViewCanvas::drawSurface(renderer, *state.image, state.bounds, {}, state.surfaceLayers, highlighted, [&] {
+            if (const auto &style = state.routeView.style(); style && style->visible <= presentation.points.size())
+                drawMapRoute(renderer, presentation.points, state.routeAnimation.pattern(), *style, state.radius);
+        });
     }
     if (presentation.connected && buttons.contains(state.strip)) {
         check(SDL_SetRenderClipRect(&renderer, &state.strip->bounds));

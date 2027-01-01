@@ -458,7 +458,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 throw std::runtime_error("Invalid expanded map surface");
             interval = number(a[7], 0, 60000);
             camera.emplace(box, selectCameraSettings(box));
-            surfaceDrawing = selectSurfaceDrawing(box);
+            surfaceDrawing = ViewCanvas::prepareSurface(form.content, "hacker-elite:expanded-map-surface", {box.w, box.h});
             surfaceImage.emplace(*renderer, loadViewImage(resources, string(a[1]), 100, images++, bytes),
                                  camera->scaledSize());
             surface = toolbar->registerControl(id, box);
@@ -1013,36 +1013,6 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         const std::array<ScriptValue, 3> facts{std::int64_t(model.speed),
             std::int64_t(now - lastAccess.value_or(now)), std::int64_t(accessInterval)};
         accessPoll.emplace(form.content, "hacker-elite:expanded-map-account-poll", facts);
-    }
-
-    std::vector<ViewCanvas::SurfaceElement> selectSurfaceDrawing(SDL_Rect bounds) const {
-        using enum ScriptKind;
-        using namespace ViewArguments;
-        using Args = std::span<const ScriptValue>;
-        std::vector<ViewCanvas::SurfaceElement> elements;
-        bool hasImage = false;
-        const auto rect = [&](Args args) -> SDL_Rect {
-            const auto x = number(args[0], 0, bounds.w - 1);
-            const auto y = number(args[1], 0, bounds.h - 1);
-            return {x, y, number(args[2], 1, bounds.w - x), number(args[3], 1, bounds.h - y)};
-        };
-        auto view = form.content.activateView("hacker-elite:expanded-map-surface", {
-            {"image_clip", {Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
-                if (hasImage)
-                    throw std::runtime_error("Expanded map surface requires one image clip");
-                elements.emplace_back(rect(args));
-                hasImage = true;
-                return {};
-            }},
-            {"border", {Integer, Integer, Integer, Integer, Integer}, Nil, [&](Args args) -> ScriptValue {
-                elements.emplace_back(ViewCanvas::PanelBorder{rect(args), packedColor(args[4])});
-                return {};
-            }},
-        }, ScriptLimits{.hostCalls = 9});
-        const std::array<ScriptValue, 2> facts{std::int64_t(bounds.w), std::int64_t(bounds.h)};
-        if (!std::holds_alternative<std::monostate>(view->invoke("compose", facts)) || !hasImage)
-            throw std::runtime_error("Incomplete expanded map surface drawing");
-        return elements;
     }
 
     WorldMapViewport::Settings selectCameraSettings(SDL_Rect bounds) const {

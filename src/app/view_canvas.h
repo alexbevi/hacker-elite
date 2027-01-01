@@ -104,9 +104,17 @@ public:
         SDL_Rect bounds;
         Rgb color;
     };
-    using SurfaceElement = std::variant<SDL_Rect, PanelBorder>;
+    struct SurfaceBorder {
+        SDL_Rect bounds;
+        Rgb normal, highlighted;
+    };
+    struct SurfaceOverlay {};
+    using SurfaceElement = std::variant<SDL_Rect, SurfaceBorder, SurfaceOverlay>;
+    static std::vector<SurfaceElement> prepareSurface(const ContentSet &content, std::string_view target, SDL_Point size,
+                                                     std::span<const ScriptValue> borderColors = {}, std::string_view overlay = {});
     static void drawSurface(SDL_Renderer &renderer, const ImageTexture &image, SDL_Rect bounds,
-                            SDL_Point imageOffset, std::span<const SurfaceElement> elements);
+                            SDL_Point imageOffset, std::span<const SurfaceElement> elements,
+                            bool highlighted = false, const std::function<void()> &overlay = {});
     struct Halo {
         float width;
         SDL_FColor inner, outer;

@@ -1131,8 +1131,52 @@ std::shared_ptr<const ImageTexture> ViewCanvas::panelBackground(SDL_Point size, 
     return texture;
 }
 
+std::vector<ViewCanvas::SurfaceElement> ViewCanvas::prepareSurface(const ContentSet &content, std::string_view target,
+                                                                  SDL_Point size, std::span<const ScriptValue> borderColors,
+                                                                  std::string_view overlay) {
+    using enum ScriptKind;
+    using namespace ViewArguments;
+    using Args = std::span<const ScriptValue>;
+    std::vector<SurfaceElement> elements;
+    bool hasImage = false;
+    bool hasOverlay = false;
+    const auto rect = [size](Args args) -> SDL_Rect {
+        const int x = number(args[0], 0, size.x - 1);
+        const int y = number(args[1], 0, size.y - 1);
+        return {x, y, number(args[2], 1, size.x - x), number(args[3], 1, size.y - y)};
+    };
+    const bool styledBorder = !borderColors.empty();
+    std::vector<ScriptHostFunction> hosts{
+        {"image_clip", std::vector(4, Integer), Nil, [&](Args args) -> ScriptValue {
+            if (std::exchange(hasImage, true)) throw std::runtime_error("Repeated surface image layer");
+            elements.emplace_back(rect(args));
+            return {};
+        }},
+        {"border", std::vector(styledBorder ? 6 : 5, Integer), Nil, [&](Args args) -> ScriptValue {
+            const auto normal = packedColor(args[4]);
+            elements.emplace_back(SurfaceBorder{rect(args), normal, styledBorder ? packedColor(args[5]) : normal});
+            return {};
+        }},
+    };
+    if (!overlay.empty()) {
+        hosts.push_back({std::string(overlay), {}, Nil, [&](Args) -> ScriptValue {
+            if (std::exchange(hasOverlay, true)) throw std::runtime_error("Repeated surface layer: " + std::string(overlay));
+            elements.emplace_back(SurfaceOverlay{});
+            return {};
+        }});
+    }
+    const auto view = content.activateView(target, std::move(hosts), ScriptLimits{.hostCalls = 9});
+    std::vector<ScriptValue> facts{std::int64_t(size.x), std::int64_t(size.y)};
+    facts.insert(facts.end(), borderColors.begin(), borderColors.end());
+    if (!std::holds_alternative<std::monostate>(view->invoke("compose", facts)) ||
+        !hasImage || (!overlay.empty() && !hasOverlay))
+        throw std::runtime_error("Incomplete surface drawing");
+    return elements;
+}
+
 void ViewCanvas::drawSurface(SDL_Renderer &renderer, const ImageTexture &image, SDL_Rect bounds,
-                             SDL_Point imageOffset, std::span<const SurfaceElement> elements) {
+                             SDL_Point imageOffset, std::span<const SurfaceElement> elements,
+                             bool highlighted, const std::function<void()> &overlay) {
     RenderState state(renderer);
     check(SDL_SetRenderDrawBlendMode(&renderer, SDL_BLENDMODE_NONE));
     const auto translate = [&](SDL_Rect rect) {
@@ -1144,10 +1188,13 @@ void ViewCanvas::drawSurface(SDL_Renderer &renderer, const ImageTexture &image, 
             SDL_Rect region;
             if (SDL_GetRectIntersection(&bounds, &requested, &region) && state.within(region))
                 image.draw(bounds.x - imageOffset.x, bounds.y - imageOffset.y, ImageDrawMode::Opaque);
-        } else {
-            const auto &stroke = std::get<PanelBorder>(element);
+        } else if (const auto *stroke = std::get_if<SurfaceBorder>(&element)) {
             if (state.within(bounds))
-                drawBorder(renderer, translate(stroke.bounds), stroke.color);
+                drawBorder(renderer, translate(stroke->bounds), highlighted ? stroke->highlighted : stroke->normal);
+        } else {
+            state.restoreClip();
+            overlay();
+            check(SDL_SetRenderDrawBlendMode(&renderer, SDL_BLENDMODE_NONE));
         }
     }
 }

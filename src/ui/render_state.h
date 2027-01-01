@@ -24,6 +24,8 @@ public:
         SDL_SetRenderDrawColorFloat(&_renderer, _r, _g, _b, _a);
     }
 
+    void restoreClip() { check(SDL_SetRenderClipRect(&_renderer, _clipped ? &_clip : nullptr)); }
+
     bool within(SDL_Rect bounds) {
         SDL_Rect result = bounds;
         if (_clipped && !SDL_GetRectIntersection(&_clip, &bounds, &result))
