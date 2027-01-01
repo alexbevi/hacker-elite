@@ -133,7 +133,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
                           SessionState offered, GeneratedOfferOrder order) {
     phase = "generated transfer uptake";
     constexpr std::string_view expiry = "offer-expiry";
-    constexpr auto uptake = WorldEventKind::NpcMissionDispatch;
+    constexpr std::string_view uptake = "npc-dispatch";
     constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
     constexpr auto day = 86400;
     const auto offer = offered.missionBoard->offers.front();
@@ -154,15 +154,15 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
     Fixture fixture(content, reader, home, std::move(offered));
     auto &game = fixture.game;
     auto &schedule = *game.state()->worldSchedule;
-    std::erase_if(schedule.events, [tied, expiry](const auto &event) {
+    std::erase_if(schedule.events, [tied, expiry, uptake](const auto &event) {
         return Test::matchesScheduledEvent(uptake)(event) || (tied && Test::matchesScheduledEvent(expiry)(event));
     });
     const auto deferred = dueDate + 1000000;
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
-    if (!tied) schedule.insertPack(dueDate - 1, Test::basePackEvent(worldEventKindName(uptake)));
+    if (!tied) schedule.insertPack(dueDate - 1, Test::basePackEvent(uptake));
     if (order == GeneratedOfferOrder::ExpiryFirst) schedule.insertPack(dueDate, Test::basePackEvent(expiry));
-    schedule.insertPack(dueDate, Test::basePackEvent(worldEventKindName(uptake)));
+    schedule.insertPack(dueDate, Test::basePackEvent(uptake));
     if (order == GeneratedOfferOrder::UptakeFirst) schedule.insertPack(dueDate, Test::basePackEvent(expiry));
     game.state()->loanInterestNext = deferred;
     auto expected = schedule;
@@ -209,7 +209,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
                 "Expiry-first sent the retired offer to an NPC");
         (void)expected.detachDue(dueDate + 1);
         expected.insertPack(dueDate + 7 * day, Test::basePackEvent(expiry));
-        expected.insertPack(dueDate + 28800, Test::basePackEvent(worldEventKindName(uptake)));
+        expected.insertPack(dueDate + 28800, Test::basePackEvent(uptake));
         require(assigned.worldSchedule == expected, "Expiry-first lost a recurring successor");
         reopen();
         sweep(dueDate + 7201);
@@ -229,7 +229,7 @@ void settleGeneratedOffer(const ContentSet &content, const Resources::Reader &re
                 "Uptake-first scheduled the attempt at the wrong deadline");
         (void)expected.detachDue(dueDate + 1);
         expected.insertPack(attemptDate, Test::basePackEvent(worldEventKindName(attempt), std::string(npcAttemptInvestigator(*event))));
-        expected.insertPack(dueDate + 28800, Test::basePackEvent(worldEventKindName(uptake)));
+        expected.insertPack(dueDate + 28800, Test::basePackEvent(uptake));
         expected.insertPack(dueDate + 7 * day, Test::basePackEvent(expiry));
         require(assigned.worldSchedule == expected, "Uptake-first lost its attempt or successor order");
     }
@@ -385,7 +385,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
     for(const auto name:{"default","refused"}) {
         phase=std::string(name)+(restart?"-restart":"-recurring");const auto content=std::string_view(name)=="default"?ContentSet::load({base},&icu):ContentSet::load({base,root/name},&icu);
         const auto step=[&](GameSession &game,const fs::path &home) {
-            auto &state=*game.state();auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
+            auto &state=*game.state();auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("npc-dispatch"));
             require(event!=state.worldSchedule->events.end(),"NPC uptake deadline missing");state.date=event->date+3;state.worldNextUpdate=0;
             auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);event=std::ranges::find_if(state.worldSchedule->events, isNpcAttemptEvent);
             require(event!=state.worldSchedule->events.end(),"NPC uptake omitted bank attempt");state.date=event->date+3;state.worldNextUpdate=0;

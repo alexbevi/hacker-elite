@@ -19,7 +19,7 @@ inline void verifyGeneratedOfferNpc(const ContentSet &content, const Resources::
     require(checkpoint.missionBoard && checkpoint.missionBoard->offers.size() == 1 && checkpoint.worldSchedule &&
                 checkpoint.npcWorld && checkpoint.population && checkpoint.companyWorld,
             "NPC uptake requires one generated offer and known actors and schedule");
-    constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
+    constexpr std::string_view dispatch = "npc-dispatch";
     constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
     const auto offer = checkpoint.missionBoard->offers.front();
     require(!offer.mission.npcPriority && offer.mission.paymentStatus == 0,
@@ -39,11 +39,11 @@ inline void verifyGeneratedOfferNpc(const ContentSet &content, const Resources::
     const auto eligibleDate = offer.date + 7 * 86400;
     const auto deferred = eligibleDate + 1000000;
     auto &schedule = *world.worldSchedule;
-    std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(dispatch)(event); });
+    std::erase_if(schedule.events, Test::matchesScheduledEvent(dispatch));
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
-    schedule.insertPack(eligibleDate - 1, Test::basePackEvent(worldEventKindName(dispatch)));
-    schedule.insertPack(eligibleDate, Test::basePackEvent(worldEventKindName(dispatch)));
+    schedule.insertPack(eligibleDate - 1, Test::basePackEvent(dispatch));
+    schedule.insertPack(eligibleDate, Test::basePackEvent(dispatch));
     world.loanInterestNext = deferred;
 
     const auto reopen = [&] {

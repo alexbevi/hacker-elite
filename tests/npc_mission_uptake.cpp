@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include "npc_trace_fixture.h"
 #include "game/computer_activity.h"
 #include "game/game_session.h"
@@ -174,7 +175,7 @@ void exercise(const ContentSet &content,const Resources::Reader &reader,const fs
         require(event!=expected.worldSchedule->events.end()&&event->date==attemptDate&&npcAttemptInvestigator(*event)==expected.findPerson(f.investigator)->name,
             "Attempt event captured the wrong owner or notification-relative date");
     }
-    const auto recurring=std::ranges::find_if(expected.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
+    const auto recurring=std::ranges::find_if(expected.worldSchedule->events, Test::matchesScheduledEvent("npc-dispatch"));
     require(recurring!=expected.worldSchedule->events.end()&&recurring->date==f.notified+(options.custom?28813:28800),
         "Uptake cadence used frame time or omitted a no-assignment successor");
     if(advance) {
@@ -255,7 +256,7 @@ void skipUptake(const ContentSet &content, const Resources::Reader &reader, cons
 
 void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path &base, const Resources::Reader &reader,
                   const fs::path &root) {
-    constexpr auto kind = WorldEventKind::NpcMissionDispatch;
+    constexpr std::string_view kind = "npc-dispatch";
     constexpr std::uint32_t period = 28800;
     const auto balance = [](const SessionState &state) {
         return std::get<OwnedFinancialAccount>(state.financial->banks[0].accounts.find(50)->value).balance;
@@ -279,21 +280,22 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
         const std::array notifications{due, due + gap};
         const auto owner = initial.findPerson(f.investigator)->name;
         quiet(content, initial, due);
-        initial.worldSchedule->insertPack(due + gap, Test::basePackEvent(worldEventKindName(kind)));
+        initial.worldSchedule->insertPack(due + gap, Test::basePackEvent(kind));
         const auto original = *initial.worldSchedule;
         const auto activitySource = source(content, reader);
         const SessionStorage storage(f.home);
 
+        const auto saveCheckpoint = [&](bool legacy) {
+            f.game.save(storage, content);
+            if (!legacy) return;
+            const auto saved = storage.load(f.profile, content);
+            require(saved.has_value(), "Paired NPC dispatch checkpoint is missing");
+            Test::writeLegacyRecurringRows(f.home / ("Agent.state" + std::to_string(saved->slot)),
+                                           saved->record, {kind});
+        };
         const auto reopen = [&](bool legacy = false) {
             const auto expected = *f.game.state();
-            if (legacy) {
-                for (auto &event : f.game.state()->worldSchedule->events) {
-                    if (!Test::matchesScheduledEvent(kind)(event)) continue;
-                    event.kind = kind;
-                    event.pack.reset();
-                }
-            }
-            f.game.save(storage, content);
+            saveCheckpoint(legacy);
             auto opening = prepareSession(storage, content, f.profile, {}, {}, nullptr, reader);
             require(opening.state()->sameWorld(expected), "Paired NPC uptake changed across reload");
             f.game.publish(opening, content);
@@ -313,7 +315,7 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
                     attemptDates.push_back(notifications[dispatched] + priorityDelay(expected));
             }
             const bool paired = dispatches == 2;
-            if (paired) f.game.save(storage, content);
+            if (paired) saveCheckpoint(true);
             auto change = f.game.prepareWorldUpdate();
             require(change.state().randomSeed == expected.state(), "Paired NPC dispatch consumed the wrong draws");
             if (paired) {
@@ -418,7 +420,7 @@ void pairedUptake(const IcuData &data, const ContentSet &content, const fs::path
             expected.events.erase(expected.events.begin(), expected.events.begin() + dispatched);
             for (std::size_t i = 0; i < dispatched; ++i) {
                 if (i < attemptDates.size()) expected.insertPack(attemptDates[i], Test::basePackEvent("npc-attempt", owner));
-                expected.insertPack(notifications[i] + period, Test::basePackEvent(worldEventKindName(kind)));
+                expected.insertPack(notifications[i] + period, Test::basePackEvent(kind));
             }
             const auto assignedCount = attemptDates.size();
             const auto &assigned = queue(state, f.investigator).missions;
@@ -715,7 +717,7 @@ struct GeneratedRecordOfferCase {
 void generatedRecordUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home,
                            const GeneratedRecordOfferCase &test) {
     constexpr std::uint32_t hour = 3600;
-    constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
+    constexpr std::string_view dispatch = "npc-dispatch";
     constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
     Fixture fixture(content, reader, home, {.empty = true});
     auto &game = fixture.game;
@@ -861,9 +863,9 @@ void admissionRace(const ContentSet &content, const Resources::Reader &reader, c
         require(state.account == acceptedAccount && state.missions == acceptedMissions &&
                 state.links == acceptedLinks && state.codes == acceptedCodes,
                 "Retry changed Player admission effects");
-        const auto successor = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
+        const auto successor = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("npc-dispatch"));
         require(successor != state.worldSchedule->events.end() && successor->date == f.notified + 28800 &&
-                    std::ranges::count_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch)) == 1 &&
+                    std::ranges::count_if(state.worldSchedule->events, Test::matchesScheduledEvent("npc-dispatch")) == 1 &&
                     std::ranges::none_of(state.worldSchedule->events, [](const auto &event) {
                         return isNpcAttemptEvent(event);
                     }),
@@ -877,7 +879,7 @@ void admissionRace(const ContentSet &content, const Resources::Reader &reader, c
     require(std::ranges::count_if(state.npcWorld->people, [id](const auto &person) {
         return std::ranges::any_of(person.missions, [id](const auto &mission) { return mission.id == id; });
     }) == 1, "NPC dispatch assigned the offer more than once");
-    const auto successor = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
+    const auto successor = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("npc-dispatch"));
     require(successor != state.worldSchedule->events.end() && successor->date == f.notified + 28800,
             "NPC dispatch omitted its successor");
     require(state.account == account && state.missions == missions && state.links == links && state.codes == codes,
@@ -939,7 +941,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
         const bool custom=std::string_view(name)=="custom";
         const auto content=custom?ContentSet::load({base,root/"custom"},&icu):ContentSet::load({base},&icu);
         const auto step=[&](GameSession &game,const fs::path &home) {
-            auto &state=*game.state();const auto notification=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
+            auto &state=*game.state();const auto notification=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("npc-dispatch"));
             require(notification!=state.worldSchedule->events.end(),"Saved recurring uptake phase is absent");
             state.date=notification->date+3;state.worldNextUpdate=0;
             auto prepared=game.prepareWorldUpdate();game.commitSecurity(prepared);game.save(SessionStorage(home),content);

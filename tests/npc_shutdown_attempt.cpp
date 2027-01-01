@@ -133,7 +133,7 @@ void live(const ContentSet &content,const Resources::Reader &reader,const fs::pa
     const auto saved=bytes(state,content);std::cout<<ContentDetail::sha256(std::string(saved.begin(),saved.end()))<<'\n';
 }
 void generatedUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home) {
-    constexpr auto uptake = WorldEventKind::NpcMissionDispatch;
+    constexpr std::string_view uptake = "npc-dispatch";
     constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
     auto initial = model(content);
     for (auto &owner : initial.npcWorld->people) {
@@ -161,12 +161,12 @@ void generatedUptake(const ContentSet &content, const Resources::Reader &reader,
     Fixture fixture(content, reader, home, std::move(offered));
     auto &game = fixture.game;
     auto &schedule = *game.state()->worldSchedule;
-    std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(uptake)(event); });
+    std::erase_if(schedule.events, Test::matchesScheduledEvent(uptake));
     const auto deferred = due + 1000000;
     for (auto &event : schedule.events) event.date = deferred;
     std::ranges::sort(schedule.events, {}, &WorldEvent::sequence);
-    schedule.insertPack(due - 1, Test::basePackEvent(worldEventKindName(uptake)));
-    schedule.insertPack(due, Test::basePackEvent(worldEventKindName(uptake)));
+    schedule.insertPack(due - 1, Test::basePackEvent(uptake));
+    schedule.insertPack(due, Test::basePackEvent(uptake));
     game.state()->loanInterestNext = deferred;
     const SessionStorage storage(home);
     const auto reopen = [&] {
@@ -233,7 +233,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
     for(const auto name:{"default","omitted"}) {
         const auto content=std::string_view(name)=="default"?ContentSet::load({base},&icu):ContentSet::load({base,root/name},&icu);
         const auto step=[&](GameSession &game,const fs::path &home) {
-            auto &state=*game.state();auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
+            auto &state=*game.state();auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("npc-dispatch"));
             require(event!=state.worldSchedule->events.end(),"Missing recurring uptake");state.date=event->date+3;state.worldNextUpdate=0;
             auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);event=std::ranges::find_if(state.worldSchedule->events, isNpcAttemptEvent);
             require(event!=state.worldSchedule->events.end(),"Uptake omitted shutdown attempt");state.date=event->date+3;state.worldNextUpdate=0;

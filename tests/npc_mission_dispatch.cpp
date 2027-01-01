@@ -186,7 +186,7 @@ void opening(const IcuData &data,const fs::path &base,const fs::path &root,const
         require(!state.npcWorld&&pending.state()->npcWorld==SessionNpcWorld{INT32_MIN,{{7,-7,{},{},{}},{9,-9,{},{},{}}}}&&
             !pending.state()->worldSchedule->events.empty()&&disk(home)==files,
             "Opening published status early or bypassed selected initialization");
-        require(std::ranges::count_if(pending.state()->worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch))==1 &&
+        require(std::ranges::count_if(pending.state()->worldSchedule->events, Test::matchesScheduledEvent("npc-dispatch"))==1 &&
             std::ranges::none_of(pending.state()->worldSchedule->events,[](const auto &event){return isNpcAttemptEvent(event);}),
             "Opening did not initialize exactly one uptake phase without attempting a mission");
         fs::create_directory(home/"Agent.state0");rejects([&]{session.publish(pending,custom);});
@@ -202,14 +202,14 @@ void opening(const IcuData &data,const fs::path &base,const fs::path &root,const
             migrating.state()->randomSeed==legacyRandom&&disk(home)==legacyFiles,
             "Restored missing NPC facts reran RNG, skipped selected migration or rewrote saved records");
         const auto &restoredQueue = migrating.state()->worldSchedule->events;
-        const auto dispatch = std::ranges::find_if(restoredQueue, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
+        const auto dispatch = std::ranges::find_if(restoredQueue, Test::matchesScheduledEvent("npc-dispatch"));
         require(dispatch != restoredQueue.end() && dispatch->date == migrating.state()->date + 17 &&
                     dispatch->sequence == session.state()->worldSchedule->nextSequence,
                 "Missing NPC dispatch did not use the restored cadence or preserve insertion order");
         const auto seedOff = ContentSet::load({base, root / "seed-off"}, &data);
         const auto declined = prepareSession(SessionStorage(home), seedOff, profile, {});
         require(std::ranges::none_of(declined.state()->worldSchedule->events,
-                    Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch)) &&
+                    Test::matchesScheduledEvent("npc-dispatch")) &&
                     declined.state()->worldSchedule == session.state()->worldSchedule &&
                     declined.state()->randomSeed == legacyRandom && disk(home) == legacyFiles,
                 "Selected NPC opening rule did not decline seeding or changed the saved queue or RNG");

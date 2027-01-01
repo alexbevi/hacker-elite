@@ -1205,7 +1205,7 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:npc-mission-dispatch-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(npc-mission-dispatch-contract PROPERTIES TIMEOUT 180)
     add_executable(npc-mission-uptake-contract tests/npc_mission_uptake.cpp)
-    target_link_libraries(npc-mission-uptake-contract PRIVATE hacker-elite-frontend)
+    target_link_libraries(npc-mission-uptake-contract PRIVATE hacker-elite-frontend miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets npc-mission-uptake-contract)
     add_test(NAME npc-mission-uptake-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/npc_mission_uptake.py"
         "$<TARGET_FILE:npc-mission-uptake-contract>" "${icu_data_file}" "${base_pack_source}"

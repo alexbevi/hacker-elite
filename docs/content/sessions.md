@@ -3669,8 +3669,9 @@ grant codes, create accounts, draw RNG, admit work or schedule attempts. Checked
 automatic/Contact assignment grants mission-owned codes through rememberCode.
 Recent-hack values retain signed int32 wrapping, including negative results.
 Body 28 adds optional [NPC status, queues, grants and named attempt events](npc.md#npc-status-queues-and-attempt-storage).
-Older records leave these facts unknown. Decoding never initializes status or
-assigns a pending mission.
+Older records leave these facts unknown. The reader converts typed NPC dispatch
+rows to named pack events, preserving their deadlines and insertion order.
+Decoding never initializes status or assigns a pending mission.
 Body 29 adds [typed account-change objectives](record-missions.md#account-change-objective-storage)
 for type-7 player assignments, offers and NPC queues. Earlier bodies reject type 7;
 their existing mission families decode without inventing an objective.

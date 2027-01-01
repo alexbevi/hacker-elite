@@ -3002,7 +3002,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         std::ranges::find(initial.hosts, Test::companyInternal, &SessionHost::address)->targetable = !financial;
         if (financial) prepareFramingBank(initial, investigatorId);
         auto &events = initial.worldSchedule->events;
-        for (const auto kind : {WorldEventKind::MissionGeneration, WorldEventKind::NpcMissionDispatch}) {
+        for (const auto kind : {"mission-generation", "npc-dispatch"}) {
             const auto event = std::ranges::find_if(events, Test::matchesScheduledEvent(kind));
             require(event != events.end(), "Missing framing fixture event");
             events.erase(event);

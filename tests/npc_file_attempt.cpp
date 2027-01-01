@@ -157,7 +157,7 @@ struct OneOptions {int kind=2;bool skipFormat=false,retain=false,named=false,bir
 
 void generatedFileUptake(const ContentSet &content, const Resources::Reader &reader, const fs::path &home,
                          bool theft) {
-    constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
+    constexpr std::string_view dispatch = "npc-dispatch";
     constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
     auto initial = fixture(content);
     for (auto &npc : initial.npcWorld->people) {
@@ -197,9 +197,9 @@ void generatedFileUptake(const ContentSet &content, const Resources::Reader &rea
     generated.date = cutoff;
     quiet(generated);
     auto &schedule = *generated.worldSchedule;
-    std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(dispatch)(event); });
-    schedule.insertPack(cutoff - 1, Test::basePackEvent(worldEventKindName(dispatch)));
-    schedule.insertPack(cutoff, Test::basePackEvent(worldEventKindName(dispatch)));
+    std::erase_if(schedule.events, Test::matchesScheduledEvent(dispatch));
+    schedule.insertPack(cutoff - 1, Test::basePackEvent(dispatch));
+    schedule.insertPack(cutoff, Test::basePackEvent(dispatch));
 
     Fixture saved(content, reader, home, std::move(generated));
     const SessionStorage storage(home);
@@ -557,7 +557,7 @@ void recurring(const IcuData &icu,const fs::path &base,const fs::path &root,cons
         phase=std::string(name)+(restart?"-recurring-restart":"-recurring");
         const bool custom=std::string_view(name)=="custom";const auto content=custom?ContentSet::load({base,root/"custom"},&icu):ContentSet::load({base},&icu);
         const auto step=[&](GameSession &game,const fs::path &home) {
-            auto &state=*game.state();auto due=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::NpcMissionDispatch));
+            auto &state=*game.state();auto due=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("npc-dispatch"));
             require(due!=state.worldSchedule->events.end(),"Uptake phase missing");state.date=due->date+3;state.worldNextUpdate=0;
             auto uptake=game.prepareWorldUpdate();game.commitSecurity(uptake);
             due=std::ranges::find_if(state.worldSchedule->events, isNpcAttemptEvent);require(due!=state.worldSchedule->events.end(),"Uptake omitted its file attempt");

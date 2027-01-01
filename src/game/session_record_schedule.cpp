@@ -14,7 +14,6 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::MissionGeneration: return "mission-generation";
     case WorldEventKind::PlotScene: return plotSceneEventName;
     case WorldEventKind::GatewayExchange: return gatewayExchangeEventName;
-    case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
     case WorldEventKind::NpcMissionAttempt: return npcAttemptEventName;
     case WorldEventKind::GatewaySeizure: return gatewaySeizureEventName;
     case WorldEventKind::GatewaySeizureWarning: return gatewaySeizureWarningEventName;
@@ -86,6 +85,7 @@ struct LegacyRecurringRow {
 constexpr LegacyRecurringRow legacyRecurringRows[]{
     {"offer-expiry", 12},
     {"security-reset", 19},
+    {"npc-dispatch", 28},
     {"mission-due-check", 48},
     {"recent-hack-check", 81},
     {"membership-fee", 82},
@@ -252,26 +252,27 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             const bool hardware = kind == hardwareWarningEventName || kind == hardwareInstallEventName;
             const bool plot = kind == plotSceneEventName;
             const bool exchange = kind == gatewayExchangeEventName;
-            fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == npcAttemptEventName ? "agent" : nullptr,
+            const bool npcAttempt = kind == npcAttemptEventName;
+            fields(item, {"kind", "date", "sequence"}, version >= 28 && npcAttempt ? "agent" : nullptr,
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
                 version >= 51 && robbery ? "robbery" : nullptr, version >= 64 && hardware ? "hardware" : nullptr,
                 version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
-                    WorldEventKind::NpcMissionDispatch, WorldEventKind::NpcMissionAttempt,
+                    WorldEventKind::NpcMissionAttempt,
                     WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
                     WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning, WorldEventKind::BankRobbery,
                     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall,
                     WorldEventKind::PlotScene, WorldEventKind::GatewayExchange})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
-            require(parsed && ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
-                     version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
+            require(parsed && (!npcAttempt || version >= 28) &&
+                    (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
                     (!hardware || version >= 64) && (!plot || version >= 98) && (!exchange || version >= 119) &&
                     item.at("sequence").is_number_unsigned());
             const auto scene = plot ? std::optional(plotSceneValue(item.at("plot"))) : std::nullopt;
             return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
-                *parsed == WorldEventKind::NpcMissionAttempt ? std::optional(string(item.at("agent"))) : std::nullopt,
+                npcAttempt ? std::optional(string(item.at("agent"))) : std::nullopt,
                 seizure ? std::optional(seizureValue(item.at("seizure"), version,
                     *parsed == WorldEventKind::GatewaySeizureWarning)) : std::nullopt,
                 legal ? std::optional(legalValue(item.at("legal"), version, arrest,

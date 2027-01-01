@@ -1736,7 +1736,7 @@ void verifyScheduledFaithTicks(Fixture &fixture) {
 
 void verifyFaithTiedWithNpcDispatch(const fs::path &root, const fs::path &data,
                                   const fs::path &base, const fs::path &font) {
-    constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
+    constexpr std::string_view dispatch = "npc-dispatch";
     constexpr auto attempt = WorldEventKind::NpcMissionAttempt;
     constexpr PlotScene faithTick{5, 5};
     constexpr PlotScene defeatScene{5, 6};
@@ -1759,14 +1759,14 @@ void verifyFaithTiedWithNpcDispatch(const fs::path &root, const fs::path &data,
 
         const auto due = state.date + 60;
         auto &schedule = *state.worldSchedule;
-        std::erase_if(schedule.events, [](const auto &event) { return Test::matchesScheduledEvent(dispatch)(event); });
+        std::erase_if(schedule.events, Test::matchesScheduledEvent(dispatch));
         for (auto &event : schedule.events) {
             event.date = std::max(event.date, due + 3600);
             if (isLoanInterestEvent(event)) state.loanInterestNext = event.date;
         }
         std::ranges::sort(schedule.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
         if (faithFirst) schedule.insertPlotScene(due, faithTick);
-        schedule.insertPack(due, Test::basePackEvent(worldEventKindName(dispatch)));
+        schedule.insertPack(due, Test::basePackEvent(dispatch));
         if (!faithFirst) schedule.insertPlotScene(due, faithTick);
         schedule.insertPlotScene(due + 900, defeatScene);
         auto expected = schedule;
@@ -1793,7 +1793,7 @@ void verifyFaithTiedWithNpcDispatch(const fs::path &root, const fs::path &data,
 
         (void)expected.detachDue(due + 1);
         if (faithFirst) expected.insertPlotScene(due + 181, faithTick);
-        expected.insertPack(due + 28800, Test::basePackEvent(worldEventKindName(dispatch)));
+        expected.insertPack(due + 28800, Test::basePackEvent(dispatch));
         if (!faithFirst) expected.insertPlotScene(due + 181, faithTick);
         const auto &after = *game.state();
         const std::vector<std::string> remaining = faithFirst ?

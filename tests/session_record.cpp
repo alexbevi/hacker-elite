@@ -104,12 +104,13 @@ void legacyRatings(Json &body) {
     if (state.contains("actor_world") && state["actor_world"].is_object())
         for (auto &mailbox : state["actor_world"]["mailboxes"]) mailbox.erase("ratings");
 }
-void useLegacyScheduleRows(SessionState &state) {
+void useLegacyScheduleRows(SessionState &state, bool keepNpcDispatch = false) {
+    if (!keepNpcDispatch) std::erase_if(state.worldSchedule->events, Test::matchesScheduledEvent("npc-dispatch"));
     for (auto &event : state.worldSchedule->events) {
         const auto kind = Test::legacyFixtureEventKind(event);
         if (kind == WorldEventKind::NpcMissionAttempt)
             event.agent = std::string(npcAttemptInvestigator(event));
-        else if (kind != WorldEventKind::LoanInterest && kind != WorldEventKind::NpcMissionDispatch &&
+        else if (kind != WorldEventKind::LoanInterest &&
                  !isGatewaySeizureKind(kind) && !isPersonLegalEvent(event))
             continue;
         event.kind = kind;
@@ -1642,7 +1643,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     {
         using namespace SessionRecordCodec;
         const std::array retired{std::pair{"offer-expiry", 12u}, std::pair{"security-reset", 19u},
-                                 std::pair{"mission-due-check", 48u},
+                                 std::pair{"npc-dispatch", 28u}, std::pair{"mission-due-check", 48u},
                                  std::pair{"recent-hack-check", 81u}, std::pair{"membership-fee", 82u},
                                  std::pair{"company-growth", 84u}};
         const auto row = [](std::string_view name, unsigned sequence) {
@@ -3432,7 +3433,7 @@ void actorRecords(SessionState state, const ContentSet &content) {
     changed.actorWorld->mailboxes[0].status.reset();
     changed.npcWorld.reset();
     changed.worldSchedule->events.erase(std::remove_if(changed.worldSchedule->events.begin(), changed.worldSchedule->events.end(),
-        [](const auto &event) { return event.kind == WorldEventKind::NpcMissionAttempt || event.kind == WorldEventKind::NpcMissionDispatch; }),
+        [](const auto &event) { return event.kind == WorldEventKind::NpcMissionAttempt; }),
         changed.worldSchedule->events.end());
     const auto unknown = decodeSessionRecord(encodeSessionRecord(changed, content), state.profile, content);
     require(!unknown.actorFacts(PlayerActor{})->status && !unknown.actorFacts(PersonActor{7})->status &&
@@ -3532,7 +3533,7 @@ void npcRecords(SessionState state, const ContentSet &content) {
             "Known empty NPC cohort was regenerated");
 
     Test::addNpcWorld(state);
-    useLegacyScheduleRows(state);
+    useLegacyScheduleRows(state, true);
     const auto bytes = encodeSessionRecord(state, content);
     const auto restored = decodeSessionRecord(bytes, state.profile, content);
     require(restored.sameWorld(state) && restored.npcWorld == state.npcWorld &&
@@ -3601,11 +3602,20 @@ void npcRecords(SessionState state, const ContentSet &content) {
         {"mission", body["state"]["npc_world"]["people"][0]["missions"][0]}, {"date", state.date},
         {"public_details", body["state"]["npc_world"]["people"][0]["missions"][0]["details"]},
         {"minimum_rating", 0}, {"accept_rating", -1}}); reject(forged);
+    auto legacy = body;
+    Test::convertToLegacyRecurringRows(legacy, {"npc-dispatch"});
+    auto body28 = legacy;
+    body28["version"] = 28;
+    legacyRatings(body28);
+    const auto migrated = decodeSessionRecord(wireFrame(body28), state.profile, content);
+    require(migrated.sameWorld(state) && encodeSessionRecord(migrated, content) == bytes,
+            "Body-28 NPC dispatch did not preserve the queue and RNG in the canonical record");
+
     // Older bodies reject both the domain and each event tag independently.
-    forged = body; forged["version"] = 27; legacyRatings(forged); reject(forged);
+    forged = body28; forged["version"] = 27; reject(forged);
     forged["state"].erase("npc_world"); reject(forged);
     forged["state"]["world_schedule"]["events"].erase(0); reject(forged);
-    auto legacy55=body;legacy55["version"]=55;
+    auto legacy55=legacy;legacy55["version"]=55;
     require(decodeSessionRecord(wireFrame(legacy55),state.profile,content).sameWorld(state),
             "Body-55 history changed without type-8 missions");
     for(unsigned owner=0;owner<3;++owner) {
@@ -3620,7 +3630,9 @@ void npcRecords(SessionState state, const ContentSet &content) {
         const auto bytes=encodeSessionRecord(stopped,content);const auto restored=decodeSessionRecord(bytes,stopped.profile,content);
         require(restored.sameWorld(stopped)&&encodeSessionRecord(restored,content)==bytes,
                 "Body-56 shutdown kind, raw target or offline fact changed during decoding");
-        auto wire=Json::parse(bytes.begin()+8,bytes.end()-4);wire["version"]=55;reject(wire);
+        auto wire=Json::parse(bytes.begin()+8,bytes.end()-4);
+        Test::convertToLegacyRecurringRows(wire, {"npc-dispatch"});
+        wire["version"]=55;reject(wire);
         wire["version"]=56;
         require(decodeSessionRecord(wireFrame(wire),stopped.profile,content).sameWorld(stopped),
                 "Body-56 shutdown history changed during conversion");

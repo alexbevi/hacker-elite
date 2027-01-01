@@ -2597,7 +2597,7 @@ SessionMission checkJuryAssignment(const SessionState &state, PersonId id, std::
 void verifyJuryOrdinaryNotifications(const ContentSet &content, const Resources::Reader &reader,
                                      SessionState checkpoint, std::uint32_t deadline) {
     constexpr PlotScene jury{4, 8}, research{4, 3};
-    constexpr auto dispatch = WorldEventKind::NpcMissionDispatch;
+    constexpr std::string_view dispatch = "npc-dispatch";
     constexpr std::uint32_t hour = 3600;
     for (auto &person : checkpoint.population->people) person.targetable = false;
     for (auto &company : checkpoint.companyWorld->companies) company.mailboxTargetable = false;
