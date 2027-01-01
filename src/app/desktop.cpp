@@ -74,6 +74,7 @@ struct TaskWindowRouteFacts {
 
 struct TaskWindowPresentation {
     TaskHandle handle;
+    TaskWindowKind kind;
     std::uint32_t now;
     std::string target;
     bool reopening;
@@ -6856,33 +6857,26 @@ void Desktop::presentVoiceAnalyser(TaskHandle task, std::uint32_t now, std::stri
             return voice && voice->current() ? voice->preparePlayback(action, name) : nullptr;
         }, std::move(target), accepted == _viewSources.end() ? nullptr : accepted->second));
 }
-void Desktop::presentIpLookup(TaskHandle task, std::uint32_t now, std::string target) {
-    const auto publish = [this](const SessionState &preview, const std::function<void()> &commit) {
-        if (!live())
-            throw std::logic_error("IP Lookup requires a live Desktop");
-        if (preview.messages != _session->state()->messages) {
-            auto notifications = prepareWorldPresentation(preview);
-            commit();
-            if (notifications) _notifications->publishChange(*notifications);
-            return;
-        }
-        const auto *links = linksPage();
-        if (!links || links->form().operation != LinkSource::saved || _session->state()->links == preview.links) {
-            commit();
-            return;
-        }
-        ButtonManager::Replacement replacement(_buttons, links->registrations());
-        auto next = prepareLinks(preview);
+void Desktop::publishIpLookupWorld(const SessionState &preview, const std::function<void()> &commit) {
+    if (!live())
+        throw std::logic_error("IP Lookup requires a live Desktop");
+    if (preview.messages != _session->state()->messages) {
+        auto notifications = prepareWorldPresentation(preview);
         commit();
-        _remotePage.install(std::move(next)).start();
-        replacement.commit(ButtonManager::Replacement::Interaction::Retain);
-        remotePagePublished("world");
-    };
-    const auto accepted = _viewSources.find(target);
-    _taskWindows.add(std::make_unique<CanvasTaskWindow>(
-        *_renderer, *_shared, _buttons, _messages, task, now, std::move(target),
-        accepted == _viewSources.end() ? nullptr : accepted->second,
-        ipLookupInput(*_shared, *_session, task, publish), taskWindowActions(task)));
+        if (notifications) _notifications->publishChange(*notifications);
+        return;
+    }
+    const auto *links = linksPage();
+    if (!links || links->form().operation != LinkSource::saved || _session->state()->links == preview.links) {
+        commit();
+        return;
+    }
+    ButtonManager::Replacement replacement(_buttons, links->registrations());
+    auto next = prepareLinks(preview);
+    commit();
+    _remotePage.install(std::move(next)).start();
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    remotePagePublished("world");
 }
 namespace {
 CanvasTaskWindow::Rows directoryRows(GameSession &session, TaskHandle task) {
@@ -7058,27 +7052,42 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
             throw std::runtime_error("Invalid task window presenter binding");
 
         using enum TaskWindowKind;
+        struct CanvasSource {
+            TaskWindowKind kind;
+            CanvasTaskWindow::Model (*observe)(Desktop &, TaskHandle);
+        };
+        static constexpr CanvasSource canvasSources[]{
+            {AgentDirectory, [](Desktop &desktop, TaskHandle handle) -> CanvasTaskWindow::Model {
+                return directoryRows(*desktop._session, handle);
+            }},
+            {RevelationTracker, [](Desktop &desktop, TaskHandle handle) -> CanvasTaskWindow::Model {
+                return trackerReport(*desktop._session, handle);
+            }},
+            {IpLookup, [](Desktop &desktop, TaskHandle handle) -> CanvasTaskWindow::Model {
+                return ipLookupInput(*desktop._shared, *desktop._session, handle,
+                    [&desktop](const SessionState &preview, const std::function<void()> &commit) {
+                        desktop.publishIpLookupWorld(preview, commit);
+                    });
+            }},
+        };
+        static constexpr auto canvasSource = [](TaskWindowKind kind) -> const CanvasSource * {
+            const auto source = std::ranges::find(canvasSources, kind, &CanvasSource::kind);
+            return source == std::end(canvasSources) ? nullptr : source;
+        };
+        constexpr std::string_view canvasAdapter = "canvas-task";
         static constexpr TaskWindowPresenter presenters[]{
             taskPresenter<&Desktop::presentVoiceAnalyser, VoiceAnalyser>("voice-analyser"),
-            taskPresenter<&Desktop::presentIpLookup, IpLookup>("ip-lookup"),
-            {"agent-directory", acceptsWindowKind<AgentDirectory>,
+            {canvasAdapter, [](const GameSession &, const TaskRecord &record) {
+                    return canvasSource(record.window) != nullptr;
+                },
                 [](Desktop &desktop, TaskWindowPresentation request) {
+                    auto model = canvasSource(request.kind)->observe(desktop, request.handle);
                     const auto accepted = desktop._viewSources.find(request.target);
                     desktop._taskWindows.add(std::make_unique<CanvasTaskWindow>(
                         *desktop._renderer, *desktop._shared, desktop._buttons, desktop._messages, request.handle,
                         request.now, std::move(request.target),
                         accepted == desktop._viewSources.end() ? nullptr : accepted->second,
-                        directoryRows(*desktop._session, request.handle), desktop.taskWindowActions(request.handle)));
-                }},
-            {"revelation-tracker", acceptsWindowKind<RevelationTracker>,
-                [](Desktop &desktop, TaskWindowPresentation request) {
-                    const auto accepted = desktop._viewSources.find(request.target);
-                    desktop._taskWindows.add(std::make_unique<CanvasTaskWindow>(
-                        *desktop._renderer, *desktop._shared, desktop._buttons, desktop._messages, request.handle,
-                        request.now, std::move(request.target),
-                        accepted == desktop._viewSources.end() ? nullptr : accepted->second,
-                        trackerReport(*desktop._session, request.handle),
-                        desktop.taskWindowActions(request.handle)));
+                        std::move(model), desktop.taskWindowActions(request.handle)));
                 }},
             taskPresenter<&Desktop::presentSecurityBypass, SecurityBypass>("security-bypass"),
             taskPresenter<&Desktop::presentProgressTool, ProgressTool>("progress-tool"),
@@ -7108,7 +7117,8 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
                 }},
         };
         const auto &[presenter, capability] = *binding;
-        const auto adapter = std::ranges::find(presenters, presenter, &TaskWindowPresenter::name);
+        const auto name = presenter == kind && canvasSource(task->window) ? canvasAdapter : std::string_view(presenter);
+        const auto adapter = std::ranges::find(presenters, name, &TaskWindowPresenter::name);
         if (adapter == std::end(presenters) || !adapter->accepts(*_session, *task))
             throw std::runtime_error("Unavailable task window presenter");
 
@@ -7135,7 +7145,7 @@ void Desktop::presentTaskWindow(TaskHandle handle, std::uint32_t now, TaskWindow
         std::string windowCapability(capability);
         const auto accepted = _viewSources.find(target);
         auto actionSelection = accepted == _viewSources.end() ? nullptr : accepted->second;
-        adapter->present(*this, {handle, now, std::move(target), reopening});
+        adapter->present(*this, {handle, task->window, now, std::move(target), reopening});
         if (auto *installed = _taskWindows.find(handle)) {
             installed->setRouting(std::move(windowCapability), std::move(role));
             installed->setActionSelection(std::move(actionSelection));

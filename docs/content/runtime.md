@@ -3071,10 +3071,12 @@ receives `select(title, phase, visible, kind)` with the native kind from the
 Tasks without a window kind remain available in the CPU list. The phase is
 `launch`, `reopen` from the CPU panel, or `attach` after a page publication.
 Return a compatible native presenter ID or an empty string to leave the
-window alone. The default policy selects `file-tool` for file and log tools
-and `gateway-device` for the two gateway device kinds. Single-purpose
-presenter IDs match their task kind. Older views can still return the task
-kind to use the corresponding shared presenter.
+window alone. The default policy selects `file-tool` for file and log tools,
+`gateway-device` for the two gateway device kinds, and `canvas-task` for
+Agent Directory, Revelation Tracker and IP Lookup or Probe. The canvas
+presenter supplies the live task's checked row, report or editor model.
+Single-purpose presenter IDs match their task kind. Returning a task kind
+continues to resolve the corresponding shared presenter.
 
 The selected native adapter checks the live task before Desktop requests a
 layout or touches a window. Each adapter owns the check for the task data it

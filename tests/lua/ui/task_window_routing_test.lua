@@ -15,7 +15,7 @@ local function presenter_binding()
   for kind, adapter in pairs({
     ["file-copier"] = "file-tool", ["log-modifier"] = "file-tool", defrag = "file-tool",
     ["motion-sensor"] = "gateway-device", ["self-destruct"] = "gateway-device",
-    ["ip-lookup"] = "ip-lookup",
+    ["ip-lookup"] = "canvas-task", ["agent-directory"] = "canvas-task", ["revelation-tracker"] = "canvas-task",
   }) do
     local capability = adapter == "gateway-device" and "gateway.device" or kind
     host.expect_strings("command", adapter, capability)
@@ -35,7 +35,9 @@ local function presenter()
                          "log-deleter", "log-undeleter", "log-modifier"}) do
     assert(select_presenter("Tool", "attach", false, kind) == "file-tool")
   end
-  assert(select_presenter("Tool", "reopen", true, "ip-lookup") == "ip-lookup")
+  for _, kind in ipairs({"agent-directory", "revelation-tracker", "ip-lookup"}) do
+    assert(select_presenter("Tool", "reopen", true, kind) == "canvas-task")
+  end
   assert(select_presenter("Unknown", "launch", false, "") == "")
   return nil
 end

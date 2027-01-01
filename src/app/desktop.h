@@ -472,7 +472,7 @@ private:
     void serviceAnalysisTarget(const LocalFormPane::TargetRequest &target, std::uint32_t now);
     void serviceAnalysisTargetRequest(std::uint32_t now);
     void publishGatewayDestruction(SessionSecurityChange &change);
-    void presentIpLookup(TaskHandle task, std::uint32_t now, std::string target);
+    void publishIpLookupWorld(const SessionState &preview, const std::function<void()> &commit);
     void presentDecypher(TaskHandle task, std::uint32_t now, std::string target);
     void presentTraceTracker(TaskHandle task, std::uint32_t now, std::string target);
     void presentProgressTool(TaskHandle task, std::uint32_t now, std::string target);

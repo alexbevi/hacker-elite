@@ -208,6 +208,20 @@ end}
         folder = view_pack(root, manifest["version"], name, lookup_view, messages)
         (folder / "layout.lua").write_text(layout, encoding="utf-8")
 
+    legacy_adapter = root / "software-lookup-view"
+    adapter_manifest = json.loads((legacy_adapter / "manifest.json").read_text(encoding="utf-8"))
+    adapter_manifest["views"]["legacy-adapter"] = {
+        "script": "adapter.lua", "replaces": "hacker-elite:task-window-presenter-binding",
+    }
+    write_json(legacy_adapter / "manifest.json", adapter_manifest)
+    (legacy_adapter / "adapter.lua").write_text("""
+return {resolve = function(kind, requested)
+  assert(kind == "ip-lookup" and requested == "canvas-task")
+  host.command("ip-lookup", kind)
+  return nil
+end}
+""", encoding="utf-8")
+
     lookup_reload = view_pack(root, manifest["version"], "software-lookup-reload", lookup_view)
     lookup_manifest = json.loads((lookup_reload / "manifest.json").read_text(encoding="utf-8"))
     updated = (lookup.replace('id("display")', 'id("address")')

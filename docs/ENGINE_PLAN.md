@@ -209,7 +209,7 @@ game needs the remaining ports described below.
 
 | Audited native group | Nonblank lines | Migration boundary |
 | --- | ---: | --- |
-| Agent Directory, Revelation Tracker and IP Lookup windows | 598 | Remove the dedicated canvas and task lifecycles. Preserve immutable row snapshots, report and editable field support, and checked command publication through shared hosts. |
+| Agent Directory, Revelation Tracker and IP Lookup windows | 598 | Continue moving the task declarations and model bindings behind the shared canvas presenter. Preserve immutable row snapshots, report and editable field support, and checked command publication. |
 | Voice Analyser, gateway device, security bypass, password breaker and file-tool windows | 3,273 | Consolidate per-window construction, routing and update loops. Retain native media, input and atomic file operations behind shared bindings. |
 | Trace Tracker, progress tool and Decypher panel drivers | 521 | Retire tool-specific presentation dispatch after the common panel can consume pack-selected views and semantic task updates. |
 | Task panel, progress view, canvas, task window interface and text input | 3,004 | Reuse focus, input composition, canvas commands and publication. Move remaining game vocabulary out of these shared mechanisms. |
