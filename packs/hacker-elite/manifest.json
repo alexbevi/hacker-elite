@@ -177,6 +177,7 @@
     "pack-mission-deadline-rule-v1",
     "world-housekeeping-v1",
     "world-news-retention-v1",
+    "board-retention-selection-v1",
     "world-log-bank-retention-v1",
     "pack-board-housekeeping-v2",
     "pack-board-housekeeping-v3",
@@ -3044,6 +3045,14 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 65536
+      }
+    },
+    "missions.retention-policy": {
+      "script": "src/game/missions/retention_policy.lua",
+      "state_schema": null,
+      "limits": {"heap_bytes": 1048576, "instructions": 12000, "host_calls": 4},
+      "exports": {
+        "select": {"function": "select", "arguments": [], "result": "nil"}
       }
     },
     "missions.log-bank-retention": {

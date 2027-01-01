@@ -538,6 +538,7 @@
   "world-dispatch-update-v1": ["behaviors-v1"],
   "world-dispatch-cutoff-v1": ["world-dispatch-update-v1"],
   "world-housekeeping-v1": ["mission-expiry-v1"],
+  "board-retention-selection-v1": ["world-housekeeping-v1"],
   "world-news-selection-v1": ["world-housekeeping-v1"],
   "world-news-retention-v1": ["behaviors-v1"],
   "world-log-selection-v1": ["world-housekeeping-v1"],

@@ -360,6 +360,32 @@ end
             (folder / "scripts/retention.lua").write_text(
                 f"return {{expire = function({arguments})\n    {body}\n    return nil\nend}}\n", encoding="utf-8")
 
+    for label in ("selected", "rejected"):
+        name = f"{label}-both-retention"
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = f"org.example.{name}"
+        pack["dependencies"] = {"hacker-elite": model["version"]}
+        pack["requires"].extend(["mission-expiry-v1", "world-housekeeping-v1", "board-retention-selection-v1",
+                                 "world-log-bank-retention-v1", "world-news-retention-v1"])
+        pack["behaviors"] = {
+            key: dict(model["behaviors"][target], script=f"scripts/{key}.lua")
+            for key, target in (("selection", "missions.retention-policy"), ("logs", "missions.log-bank-retention"),
+                                ("news", "missions.news-retention"))
+        }
+        pack["replacements"] = {"hacker-elite:missions.retention-policy": "selection"}
+        write_json(folder / "manifest.json", pack)
+        owner = pack["id"]
+        (folder / "scripts/selection.lua").write_text(f"""
+local function select()
+    host.bind("{owner}:logs", "{owner}:news")
+    return nil
+end
+return {{select = select}}
+""", encoding="utf-8")
+        shutil.copyfile(root / "selected-log-retention/scripts/retention.lua", folder / "scripts/logs.lua")
+        shutil.copyfile(root / f"{label}-news-retention/scripts/retention.lua", folder / "scripts/news.lua")
+
     log_variants = {
         'selected-logs': expiry_script(selected_logs + native_offers_and_news + "return nil"),
         'invalid-log-index': expiry_script('host.expire_log_bank(host.log_bank_count() + 1, now); return nil'),

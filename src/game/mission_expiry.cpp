@@ -134,6 +134,12 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
                 return {};
             }}
         };
+        std::array<std::string, 2> retentionRules;
+        const auto selectRetention = [&] {
+            if (retentionRules.front().empty())
+                selectPackPolicyTargets(*_content, "hacker-elite:missions.retention-policy",
+                                        "board-retention-selection-v1", retentionRules, _cancellation);
+        };
         const auto provider = expiryProvider(*_content, target);
         if (provider.requirements.contains("world-housekeeping-v1")) {
             if (state.companyWorld) {
@@ -146,7 +152,8 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
                     require(!bulkLogsRequested && plan._logCutoffs.empty(), "Conflicting log housekeeping request");
                     bulkLogsRequested = true;
                     decltype(plan._logCutoffs) cutoffs;
-                    invokeCheckedPackEffect(*_content, "hacker-elite:missions.log-bank-retention",
+                    selectRetention();
+                    invokeCheckedPackEffect(*_content, retentionRules[0],
                                             "world-log-bank-retention-v1", logBindings(cutoffs, false),
                                             _cancellation, args);
                     plan._logCutoffs = std::move(cutoffs);
@@ -158,7 +165,8 @@ MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_
                     require(!bulkNewsRequested && plan._newsRemovals.empty(), "Conflicting news housekeeping request");
                     bulkNewsRequested = true;
                     using enum ScriptKind;
-                    constexpr auto retentionTarget = "hacker-elite:missions.news-retention";
+                    selectRetention();
+                    const auto &retentionTarget = retentionRules[1];
                     const auto selected = _content->behavior(retentionTarget);
                     const auto &exports = selected.declaration.exports;
                     const auto expire = exports.find("expire");

@@ -799,6 +799,16 @@ code.
 The owning `offer-expiry` event registers the
 [board-housekeeping effect](sessions.md#event-board-housekeeping).
 
+The [retention selector](../../packs/hacker-elite/src/game/missions/retention_policy.lua)
+`hacker-elite:missions.retention-policy` requires `board-retention-selection-v1`
+and exports stateless `select() -> nil`. It runs on the first bulk retention
+request of each event and calls `host.bind(logRule, newsRule)` once. Bare IDs
+refer to Hacker Elite. Qualified IDs can name its behaviors or those of the
+selector provider. Both bulk operations share this selection for the event.
+The bundled selector chooses the rules below, including any explicit
+replacements for those rules. A selector or retention failure discards the
+world update and its queue changes.
+
 Providers declaring `world-log-selection-v1` alongside
 `world-housekeeping-v1` can inspect captured computer log banks during
 `expire` and choose a signed cutoff for each bank:
@@ -814,7 +824,7 @@ bank has no index. The host rejects duplicate and out-of-range selections and
 compacts selected banks in place, removing visible and original pairs whose
 visible date is strictly below the requested cutoff. The bundled housekeeping
 rule and earlier providers call `expire_logs(cutoff: integer) -> nil` once
-instead of selecting individual banks. It invokes
+instead of selecting individual banks. By default it invokes
 [`hacker-elite:missions.log-bank-retention`](../../packs/hacker-elite/src/game/missions/log_bank_retention.lua).
 The selected stateless rule requires `world-log-bank-retention-v1`, exports
 `run(cutoff) -> nil`, and uses the same bank operations above. The bundled
@@ -834,7 +844,7 @@ The host rejects duplicate and out-of-range selections and preserves survivor
 order. An unknown archive has count zero and stays unknown.
 The bundled housekeeping rule and earlier providers call
 `expire_news(cutoff: integer, keep_first: boolean)` once instead of selecting
-individual entries. That operation invokes
+individual entries. By default it invokes
 [`hacker-elite:missions.news-retention`](../../packs/hacker-elite/src/game/missions/news_retention.lua).
 The selected stateless rule requires `world-news-retention-v1`, exports
 `expire(cutoff, keep_first) -> nil` and uses the same checked archive

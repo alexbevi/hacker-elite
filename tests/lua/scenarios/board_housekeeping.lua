@@ -59,10 +59,22 @@ local function verify_log_retention()
     return nil
 end
 
+local function verify_retention_selection()
+    host.retain("both", false, false)
+    assert(host.retained_headlines() == "First report\nCurrent report\n")
+    assert(host.retained_public_logs() == 5)
+    assert(host.matches_housekeeping("both", false), "Selection changed the saved queue or unrelated effects")
+
+    host.retain("both", false, true)
+    assert(host.matches_housekeeping("both", true), "Rejected news retention published the selected log cleanup")
+    return nil
+end
+
 return {
     verify = verify,
     verify_registration = verify_registration,
     verify_log_selection = verify_log_selection,
     verify_news_retention = verify_news_retention,
     verify_log_retention = verify_log_retention,
+    verify_retention_selection = verify_retention_selection,
 }

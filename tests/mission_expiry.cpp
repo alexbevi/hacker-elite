@@ -595,7 +595,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
         {"matches_selected_world", {}, Boolean, [&](auto) { return selectedWorld.sameWorld(expectedSelection); }},
         {"retain", {String, Boolean, Boolean}, Nil, [&](auto args) -> ScriptValue {
             const auto &kind = std::get<std::string>(args[0]);
-            require(kind == "log" || kind == "news", "Unknown housekeeping fixture");
+            require(kind == "log" || kind == "news" || kind == "both", "Unknown housekeeping fixture");
             const bool older = std::get<bool>(args[1]);
             const bool rejected = std::get<bool>(args[2]);
             const auto name = (rejected ? "rejected-" : "selected-") + kind + "-retention";
@@ -616,7 +616,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
         {"matches_housekeeping", {String, Boolean}, Boolean, [&](auto args) {
             if (std::get<bool>(args[1])) return retained->sameWorld(*pending.state());
             if (std::get<std::string>(args[0]) == "log") return retained->sameWorld(expectedSelection);
-            auto expectedWorld = reference;
+            auto expectedWorld = std::get<std::string>(args[0]) == "both" ? expectedSelection : reference;
             expectedWorld.news = retained->news;
             return retained->sameWorld(expectedWorld);
         }},
@@ -641,6 +641,7 @@ void pairedHousekeeping(const IcuData &data, const fs::path &base, const fs::pat
     registration.invoke("verify_log_selection");
     registration.invoke("verify_news_retention");
     registration.invoke("verify_log_retention");
+    registration.invoke("verify_retention_selection");
     const auto defer = ContentSet::load({base, root / "offer-handler-defer"}, &data);
     const auto deferred = replay(defer);
     auto deferredQueue = *reference.worldSchedule;
