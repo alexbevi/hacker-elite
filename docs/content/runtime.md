@@ -1226,6 +1226,16 @@ Pane-targeted F5 resolves the captured form ID against its registration. The
 open pane requires its original snapshot. A conflicting declaration rejects
 reload and keeps the current controls.
 
+When preparing a registered local pane, the [retention policy](../../packs/hacker-elite/src/app/desktop/pane_retention.lua)
+receives `handle(operation, snapshot)` in the selected content. Return `draft`
+for a `mail-draft` snapshot, `memory` for `gateway-files`, or `discard` for
+any snapshot. The bundled policy retains the composer fields and Memory
+viewport. The host validates the choice before replacing the pane and uses
+it during ordinary retirement or replacement by another pane of the same
+kind. `discard` keeps the last accepted session draft or cached viewport.
+The choice lives with the open pane through layout reloads. Save and Send
+continue to use their own draft publication rules.
+
 [`hacker-elite:desktop-overlay-form`](../../packs/hacker-elite/src/app/desktop/overlay_form.lua)
 receives `handle(destination, overlay)` when opening the launcher or
 Gateway layout. The overlay argument is the current `compact`, `expanded`,

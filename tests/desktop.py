@@ -537,6 +537,10 @@ return {{open = empty, compose = empty, handle = handle}}
 def request_order_fixtures(root, base):
     from view_fixture import view_imports, view_pack
 
+    retention = view_pack(root, "0.1.0", "pane-retention", "desktop-pane-retention")
+    source = Path(__file__).parent / "fixtures/desktop-pane-retention.lua"
+    (retention / "layout.lua").write_bytes(source.read_bytes())
+
     for name, order in (
         ("shell-notifications-first", "logoff notifications lan-view connection-analysis toolbar compact-map expanded-map"),
         ("shell-invalid-order", "logoff notifications lan-view connection-analysis toolbar compact-map"),

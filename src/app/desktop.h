@@ -434,7 +434,6 @@ private:
     std::string selectDesktopForm(std::string_view policy, std::string_view kind, std::string_view context) const;
     std::shared_ptr<const ContentSet> toolbarFormSource(std::string_view operation) const;
     void showSoftware(std::string_view requested, std::string_view overlay);
-    void retireLocal();
     std::pair<std::unique_ptr<LocalFormPane>, LocalPane::Phase> prepareNotification(
         NotificationIdentity entry, std::string_view currentPane, const SessionState *candidate = nullptr);
     void installNotification(NotificationIdentity entry, std::string_view currentPane);
@@ -693,31 +692,41 @@ private:
     void drawTutorialHints();
     class ActiveLocalPane {
     public:
+        using Retain = std::function<void(LocalFormPane &)>;
+
         explicit operator bool() const { return bool(_pane); }
-        template <typename Pane>
-        Pane *get() const { return dynamic_cast<Pane *>(_pane.get()); }
+        LocalFormPane *get() const { return _pane.get(); }
         LocalPane *get(LocalPane::Phase phase) const {
             return _phase == phase ? _pane.get() : nullptr;
         }
-        void install(std::unique_ptr<LocalPane> pane, LocalPane::Phase phase) {
+        void install(std::unique_ptr<LocalFormPane> pane, LocalPane::Phase phase, Retain retain = {}) {
             _pane = std::move(pane);
             _phase = phase;
+            _retain = std::move(retain);
         }
+        bool retainsState() const { return bool(_retain); }
+        void retire();
         const std::optional<PlaySound> &closeSound(const std::optional<PlaySound> &fallback) const;
-        void reset() { _pane.reset(); }
+        void reset() {
+            _retain = {};
+            _pane.reset();
+        }
         std::vector<std::shared_ptr<Button>> registrations() const;
         void draw();
         bool animating() const;
 
     private:
-        std::unique_ptr<LocalPane> _pane;
+        std::unique_ptr<LocalFormPane> _pane;
         LocalPane::Phase _phase = LocalPane::Phase::AfterLayout;
+        Retain _retain;
     };
+    ActiveLocalPane::Retain selectPaneRetention(const ContentSet &content, std::string_view operation,
+                                               std::string_view snapshot);
     LocalFormPane *financePane() const {
         auto *pane = localFormPane();
         return pane && pane->isFinance() ? pane : nullptr;
     }
-    LocalFormPane *localFormPane() const { return _localPane.get<LocalFormPane>(); }
+    LocalFormPane *localFormPane() const { return _localPane.get(); }
     LocalFormPane *analysisPane() const {
         auto *pane = localFormPane();
         return pane && pane->isConnectionAnalysis() ? pane : nullptr;

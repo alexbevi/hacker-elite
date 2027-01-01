@@ -6,6 +6,7 @@ local function cases()
     host.test("replacement", "hacker-elite:desktop-panes", "alternate-panes")
     host.test("pane_forms", "hacker-elite:desktop-pane-form", "")
     host.test("pane_phases", "hacker-elite:desktop-pane-phase", "")
+    host.test("pane_retention", "hacker-elite:desktop-pane-retention", "")
     host.test("gateway_loss_pane", "hacker-elite:gateway-loss-pane", "")
     host.test("overlay_forms", "hacker-elite:desktop-overlay-form", "")
     host.test("reader_forms", "hacker-elite:notification-reader-form", "")
@@ -108,6 +109,15 @@ local function gateway_loss_pane()
     return nil
 end
 
+local function pane_retention()
+    assert(host.decision_two_strings(composer, "mail-draft") == "draft")
+    assert(host.decision_two_strings("fixture:composer", "mail-draft") == "draft")
+    assert(host.decision_two_strings(memory, "gateway-files") == "memory")
+    assert(host.decision_two_strings(hardware, "gateway-hardware") == "discard")
+    assert(host.decision_two_strings("fixture:form", "") == "discard")
+    return nil
+end
+
 local function overlay_forms()
     assert(host.step_text("handle", launcher, "compact") == launcher)
     assert(host.step_text("handle", launcher, "layout") == launcher)
@@ -183,7 +193,8 @@ end
 
 return {
     cases = cases, entry = entry, navigation = navigation, overlays = overlays,
-    replacement = replacement, pane_forms = pane_forms, pane_phases = pane_phases, overlay_forms = overlay_forms,
+    replacement = replacement, pane_forms = pane_forms, pane_phases = pane_phases, pane_retention = pane_retention,
+    overlay_forms = overlay_forms,
     gateway_dialog = gateway_dialog, gateway_open = gateway_open, gateway_tutorial = gateway_tutorial,
     lan_view_request = lan_view_request, reader_forms = reader_forms, map_forms = map_forms, map_requests = map_requests, gateway_loss_pane = gateway_loss_pane,
 }

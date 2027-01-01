@@ -3723,12 +3723,9 @@ void Desktop::ActiveLocalPane::draw() {
     if (_pane) _pane->draw();
 }
 bool Desktop::ActiveLocalPane::animating() const { return _pane && _pane->animating(); }
-void Desktop::retireLocal() {
-    if (auto *compose = composer())
-        compose->storeState();
-    if (const auto *memory = memoryPane())
-        _memoryState = memory->memoryViewState();
-    _localPane.reset();
+void Desktop::ActiveLocalPane::retire() {
+    if (_retain) _retain(*_pane);
+    reset();
 }
 const std::optional<PlaySound> &Desktop::ActiveLocalPane::closeSound(const std::optional<PlaySound> &fallback) const {
     return _pane ? _pane->closeSound() : fallback;
@@ -3879,9 +3876,22 @@ LocalPane::Phase selectPanePhase(const ContentSet &content, std::string_view ope
 }
 }
 
+Desktop::ActiveLocalPane::Retain Desktop::selectPaneRetention(const ContentSet &content, std::string_view operation,
+                                                            std::string_view snapshot) {
+    const auto policy = content.activateView("hacker-elite:desktop-pane-retention");
+    const std::array<ScriptValue, 2> args{std::string(operation), std::string(snapshot)};
+    const auto choice = std::get<std::string>(policy->invoke("handle", args));
+    if (choice == "discard") return {};
+    if (choice == "draft" && snapshot == LocalFormPane::draftSnapshot)
+        return [](LocalFormPane &pane) { pane.storeState(); };
+    if (choice == "memory" && snapshot == LocalFormPane::filesSnapshot)
+        return [this](LocalFormPane &pane) { _memoryState = pane.memoryViewState(); };
+    throw std::runtime_error("Invalid Desktop pane retention");
+}
+
 void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
     if (pane == HudToolbar::Request{HudToolbar::ClosePane{}}) {
-        retireLocal();
+        _localPane.retire();
     } else {
         const auto controls = _localPane.registrations();
         ButtonManager::Replacement replacement(_buttons, controls);
@@ -3902,7 +3912,8 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
 
         const auto source = [&]() -> LocalFormPane::Source {
             if (snapshot == LocalFormPane::draftSnapshot) {
-                const auto draft = composer() ? composer()->draft() : _session->state()->draft;
+                const auto *current = _localPane.retainsState() ? composer() : nullptr;
+                const auto draft = current ? current->draft() : _session->state()->draft;
                 return LocalFormPane::Draft{*_session, draft, reply};
             }
             if (snapshot == LocalFormPane::connectionSnapshot) {
@@ -3911,7 +3922,7 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
                 return LocalFormPane::Connection{*_session};
             }
             if (snapshot == LocalFormPane::filesSnapshot) {
-                const auto current = memoryPane();
+                const auto *current = _localPane.retainsState() ? memoryPane() : nullptr;
                 return LocalFormPane::Files{*_session, current ? current->memoryViewState() : _memoryState};
             }
             if (snapshot == LocalFormPane::accountsSnapshot)
@@ -3925,8 +3936,9 @@ void Desktop::installLocal(HudToolbar::Request pane, const MailPrefill *reply) {
             throw std::runtime_error("Unsupported local form snapshot");
         };
         const auto phase = selectPanePhase(content, operation, snapshot);
-        next.install(prepareLocalForm(content, source(), operation, std::move(toolbarSource)), phase);
-        retireLocal();
+        auto retain = selectPaneRetention(content, operation, snapshot);
+        next.install(prepareLocalForm(content, source(), operation, std::move(toolbarSource)), phase, std::move(retain));
+        _localPane.retire();
         _localPane = std::move(next);
         replacement.commit();
         if (reply && !_toolbar->bindsForm(paneName)) pane = HudToolbar::ClosePane{};
@@ -3946,7 +3958,7 @@ std::pair<std::unique_ptr<LocalFormPane>, LocalPane::Phase> Desktop::prepareNoti
 void Desktop::installNotification(NotificationIdentity entry, std::string_view currentPane) {
     ButtonManager::Replacement replacement(_buttons, _localPane.registrations());
     auto [next, phase] = prepareNotification(entry, currentPane);
-    retireLocal();
+    _localPane.retire();
     _localPane.install(std::move(next), phase);
     _toolbar->setSelection(HudToolbar::ClosePane{});
     _notifications->setSelection(entry);

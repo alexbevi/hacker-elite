@@ -29,6 +29,7 @@ local function cases()
                   "map-events-development", 12345, false)
     host.scenario("pane_phase_reordered", "en", "pane-phase", "", "", 12345, false)
     host.scenario("pane_phase_invalid", "en", "pane-phase", "", "", 12345, false)
+    host.scenario("pane_retention", "en", "pane-retention", "", "", 12345, false)
     host.scenario("pack_form", "en", "", "", "local-form", 12345, false)
     return nil
 end
@@ -480,6 +481,17 @@ end
 function check.failed_pane() reject("hud_sendmail", "hud_hardware", "hw_title") end
 function check.pane_phase_invalid()
     reject("hud_sendmail", "hud_hardware", nil, "Invalid desktop pane command phase")
+end
+function check.pane_retention()
+    host.set("speed", 0)
+    local world, disk = host.record(), host.disk()
+    reject("hud_sendmail", "hud_hardware", nil, "Invalid Desktop pane retention")
+
+    click("hud_status")
+    assert(host.exists("status_title") and not host.exists(body))
+    assert(host.record() == world and host.disk() == disk)
+    click("hud_sendmail")
+    assert(host.exists(body) and not host.contains(host.caption(body), "draft"))
 end
 function check.invalid_reply() reject("hud_memory", "hud_finance") end
 function check.missing_upgrade() reject("hud_memory", "hud_software") end

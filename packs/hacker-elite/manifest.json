@@ -660,6 +660,7 @@
     "notification-reader-form": {"script": "src/app/notification_reader_form.lua"},
     "desktop-pane-form": {"script": "src/app/desktop/pane_form.lua", "imports": ["toolbar_panes"]},
     "desktop-pane-phase": {"script": "src/app/desktop/pane_phase.lua"},
+    "desktop-pane-retention": {"script": "src/app/desktop/pane_retention.lua"},
     "gateway-loss-destination": {"script": "src/app/desktop/gateway_loss_destination.lua"},
     "gateway-loss-overlay": {"script": "src/app/desktop/gateway_loss_overlay.lua"},
     "gateway-loss-pane": {"script": "src/app/desktop/gateway_loss_pane.lua"},
