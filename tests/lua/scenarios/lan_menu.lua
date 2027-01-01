@@ -26,6 +26,8 @@ local function cases()
     host.scenario("update-priority", "en", "lan-update-priority", "", "", 12345, false)
     host.scenario("invalid-priority", "en", "lan-invalid-priority", "", "", 12345, false)
     host.scenario("lan-view-default", "en", "", "", "", 12345, false)
+    host.scenario("lan-view-alias", "en", "lan-view-alias", "", "", 12345, false)
+    host.scenario("lan-view-alias-unowned", "en", "lan-view-alias", "", "", 12345, false)
     host.scenario("lan-view-routing", "en", "lan-view-routing", "lan-view-disconnect-first", "", 12345, false)
     host.scenario("lan-view-open-only", "en", "lan-view-open-only", "", "", 12345, false)
     return nil
@@ -36,7 +38,7 @@ local function click(id)
     host.mouse(id, false)
 end
 
-local function dial(level, repeat_open)
+local function dial(level, repeat_open, unowned)
     local address = host.mainframe(level)
     host.lan_main_server(address)
     host.set("speed", 1)
@@ -50,6 +52,11 @@ local function dial(level, repeat_open)
         host.tick(110)
     end
     assert(host.destination() == address and host.fact("lanNode") == 3, host.diagnostic())
+    if unowned then
+        assert(not host.exists("hud_lanview") and not host.exists("lan_scale"),
+            "Router entry offered LAN View without its selected upgrade")
+        return address
+    end
     click("hud_lanview")
     if repeat_open then
         click("hud_lanview")
@@ -419,10 +426,12 @@ end
 
 local function run(name)
     local level = name == "limited" and 2 or 1
-    local address = dial(level, name == "lan-view-open-only")
+    local unowned = name == "lan-view-alias-unowned"
+    local address = dial(level, name == "lan-view-open-only", unowned)
+    if unowned then return nil end
     local connection = host.fact("lanConnection")
     local disk = host.disk()
-    if name == "lan-view-default" or name == "lan-view-routing" then
+    if name == "lan-view-default" or name == "lan-view-routing" or name == "lan-view-alias" then
         check_lan_view_routing(name == "lan-view-routing")
         assert(host.disk() == disk)
         return nil

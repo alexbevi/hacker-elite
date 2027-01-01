@@ -1546,9 +1546,11 @@ admission. Successful entry publishes the paired connection log and gives
 the Player no principal, file access or Console access. Disconnect retires
 the router page. [Native entry mapping](../evidence/ordinary-missions.md#external-lan-router-entry)
 
-The [HUD toolbar](runtime.md#hud-toolbar) keeps the installed LAN View
-control across connections. It opens the map for a connected LAN with
-a captured topology and selects the active node through ordinary path staging. If Back retracted it, opening the view can
+The [HUD toolbar](runtime.md#hud-toolbar) keeps the LAN View control across
+connections while its selected upgrade is installed. On entry, Desktop
+prepares the LAN map when the destination has a captured topology and the
+connection candidate owns that upgrade. Opening the map selects the active
+node through ordinary path staging. If Back retracted it, opening the view can
 restore its hop when the current path tail has a fully discovered link to it
 and its lock and subnet conditions allow entry. The active node and remote
 page stay in place. The first router in slot order is the ordinary dialling

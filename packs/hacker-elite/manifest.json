@@ -801,6 +801,7 @@
     "hud-toolbar": { "script": "src/ui/widgets/hud_toolbar.lua", "imports": ["hud_icon", "toolbar_panes"] },
     "hud-toolbar-upgrades": { "script": "src/ui/widgets/hud_toolbar_upgrades.lua" },
     "hud-analysis-upgrade": { "script": "src/ui/widgets/hud_analysis_upgrade.lua" },
+    "hud-lan-upgrade": { "script": "src/ui/widgets/hud_lan_upgrade.lua" },
     "quicksaves": { "script": "src/ui/widgets/quicksaves.lua" },
     "ending": { "script": "src/ui/screens/ending.lua", "imports": ["terminal"] },
     "makers": { "script": "src/ui/screens/makers.lua" },

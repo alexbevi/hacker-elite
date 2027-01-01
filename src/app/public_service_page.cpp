@@ -487,7 +487,8 @@ struct PublicServicePage::State {
     std::optional<std::string> error;
     State(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,GameSession &game,
           const SessionState &snapshot,std::uint32_t time,Entry entry,std::optional<AdministrationAccess> a,
-          std::optional<TopicAccess> details, std::string_view operation, std::optional<ContactVisit> retainedContact)
+          std::optional<TopicAccess> details, std::string_view operation, std::optional<ContactVisit> retainedContact,
+          bool lanViewAvailable)
         : shared(s),session(game),renderer(r),buttons(b),
           controls(s.data,*s.content,s.assets->fonts,s.locale,s.localized,{&b,&m}),
           painter(r,s.assets->fonts,s.assets->theme),backgrounds(r,s.assets->theme),route(snapshot.route),
@@ -533,8 +534,7 @@ struct PublicServicePage::State {
             company=computer->company;
             const auto *location = snapshot.findHost(route.back());
             dialUpEntry = location->lanDialUp.has_value();
-            if (computer->lanTopology && std::ranges::find(snapshot.gateway.upgrades, "HUD_LANView") !=
-                snapshot.gateway.upgrades.end()) {
+            if (computer->lanTopology && lanViewAvailable) {
                 lan.emplace(*computer->lanTopology, dialUpEntry ? location->lanDialUp->node : computer->lanTopology->entry().id);
             }
         } else if (kind == PublicServiceKind::AccessTerminal || kind == PublicServiceKind::PlotPersonal) {
@@ -2304,9 +2304,9 @@ void PublicServicePage::State::LanView::draw(SDL_Renderer &renderer, ButtonBackg
 PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
     GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry,std::optional<AdministrationAccess> access,
     std::optional<TopicAccess> topicAccess, const GameEntry::SelectView &select, std::string_view landingOperation,
-    std::optional<ContactVisit> contact)
+    std::optional<ContactVisit> contact, bool lanViewAvailable)
     : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry,std::move(access),std::move(topicAccess),
-                                    landingOperation, std::move(contact))) {
+                                    landingOperation, std::move(contact), lanViewAvailable)) {
     _state->self=_state;
     _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
@@ -2442,7 +2442,8 @@ void PublicServicePage::reload(const ContentSet &content, std::uint32_t now) {
     ButtonManager::Replacement replacement(s.buttons, registrations());
     PublicServicePage next(s.renderer, s.shared, s.buttons, s.controls.messages(), s.session,
                            *s.session.state(), s.startedAt, s.landing, s.administrationAccess, s.topicAccess,
-                           [&content](std::string_view) { return &content; }, s.landingOperation, s.contact);
+                           [&content](std::string_view) { return &content; }, s.landingOperation, s.contact,
+                           s.lan.has_value());
     const auto previous = s.view->textWindow();
     const auto current = next._state->view->textWindow();
     if (previous.first && current.last)

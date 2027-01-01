@@ -49,7 +49,7 @@ public:
                       std::uint32_t now, Entry entry = Entry::Welcome,
                       std::optional<AdministrationAccess> access = {}, std::optional<TopicAccess> topicAccess = {},
                       const GameEntry::SelectView &select = {}, std::string_view landingOperation = {},
-                      std::optional<ContactVisit> contact = {});
+                      std::optional<ContactVisit> contact = {}, bool lanViewAvailable = false);
     ~PublicServicePage() override;
     PublicServicePage(const PublicServicePage &) = delete;
     PublicServicePage &operator=(const PublicServicePage &) = delete;

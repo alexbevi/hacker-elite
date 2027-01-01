@@ -261,7 +261,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 target.lanTopology->links.push_back({15, 18, 3});
                 target.security.speed = -1;
                 target.security.action = 0;
-                state.gateway.upgrades.push_back("HUD_LANView");
+                if (test.name != "lan-view-alias-unowned")
+                    state.gateway.upgrades.push_back(test.name == "lan-view-alias" ? "Network Cartographer" : "HUD_LANView");
                 return {};
             }},
             {"plan_route", {String, String}, Nil, [&](Args a) -> ScriptValue {

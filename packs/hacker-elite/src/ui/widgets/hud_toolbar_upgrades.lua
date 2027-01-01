@@ -5,8 +5,9 @@ local function select()
   if host.owns_upgrade(analysis) then
     host.show_part("connection-analysis", analysis)
   end
-  if host.owns_upgrade("HUD_LANView") then
-    host.show_part("lan-view", "HUD_LANView")
+  local lan = host.lan_upgrade()
+  if host.owns_upgrade(lan) then
+    host.show_part("lan-view", lan)
   end
   return "selected"
 end

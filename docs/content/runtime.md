@@ -3246,17 +3246,21 @@ runs `handle() -> "selected"` on entry, when a purchase changes the owned
 upgrades, on toolbar reload, and when a replacement gateway is published
 within a live Desktop. It can query `host.owns_upgrade(id)` and
 request each section once with `host.show_part(part, upgrade_id)`. It reads
-the accepted Connection Analysis upgrade ID through `host.analysis_upgrade()`.
+the accepted upgrade IDs through `host.analysis_upgrade()` and `host.lan_upgrade()`.
 The host validates the part and checks that the named upgrade is owned. The bundled
 selector requests the Connection Analysis and LAN View sections for their
 respective upgrades.
 
 The [Connection Analysis requirement](../../packs/hacker-elite/src/ui/widgets/hud_analysis_upgrade.lua)
-`hacker-elite:hud-analysis-upgrade` exports `select() -> string`. Return a
-nonempty upgrade ID of at most 127 bytes. The bundled view returns
-`HUD_ConnectionAnalysis`. Desktop uses the accepted result for both toolbar
-visibility and live checks before opening a Connection Analysis pane. A
-toolbar reload publishes this requirement with the replacement controls.
+`hacker-elite:hud-analysis-upgrade` and the
+[LAN View requirement](../../packs/hacker-elite/src/ui/widgets/hud_lan_upgrade.lua)
+`hacker-elite:hud-lan-upgrade` each export `select() -> string`. Return a nonempty
+upgrade ID of at most 127 bytes. The bundled views return
+`HUD_ConnectionAnalysis` and `HUD_LANView`, respectively. Desktop uses each
+accepted requirement for toolbar visibility and live requests. LAN page
+preparation also checks the accepted requirement against the connection
+candidate's installed upgrades. A toolbar reload publishes both requirements
+with the replacement controls.
 
 Desktop composes selected sections when needed. On purchase it prepares
 new controls against the proposed ownership before publishing the purchase.

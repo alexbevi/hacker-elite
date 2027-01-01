@@ -20,22 +20,23 @@ constexpr std::array upgradeParts{
     UpgradePart{HudUpgrade::LanView, "lan-view"},
 };
 
-std::string selectAnalysisUpgrade(const ContentSet &content) {
-    const auto rule = content.activateView("hacker-elite:hud-analysis-upgrade");
+std::string selectUpgradeId(const ContentSet &content, std::string_view target, const char *invalid) {
+    const auto rule = content.activateView(target);
     auto result = rule->invoke("select");
     auto *id = std::get_if<std::string>(&result);
     if (!id || id->empty() || id->size() > 127 || id->find('\0') != id->npos)
-        throw std::runtime_error("Invalid Connection Analysis upgrade ID");
+        throw std::runtime_error(invalid);
     return std::move(*id);
 }
 
 std::array<bool, 2> selectUpgradeParts(const ContentSet &content, std::span<const std::string> owned,
-                                       const std::string &analysisUpgrade) {
+                                       const std::string &analysisUpgrade, const std::string &lanUpgrade) {
     using enum ScriptKind;
     std::array<bool, 2> selected{};
     const auto owns = [&](const std::string &id) { return std::ranges::find(owned, id) != owned.end(); };
     const auto result = content.invokeView("hacker-elite:hud-toolbar-upgrades", "handle", {}, {
         {"analysis_upgrade", {}, String, [&](auto) { return analysisUpgrade; }},
+        {"lan_upgrade", {}, String, [&](auto) { return lanUpgrade; }},
         {"owns_upgrade", {String}, Boolean, [&](auto args) { return owns(std::get<std::string>(args[0])); }},
         {"show_part", {String, String}, Nil, [&](auto args) -> ScriptValue {
             const auto part = std::ranges::find(upgradeParts, std::get<std::string>(args[0]), &UpgradePart::name);
@@ -59,6 +60,7 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
     MessageBox &messages;
     ScriptCancellation cancellation;
     const std::string analysisUpgrade;
+    const std::string lanUpgrade;
     std::unique_ptr<ViewCanvas> bar, analysis, lanView;
     bool lanRequested = false;
     struct PaneBinding {
@@ -80,7 +82,10 @@ struct HudToolbar::State : std::enable_shared_from_this<State> {
           std::uint32_t start, ScriptCancellation token)
         : renderer(target), source(std::move(viewSource)), form(source.content, operation, "", "HUD toolbar"),
           buttons(manager), messages(dialogs), cancellation(std::move(token)),
-          analysisUpgrade(selectAnalysisUpgrade(source.content)), height(screenHeight), now(start) {}
+          analysisUpgrade(selectUpgradeId(source.content, "hacker-elite:hud-analysis-upgrade",
+                                          "Invalid Connection Analysis upgrade ID")),
+          lanUpgrade(selectUpgradeId(source.content, "hacker-elite:hud-lan-upgrade", "Invalid LAN View upgrade ID")),
+          height(screenHeight), now(start) {}
 
     bool stopped() const { return !bar || (cancellation && cancellation->load()); }
 
@@ -241,7 +246,8 @@ void HudToolbar::reload(SDL_Renderer &renderer, ViewSource source, std::uint32_t
     const auto previous = state.attachedParts();
     Replacement replacement(state.buttons, registrations());
     HudToolbar next(renderer, std::move(source), state.buttons, state.messages, state.height, now, state.cancellation);
-    next.configureParts(selectUpgradeParts(next._state->source.content, owned, next._state->analysisUpgrade),
+    next.configureParts(selectUpgradeParts(next._state->source.content, owned, next._state->analysisUpgrade,
+                                           next._state->lanUpgrade),
                         now, {}, Replacement::Interaction::Defer);
     next.setSelection(state.selected);
     next.update(now, false);
@@ -300,12 +306,17 @@ void HudToolbar::setSelection(Request pane) {
 }
 bool HudToolbar::configureUpgrades(std::span<const std::string> owned, std::uint32_t now,
                                   const std::function<void()> &publish, SelectionLoss loss) {
-    return configureParts(selectUpgradeParts(_state->source.content, owned, _state->analysisUpgrade), now, publish,
+    return configureParts(selectUpgradeParts(_state->source.content, owned, _state->analysisUpgrade, _state->lanUpgrade),
+                          now, publish,
                           ButtonManager::Replacement::Interaction::Retain, loss);
 }
 
 bool HudToolbar::ownsConnectionAnalysis(std::span<const std::string> upgrades) const {
     return std::ranges::find(upgrades, _state->analysisUpgrade) != upgrades.end();
+}
+
+bool HudToolbar::ownsLanView(std::span<const std::string> upgrades) const {
+    return std::ranges::find(upgrades, _state->lanUpgrade) != upgrades.end();
 }
 
 bool HudToolbar::configureParts(std::array<bool, 2> parts, std::uint32_t now, const std::function<void()> &publish,

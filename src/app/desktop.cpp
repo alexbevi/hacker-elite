@@ -41,10 +41,6 @@ constexpr auto taskPresenterTarget = "hacker-elite:task-window-presenter";
 constexpr auto taskPresenterBinding = "hacker-elite:task-window-presenter-binding";
 constexpr auto taskRoleTarget = "hacker-elite:task-window-role";
 
-bool ownsLanView(const SessionState &state) {
-    return std::ranges::find(state.gateway.upgrades, "HUD_LANView") != state.gateway.upgrades.end();
-}
-
 std::string selectGatewayPolicy(const ContentSet &content, std::string_view selector,
                                 std::span<const ScriptValue> facts, const char *unavailable) {
     const auto policy = content.activateView(selector);
@@ -2897,7 +2893,8 @@ void Desktop::installPublicService(std::uint32_t now, PublicServiceLanding landi
                                                     now, landing.entry, std::move(landing.administration),
                                                     std::move(landing.topic),
                                                     [this](std::string_view operation) { return selectedView(operation); },
-                                                    landing.operation, std::move(landing.contact));
+                                                    landing.operation, std::move(landing.contact),
+                                                    _toolbar->ownsLanView(snapshot->gateway.upgrades));
     next->draw();
     replacement.layerPage(*next);
     if (connection) {
@@ -5072,7 +5069,7 @@ std::vector<Desktop::InputFollowup> Desktop::selectInputFollowup(const ContentSe
 }
 
 void Desktop::consumeLanViewRequest() {
-    if (!_toolbar->takeLanViewRequest() || !live() || !ownsLanView(*_session->state())) return;
+    if (!_toolbar->takeLanViewRequest() || !live() || !_toolbar->ownsLanView(_session->state()->gateway.upgrades)) return;
 
     auto *retained = _lanNavigation.get();
     auto *remote = publicService();
@@ -5940,7 +5937,8 @@ void Desktop::publishRemoteWorld(const SessionSecurityChange &change, const Sess
                 throw std::runtime_error("Invalid remote site notice replacement");
             replace(operation, [&] {
                 return std::make_unique<PublicServicePage>(*_renderer, *_shared, _buttons, _messages, *_session, after,
-                    _now, PublicServicePage::Entry::Welcome, std::nullopt, std::nullopt, selectView, operation);
+                    _now, PublicServicePage::Entry::Welcome, std::nullopt, std::nullopt, selectView, operation,
+                    std::nullopt, _toolbar->ownsLanView(after.gateway.upgrades));
             });
         } else if (operation == "challenges" || operation == "mainframe.challenges") {
             if (!challenge) throw std::runtime_error("Invalid remote challenge replacement");

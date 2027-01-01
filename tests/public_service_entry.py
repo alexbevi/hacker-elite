@@ -1112,6 +1112,9 @@ end}}
 
 
 def lan_view_request_fixture(root, version):
+    pack = view_pack(root, version, "lan-view-alias", "hud-lan-upgrade")
+    (pack / "layout.lua").write_text('return {select = function() return "Network Cartographer" end}', encoding="utf-8")
+
     pack = view_pack(root, version, "lan-view-routing", "desktop-lan-view-request")
     (pack / "layout.lua").write_text("""
 local function handle(modal, retained, remote)
