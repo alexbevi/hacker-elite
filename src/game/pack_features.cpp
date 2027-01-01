@@ -493,6 +493,7 @@ constexpr auto gameFeatures = std::to_array<std::string_view>({
     "gateway-restore-v1",
     "gateway-revelation-v1",
     "gateway-seizure-v2",
+    "gateway-warning-proximity-v1",
     "gateway-seizure-effects-v1",
     "gateway-seizure-selector-v1",
     "pack-gateway-seizure-selector-v1",
@@ -609,7 +610,7 @@ bool supportsFeature(std::string_view feature) {
            std::ranges::find(missionGenerationFeatures, feature) != missionGenerationFeatures.end();
 }
 
-constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1416";
+constexpr std::string_view scriptRuntimeContract = "org.hackerelite.lua-5.5.1.v1417";
 #include "pack_feature_prerequisites.inc"
 constexpr PackLoadContract gamePackContract{
     supportsFeature,

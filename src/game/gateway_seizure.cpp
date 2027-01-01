@@ -14,6 +14,21 @@ std::int32_t integer(const ScriptValue &value) {
     require(n >= INT32_MIN && n <= INT32_MAX); return std::int32_t(n);
 }
 }
+std::int32_t applyGatewayWarningProximity(const ContentSet &content, std::int32_t proximity, std::int32_t increment,
+                                         ScriptCancellation cancellation) {
+    constexpr auto target = "hacker-elite:world.gateway-warning-proximity";
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto apply = exports.find("apply");
+    using enum ScriptKind;
+    require(selected.requirements.contains("gateway-warning-proximity-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && apply != exports.end() &&
+            apply->second.arguments == std::vector{Integer, Integer} && apply->second.result == Integer);
+    const std::array<ScriptValue, 2> args{std::int64_t(proximity), std::int64_t(increment)};
+    auto rule = content.activate(target, {}, cancellation);
+    return integer(rule->invoke("apply", args, std::move(cancellation)));
+}
+
 GatewaySeizureRule::GatewaySeizureRule(const ContentSet &content, std::string_view target, ScriptCancellation cancellation)
     : _content(&content), _target(target), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(_target);

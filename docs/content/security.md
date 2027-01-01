@@ -463,8 +463,14 @@ current_id() -> integer
 Reading an unknown current ID fails rather than supplying zero. warning receives
 raw signed-int32 proximity and returns a signed-int32 increment. It cannot schedule
 or resolve an outcome. The default returns two without checking current/captured
-IDs or target identity, matching the native warning method. C++ applies the
-increment with signed-int32 wrapping; this query changes nothing.
+IDs or target identity, matching the native warning method. The pack applies
+the increment through the [warning proximity rule](../../packs/hacker-elite/src/game/security/gateway_warning_proximity.lua).
+The stateless `world.gateway-warning-proximity` behavior requires
+`gateway-warning-proximity-v1` and exports
+`apply(proximity: integer, increment: integer) -> integer`. The bundled
+rule adds the increment with signed-int32 wrapping. The host checks the
+returned range before assigning it to the pending world state. Current and
+legacy warning handlers share this operation.
 
 resolve exposes `outcome(kind: string, uplink_delta, neuromancer_delta: integer) -> nil`
 and must emit exactly once before returning nil. Kinds are none/escape/disavow;
@@ -543,7 +549,7 @@ pending update.
 
 Opening converts typed rows while preserving dates,
 insertion order and the captured seizure data. Warning requires known current
-proximity and applies the selected increment with signed-int32 wrapping. It does
+proximity and evaluates its update using the preceding candidate value. It does
 not resolve the captured name or compare IDs. Seizure resolves canonical PLAYER
 or a member of the saved actor cohort before invoking selected resolve. Unknown
 names reject; a non-Player none outcome consumes the event without changing status.

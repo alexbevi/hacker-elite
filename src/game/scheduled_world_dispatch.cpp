@@ -33,7 +33,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <exception>
 #include <functional>
 #include <iterator>
@@ -1852,8 +1851,7 @@ void SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::applyWarning(std::
     const auto &security = _dispatch._security;
     GatewaySeizureRule rule(*security._content, target, security._cancellation);
     const auto delta = rule.warning({_payload.name == "PLAYER", _payload.gatewayId, gateway.instanceId}, *gateway.proximity);
-    gateway.proximity = std::bit_cast<std::int32_t>(
-        std::uint32_t(*gateway.proximity) + std::uint32_t(delta));
+    gateway.proximity = applyGatewayWarningProximity(*security._content, *gateway.proximity, delta, security._cancellation);
 }
 
 GatewaySeizureOutcome SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::resolve(std::string_view target) {

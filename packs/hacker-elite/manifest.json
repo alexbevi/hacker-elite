@@ -168,6 +168,7 @@
     "gateway-seizure-effects-v1": ["behaviors-v1"],
     "gateway-seizure-selector-v1": ["behaviors-v1"],
     "gateway-seizure-v2": ["behaviors-v1"],
+    "gateway-warning-proximity-v1": ["behaviors-v1"],
     "hardware-default-driver-v1": ["behaviors-v1"],
     "hardware-default-refund-v1": ["behaviors-v1"],
     "hardware-default-notice-v1": ["behaviors-v1"],
@@ -854,6 +855,7 @@
     "bank-transfer-access-v1",
     "actor-world-v1",
     "gateway-seizure-v2",
+    "gateway-warning-proximity-v1",
     "gateway-seizure-effects-v1",
     "gateway-seizure-selector-v1",
     "pack-gateway-seizure-selector-v1",
@@ -4952,6 +4954,13 @@
       "state_schema": null,
       "exports": {
         "select": {"function": "select", "arguments": ["boolean"], "result": "nil"}
+      }
+    },
+    "world.gateway-warning-proximity": {
+      "script": "src/game/security/gateway_warning_proximity.lua",
+      "state_schema": null,
+      "exports": {
+        "apply": {"function": "apply", "arguments": ["integer", "integer"], "result": "integer"}
       }
     },
     "world.gateway-seizure": {

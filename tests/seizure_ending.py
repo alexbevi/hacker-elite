@@ -168,6 +168,28 @@ end}
                 (folder / script).write_text(
                     f'return {{warning=function() {warning} end, resolve=function() {resolution} end}}')
             write_json(folder / 'manifest.json', manifest)
+        proximity_target = "world.gateway-warning-proximity"
+        for name, handler, update in (
+            ("seizure-proximity-selected", "seizure-handler-selected", "return proximity + increment + 10"),
+            ("seizure-proximity-legacy", "seizure-selector-legacy", "return proximity + increment + 10"),
+            ("seizure-proximity-invalid", "seizure-selector-staged", "return 0x80000000"),
+        ):
+            folder = shutil.copytree(root / handler, root / name)
+            path = folder / "manifest.json"
+            manifest = json.loads(path.read_text())
+            rule = dict(model["behaviors"][proximity_target], script="scripts/proximity.lua")
+            manifest["requires"].append("gateway-warning-proximity-v1")
+            manifest["behaviors"]["proximity"] = rule
+            manifest["replacements"][f"hacker-elite:{proximity_target}"] = "proximity"
+            write_json(path, manifest)
+            (folder / rule["script"]).write_text(f"""
+return {{apply = function(proximity, increment)
+  assert(increment == 5)
+  if proximity == 0x7fffffff then return increment end
+  assert(proximity == 5)
+  {update}
+end}}
+""", encoding="utf-8")
         for name,source in {
             'declined': 'return {warning=function(n)return -3 end,resolve=function()host.outcome("none",0,0);return nil end}',
             'forced': 'return {warning=function(n)return 2 end,resolve=function()host.outcome(host.is_player() and \"disavow\" or \"none\",0,0);return nil end}',
