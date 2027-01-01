@@ -741,6 +741,7 @@ return {{order = function() return nil end, visible = visible}}
     for name, source, target in (
         ("registration", "context_reload_registration.lua", "context-reload-registration"),
         ("shortcuts", "reload.lua", "desktop-reload"),
+        ("trigger", "reload_trigger.lua", "desktop-reload-trigger"),
     ):
         script = f"{name}.lua"
         (pack / script).write_bytes((scripts / source).read_bytes())

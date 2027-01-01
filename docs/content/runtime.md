@@ -4254,8 +4254,12 @@ to enable F5 in [Login](#login-screen), [Login Options](#login-options), [timed 
 [phone calls](authentication.md#voice-phone-calls), Help, News, the software and hardware markets,
 the Gateway Catalogue, the Mission Board, Contact,
 Agent Rankings and the campaign version report.
-The shortcut runs on the SDL thread between input events. The running
-[reload policy](../../packs/hacker-elite/src/app/desktop/reload.lua) receives
+The shortcut runs on the SDL thread between input events.
+[The Desktop trigger view](../../packs/hacker-elite/src/app/desktop/reload_trigger.lua)
+returns an SDL key name from `key()`, with `F5` as the bundled key. Desktop
+reads it at startup and when preparing a layer reload. An invalid key
+rejects a live reload. At startup Desktop uses `F5` to allow recovery.
+The running [reload policy](../../packs/hacker-elite/src/app/desktop/reload.lua) receives
 `handle(shift, control, alt, ...)` with the available target IDs. It returns one
 offered ID or an empty string to leave the view alone. IDs cover `layers`, `quicksaves`,
 `cpu`, `header`, `toolbar`, `notices`, `compact-map`, the pointed `task`,

@@ -791,6 +791,7 @@ private:
     using EarlyInputService = void (Desktop::*)(std::uint32_t);
     using EarlyInputServices = std::array<std::vector<EarlyInputService>, static_cast<std::size_t>(EarlyInputRoute::Count)>;
     struct InputRouting {
+        SDL_Keycode reloadKey = SDLK_UNKNOWN;
         std::vector<InputHandler> early, fallback;
         std::vector<InputPreparation> preparation;
         std::vector<InputFollowup> followups;

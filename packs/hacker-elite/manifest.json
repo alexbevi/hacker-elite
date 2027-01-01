@@ -612,6 +612,7 @@
     "desktop-entry": {"script": "src/app/desktop/entry.lua"},
     "desktop-entry-reason": {"script": "src/app/desktop/entry_reason.lua"},
     "desktop-reload": {"script": "src/app/desktop/reload.lua"},
+    "desktop-reload-trigger": {"script": "src/app/desktop/reload_trigger.lua"},
     "hud-reload-visibility": {"script": "src/app/desktop/hud_reload_visibility.lua"},
     "hud-reload-registration": {"script": "src/app/desktop/hud_reload_registration.lua"},
     "context-page-reload-visibility": {"script": "src/app/desktop/context_page_reload_visibility.lua"},

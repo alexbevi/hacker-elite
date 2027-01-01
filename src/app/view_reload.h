@@ -21,9 +21,9 @@ public:
         return std::exchange(_discardRelease, false) && !_pointerDown;
     }
 
-    static bool isShortcut(const SDL_Event &event, SDL_WindowID window) {
-        return event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == window && event.key.key == SDLK_F5 &&
-               !event.key.repeat;
+    static bool isShortcut(const SDL_Event &event, SDL_WindowID window, SDL_Keycode key = SDLK_F5) {
+        return key != SDLK_UNKNOWN && event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == window &&
+               event.key.key == key && !event.key.repeat;
     }
 
     bool pointerDown() const { return _pointerDown; }

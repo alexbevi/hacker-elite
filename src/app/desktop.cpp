@@ -3336,7 +3336,7 @@ bool Desktop::deliverDevelopmentShortcut(Desktop &desktop, const SDL_Event &even
     if (desktop._shared->developmentPacks.empty() || desktop._messages.visible() ||
         event.type != SDL_EVENT_KEY_DOWN) return false;
     const auto window = SDL_GetWindowID(SDL_GetRenderWindow(desktop._renderer));
-    if (!ViewReload::isShortcut(event, window)) return false;
+    if (!ViewReload::isShortcut(event, window, desktop._inputRouting.reloadKey)) return false;
     return desktop.reloadView(event.key.mod);
 }
 
@@ -5307,6 +5307,18 @@ Desktop::InputRouting Desktop::selectInputRouting(const ContentSet &content, boo
     };
 
     InputRouting routing;
+    constexpr auto reloadTrigger = "hacker-elite:desktop-reload-trigger";
+    try {
+        auto policy = content.activateView(reloadTrigger);
+        const auto name = std::get<std::string>(policy->invoke("key"));
+        const auto key = name.find('\0') == std::string::npos ? SDL_GetKeyFromName(name.c_str()) : SDLK_UNKNOWN;
+        if (key == SDLK_UNKNOWN) throw std::runtime_error("Invalid Desktop reload key");
+        routing.reloadKey = key;
+    } catch (const std::exception &error) {
+        if (!recover) throw;
+        record(reloadTrigger, error.what());
+        routing.reloadKey = SDLK_F5;
+    }
     (void)select(secondaryReleaseTarget, "handle", [&](const auto &error) {
         record(secondaryReleaseTarget, error.what());
     }, [] {});

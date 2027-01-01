@@ -65,6 +65,7 @@ local function handle(shift, control, alt, ...)
 end
 return { open = empty, compose = empty, handle = handle }
 ]])
+  host.write_lua_source("trigger", [[return { key = function() return "F6" end }]])
   host.mouse("worldmap_largemap", true)
   host.key(shortcut, false)
   host.mouse("worldmap_largemap", false)
@@ -75,22 +76,34 @@ return { open = empty, compose = empty, handle = handle }
   assert(host.diagnostic() == "" and not messageVisible(), "Reload did not change the rendered layer order")
   assert(host.control("worldmap_largemap") == map and host.record() == state)
 
+  host.write_lua_source("trigger", [[return { key = function() return "Invalid key name" end }]])
+  host.key("F5", false)
+  host.key(shortcut, false)
+  assert(not host.modal() and not messageVisible(), "Retired key reloaded the layers")
+  host.key("F6", true)
+  assert(not host.modal(), "Replacement shortcut accepted another window's key")
+  host.key("F6", false)
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid Desktop reload key"))
+  host.dismiss()
+  assert(not messageVisible() and host.control("worldmap_largemap") == map and host.record() == state)
+  host.write_lua_source("trigger", [[return { key = function() return "F6" end }]])
+
   host.write_lua_source("layout", [[
 return { order = function() return nil end, visible = function(_, expanded_map)
   if expanded_map then return "messages messages" end
   return "messages"
 end }
 ]])
-  host.key(shortcut, false)
-  assert(not host.modal() and not messageVisible(), "Retired shortcut reloaded the layers")
-  host.key("F5", false)
+  host.key("Shift+Alt+F6", false)
+  assert(not host.modal() and not messageVisible(), "Retired modifier route reloaded the layers")
+  host.key("F6", false)
   local diagnostic = host.diagnostic()
   assert(host.modal() and host.contains(diagnostic, "desktop.reload"), diagnostic)
   host.dismiss()
   assert(not messageVisible(), "Rejected layers displaced the active policy")
   assert(host.control("worldmap_largemap") == map and host.record() == state)
   host.write_lua_source("registration", [[return { resolve = function() return false end }]])
-  host.key("F5", false)
+  host.key("F6", false)
   diagnostic = host.diagnostic()
   assert(host.modal() and host.contains(diagnostic, "Invalid or duplicate contextual reload registration"), diagnostic)
   host.dismiss()
