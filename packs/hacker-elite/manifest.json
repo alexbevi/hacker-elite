@@ -11,6 +11,7 @@
     "actor-account-debit-v1": ["behaviors-v1"],
     "actor-account-order-v1": ["behaviors-v1"],
     "actor-account-indices-v1": ["behaviors-v1"],
+    "actor-account-traversal-v1": ["behaviors-v1"],
     "actor-connections-v1": ["behaviors-v1"],
     "actor-history-preservation-v1": ["behaviors-v1"],
     "actor-ratings-v1": ["behaviors-v1"],
@@ -802,6 +803,7 @@
     "actor-account-balance-v1",
     "actor-account-debit-v1",
     "actor-account-indices-v1",
+    "actor-account-traversal-v1",
     "pack-actor-account-effects-v1",
     "pack-actor-account-effects-v2",
     "company-stock-v1",
@@ -3857,6 +3859,15 @@
         "run": {"function": "run", "arguments": [], "result": "nil"}
       },
       "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 1027}
+    },
+    "world.actor-account-traversal": {
+      "script": "src/game/world/actor_account_traversal.lua",
+      "imports": ["name_tree"],
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["integer"], "result": "nil"}
+      },
+      "limits": {"heap_bytes": 8388608, "instructions": 250000, "host_calls": 16384}
     },
     "events.membership-fee": {
       "event_effect": "actor-account-settlement",

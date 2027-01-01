@@ -3045,6 +3045,14 @@ Rules declaring the earlier `actor-account-order-v1` call
 reading or settling any actor. Earlier rules without either feature receive
 name preorder automatically.
 
+Both legacy name-order paths use
+[`world.actor-account-traversal`](../../packs/hacker-elite/src/game/world/actor_account_traversal.lua).
+It requires `actor-account-traversal-v1` and exports stateless
+`run(actor_count) -> nil`. The Lua rule compares names by captured index
+with `host.actor_compare(first, second)` and passes every index to
+`host.visit(index)` exactly once in the desired order. Invalid or incomplete
+orders reject the pending settlement.
+
 Rules declaring `actor-account-balance-v1` can inspect and replace the balance
 of an NPC's selected account during collection:
 

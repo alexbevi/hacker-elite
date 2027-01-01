@@ -31,6 +31,11 @@ void invokeCheckedPackFlow(const ContentSet &content, std::string_view target, s
 void invokeCheckedPackEffect(const ContentSet &content, std::string_view target, std::string_view feature,
                              std::vector<ScriptHostFunction> effects, const ScriptCancellation &cancellation,
                              std::span<const ScriptValue> arguments = {}, std::string_view scriptError = {});
+struct PackNameOrder {
+    std::string_view target, feature, compare;
+};
+std::vector<std::size_t> selectPackNameOrder(const ContentSet &content, PackNameOrder policy,
+                                          std::span<const std::string_view> names, const ScriptCancellation &cancellation);
 ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
                                      const ResolvedBehavior &handler, const char *unavailable,
                                      std::function<ScriptValue(std::string_view)> apply);

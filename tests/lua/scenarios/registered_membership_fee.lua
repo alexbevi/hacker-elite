@@ -17,4 +17,11 @@ local function verify_indices()
   return nil
 end
 
-return {run = run, verify_indices = verify_indices}
+local function verify_legacy_traversal()
+  for _, provider in ipairs({"membership-compat", "membership-name-order", "membership-traversal-storage"}) do
+    assert(host.legacy_replay(provider), provider .. " changed the tied fees, RNG, or successor")
+  end
+  return nil
+end
+
+return {run = run, verify_indices = verify_indices, verify_legacy_traversal = verify_legacy_traversal}

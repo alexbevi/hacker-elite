@@ -119,6 +119,28 @@ return {
             "body": body,
         }})
         replacement(root / "membership-compat", model, fee_rule(legacy_charge(300), cadence=0))
+        replacement(root / "membership-name-order", model,
+                    fee_rule(legacy_charge(300), cadence=0, setup='host.actor_order("name-preorder")'),
+                    chooses_order=True)
+        for name, traversal, setup in (
+            ("membership-traversal-storage", "for i = 1, count do host.visit(i) end",
+             "assert(host.rank(4) == 0 and host.rank(5) > 0)"),
+            ("membership-traversal-duplicate", "host.visit(1); host.visit(1)", ""),
+            ("membership-traversal-short", "for i = 1, count - 1 do host.visit(i) end", ""),
+        ):
+            folder = root / name
+            replacement(folder, model, fee_rule(legacy_charge(300), cadence=0, setup=setup))
+            path = folder / "manifest.json"
+            manifest = json.loads(path.read_text())
+            target = "world.actor-account-traversal"
+            rule = dict(model["behaviors"][target], script="scripts/traversal.lua")
+            rule.pop("imports")
+            manifest["requires"].append("actor-account-traversal-v1")
+            manifest["behaviors"]["traversal"] = rule
+            manifest["replacements"][f"hacker-elite:{target}"] = "traversal"
+            write_json(path, manifest)
+            (folder / rule["script"]).write_text(
+                f"return {{run = function(count) {traversal}; return nil end}}", encoding="utf-8")
         debit_target = "world.actor-account-debit"
         for name, source in (
             ("membership-debit-custom", "return balance - fee - 25"),

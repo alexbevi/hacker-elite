@@ -8,6 +8,8 @@ local function run()
     "membership-balance-duplicate",
     "membership-balance-mixed",
     "membership-late-order",
+    "membership-traversal-duplicate",
+    "membership-traversal-short",
     "membership-index-duplicate",
     "membership-partial-event",
     "membership-partial-account-effects",

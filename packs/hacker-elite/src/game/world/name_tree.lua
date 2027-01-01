@@ -35,4 +35,10 @@ local function preorder(count, compare)
     return preorder_from_sorted(sorted)
 end
 
-return {preorder = preorder, preorder_from_sorted = preorder_from_sorted}
+local function visit(count, compare, accept)
+    for _, index in ipairs(preorder(count, compare)) do
+        accept(index)
+    end
+end
+
+return {preorder = preorder, preorder_from_sorted = preorder_from_sorted, visit = visit}

@@ -18,30 +18,12 @@ void require(bool condition) {
 
 std::vector<std::size_t> companyGrowthOrder(const ContentSet &content, std::span<const SessionCompany> companies,
                                            const ScriptCancellation &cancellation) {
-    using enum ScriptKind;
-    std::vector<std::size_t> order;
-    order.reserve(companies.size());
-    std::vector<bool> seen(companies.size());
-    const auto index = [&](const ScriptValue &value) {
-        const auto ordinal = std::get<std::int64_t>(value);
-        require(ordinal > 0 && std::uint64_t(ordinal) <= companies.size());
-        return static_cast<std::size_t>(ordinal - 1);
-    };
-    const std::array<ScriptValue, 1> args{std::int64_t(companies.size())};
-    invokeCheckedPackEffect(content, "hacker-elite:world.company-growth-traversal", "company-growth-traversal-v1", {
-        {"company_compare", {Integer, Integer}, Integer, [&](auto a) -> ScriptValue {
-            return std::int64_t(companies[index(a[0])].nativeName().compare(companies[index(a[1])].nativeName()));
-        }},
-        {"visit", {Integer}, Nil, [&](auto a) -> ScriptValue {
-            const auto at = index(a[0]);
-            require(!seen[at]);
-            seen[at] = true;
-            order.push_back(at);
-            return {};
-        }},
-    }, cancellation, args);
-    require(order.size() == companies.size());
-    return order;
+    std::vector<std::string_view> names;
+    names.reserve(companies.size());
+    for (const auto &company : companies) names.push_back(company.nativeName());
+    return selectPackNameOrder(content,
+                              {"hacker-elite:world.company-growth-traversal", "company-growth-traversal-v1", "company_compare"},
+                              names, cancellation);
 }
 
 void validateGrowth(const ResolvedBehavior &selected) {

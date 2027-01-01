@@ -2,9 +2,7 @@
 local name_tree = (...).name_tree
 
 local function run(count)
-  for _, index in ipairs(name_tree.preorder(count, host.company_compare)) do
-    host.visit(index)
-  end
+  name_tree.visit(count, host.company_compare, host.visit)
   return nil
 end
 

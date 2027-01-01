@@ -4,7 +4,6 @@
 #include "engine/legacy_recurring_event.h"
 #include "engine/pack_rule.h"
 #include "game/player_balance_change.h"
-#include "game/world_name_index.h"
 #include "game/world_schedule.h"
 #include <algorithm>
 #include <array>
@@ -108,18 +107,19 @@ ActorAccountEffects::ActorAccountEffects(const ContentSet &content, const Sessio
     candidate.validate(content);
     require(candidate.actorWorld && candidate.financial && candidate.mail);
     const auto actors = candidate.actorWorld->order;
+    std::vector<std::string_view> names;
+    names.reserve(actors.size());
+    for (const auto &actor : actors) names.push_back(candidate.actorFacts(actor)->name);
     const auto namesPreorder = [&] {
-        return namePreorder(actors.size(), [&](std::size_t index) { return candidate.actorFacts(actors[index])->name; });
+        const PackNameOrder traversal{
+            "hacker-elite:world.actor-account-traversal", "actor-account-traversal-v1", "actor_compare",
+        };
+        return selectPackNameOrder(content, traversal, names, cancellation);
     };
     const bool usesCapturedIndices = selected.requirements.contains("actor-account-indices-v1");
     const bool selectsOrder = !usesCapturedIndices && selected.requirements.contains("actor-account-order-v1");
     auto order = usesCapturedIndices || selectsOrder ? std::vector<std::size_t>{} : namesPreorder();
     bool orderSelected = !selectsOrder;
-    std::vector<std::string_view> names;
-    if (usesCapturedIndices) {
-        names.reserve(actors.size());
-        for (const auto &actor : actors) names.push_back(candidate.actorFacts(actor)->name);
-    }
     struct Settlement {
         bool debited = false;
         bool notified = false;

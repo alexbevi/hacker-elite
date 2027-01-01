@@ -809,15 +809,6 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                     "Tied fees lost a successor or changed unrelated pending events");
 
             const auto saved = disk(insolvent.home);
-            Fixture compatibility(*shared, {base, root / "membership-compat", root / "membership-combined-event"},
-                                  insolvent.home, false);
-            auto &compatible = *compatibility.session->state();
-            compatible.date = due + 1;
-            compatible.worldNextUpdate = due;
-            compatibility.world();
-            require(compatible.sameWorld(restored) && disk(insolvent.home) == saved,
-                    "The legacy combined charge diverged on the saved tied fees");
-
             Fixture selection(*shared, {base, root / "membership-index-selection"}, insolvent.home, false);
             auto &selected = *selection.session->state();
             selected.date = due + 1;
@@ -827,6 +818,16 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
             const auto script = Detail::readFile(root / "registered_membership_fee.lua", maxScriptSourceBytes);
             using enum ScriptKind;
             ScriptProgram replay(std::string(script.begin(), script.end()), "registered_membership_fee.lua", {
+                {"legacy_replay", {String}, Boolean, [&](auto args) {
+                    const auto &provider = std::get<std::string>(args[0]);
+                    Fixture compatibility(*shared, {base, root / provider, root / "membership-combined-event"},
+                                          insolvent.home, false);
+                    auto &world = *compatibility.session->state();
+                    world.date = due + 1;
+                    world.worldNextUpdate = due;
+                    compatibility.world();
+                    return world.sameWorld(restored) && disk(insolvent.home) == saved;
+                }},
                 {"balance", {}, Integer, [&](auto) { return std::int64_t(selected.account.balance); }},
                 {"player_unchanged", {}, Boolean, [&](auto) {
                     return selected.account.logs.entries().size() == receipts &&
@@ -839,6 +840,7 @@ void runMembership(SDL_Renderer &renderer, const fs::path &root, const fs::path 
                 {"same_rng", {}, Boolean, [&](auto) { return selected.randomSeed == selectedSeed; }},
                 {"same_save", {}, Boolean, [&](auto) { return disk(insolvent.home) == saved; }},
             });
+            replay.invoke("verify_legacy_traversal");
             replay.invoke("verify_indices");
 
             checkSettlementRejections(insolvent, "membership_fee_settlement.lua", isMembershipFee);

@@ -2,6 +2,7 @@
 #include "engine/pack_rule.h"
 #include "content/content_set.h"
 #include <algorithm>
+#include <array>
 #include <exception>
 #include <stdexcept>
 #include <utility>
@@ -95,6 +96,35 @@ void invokeCheckedPackEffect(const ContentSet &content, std::string_view target,
         throw std::runtime_error("Invalid event effect flow contract");
 
     invokeCheckedPackFlow(content, target, "run", std::move(effects), cancellation, arguments, scriptError);
+}
+
+std::vector<std::size_t> selectPackNameOrder(const ContentSet &content, PackNameOrder policy,
+                                          std::span<const std::string_view> names, const ScriptCancellation &cancellation) {
+    using enum ScriptKind;
+    std::vector<std::size_t> order;
+    order.reserve(names.size());
+    std::vector<bool> seen(names.size());
+    const auto index = [&](const ScriptValue &value) {
+        const auto ordinal = std::get<std::int64_t>(value);
+        if (ordinal < 1 || std::uint64_t(ordinal) > names.size())
+            throw std::runtime_error("Pack traversal index out of range");
+        return static_cast<std::size_t>(ordinal - 1);
+    };
+    const std::array<ScriptValue, 1> args{std::int64_t(names.size())};
+    invokeCheckedPackEffect(content, policy.target, policy.feature, {
+        {std::string(policy.compare), {Integer, Integer}, Integer, [&](auto values) -> ScriptValue {
+            return std::int64_t(names[index(values[0])].compare(names[index(values[1])]));
+        }},
+        {"visit", {Integer}, Nil, [&](auto values) -> ScriptValue {
+            const auto at = index(values[0]);
+            if (seen[at]) throw std::runtime_error("Duplicate pack traversal index");
+            seen[at] = true;
+            order.push_back(at);
+            return {};
+        }},
+    }, cancellation, args);
+    if (order.size() != names.size()) throw std::runtime_error("Incomplete pack traversal");
+    return order;
 }
 
 ScriptHostFunction packRuleOperation(std::string name, ScriptKind result, std::string_view owner,
