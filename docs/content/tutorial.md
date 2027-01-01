@@ -398,18 +398,18 @@ and C++ UI.
 
 ## IP Lookup and discovered Links
 
-[IpLookupTask](../../src/game/ip_lookup.cpp) owns the checked lookup in the
-simulated world. [The Lua task view](../../packs/hacker-elite/src/ui/tasks/ip_lookup.lua)
+[IpLookupTask](../../src/game/ip_lookup.cpp) provides checked world operations
+for the Lua query rule. The [Lua task view](../../packs/hacker-elite/src/ui/tasks/ip_lookup.lua)
 supplies the window for both Lookup and [Probe](tasks.md#ip-probe).
 Lua-generated hosts and producer-owned name recipes supply the data.
 `world.link-policy` owns removal permission.
 
 Go toggles Input to Pending and any other phase to Input, without capturing text
-or granting a link. The next visible shared CPU tick reads the current display,
-uses text before its first LF and compares the address exactly with canonical
-session hosts. It does not trim spaces or CR. Unknown addresses publish IP Not
-found. A found host publishes its producer-authorized name, prepends a missing
-saved link and reveals hidden display mode 0 as mode 1. Existing link order and
+or granting a link. The next visible shared CPU tick hands the current display
+text to Lua. The default rule uses the text before its first LF and requests an
+exact match against canonical session hosts, preserving spaces and CR. Unknown
+addresses publish IP Not found. A found host publishes its producer-authorized
+name, prepends a missing saved link and reveals mode 0 as mode 1. Existing link order and
 coloured mode 2 remain intact. This works with any canonical virtual location,
 including one that is not targetable or has no computer.
 
@@ -423,11 +423,28 @@ preserves accepted links. Task state, text, focus and deadlines drop on reload;
 accepted link order and display flags use the existing save fields.
 
 The task prepares a private world and caption, then checks session/task/view
-lifetime, phase, input and complete-world equality before publication. It swaps
-only links and display flags. Desktop preflights a new gateway Links view when
-adding a link; this resets its filter and row offset as native GiveLink does.
+lifetime, phase, input and complete-world equality before publication. Lookup
+publishes link order and display flags. Probe publishes the prepared report.
+Desktop preflights a new gateway Links view when adding a link, resetting its
+filter and row offset as native GiveLink does.
 Failures publish no candidate, retire the task and report no entered text.
 Connections v2 diagnostics contain task ID, found/added flags and link count.
+
+### IP addressing query rule
+
+Both programs select `hacker-elite:tools.ip-addressing-query` through
+`ip-addressing-query-v1`. The provider has a null state schema and exports
+`resolve(text, is_probe)`, which returns nil. The full field text is available
+only during resolution.
+
+- `host.locate(address)` performs at most one exact match per query and returns
+  `missing`, `location`, or `computer`.
+- For Lookup, `host.add_link()` stages an idempotent prepend on the matched
+  host. `host.display()` reads its current mode. `host.set_display(mode)` stages
+  a mode from 0 through 2. `host.located()` selects the matched host's name for
+  the result. Each write is allowed once and requires a located result.
+- For Probe, `host.report()` stages the [device report](tasks.md#ip-probe) for
+  one matched computer. A query with no result requests the missing feedback.
 
 ### IP addressing phase rule
 

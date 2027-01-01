@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "log_task_fixture.h"
+#include "lua_json_scenario.h"
 #include "resources/detail.h"
 #include "content/sha256.h"
 #include "debug/log.h"
@@ -220,6 +221,55 @@ void customLookup(const ContentSet &content, const fs::path &root, bool failComp
     require(session.ipLookup(task)->phase == IpLookupPhase::Input && view->value == "Enter IP",
             "Selected lookup reset fell back to the default lifetime");
 }
+void queryCases(const fs::path &base, const fs::path &root, const IcuData &icu) {
+    nlohmann::json results;
+    constexpr auto entered = "ip-lookup-private-marker";
+    for (const std::string_view label : {"visibility", "probe", "duplicate", "incomplete", "script-error"}) {
+        const bool probe = label == "probe";
+        scenario = "query-" + std::string(label);
+        const auto pack = root / (probe ? "query-visibility" : scenario);
+        const auto content = ContentSet::load({base, root / "no-offers", pack}, &icu);
+        Test::LogTaskFixture fixture(content, root / (scenario + "-session"), Test::LogTaskDomain::Computer,
+                                     probe ? "IP_Probe" : "IP_Lookup");
+        auto &session = fixture.session;
+        auto &state = *session.state();
+        std::erase(state.links, Test::companyInternal);
+        std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address)->display = 0;
+        const auto task = fixture.launch();
+        auto view = std::make_shared<View>(content, entered);
+        session.attachIpLookup(task, view);
+        session.goIpLookup(task, 0);
+        const auto before = state;
+        const auto disk = files(fixture.home);
+        bool failed = false;
+        try {
+            session.updateTasks([] { return 1000U; });
+        } catch (const std::exception &error) {
+            require(!probe && std::string_view(error.what()) == "IP Lookup work failed", "Unexpected query failure");
+            failed = true;
+        }
+        const auto &host = *state.findHost(Test::companyInternal);
+        auto visibilityOnly = before;
+        std::ranges::find(visibilityOnly.hosts, Test::companyInternal, &SessionHost::address)->display = 2;
+        const auto phase = session.ipLookup(task);
+        results[std::string(label)] = {
+            {"failed", failed},
+            {"display", host.display},
+            {"showed_name", view->value == formatSessionText(content, "en", host.name)},
+            {"kept_input", view->value == entered},
+            {"links_unchanged", state.links == before.links},
+            {"reported_match", state.messages.size() == before.messages.size() + 1 &&
+                formatSessionText(content, "en", state.messages.back().body) == "Fixture Internal (10.20.30.41)\n\nMonitor"},
+            {"result_phase", phase && phase->phase == IpLookupPhase::Result},
+            {"task_active", bool(phase)},
+            {"visibility_only", state.sameWorld(visibilityOnly)},
+            {"world_unchanged", state.sameWorld(before)},
+            {"save_unchanged", files(fixture.home) == disk},
+        };
+    }
+    scenario = "query-results";
+    Test::checkJsonScenario(root / "ip_addressing_query.lua", results);
+}
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool logging, bool resume) {
     const IcuData icu(data);
     const auto content = ContentSet::load({base, root / "no-offers"}, &icu);
@@ -248,6 +298,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     const auto lookup = ContentSet::load({base, root / "no-offers", root / "lookup-custom"}, &icu);
     customLookup(lookup, root, false);
     customLookup(lookup, root, true);
+    queryCases(base, root, icu);
     for (const auto name :
          {"found", "missing", "suffix", "space", "line-feed", "carriage-return", "duplicate", "colour",
           "edited-pending", "cancel-pending", "cancel-result", "hidden", "recreated", "caption-error",

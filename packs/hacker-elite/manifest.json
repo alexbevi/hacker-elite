@@ -67,6 +67,7 @@
     "security-device-toggle-v1",
     "file-defrag-v1",
     "ip-addressing-flow-v1",
+    "ip-addressing-query-v1",
     "ip-probe-v1",
     "ip-probe-report-v1",
     "bank-loan-borrowing-v2",
@@ -1287,6 +1288,13 @@
         "go": {"function": "go", "arguments": ["string", "integer", "integer", "integer"], "result": "nil"},
         "poll": {"function": "poll", "arguments": ["string", "integer", "integer", "integer"], "result": "string"},
         "complete": {"function": "complete", "arguments": ["string", "integer", "integer"], "result": "nil"}
+      }
+    },
+    "tools.ip-addressing-query": {
+      "script": "src/game/software/ip_addressing_query.lua",
+      "state_schema": null,
+      "exports": {
+        "resolve": {"function": "resolve", "arguments": ["string", "boolean"], "result": "nil"}
       }
     },
     "tools.ip-probe": {

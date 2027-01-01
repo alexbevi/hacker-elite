@@ -56,11 +56,11 @@ save/load teardown. [Native mapping](../evidence/task-registry.md).
 ## IP Probe
 
 The default [launch rule](software.md#installed-software-launch-rule) opens an
-address field for installed Probe versions 1–3. Go
-starts a one-second wait measured in whole wall-clock seconds. The next admitted
-update with the window visible reads the current field, truncates it at the
-first LF, and looks for the exact address in the simulated world. Go cancels a
-pending probe or returns a completed probe to idle. Close retires the task.
+address field for installed Probe versions 1–3. Go starts a one-second wait
+measured in whole wall-clock seconds. The next admitted update with the window
+visible passes the current field to the [shared Lua query](tutorial.md#ip-addressing-query-rule).
+Go cancels a pending probe or returns a completed probe to idle. Close retires
+the task.
 
 A computer found at the address, including through a LAN dial-up location,
 sends one report to the Player's inbox immediately with the session date. It
@@ -87,9 +87,9 @@ computer is connected and the saved facts otherwise.
 The provider adds named row arguments through `string_arg` and `integer_arg`.
 `format(key)` consumes those arguments and formats an authorized catalog key.
 The provider stages one report through `reply` and sets its message arguments
-through the shared mail bindings. C++ resolves the address, validates the
-candidate and publishes the inbox update with the task result. Saved reports
-from the timing provider continue to use their original catalog authority.
+through the shared mail bindings. C++ validates the candidate and publishes
+the inbox update with the task result. Saved reports from the timing provider
+continue to use their original catalog authority.
 
 The [shared Lua window](tutorial.md#lookup-and-probe-view) supplies the Probe
 controls and captions. [Native evidence](../evidence/world-link-policy.md#ip-probe-reports).

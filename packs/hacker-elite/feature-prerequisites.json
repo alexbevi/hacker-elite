@@ -203,6 +203,7 @@
   "initialized-computers-v3": ["behaviors-v1"],
   "internal-services-v1": ["behaviors-v1"],
   "ip-addressing-flow-v1": ["behaviors-v1"],
+  "ip-addressing-query-v1": ["behaviors-v1"],
   "ip-probe-report-v1": ["behaviors-v1"],
   "ip-probe-v1": ["behaviors-v1"],
   "lan-arrival-v1": ["behaviors-v1"],

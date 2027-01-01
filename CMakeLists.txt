@@ -1273,7 +1273,7 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:internal-services-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(log-deleter-ui-contract PROPERTIES TIMEOUT 600 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(ip-lookup-contract tests/ip_lookup.cpp)
-    target_link_libraries(ip-lookup-contract PRIVATE hacker-elite-session)
+    target_link_libraries(ip-lookup-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets ip-lookup-contract)
     add_test(NAME ip-lookup-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/ip_lookup.py"
         "$<TARGET_FILE:ip-lookup-contract>" "${icu_data_file}" "${base_pack_source}")

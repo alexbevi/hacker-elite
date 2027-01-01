@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/ip_lookup.h"
+#include "engine/pack_rule.h"
 #include "game/game_session.h"
 #include "game/incoming_mail.h"
 #include "game/security_system_text.h"
@@ -16,6 +17,7 @@ void require(bool value, const char *why) {
         throw std::runtime_error(why);
 }
 constexpr auto flowTarget = "hacker-elite:tools.ip-addressing-flow";
+constexpr auto queryTarget = "hacker-elite:tools.ip-addressing-query";
 constexpr std::int64_t unset = -1;
 constexpr std::array<std::string_view, 3> phaseNames{"input", "pending", "result"};
 
@@ -122,6 +124,77 @@ struct TaskWork {
     ~TaskWork() { busy = false; }
     bool &busy;
 };
+
+struct QueryResult {
+    IpLookupChange change{IpLookupOutcome::Missing, {}};
+    const SessionComputer *reportComputer = nullptr;
+    bool found = false, added = false;
+};
+
+QueryResult resolveAddress(const ContentSet &content, SessionState &candidate, std::string_view text, bool probe) {
+    using enum ScriptKind;
+    const auto selected = content.behavior(queryTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto resolve = exports.find("resolve");
+    require(selected.requirements.contains("ip-addressing-query-v1") && !selected.declaration.stateSchema &&
+                exports.size() == 1 && resolve != exports.end() && resolve->second.result == Nil &&
+                resolve->second.arguments == std::vector{String, Boolean},
+            "Invalid IP addressing query contract");
+
+    QueryResult result;
+    SessionHost *location = nullptr;
+    const SessionComputer *computer = nullptr;
+    bool searched = false, linked = false, displaySet = false;
+    const auto lookup = [&]() -> SessionHost & {
+        require(!probe && location, "Discovery requires a located host in Lookup");
+        return *location;
+    };
+    const std::array<ScriptValue, 2> args{std::string(text), probe};
+    invokeCheckedPackFlow(content, queryTarget, "resolve", {
+        {"locate", {String}, String, [&](auto values) -> ScriptValue {
+            require(!std::exchange(searched, true), "IP query located more than once");
+            const auto &address = std::get<std::string>(values[0]);
+            const auto match = std::ranges::find(candidate.hosts, address, &SessionHost::address);
+            if (match == candidate.hosts.end()) return std::string("missing");
+            result.found = true;
+            location = &*match;
+            computer = candidate.computerAt(location->address);
+            return std::string(computer ? "computer" : "location");
+        }},
+        {"add_link", {}, Nil, [&](auto) -> ScriptValue {
+            const auto &address = lookup().address;
+            require(!std::exchange(linked, true), "IP query requested the link twice");
+            if (std::ranges::find(candidate.links, address) == candidate.links.end()) {
+                candidate.links.insert(candidate.links.begin(), address);
+                result.added = true;
+            }
+            return {};
+        }},
+        {"display", {}, Integer, [&](auto) -> ScriptValue { return std::int64_t(lookup().display); }},
+        {"set_display", {Integer}, Nil, [&](auto values) -> ScriptValue {
+            auto &host = lookup();
+            const auto mode = std::get<std::int64_t>(values[0]);
+            require(mode >= 0 && mode <= 2 && !std::exchange(displaySet, true), "Invalid IP query display mode");
+            host.display = static_cast<unsigned>(mode);
+            return {};
+        }},
+        {"located", {}, Nil, [&](auto) -> ScriptValue {
+            require(result.change.outcome == IpLookupOutcome::Missing, "Duplicate IP query result");
+            result.change = {IpLookupOutcome::Located, lookup().name};
+            return {};
+        }},
+        {"report", {}, Nil, [&](auto) -> ScriptValue {
+            require(probe && computer && result.change.outcome == IpLookupOutcome::Missing,
+                    "IP Probe report requires one located computer");
+            result.reportComputer = computer;
+            result.change.outcome = IpLookupOutcome::Reported;
+            return {};
+        }},
+    }, {}, args);
+    require((!linked && !displaySet) || result.change.outcome == IpLookupOutcome::Located,
+            "IP discovery effects require a located result");
+    return result;
+}
 
 constexpr auto probeTarget = "hacker-elite:tools.ip-probe";
 struct ProbePolicy {
@@ -285,8 +358,7 @@ class GameSession::IpLookupTask final : public Task {
         require(current() && view->active(), "IP Lookup work is stale");
         const auto before = *_session._state;
         auto after = before;
-        IpLookupChange change{IpLookupOutcome::Reset, {}};
-        bool found = false, added = false;
+        QueryResult query{{IpLookupOutcome::Reset, {}}};
         const auto observedText = view->text();
         std::string probed;
         std::optional<SecurityComputer> effective;
@@ -300,49 +372,32 @@ class GameSession::IpLookupTask final : public Task {
             return *security;
         };
         if (work == IpWork::Resolve) {
-            auto address = observedText;
-            if (const auto newline = address.find('\n'); newline != address.npos)
-                address.resize(newline);
-            const auto host = std::ranges::find(after.hosts, address, &SessionHost::address);
-            found = host != after.hosts.end();
-            change.outcome = IpLookupOutcome::Missing;
-            if (_probe) {
-                const auto *computer = found ? after.computerAt(address) : nullptr;
-                if (computer) {
-                    change.outcome = IpLookupOutcome::Reported;
-                    probed = computer->address;
-                    const auto &systems = computer->security.systems;
-                    const auto effectiveDevice = [&](std::size_t index) -> const SecuritySystemState & {
-                        if (!sampledDevices) {
-                            effective = liveSystems(probed);
-                            if (effective) {
-                                require(effective->systems.size() == systems.size(), "IP Probe cannot map current devices");
-                                for (std::size_t i = 0; i < systems.size(); ++i) {
-                                    require(effective->systems[i].type == systems[i].type &&
-                                                effective->systems[i].level == systems[i].level,
-                                            "IP Probe cannot map current device identity");
-                                }
+            query = resolveAddress(_content, after, observedText, _probe.has_value());
+            if (query.reportComputer) {
+                const auto &computer = *query.reportComputer;
+                probed = computer.address;
+                const auto &systems = computer.security.systems;
+                const auto effectiveDevice = [&](std::size_t index) -> const SecuritySystemState & {
+                    if (!sampledDevices) {
+                        effective = liveSystems(probed);
+                        if (effective) {
+                            require(effective->systems.size() == systems.size(), "IP Probe cannot map current devices");
+                            for (std::size_t i = 0; i < systems.size(); ++i) {
+                                require(effective->systems[i].type == systems[i].type &&
+                                            effective->systems[i].level == systems[i].level,
+                                        "IP Probe cannot map current device identity");
                             }
-                            sampledDevices = true;
                         }
-                        return effective ? effective->systems[index] : systems[index];
-                    };
-                    auto report = probeReport(_content, *computer, _probe->detail, after.messages.size(), effectiveDevice);
-                    appendActorNotice(after, PlayerActor{}, std::move(report));
-                }
-            } else if (found) {
-                change.outcome = IpLookupOutcome::Located;
-                change.name = host->name;
-                if (std::ranges::find(after.links, address) == after.links.end()) {
-                    after.links.insert(after.links.begin(), address);
-                    added = true;
-                }
-                if (!host->display)
-                    host->display = 1;
+                        sampledDevices = true;
+                    }
+                    return effective ? effective->systems[index] : systems[index];
+                };
+                auto report = probeReport(_content, computer, _probe->detail, after.messages.size(), effectiveDevice);
+                appendActorNotice(after, PlayerActor{}, std::move(report));
             }
             after.validate(_content);
         }
-        auto caption = view->prepare(change);
+        auto caption = view->prepare(query.change);
         require(bool(caption), "Missing IP Lookup presentation");
         const auto next = _flow.complete(work, original, clock);
         bool committed = false;
@@ -369,7 +424,7 @@ class GameSession::IpLookupTask final : public Task {
             if (!_probe && work == IpWork::Resolve)
                 HE_DEBUG(2, Debug::Component::Connections,
                          "IP lookup published task=%llu found=%u added=%u links=%zu",
-                         static_cast<unsigned long long>(_handle.instance), unsigned(found), unsigned(added),
+                         static_cast<unsigned long long>(_handle.instance), unsigned(query.found), unsigned(query.added),
                          _session._state->links.size());
         };
         if (!after.sameWorld(before))

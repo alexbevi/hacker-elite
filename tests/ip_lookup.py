@@ -3,6 +3,7 @@
 from pathlib import Path
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -90,6 +91,38 @@ return {
         return nil
     end
 }
+""")
+
+    shutil.copyfile(Path(__file__).parent / 'lua/scenarios/ip_addressing_query.lua',
+                    root / 'ip_addressing_query.lua')
+    for label, effects in {
+        'visibility': '''if probe then
+        host.report()
+    else
+        host.set_display(2)
+        host.located()
+    end''',
+        'duplicate': 'host.add_link(); host.add_link()',
+        'incomplete': 'host.add_link()',
+        'script-error': 'host.add_link(); error(text)',
+    }.items():
+        folder = root / ('query-' + label)
+        pack = gameplay_pack(folder)
+        pack['id'] = 'org.example.query-' + label
+        pack['dependencies'] = {'hacker-elite': model['version']}
+        pack['requires'].append('ip-addressing-query-v1')
+        rule = copy.deepcopy(model['behaviors']['tools.ip-addressing-query'])
+        rule['script'] = 'scripts/query.lua'
+        pack['behaviors'] = {'query': rule}
+        pack['replacements'] = {'hacker-elite:tools.ip-addressing-query': 'query'}
+        write_json(folder / 'manifest.json', pack)
+        (folder / 'scripts/query.lua').write_text(f"""
+return {{resolve = function(text, probe)
+    assert(text == "ip-lookup-private-marker")
+    assert(host.locate("10.20.30.41") ~= "missing")
+    {effects}
+    return nil
+end}}
 """)
 
 
