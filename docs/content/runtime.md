@@ -2997,6 +2997,12 @@ Each admitted pass is consumed once. A later page request can retry, and CPU
 reopen remains independent. Window reload uses the accepted layout owner
 and does not run another attachment pass.
 
+The bundled **Shift+Alt+F5** shortcut reloads all three attachment policies
+with Desktop layers. Desktop checks their exports before publication. A
+successful reload keeps pending attachment work for the next service pass.
+Existing windows keep their controls and registered roles. A rejected reload
+keeps the previous policies and pending work.
+
 ### Desktop task startup
 
 After Desktop prepares a new task's window and CPU row, it asks GameSession

@@ -432,7 +432,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _requests = selectRequestOrders(content, true);
     prepareTaskViewServices(content);
     prepareCpuPanelService(content);
-    prepareTaskViewAttachment(content);
+    _taskAttachment = selectTaskViewAttachment(content, true);
     _attachTaskViews = admitTaskViewAttachment("entry");
 }
 Desktop::~Desktop() {
@@ -3387,12 +3387,14 @@ bool Desktop::reloadView(SDL_Keymod modifiers) {
             auto requests = selectRequestOrders(*candidate);
             auto input = selectInputRouting(*candidate);
             auto frame = selectFramePolicies(*candidate, true);
+            auto attachment = selectTaskViewAttachment(*candidate, false);
             auto paneRoute = std::make_unique<PaneNavigation>(*candidate, candidate);
             auto errors = selectErrorNoticePolicy(*candidate);
             errors.source = candidate;
             reloadDesktopLayers(*candidate);
             _requests = std::move(requests);
             _framePolicies = std::move(frame);
+            _taskAttachment = std::move(attachment);
             _paneRoute = std::move(paneRoute);
             _errorNoticePolicy = std::move(errors);
             _remotePriorityResult.reset();
@@ -7223,14 +7225,16 @@ void Desktop::serviceTaskWindows(std::string_view phase, std::uint32_t now) {
 namespace {
 constexpr auto taskAttachmentTarget = "hacker-elite:desktop-task-view-attachment";
 constexpr auto taskAttachmentLifecycle = "hacker-elite:desktop-task-attachment-lifecycle";
+constexpr auto taskAttachmentSelection = "hacker-elite:desktop-task-attachment-selection";
 
 struct TaskAttachment {
     TaskHandle task;
     std::string role;
 };
 
-std::vector<TaskAttachment> selectTaskAttachments(const ContentSet &content, std::span<const TaskRecord> records,
-                                                  const TaskWindows &windows) {
+std::vector<TaskAttachment> selectTaskAttachments(const ContentSet &content, const ContentSet &rolesContent,
+                                                  std::span<const TaskRecord> records, const TaskWindows &windows,
+                                                  bool validateOnly = false) {
     using enum ScriptKind;
     std::vector<TaskAttachment> selected;
     selected.reserve(records.size());
@@ -7248,11 +7252,11 @@ std::vector<TaskAttachment> selectTaskAttachments(const ContentSet &content, std
         if (!role) {
             const auto &record = records[at];
             const auto *window = windows.find(record.handle);
-            role = window ? std::string(window->role()) : selectTaskWindowRole(content, taskWindowKindId(record.window));
+            role = window ? std::string(window->role()) : selectTaskWindowRole(rolesContent, taskWindowKindId(record.window));
         }
         return *role;
     };
-    auto policy = content.activateView("hacker-elite:desktop-task-attachment-selection", {
+    auto policy = content.activateView(taskAttachmentSelection, {
         {"task_kind", {Integer}, String, [&](auto args) -> ScriptValue {
             return roleAt(index(args[0]));
         }},
@@ -7269,6 +7273,11 @@ std::vector<TaskAttachment> selectTaskAttachments(const ContentSet &content, std
             return {};
         }},
     }, {.hostCalls = 4 * TaskCpuPolicy::maxTasks});
+    if (validateOnly) {
+        static const std::array<std::string, 1> exports{"select"};
+        policy->requireExports(exports);
+        return {};
+    }
     const std::array<ScriptValue, 1> args{std::int64_t(records.size())};
     selecting = true;
     if (!std::holds_alternative<std::monostate>(policy->invoke("select", args)))
@@ -7278,35 +7287,41 @@ std::vector<TaskAttachment> selectTaskAttachments(const ContentSet &content, std
 }
 
 void Desktop::reportTaskAttachmentFailure() {
-    _taskViewAttachment.reset();
+    _taskAttachment.handoff.reset();
     record(taskAttachmentTarget, "Invalid Desktop task view attachment; keeping pending requests");
 }
 
-void Desktop::prepareTaskViewAttachment(const ContentSet &content) {
-    try {
-        _taskViewAttachment = content.activateView(taskAttachmentTarget);
-        static const std::array<std::string, 1> exports{"attach"};
-        _taskViewAttachment->requireExports(exports);
-    } catch (const std::exception &) {
-        reportTaskAttachmentFailure();
+Desktop::TaskAttachmentPolicies Desktop::selectTaskViewAttachment(const ContentSet &content, bool recover) {
+    const auto load = [&](const char *target, const char *entry) -> std::unique_ptr<ScriptProgram> {
+        try {
+            auto view = content.activateView(target);
+            const std::array<std::string, 1> exports{entry};
+            view->requireExports(exports);
+            return view;
+        } catch (const std::exception &error) {
+            if (!recover) throw std::runtime_error(std::string(target) + ": " + error.what());
+            record(target, error.what());
+            return {};
+        }
+    };
+    TaskAttachmentPolicies policies{load(taskAttachmentTarget, "attach"), load(taskAttachmentLifecycle, "admit")};
+    if (!recover) {
+        try {
+            selectTaskAttachments(content, *_shared->content, {}, _taskWindows, true);
+        } catch (const std::exception &error) {
+            throw std::runtime_error(std::string(taskAttachmentSelection) + ": " + error.what());
+        }
     }
-    try {
-        _taskAttachmentLifecycle = content.activateView(taskAttachmentLifecycle);
-        static const std::array<std::string, 1> exports{"admit"};
-        _taskAttachmentLifecycle->requireExports(exports);
-    } catch (const std::exception &error) {
-        _taskAttachmentLifecycle.reset();
-        record(taskAttachmentLifecycle, error.what());
-    }
+    return policies;
 }
 
 bool Desktop::admitTaskViewAttachment(std::string_view phase, std::size_t taskCount) {
-    if (!_taskAttachmentLifecycle) return true;
+    if (!_taskAttachment.lifecycle) return true;
     try {
         const std::array<ScriptValue, 2> facts{std::string(phase), std::int64_t(taskCount)};
-        return std::get<bool>(_taskAttachmentLifecycle->invoke("admit", facts));
+        return std::get<bool>(_taskAttachment.lifecycle->invoke("admit", facts));
     } catch (const std::exception &error) {
-        _taskAttachmentLifecycle.reset();
+        _taskAttachment.lifecycle.reset();
         record(taskAttachmentLifecycle, error.what());
         return true;
     }
@@ -7320,7 +7335,7 @@ void Desktop::commitRemotePage(ButtonManager::Replacement &controls, std::string
 }
 
 void Desktop::remotePagePublished(std::string_view handoff) {
-    if (!_taskViewAttachment || !live()) return;
+    if (!_taskAttachment.handoff || !live()) return;
 
     try {
         std::string_view operation;
@@ -7333,7 +7348,7 @@ void Desktop::remotePagePublished(std::string_view handoff) {
         const std::array<ScriptValue, 3> facts{
             std::string(_remotePage.kind()), std::string(handoff), std::string(operation),
         };
-        const auto result = std::get<std::string>(_taskViewAttachment->invoke("attach", facts));
+        const auto result = std::get<std::string>(_taskAttachment.handoff->invoke("attach", facts));
         if (result == "attach") _attachTaskViews = true;
         else if (result == "clear") _attachTaskViews = false;
         else if (result != "keep") throw std::runtime_error("Unknown task view attachment");
@@ -7498,7 +7513,9 @@ void Desktop::serviceCpuPanel(std::uint32_t now) {
                 if (!admitTaskViewAttachment("service", records.size()))
                     break;
                 _attachTaskViews = false;
-                const auto batch = selectTaskAttachments(*_shared->content, records, _taskWindows);
+                const auto *layers = selectedView(reloadPolicy);
+                const auto &content = layers ? *layers : *_shared->content;
+                const auto batch = selectTaskAttachments(content, *_shared->content, records, _taskWindows);
                 for (const auto &task : batch)
                     presentTaskWindow(task.task, now, TaskWindowEntry::Attach, task.role);
                 presented = true;

@@ -4,6 +4,7 @@ local function cases()
   host.scenario("presenter_registered", "en", "presenter-registered", "", "", 12345, false)
   host.scenario("presenter_reopen", "en", "", "", "presenter-reopen", 12345, false)
   host.scenario("presenter_attach", "en", "presenter-attach", "", "", 12345, false)
+  host.scenario("presenter_attachment_reload", "en", "", "", "task-attachment-development", 12345, false)
   host.scenario("presenter_capability", "en", "presenter-capability", "", "", 12345, false)
   host.scenario("presenter_file_alias", "en", "presenter-file-alias", "", "", 12345, false)
   host.scenario("presenter_file_attach_alias", "en", "presenter-file-attach-alias", "", "", 12345, false)
@@ -209,8 +210,61 @@ local function window_actions()
   return nil
 end
 
+local function attachment_reload()
+  host.install("IP_Lookup", 1)
+  local task = host.run_software("IP_Lookup", 1)
+  local title = "iplookup_close " .. task
+  host.tick(1)
+  assert(task > 0 and not host.exists(title))
+
+  host.write_lua_source("lifecycle", "return {admit = function() return true end}")
+  host.write_lua_source("selection", [[
+    local attach = assert(host.attach_task)
+    return {select = function(count)
+      for i = 1, count do
+        if host.task_kind(i) ~= "" and not host.task_visible(i) then attach(i) end
+      end
+      return nil
+    end}
+  ]])
+  host.write_lua_source("layout", "return {}")
+  host.key("Shift+Alt+F5", false)
+  local diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "desktop-task-view-attachment"), diagnostic)
+  host.dismiss()
+  host.tick(1)
+  assert(not host.exists(title), "Rejected reload admitted the pending task")
+
+  host.write_lua_source("layout", [[
+    return {attach = function(kind)
+      return kind == "links" and "attach" or "keep"
+    end}
+  ]])
+  host.key("Shift+Alt+F5", false)
+  assert(not host.modal() and not host.exists(title), host.diagnostic())
+  host.tick(1)
+  assert(host.exists(title) and host.instance("IP_Lookup") == task, host.diagnostic())
+  local window = host.control(title)
+
+  host.write_lua_source("selection", "return {}")
+  host.key("Shift+Alt+F5", false)
+  diagnostic = host.diagnostic()
+  assert(host.modal() and host.contains(diagnostic, "desktop-task-attachment-selection"), diagnostic)
+  host.dismiss()
+  local lookup = host.run_software("IP_Lookup", 1)
+  local lookup_close = "iplookup_close " .. lookup
+  host.tick(1)
+  assert(lookup > 0 and not host.exists(lookup_close))
+  click("okbutton 0 0 127.0.0.1")
+  host.tick(1)
+  assert(host.exists(lookup_close), "Accepted handoff and selection were lost after a rejected reload")
+  assert(host.control(title) == window and host.instance("IP_Lookup") == task)
+  return nil
+end
+
 local function run(name)
   if name == "presenter_actions" then return window_actions() end
+  if name == "presenter_attachment_reload" then return attachment_reload() end
   if name == "presenter_input_preparation_reload" then return input_preparation_reload() end
   if name == "presenter_early_services_reload" then return early_services_reload() end
   if name == "presenter_post_input_reload" then return post_input_reload() end

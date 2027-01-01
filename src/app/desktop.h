@@ -487,7 +487,10 @@ private:
     void serviceTaskWindows(std::string_view phase, std::uint32_t now);
     void serviceTasks(std::uint32_t now);
     void prepareTaskViewServices(const ContentSet &content);
-    void prepareTaskViewAttachment(const ContentSet &content);
+    struct TaskAttachmentPolicies {
+        std::unique_ptr<ScriptProgram> handoff, lifecycle;
+    };
+    TaskAttachmentPolicies selectTaskViewAttachment(const ContentSet &content, bool recover);
     void reportTaskAttachmentFailure();
     bool admitTaskViewAttachment(std::string_view phase, std::size_t taskCount = 0);
     void commitRemotePage(ButtonManager::Replacement &controls, std::string_view handoff = "navigation");
@@ -828,8 +831,7 @@ private:
     using CpuPanelPlans = std::array<std::array<std::vector<CpuPanelStep>, 2>, 4>;
     static CpuPanelPlans selectCpuPanelService(const ContentSet &content);
     CpuPanelPlans _cpuPanelPlans;
-    std::unique_ptr<ScriptProgram> _taskViewAttachment;
-    std::unique_ptr<ScriptProgram> _taskAttachmentLifecycle;
+    TaskAttachmentPolicies _taskAttachment;
     std::optional<std::pair<EarlyFormContext, FormDelivery>> _earlyFormRoute;
     std::optional<std::pair<FormInputContext, FormDelivery>> _formInputRoute;
     std::optional<std::string> _error;

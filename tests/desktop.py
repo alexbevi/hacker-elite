@@ -1108,6 +1108,21 @@ return {
 
 def input_reload_fixtures(root, base):
     scripts = base / "src/app/desktop"
+    software = root / "graphics/software"
+    software.mkdir(exist_ok=True)
+    (software / "go.tif").write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
+    attachment = view_pack(root, "0.1.0", "task-attachment-development", "desktop-task-view-attachment")
+    (attachment / "layout.lua").write_text('return {attach = function() return "keep" end}')
+    manifest_path = attachment / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    for name, source in (
+        ("lifecycle", 'return {admit = function(phase) return phase ~= "service" end}'),
+        ("selection", "return {select = function() return nil end}"),
+    ):
+        script = f"{name}.lua"
+        manifest["views"][name] = {"script": script, "replaces": f"hacker-elite:desktop-task-attachment-{name}"}
+        (attachment / script).write_text(source, encoding="utf-8")
+    write_json(manifest_path, manifest)
     services = view_pack(root, "0.1.0", "early-services-development", "desktop-early-input-services")
     (services / "layout.lua").write_bytes((scripts / "early_input_services.lua").read_bytes())
     for name in ("early-input-development", "form-input-development", "post-input-development"):
