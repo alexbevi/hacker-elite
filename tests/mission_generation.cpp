@@ -639,10 +639,10 @@ void generationAtSecurityReset(const ContentSet &content, const SessionState &in
         const auto later = start + 1000000;
         input.worldSchedule.emplace();
         input.worldSchedule->missionDueEnabled = false;
-        constexpr auto reset = WorldEventKind::SecurityReset;
-        constexpr auto generate = WorldEventKind::MissionGeneration;
-        input.worldSchedule->insertPack(start, Test::basePackEvent(worldEventKindName(resetFirst ? reset : generate)));
-        input.worldSchedule->insertPack(start, Test::basePackEvent(worldEventKindName(resetFirst ? generate : reset)));
+        constexpr std::string_view reset = "security-reset";
+        constexpr std::string_view generate = "mission-generation";
+        input.worldSchedule->insertPack(start, Test::basePackEvent(resetFirst ? reset : generate));
+        input.worldSchedule->insertPack(start, Test::basePackEvent(resetFirst ? generate : reset));
         for (const auto *name : {"loan-interest", "offer-expiry", "recent-hack-check"})
             input.worldSchedule->insertPack(later, Test::basePackEvent(name));
         input.loanInterestNext = later;

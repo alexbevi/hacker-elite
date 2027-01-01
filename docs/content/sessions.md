@@ -3644,8 +3644,8 @@ Body 17 adds [typed record-change objectives](record-missions.md#record-change-o
 for type-4 assignments/offers; it retains the other body-16 fields.
 Body 18 adds the independent [social-security preparation fact](records.md#social-security-role-storage).
 Body 19 adds the typed [security-reset event](security.md#scheduled-security-resets).
-Body 18 rejects the tag. Pure older decoding does not seed its phase or change
-credentials/RNG; selected opening preparation supplies only missing scheduling.
+The save reader decodes it as a stateless pack event. Body 18 rejects the tag
+and leaves missing resets for selected opening preparation.
 Body 20 adds the independent [initialized-computer preparation fact](records.md#initialized-computer-role-storage).
 Body 21 adds the independent [criminal role and cypher metadata](world.md#criminal-database-role-and-cypher-storage).
 Body 22 adds [high-security requirements, partial levels and score](world.md#high-security-challenge-and-score-storage).

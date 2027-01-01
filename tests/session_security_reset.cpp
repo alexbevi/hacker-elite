@@ -128,7 +128,7 @@ void expectedReset(SessionState &state,const Json &expected,bool social=false) {
 }
 const WorldEvent &resetEvent(const SessionState &state) {
     const auto &events=state.worldSchedule->events;
-    const auto found=std::ranges::find_if(events, Test::matchesScheduledEvent(WorldEventKind::SecurityReset));
+    const auto found=std::ranges::find_if(events, Test::matchesScheduledEvent("security-reset"));
     require(found!=events.end(),"Reset event is absent");return *found;
 }
 void resetCalendar(SessionState &state,std::uint32_t first) {
@@ -1262,7 +1262,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
 void checkPairedResets(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root,
                        const Json &expected) {
     const auto &expectedReset = expected.at("default")[0];
-    constexpr auto kind = WorldEventKind::SecurityReset;
+    constexpr std::string_view reset = "security-reset";
     constexpr std::uint32_t period = 28800;
     for (const auto gap : {0u, 1u}) {
         Fixture fixture(content, root / (gap ? "staggered-resets" : "tied-resets"), root, {.disabled = true});
@@ -1273,20 +1273,19 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
         const auto seed = initial.randomSeed;
         resetCalendar(initial, due);
         initial.worldSchedule = prepareWorldSchedule(content, initial, false).worldSchedule;
-        initial.worldSchedule->insertPack(due + gap, Test::basePackEvent(worldEventKindName(kind)));
+        initial.worldSchedule->insertPack(due + gap, Test::basePackEvent(reset));
         auto queue = *initial.worldSchedule;
 
         const SessionStorage storage(fixture.home);
         const auto reopen = [&](bool legacy = false) {
             const auto expected = *session.state();
-            if (legacy) {
-                for (auto &event : session.state()->worldSchedule->events) {
-                    if (!isStatelessPackEvent(event, "hacker-elite", "security-reset")) continue;
-                    event.kind = kind;
-                    event.pack.reset();
-                }
-            }
             fixture.save();
+            if (legacy) {
+                const auto saved = storage.load(fixture.profile, content);
+                require(saved.has_value(), "Cannot read the paired reset checkpoint");
+                Test::writeLegacyRecurringRows(fixture.home / ("Agent.state" + std::to_string(saved->slot)),
+                                               saved->record, {"security-reset"});
+            }
             auto opening = prepareSession(storage, content, fixture.profile, {}, {}, nullptr, reader(root));
             require(opening.state()->sameWorld(expected), "Paired reset state changed across reload");
             session.publish(opening, content);
@@ -1315,15 +1314,15 @@ void checkPairedResets(const IcuData &data, const ContentSet &content, const fs:
                 "Paired resets ran at equality");
         if (gap) {
             queue.events.erase(queue.events.begin());
-            queue.insertPack(due + period, Test::basePackEvent(worldEventKindName(kind)));
+            queue.insertPack(due + period, Test::basePackEvent(reset));
             checkReset(advance(due + 1));
             reopen();
             queue.events.erase(queue.events.begin());
         } else {
             queue.events.erase(queue.events.begin(), queue.events.begin() + 2);
-            queue.insertPack(due + period, Test::basePackEvent(worldEventKindName(kind)));
+            queue.insertPack(due + period, Test::basePackEvent(reset));
         }
-        queue.insertPack(due + gap + period, Test::basePackEvent(worldEventKindName(kind)));
+        queue.insertPack(due + gap + period, Test::basePackEvent(reset));
         const auto &reference = advance(due + gap + 1);
         checkReset(reference);
         if (!gap) {

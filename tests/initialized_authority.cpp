@@ -150,7 +150,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     require(!f.session.securityComputer()->systems[0].enabled && !computer(state).security.systems[0].enabled &&
                 f.session.remotePrincipal() && f.session.permitsRemote(RemoteOperation::ListMissions),
             "Initialized flag publication detached security, credentials or permissions");
-    const auto reset = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::SecurityReset))->date;
+    const auto reset = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("security-reset"))->date;
     state.date = reset+1; state.worldNextUpdate=reset;
     const auto activitySeed = prepareComputerActivity(content, state, state.randomSeed).randomSeed();
     auto sweep = f.session.prepareWorldUpdate();

@@ -5414,7 +5414,7 @@ void verifyAct2LaunchOrdinaryNotifications(const ContentSet &content, const Reso
     const auto target = site->address;
     const auto checkEffects = [&](const SessionState &published, const SessionState &ordinary, bool) {
         const auto &successor = campaignEvent(published, {3, 1});
-        const auto reset = std::ranges::find_if(published.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::SecurityReset));
+        const auto reset = std::ranges::find_if(published.worldSchedule->events, Test::matchesScheduledEvent("security-reset"));
         require(reset != published.worldSchedule->events.end(), "The launch lost the security sweep successor");
         const bool recovered = successor.sequence < reset->sequence;
         const auto *computer = published.findComputer(target);

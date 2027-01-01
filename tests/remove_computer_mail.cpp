@@ -223,7 +223,7 @@ void checkResult(const Json &test,const Json &texts,const SessionState &before,c
             for (unsigned draw = 0; draw < 5; ++draw) (void)expectedRandom.draw(0, 2);
         }
         require(after.randomSeed == expectedRandom.state(), "Recovery consumed the wrong destruction report draws");
-        require(Test::firstScheduledDeadline(*after.worldSchedule, WorldEventKind::SecurityReset) == before.date - 1 + 8 * 3600,
+        require(Test::firstScheduledDeadline(*after.worldSchedule, "security-reset") == before.date - 1 + 8 * 3600,
                 "Recovery lost the recurring security deadline");
     } else {
         require(after.news==before.news && after.companyWorld==before.companyWorld && after.financial==before.financial &&

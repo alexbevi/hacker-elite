@@ -783,11 +783,11 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
     auto disabled = f.session.prepareSystemDisable({device, false});
     f.session.commitSecurity(disabled);
 
-    constexpr auto kind = WorldEventKind::SecurityReset;
+    constexpr std::string_view reset = "security-reset";
     const auto deadline = state.date;
     auto &queue = *state.worldSchedule;
-    std::erase_if(queue.events, Test::matchesScheduledEvent(kind));
-    queue.insertPack(deadline, Test::basePackEvent(worldEventKindName(kind)));
+    std::erase_if(queue.events, Test::matchesScheduledEvent(reset));
+    queue.insertPack(deadline, Test::basePackEvent(reset));
     state.worldNextUpdate = deadline - 1;
     if (rejectsRefresh) f.enqueue();
     const auto before = f.encoded();
@@ -804,7 +804,7 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
         desktop.messages().close();
     }
     require(f.session.permitsRemote(RemoteOperation::ListFiles) && desktop.buttons().contains(row) &&
-                Test::firstScheduledDeadline(queue, kind) == deadline,
+                Test::firstScheduledDeadline(queue, reset) == deadline,
             "The reset retired the Files page at deadline equality");
 
     std::shared_ptr<Button> map;
@@ -839,7 +839,7 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
     require(!f.session.remotePrincipal() && f.session.remoteAccessEpoch() > oldEpoch,
             "The scheduled reset did not revoke authentication");
     require(host->security.systems.front().enabled && newPassword != "ordinary-private-key" &&
-                Test::firstScheduledDeadline(queue, kind) == deadline + 28800, "The scheduled reset did not publish its effects");
+                Test::firstScheduledDeadline(queue, reset) == deadline + 28800, "The scheduled reset did not publish its effects");
     require(!desktop.buttons().contains(row) && desktop.buttons().get("useridscreen_name"),
             "The scheduled reset left the old Files page instead of reopening sign-in");
     if (map) {
@@ -856,10 +856,10 @@ void rotateFilesAccess(SDL_Renderer &renderer, Fixture &f, const fs::path &root,
                 "Mandatory sign-in replacement did not publish the accepted mail");
 
     const auto next = state.worldNextUpdate;
-    queue.insertPack(next, Test::basePackEvent(worldEventKindName(kind)));
+    queue.insertPack(next, Test::basePackEvent(reset));
     state.date = next + 1;
     desktop.update(++now);
-    require(state.worldNextUpdate > next && Test::firstScheduledDeadline(queue, kind) == deadline + 28800 &&
+    require(state.worldNextUpdate > next && Test::firstScheduledDeadline(queue, reset) == deadline + 28800 &&
                 !desktop.takeError(), "The retired file view blocked a later sweep");
     signIn(newPassword);
     require(state.route == route && f.session.permitsRemote(RemoteOperation::ListFiles),

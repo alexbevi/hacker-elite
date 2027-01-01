@@ -1445,9 +1445,9 @@ now presents captured lost-login outcomes through the same checked transaction.
 
 ### Scheduled security resets
 
-The live scheduler identifies each pending reset by pack and event name and
-retains its date and insertion sequence. Opening converts earlier typed reset entries from body
-19 onward to [stateless pack events](sessions.md#stateless-pack-events) in place.
+The live scheduler identifies each pending reset by pack and event name.
+The save reader converts [earlier typed reset entries](sessions.md#saves-and-compatibility)
+with their saved dates and insertion sequences.
 Bodies 1..18 decode structurally without rules or writes, leaving a missing
 reset phase unprepared.
 

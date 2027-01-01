@@ -657,20 +657,20 @@ void credentialReset(Fixture &f, SDL_Renderer &renderer) {
     };
     disableDevice();
 
-    constexpr auto kind = WorldEventKind::SecurityReset;
+    constexpr std::string_view reset = "security-reset";
     auto &queue = *state.worldSchedule;
     const auto due = state.date;
-    std::erase_if(queue.events, Test::matchesScheduledEvent(kind));
+    std::erase_if(queue.events, Test::matchesScheduledEvent(reset));
     for (auto &event : queue.events)
         event.date = std::max(event.date, due + 60);
     std::ranges::sort(queue.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
     state.loanInterestNext = queue.firstLoanInterestDeadline();
-    queue.insertPack(due, Test::basePackEvent(worldEventKindName(kind)));
+    queue.insertPack(due, Test::basePackEvent(reset));
     state.speed = 1;
     state.worldNextUpdate = due - 1;
     t.frame();
     require(game.permitsRemote(RemoteOperation::ListFiles) && t.desktop.buttons().contains(files) &&
-                Test::firstScheduledDeadline(queue, kind) == due,
+                Test::firstScheduledDeadline(queue, reset) == due,
             "The reset ran at deadline equality");
 
     state.date = state.worldNextUpdate + 1;
@@ -686,7 +686,7 @@ void credentialReset(Fixture &f, SDL_Renderer &renderer) {
     t.frame();
     require(state.connected && state.route == route && !game.remoteIdentity() &&
                 password() != oldPassword && computer()->security.systems.front().enabled &&
-                Test::firstScheduledDeadline(queue, kind) == due + 28800 && computer()->highSecurity == requirements &&
+                Test::firstScheduledDeadline(queue, reset) == due + 28800 && computer()->highSecurity == requirements &&
                 state.highSecurityHacks == score,
             "The reset changed the route or requirements, or missed credential rotation");
     require(!t.desktop.buttons().contains(files) && t.desktop.buttons().get("highsecurity_proceed"),
@@ -700,12 +700,12 @@ void credentialReset(Fixture &f, SDL_Renderer &renderer) {
     const auto priorChallenge = t.button("highsecurity_proceed");
     const auto secondDue = state.worldNextUpdate;
     disableDevice();
-    queue.insertPack(secondDue, Test::basePackEvent(worldEventKindName(kind)));
+    queue.insertPack(secondDue, Test::basePackEvent(reset));
     state.date = secondDue + 1;
     t.frame();
     require(!t.desktop.buttons().contains(priorChallenge) && t.desktop.buttons().get("highsecurity_proceed") &&
                 !game.remoteIdentity() && state.route == route && computer()->highSecurity == requirements &&
-                Test::firstScheduledDeadline(queue, kind) == due + 28800,
+                Test::firstScheduledDeadline(queue, reset) == due + 28800,
             "A second reset left the challenge screen attached to retired access");
     t.password();
     if (const auto analyser = game.tasks()->first("Voice_Analyser")) {

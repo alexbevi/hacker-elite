@@ -117,12 +117,12 @@ struct Tour {
         require(!control.empty(), "Installed Log Deleter is missing from its menu"); click(control);
         auto task = session.tasks()->selected(); require(bool(task), "Log Deleter did not launch"); return task;
     }
-    std::uint64_t next(WorldEventKind kind) const {
+    std::uint64_t next(std::string_view kind) const {
         const auto &events = session.state()->worldSchedule->events;
         const auto event = std::ranges::find_if(events, Test::matchesScheduledEvent(kind));
         require(event != events.end(), "Trace journey lost its scheduled event"); return event->sequence;
     }
-    void due(WorldEventKind kind) {
+    void due(std::string_view kind) {
         const auto sequence = next(kind);
         click("hud_speed 3");
         until([&] { return std::ranges::none_of(session.state()->worldSchedule->events,
@@ -227,18 +227,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         t.click("logdeleter_close " + std::to_string(task.instance));
         require(!session.logDeleter(task), "Log Deleter close did not retire its completed task");
         t.disconnect();
-        t.due(WorldEventKind::SecurityReset);
+        t.due("security-reset");
         require(state.findComputer(target)->logs->entries().front().visible->suspicious == 2 && state.missionBoard->offers.empty(),
                 "First breach sweep did not defer investigation admission");
         save("first"); checkpoint("first");
     } else checkpoint(mode == "first" ? "first" : "second");
     if (mode != "second") {
-        t.due(WorldEventKind::SecurityReset);
+        t.due("security-reset");
         require(state.missionBoard->offers.size() == 1 && state.missionBoard->offers.front().mission.type == 6 &&
                     state.missionBoard->offers.front().mission.target == target,
                 "Live breach sweep did not create the expected investigation");
         checkpoint("admitted");
-        t.due(WorldEventKind::NpcMissionDispatch);
+        t.due("npc-dispatch");
         const auto &queue =
             std::ranges::find(state.npcWorld->people, investigator, &SessionNpcPerson::person)->missions;
         require(queue.size() == 1 && queue.front().type == 6 && queue.front().target == target && state.missionBoard->offers.empty(),
@@ -262,7 +262,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         else { t.desktop.storeState(); session.save(*shared->sessions, *shared->content); }
         checkpoint("second");
     }
-    t.due(WorldEventKind::NpcMissionAttempt);
+    t.due("npc-attempt");
     require(
         std::ranges::find(state.npcWorld->people, investigator, &SessionNpcPerson::person)->missions.empty(),
         "Attempt did not consume the actual assigned investigation");

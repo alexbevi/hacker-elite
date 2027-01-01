@@ -997,7 +997,7 @@ void outbreakDeadlineChecks(SDL_Renderer &renderer, const fs::path &root, const 
                         restarted->revelationVersion == 0.0f && restarted->revelationDate == originalDate &&
                         state.plotInfections->empty() && !state.findHost(address)->files->formatted(),
                     "The tied raid and restart did not both publish or preserve the infection date");
-            const auto reset = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::SecurityReset));
+            const auto reset = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("security-reset"));
             require(reset != state.worldSchedule->events.end() && reset->date == cutoff + 8 * 3600,
                     "The security successor lost the tied event's original deadline");
             const auto expectedReports = raidFirst ? std::vector{state.date + 3 * 3600} : std::vector<std::uint32_t>{};
@@ -2027,7 +2027,7 @@ void desktopScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root,
         }},
         {"focused", {String}, Boolean, [&](Args a) { return desktop.buttons().highlighted() == input.button(text(a[0])); }},
         {"security_sweep", {}, Nil, [&](Args) -> ScriptValue {
-            state.date = Test::firstScheduledDeadline(*state.worldSchedule, WorldEventKind::SecurityReset).value() + 1;
+            state.date = Test::firstScheduledDeadline(*state.worldSchedule, "security-reset").value() + 1;
             state.worldNextUpdate = 0;
             return {};
         }},
@@ -2053,7 +2053,7 @@ void desktopScenario(Fixture &f, SDL_Renderer &renderer, const fs::path &root,
             return {};
         }},
         {"reset_due", {}, Integer, [&](Args) -> std::int64_t {
-            return Test::firstScheduledDeadline(*state.worldSchedule, WorldEventKind::SecurityReset).value();
+            return Test::firstScheduledDeadline(*state.worldSchedule, "security-reset").value();
         }},
         {"cross_deadline", {}, Integer, [&](Args) -> std::int64_t {
             state.date = state.worldNextUpdate + 1;

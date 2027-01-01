@@ -1641,7 +1641,8 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
 void scheduleRecords(SessionState state, const ContentSet &content) {
     {
         using namespace SessionRecordCodec;
-        const std::array retired{std::pair{"offer-expiry", 12u}, std::pair{"mission-due-check", 48u},
+        const std::array retired{std::pair{"offer-expiry", 12u}, std::pair{"security-reset", 19u},
+                                 std::pair{"mission-due-check", 48u},
                                  std::pair{"recent-hack-check", 81u}, std::pair{"membership-fee", 82u},
                                  std::pair{"company-growth", 84u}};
         const auto row = [](std::string_view name, unsigned sequence) {
@@ -1745,27 +1746,28 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     auto body18 = body; body18["version"] = 18; legacyRatings(body18); stripCriminalStorage(body18); body18["state"].erase("initialized_world");
     require(decodeSessionRecord(wireFrame(body18),state.profile,content).worldSchedule == state.worldSchedule,
             "Body-18 structural decode seeded a reset event");
-    const auto insertLegacyReset = [](WorldSchedule &queue, std::uint32_t date) {
-        const auto sequence = queue.nextSequence;
-        queue.insertPack(date, Test::basePackEvent("security-reset"));
-        auto &event = *std::ranges::find(queue.events, sequence, &WorldEvent::sequence);
-        event.kind = WorldEventKind::SecurityReset;
-        event.pack.reset();
-    };
     auto resetState = state;
-    insertLegacyReset(*resetState.worldSchedule, *state.loanInterestNext + 8 * 86400);
+    resetState.worldSchedule->insertPack(*state.loanInterestNext + 8 * 86400, Test::basePackEvent("security-reset"));
     const auto resetBytes = encodeSessionRecord(resetState,content);
-    auto resetBody = Json::parse(resetBytes.begin()+8,resetBytes.end()-4);
+    const auto resetBody = Json::parse(resetBytes.begin()+8,resetBytes.end()-4);
+    const auto &resetRow = resetBody["state"]["world_schedule"]["events"][2];
     require(resetBody["version"] == 148 &&
-                resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
+                resetRow["kind"] == "pack-stateless" && resetRow["pack"]["name"] == "security-reset" &&
                 decodeSessionRecord(resetBytes, state.profile, content).worldSchedule ==
                     resetState.worldSchedule,
-            "Body-19 reset kind or queue order did not round trip");
+            "The pack reset or its queue order did not round trip");
     auto oldReset = resetBody;
-    Test::convertToLegacyRecurringRows(oldReset, {"offer-expiry"});
-    oldReset["version"] = 18; legacyRatings(oldReset); stripCriminalStorage(oldReset); oldReset["state"].erase("initialized_world"); reject(oldReset);
+    Test::convertToLegacyRecurringRows(oldReset, {"offer-expiry", "security-reset"});
+    legacyRatings(oldReset);
+    stripCriminalStorage(oldReset);
+    oldReset["state"].erase("initialized_world");
+    oldReset["version"] = 19;
+    require(decodeSessionRecord(wireFrame(oldReset), state.profile, content).worldSchedule == resetState.worldSchedule,
+            "Body 19 lost the first saved reset format");
+    oldReset["version"] = 18;
+    reject(oldReset);
     const auto secondReset = *resetState.loanInterestNext + 8 * 86400 + 1;
-    insertLegacyReset(*resetState.worldSchedule, secondReset);
+    resetState.worldSchedule->insertPack(secondReset, Test::basePackEvent("security-reset"));
     const auto pairedResets = encodeSessionRecord(resetState, content);
     require(decodeSessionRecord(pairedResets, state.profile, content).worldSchedule == resetState.worldSchedule,
             "Separate reset checks did not round trip");
@@ -1795,17 +1797,17 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     shiftedLegacy["version"] = 62;
     require(decodeSessionRecord(wireFrame(shiftedLegacy), state.profile, content).worldSchedule == shiftedQueue,
             "Decoding a historical shifted head changed its queue order");
-    insertLegacyReset(shiftedQueue, tie);
+    shiftedQueue.insertPack(tie, Test::basePackEvent("security-reset"));
     const auto insertedBytes = encodeSessionRecord(shifted, content);
     const auto insertedBody = Json::parse(insertedBytes.begin() + 8, insertedBytes.end() - 4);
     require(insertedBody["version"] == 148 &&
                 decodeSessionRecord(insertedBytes, state.profile, content).sameWorld(shifted) &&
-                shiftedQueue.events[0].kind == WorldEventKind::SecurityReset &&
+                Test::matchesScheduledEvent("security-reset")(shiftedQueue.events[0]) &&
                 shiftedQueue.events[1].kind == WorldEventKind::LoanInterest &&
                 Test::matchesScheduledEvent("offer-expiry")(shiftedQueue.events[2]),
             "Inserting ahead of a shifted deadline changed the saved order");
     auto earlierVersion = insertedBody;
-    Test::convertToLegacyRecurringRows(earlierVersion, {"offer-expiry"});
+    Test::convertToLegacyRecurringRows(earlierVersion, {"offer-expiry", "security-reset"});
     earlierVersion["version"] = 138;
     require(decodeSessionRecord(wireFrame(earlierVersion), state.profile, content).sameWorld(shifted),
             "The historical shifted queue changed during migration");

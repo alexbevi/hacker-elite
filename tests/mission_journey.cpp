@@ -1724,7 +1724,7 @@ void criminalJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
 }
 WorldEvent initializedResetEvent(const SessionState &state) {
     const auto &events=state.worldSchedule->events;
-    const auto found=std::ranges::find_if(events, Test::matchesScheduledEvent(WorldEventKind::SecurityReset));
+    const auto found=std::ranges::find_if(events, Test::matchesScheduledEvent("security-reset"));
     require(found!=events.end(),"Initialized journey lost its reset event");return *found;
 }
 Json initializedContinuation(GameSession &session,const ContentSet &content) {
@@ -1936,7 +1936,7 @@ void resetJourney(Tour &t,const fs::path &home,bool custom,bool restart,const st
     const auto password=[&]{return session.state()->findComputer(address)->accounts()[0].password;};
     const auto event=[&] {
         const auto &events=session.state()->worldSchedule->events;
-        const auto found=std::ranges::find_if(events, Test::matchesScheduledEvent(WorldEventKind::SecurityReset));
+        const auto found=std::ranges::find_if(events, Test::matchesScheduledEvent("security-reset"));
         require(found!=events.end(),"Reset journey lost its saved event");return *found;
     };
     if(restart) {
@@ -2634,7 +2634,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
         session.save(*shared->sessions, content);
         fs::copy(home, root / (scenario + "-" + std::string(phase) + "-profiles"), fs::copy_options::recursive);
     };
-    const auto due = [&](WorldEventKind kind) {
+    const auto due = [&](std::string_view kind) {
         const auto event = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(kind));
         require(event != state.worldSchedule->events.end(), "Missing trace-user scheduled boundary");
         const auto sequence = event->sequence; const auto notified = event->date; state.date = notified + 1; state.worldNextUpdate = state.date - 1;
@@ -2646,7 +2646,7 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
     SessionMission mission;
     if (play) {
         state.randomSeed = traceIncidentSeed;
-        due(WorldEventKind::NpcMissionAttempt);
+        due("npc-attempt");
         require(state.findHost(target)->files->entries().empty() && state.npcWorld->people[1].missions.empty(),
                 "NPC incident did not delete its actual source and consume its job");
         if (state.missionBoard->offers.size() != 1) {
@@ -2714,8 +2714,8 @@ void traceUserJourney(const fs::path &root, const fs::path &data, const fs::path
              {"rank_name", "Professional"}, {"neuro_name", "Notorious"}}, "trace-paid-");
     Json result{{"paid", theftState(state, content)}};
     for (unsigned i = 0; i < 2; ++i) {
-        const auto notified = due(WorldEventKind::SecurityReset);
-        const auto next = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(WorldEventKind::SecurityReset));
+        const auto notified = due("security-reset");
+        const auto next = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent("security-reset"));
         require(next->date == notified + (custom ? 1800 : 28800) && state.progress->livesRuined == 1,
                 "Saved trace recurrence changed its selected period or repeated identification");
         result["boundaries"].push_back(theftState(state, content));
@@ -3052,16 +3052,16 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
     const auto framed = state.findPerson(framedId)->name;
     const auto culprit = state.findPerson(traceCulpritId)->name;
     const auto status = [&](PersonId id) { return state.actorFacts(PersonActor{id})->status; };
-    const auto next = [&](WorldEventKind kind) {
+    const auto next = [&](std::string_view kind) {
         const auto event = std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(kind));
-        require(event != state.worldSchedule->events.end(), "Missing framing boundary " + std::string(worldEventKindName(kind)));
+        require(event != state.worldSchedule->events.end(), "Missing framing boundary " + std::string(kind));
         return *event;
     };
     const auto dispatch = [&] {
         state.worldNextUpdate = state.date - 1;
         t.frame(1001);
     };
-    const auto due = [&](WorldEventKind kind) {
+    const auto due = [&](std::string_view kind) {
         const auto event = next(kind);
         state.date = std::max(state.date, event.date + 1);
         dispatch();
@@ -3100,7 +3100,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
     if (play) {
         // Set the crime-specific vector after restore has initialized missing event phases.
         state.randomSeed = financial ? 87 : destruction ? 898 : 178;
-        due(WorldEventKind::MissionGeneration);
+        due("mission-generation");
         require(state.missionBoard->offers.size() == 1, "Framing generation did not produce an offer");
         const auto offer = state.missionBoard->offers.front();
         auto links = std::vector<std::string>{residence};
@@ -3134,7 +3134,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         }
         require(seed < 100, "No admitted framing investigation vector");
         state.randomSeed = seed;
-        due(WorldEventKind::NpcMissionAttempt);
+        due("npc-attempt");
         if (financial) {
             require(state.financialAccount(framingTransfer.source)->balance == 1500 &&
                         state.financialAccount(framingTransfer.destination)->balance == 600,
@@ -3216,10 +3216,10 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
             };
             const auto incident = bankIncident();
             require(incident.suspicious == 1 && corroboratingStories() == 0, "Edited bank incident was already swept");
-            due(WorldEventKind::SecurityReset);
+            due("security-reset");
             require(bankIncident().suspicious == 2 && corroboratingStories() == 0,
                     "First sweep did not promote suspicion before the breach report");
-            const auto sweep = due(WorldEventKind::SecurityReset);
+            const auto sweep = due("security-reset");
             const auto story = std::ranges::find_if(*state.news, [&](const auto &news) {
                 return news.type == 1 && news.data1 == site && news.data2 == " " && news.date == sweep.date + 1;
             });
@@ -3245,15 +3245,15 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         });
         require(inquiry != state.missionBoard->offers.end(), "Edited checkpoint lost its pending investigation");
         const auto id = inquiry->mission.id;
-        const auto uptakeDate = next(WorldEventKind::NpcMissionDispatch).date;
-        while (next(WorldEventKind::MissionGeneration).date < uptakeDate)
-            due(WorldEventKind::MissionGeneration);
-        due(WorldEventKind::NpcMissionDispatch);
+        const auto uptakeDate = next("npc-dispatch").date;
+        while (next("mission-generation").date < uptakeDate)
+            due("mission-generation");
+        due("npc-dispatch");
         const auto &jobs = std::ranges::find(state.npcWorld->people, investigatorId, &SessionNpcPerson::person)->missions;
         require(jobs.size() == 1 && jobs.front().id == id, "Aged investigation did not reach the NPC investigator");
-        const auto attempt = due(WorldEventKind::NpcMissionAttempt);
-        const auto arrest = next(WorldEventKind::Arrest);
-        const auto warning = next(WorldEventKind::ArrestWarning);
+        const auto attempt = due("npc-attempt");
+        const auto arrest = next("arrest");
+        const auto warning = next("arrest-warning");
         require(npcAttemptInvestigator(attempt) == state.findPerson(investigatorId)->name &&
                     arrest.legal->name == framed && arrest.legal->address == target &&
                     arrest.date == state.date + 180 * 60 && warning.date == arrest.date - 120 &&
@@ -3263,9 +3263,9 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         checkpoint("arrest-pending");
     }
     if (phase <= ArrestPending) {
-        due(WorldEventKind::ArrestWarning);
+        due("arrest-warning");
         require(arrestCount() == 0 && status(framedId) == 0, "Warning published arrest evidence early");
-        due(WorldEventKind::Arrest);
+        due("arrest");
         require(pendingFrame() && status(framedId) == 1 && status(traceCulpritId) == 0 && arrestCount() == 1 &&
                     state.news->front().type == 2 && state.news->front().data1 == framed && state.news->front().data2 == target,
                 "Due arrest did not publish the framed person's status and news");
@@ -3299,7 +3299,7 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
         if (destruction) {
             require(corroboratingStories() == 0 && state.findHost(target)->files->formatted() && state.uplinkRating == 9,
                     "Wrong-crime checkpoint lost the pending deletion or penalty");
-            const auto sweep = due(WorldEventKind::SecurityReset);
+            const auto sweep = due("security-reset");
             require(!state.findHost(target)->files->formatted() && corroboratingStories() == 1 &&
                         state.news->front().type == 3 && state.news->front().data1 == site &&
                         state.news->front().date == sweep.date + 1,
@@ -3332,8 +3332,8 @@ void framingJourney(const fs::path &root, const fs::path &data, const fs::path &
     unsigned generated = 0;
     for (int trial = 0; trial < 70 && generated < 2; ++trial) {
         const auto first = state.missionBoard->nextMissionId;
-        const auto event = due(WorldEventKind::MissionGeneration);
-        require(next(WorldEventKind::MissionGeneration).date == event.date + 43200 &&
+        const auto event = due("mission-generation");
+        require(next("mission-generation").date == event.date + 43200 &&
                     arrestCount() == 1 && state.progress->livesRuined == 1 &&
                     state.progress->systemsDestroyed == destroyed &&
                     (financial ? corroboratingStories() > 0 : corroboratingStories() == destroyed),
@@ -4485,7 +4485,7 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto capture=std::getenv("HE_MISSION_CAPTURE");
     Tour t{*renderer,*shared,session,capture?fs::path(capture)/scenario/std::string(mode):fs::path{},false};auto &state=*session.state();
-    const auto due=[&](WorldEventKind kind) {
+    const auto due=[&](std::string_view kind) {
         const auto event=std::ranges::find_if(state.worldSchedule->events, Test::matchesScheduledEvent(kind));
         require(event!=state.worldSchedule->events.end(),"Remove-computer schedule lost an event");return event->date;
     };
@@ -4502,7 +4502,7 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
     SessionMission mission;Json expected;
     if(play) {
         t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(10);
-        state.randomSeed=test.at("seed").get<std::uint32_t>();state.date=due(WorldEventKind::MissionGeneration)+1;t.frame(1001);
+        state.randomSeed=test.at("seed").get<std::uint32_t>();state.date=due("mission-generation")+1;t.frame(1001);
         require(state.missionBoard->offers.size()==1,"Native kind-8 event did not create one offer");const auto offer=state.missionBoard->offers.front();mission=offer.mission;
         require(mission.type==8 && mission.payment==test.at("payment") && mission.target==test.at("target").get<std::string>() && state.randomSeed==test.at("rng").get<std::uint32_t>() &&
             mission.links==std::vector<std::string>{mission.target} && mission.codes.empty(),"Generated remove-computer terms or constructor RNG differ");
@@ -4550,7 +4550,7 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
     }
     if(play || mode=="assigned" || mode=="offline") {
         require(!state.findComputer(target)->running && state.news->empty(),"Saved offline checkpoint lost its pending destruction facts");retry();
-        state.date=due(WorldEventKind::SecurityReset)+1;t.frame(1001);
+        state.date=due("security-reset")+1;t.frame(1001);
         require(state.findComputer(target)->running && state.news && state.news->size()==1 && state.news->front().type==(custom?5:6) &&
             state.news->front().data1==target,"Scheduled recovery did not publish the actual full/partial target news");
         t.submit(mission.id,{},Tour::Submission::Queued);checkpoint("queued");
@@ -4570,9 +4570,9 @@ void removeComputerJourney(const fs::path &root,const fs::path &data,const fs::p
     Json result{{"paid",theftState(state,content)}};t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(10);
     unsigned generated=0;
     for(unsigned n=0;n<80 && generated<2;++n) {
-        const auto previous=state.missionBoard->nextMissionId;const auto date=due(WorldEventKind::MissionGeneration);
+        const auto previous=state.missionBoard->nextMissionId;const auto date=due("mission-generation");
         state.date=date+1;t.frame(1001);t.wait(12);
-        require(due(WorldEventKind::MissionGeneration)==date+(custom?1800:43200),"Saved recurring shutdown cadence changed");
+        require(due("mission-generation")==date+(custom?1800:43200),"Saved recurring shutdown cadence changed");
         for(const auto &offer:state.missionBoard->offers)if(offer.mission.id>=previous && offer.mission.type==8) {
             const auto next=offer;require(!custom || next.mission.payment==777,"Recurring custom shutdown lost its changed reward");
             t.showOffer(next);t.capture("remove-recurring");++generated;break;
