@@ -53,7 +53,7 @@ void validateText(std::string_view value, std::size_t maximum) {
 }
 void validatePackEvent(const WorldEvent &event) {
     require(event.kind == WorldEventKind::Pack && event.pack && event.date && event.sequence);
-    require(!event.legacyPlot && !event.hardware);
+    require(!event.legacyPlot);
     require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
     validateWorldEventAttachments(event);
     if (event.seizure || event.legal) {
@@ -162,17 +162,16 @@ std::size_t packPayloadLimit(const WorldEvent &event) {
 }
 
 bool isHardwareWarningEvent(const WorldEvent &event) {
-    return event.kind == WorldEventKind::HardwareWarning || isStatelessPackEvent(event, baseOwner, hardwareWarningEventName);
+    return isStatelessPackEvent(event, baseOwner, hardwareWarningEventName);
 }
 
 bool isHardwareOrderEvent(const WorldEvent &event) {
-    return isHardwareWarningEvent(event) || event.kind == WorldEventKind::HardwareInstall ||
+    return isHardwareWarningEvent(event) ||
         isStatelessPackEvent(event, baseOwner, hardwareInstallEventName);
 }
 
 HardwareOrder hardwareEventOrder(const WorldEvent &event) {
     require(isHardwareOrderEvent(event));
-    if (event.hardware) return *event.hardware;
     const auto &payload = event.pack.value().payload;
     require(payload.size() <= packPayloadLimit(event));
     return SessionRecordCodec::hardwareValue(SessionRecordCodec::packPayloadValue(payload),
@@ -455,7 +454,7 @@ void WorldSchedule::validate() const {
 std::int64_t LegalEventRequests::create(WorldEvent value) {
     require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||
         value.kind == WorldEventKind::Arrest || value.kind == WorldEventKind::ShotByFeds));
-    require(value.date && !value.pack && !value.legacyPlot && !value.hardware);
+    require(value.date && !value.pack && !value.legacyPlot);
     validateWorldEventAttachments(value);
     value.sequence = 0;
     _events.push_back({std::move(value)});

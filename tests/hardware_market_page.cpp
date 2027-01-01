@@ -4,6 +4,7 @@
 #include "game/session_creation.h"
 #include "inspection_scenario.h"
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include "profiles/onboarding_identity.h"
 #include "sdl_wide_main.h"
 #include <algorithm>
@@ -39,6 +40,25 @@ void deferOtherEvents(SessionState &state, std::uint32_t until) {
     });
 }
 
+void writeLegacyHardwareOrders(const std::filesystem::path &home, const StoredSession &saved,
+                               std::size_t expectedRows) {
+    auto body = nlohmann::json::parse(saved.record.begin() + 8, saved.record.end() - 4);
+    std::size_t written = 0;
+    for (auto &row : body.at("state").at("world_schedule").at("events")) {
+        if (row.at("kind") != "pack-stateless") continue;
+        const auto &pack = row.at("pack");
+        if (pack.at("owner") != "hacker-elite") continue;
+        const auto name = pack.at("name").get<std::string>();
+        if (name != hardwareWarningEventName && name != hardwareInstallEventName) continue;
+        row["hardware"] = nlohmann::json::parse(pack.at("payload").get<std::string>());
+        row["kind"] = name;
+        row.erase("pack");
+        ++written;
+    }
+    require(written == expectedRows, "Saved fixture has the wrong number of hardware events");
+    Test::writeSessionWireFrame(home / ("Agent.state" + std::to_string(saved.slot)), body);
+}
+
 void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::filesystem::path &base,
                                  const CatalogLoginData &shared, const OnboardingProfile &profile) {
     using Test::Scenario::leaf;
@@ -68,12 +88,12 @@ void runHardwareDeliveryScenario(const std::filesystem::path &root, const std::f
             next->publish(opened, *selected);
             session = std::move(next);
             content = std::move(selected);
-            const auto deadline = Test::firstScheduledDeadline(*world().worldSchedule, WorldEventKind::HardwareInstall);
+            const auto deadline = Test::firstScheduledDeadline(*world().worldSchedule, hardwareInstallEventName);
             deferOtherEvents(world(), deadline.value() + 100);
             return {};
         }},
         {"deadline", {Boolean}, Integer, [&](Args args) -> std::int64_t {
-            const auto type = std::get<bool>(args[0]) ? WorldEventKind::HardwareWarning : WorldEventKind::HardwareInstall;
+            const auto type = std::get<bool>(args[0]) ? hardwareWarningEventName : hardwareInstallEventName;
             return Test::firstScheduledDeadline(*world().worldSchedule, type).value_or(0);
         }},
         {"pending", {}, Integer, [&](Args) -> std::int64_t { return hardwareEvents(world()).size(); }},
@@ -1008,19 +1028,11 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             const auto packed = shared->sessions->load(profile, content);
             require(packed && hardwareEvents(packed->state) == pending,
                     "Saved hardware pack events changed order or payload");
-            auto legacy = packed->state;
-            for (auto &event : legacy.worldSchedule->events) {
-                const auto kind = Test::legacyFixtureEventKind(event);
-                if (!isHardwareEvent(kind)) continue;
-                event.hardware = hardwareEventOrder(event);
-                event.kind = kind;
-                event.pack.reset();
-            }
-            shared->sessions->save(legacy, content);
+            writeLegacyHardwareOrders(profiles, *packed, pending.size());
             const auto selected = shared->sessions->load(profile, content);
-            require(selected && selected->state.generation == legacy.generation &&
-                        selected->state.worldSchedule == legacy.worldSchedule,
-                    "Storage did not select the legacy hardware order fixture");
+            require(selected && selected->state.generation == packed->state.generation &&
+                        selected->state.sameWorld(packed->state),
+                    "Historical hardware orders did not decode into the saved pack queue");
         }
     }
     const auto count = pending.size() / 2;

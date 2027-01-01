@@ -1949,12 +1949,7 @@ unsigned mailRecordVersion(const SessionState &value) {
 }
 
 unsigned gatewayRecordVersion(const SessionState &value) {
-    const bool pendingHardware = value.worldSchedule && std::ranges::any_of(value.worldSchedule->events,
-        [](const auto &event) { return event.hardware.has_value(); });
-    unsigned version = pendingHardware ? 64 : baseRecordVersion;
-    if (value.worldSchedule && std::ranges::any_of(value.worldSchedule->events, [](const auto &event) {
-            return event.hardware && event.hardware->kind == HardwareKind::Security;
-        })) version = 117;
+    unsigned version = baseRecordVersion;
     if (value.gateway.selfDestructed) version = 118;
     if (value.gateway.readyExchange) version = 119;
     if (!validUtf8(value.gateway.definition) ||

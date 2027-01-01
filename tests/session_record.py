@@ -474,6 +474,13 @@ class SessionRecord(unittest.TestCase):
             invalid = copy.deepcopy(body)
             invalid["state"]["world_schedule"]["events"][0]["hardware"][key] = value
             self.restore(body=invalid, error="invalid-fields")
+        security = copy.deepcopy(body)
+        for event in security["state"]["world_schedule"]["events"][:2]:
+            event["hardware"].update(category="security", amount=1)
+        security["version"] = 116
+        self.restore(body=security, error="invalid-fields")
+        security["version"] = 117
+        self.restore(body=security)
         del warning["hardware"]
         self.restore(body=body, error="invalid-fields")
 

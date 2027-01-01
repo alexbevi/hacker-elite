@@ -1552,7 +1552,7 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:file-server-page-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(file-server-page-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(hardware-market-page-contract tests/hardware_market_page.cpp)
-    target_link_libraries(hardware-market-page-contract PRIVATE hacker-elite-frontend)
+    target_link_libraries(hardware-market-page-contract PRIVATE hacker-elite-frontend miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets hardware-market-page-contract)
     add_test(NAME hardware-market-page-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/hardware_market_page.py"
         "$<TARGET_FILE:hardware-market-page-contract>" "${icu_data_file}" "${base_pack_source}")

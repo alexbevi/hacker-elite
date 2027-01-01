@@ -19,7 +19,7 @@ class ContentSet;
 
 enum class WorldEventKind { LoanInterest,
                             GatewaySeizure, GatewaySeizureWarning,
-                            Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, HardwareWarning, HardwareInstall,
+                            Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning,
                             PlotScene, Pack };
 std::string_view worldEventKindName(WorldEventKind kind);
 struct GatewaySeizureEventData {
@@ -79,7 +79,6 @@ struct WorldEvent {
     std::uint64_t sequence;
     std::optional<GatewaySeizureEventData> seizure{};
     std::optional<PersonLegalEventData> legal{};
-    std::optional<HardwareOrder> hardware{};
     std::optional<PlotScene> legacyPlot{};
     std::optional<PackEvent> pack{};
     std::optional<PlotScene> plotScene() const;
@@ -98,9 +97,6 @@ constexpr bool isGatewaySeizureKind(WorldEventKind kind) {
 inline constexpr std::string_view plotSceneEventName = "plot-scene";
 bool isPlotSceneEvent(const WorldEvent &event);
 PackEvent plotScenePackEvent(PlotScene scene);
-constexpr bool isHardwareEvent(WorldEventKind kind) {
-    return kind == WorldEventKind::HardwareWarning || kind == WorldEventKind::HardwareInstall;
-}
 inline constexpr std::string_view arrestEventName = "arrest";
 inline constexpr std::string_view arrestWarningEventName = "arrest-warning";
 inline constexpr std::string_view shootingEventName = "shot-by-feds";

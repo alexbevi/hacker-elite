@@ -17,8 +17,6 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::ArrestWarning: return arrestWarningEventName;
     case WorldEventKind::ShotByFeds: return shootingEventName;
     case WorldEventKind::ShotByFedsWarning: return shootingWarningEventName;
-    case WorldEventKind::HardwareWarning: return hardwareWarningEventName;
-    case WorldEventKind::HardwareInstall: return hardwareInstallEventName;
     }
     return {};
 }
@@ -33,9 +31,7 @@ void upgradeLegacyWorldSchedule(WorldSchedule &schedule) {
         if (event.kind == WorldEventKind::Pack) continue;
         validateLegacyWorldEvent(event);
         std::string payload;
-        if (event.hardware)
-            payload = hardwareJson(*event.hardware).dump();
-        else if (event.legacyPlot)
+        if (event.legacyPlot)
             payload = plotSceneJson(*event.legacyPlot).dump();
         else if (event.seizure || event.legal)
             payload = attachedEventPayload;
@@ -54,10 +50,8 @@ void validateLegacyWorldEvent(const WorldEvent &event) {
     require(kind != WorldEventKind::Pack && !event.pack && !worldEventKindName(kind).empty() &&
             event.date && event.sequence);
     require((kind == WorldEventKind::PlotScene) == event.legacyPlot.has_value());
-    require(isHardwareEvent(kind) == event.hardware.has_value());
     validateWorldEventAttachments(event);
     if (event.legacyPlot) require(event.legacyPlot->act && event.legacyPlot->scene);
-    if (event.hardware) event.hardware->validate();
 }
 
 namespace {
@@ -153,7 +147,6 @@ Json scheduleJson(const WorldSchedule &schedule) {
         }
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
         if (event.legal) item["legal"] = legalJson(*event.legal, isArrestEvent(event) || isArrestWarningEvent(event));
-        if (event.hardware) item["hardware"] = hardwareJson(*event.hardware);
         if (event.legacyPlot) item["plot"] = plotSceneJson(*event.legacyPlot);
         events.push_back(std::move(item));
     }
@@ -240,26 +233,28 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 fields(item, {"kind", "date", "sequence", "agent"});
                 return retiredPackEvent(item, kind, boundedString(item.at("agent"), 127));
             }
+            if (kind == hardwareWarningEventName || kind == hardwareInstallEventName) {
+                require(version >= 64);
+                fields(item, {"kind", "date", "sequence", "hardware"});
+                return retiredPackEvent(item, kind, hardwareJson(hardwareValue(item.at("hardware"), version)).dump());
+            }
             const bool seizure = kind == gatewaySeizureEventName || kind == gatewaySeizureWarningEventName;
             const bool arrest = kind == arrestEventName || kind == arrestWarningEventName;
             const bool shooting = kind == shootingEventName || kind == shootingWarningEventName;
             const bool legal = arrest || shooting;
-            const bool hardware = kind == hardwareWarningEventName || kind == hardwareInstallEventName;
             const bool plot = kind == plotSceneEventName;
             fields(item, {"kind", "date", "sequence"},
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
-                version >= 64 && hardware ? "hardware" : nullptr,
                 version >= 98 && plot ? "plot" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest,
                     WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning,
                     WorldEventKind::Arrest, WorldEventKind::ArrestWarning,
                     WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning,
-                    WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall,
                     WorldEventKind::PlotScene})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (!seizure || version >= 36) && (!legal || version >= 46) &&
-                    (!hardware || version >= 64) && (!plot || version >= 98) &&
+                    (!plot || version >= 98) &&
                     item.at("sequence").is_number_unsigned());
             const auto scene = plot ? std::optional(plotSceneValue(item.at("plot"))) : std::nullopt;
             return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
@@ -267,7 +262,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     *parsed == WorldEventKind::GatewaySeizureWarning)) : std::nullopt,
                 legal ? std::optional(legalValue(item.at("legal"), version, arrest,
                     *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
-                hardware ? std::optional(hardwareValue(item.at("hardware"), version)) : std::nullopt, scene};
+                scene};
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256);
     if (version >= packRecordVersion && value.contains("records")) {
         const auto &records = value.at("records");

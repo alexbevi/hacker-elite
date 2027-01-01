@@ -10,8 +10,7 @@ inline PackEvent basePackEvent(std::string_view name, std::string payload = {}) 
 
 inline WorldEventKind legacyFixtureEventKind(const WorldEvent &event) {
     for (const auto kind : {WorldEventKind::LoanInterest,
-                           WorldEventKind::HardwareWarning,
-                           WorldEventKind::HardwareInstall, WorldEventKind::PlotScene,
+                           WorldEventKind::PlotScene,
                            WorldEventKind::GatewaySeizureWarning, WorldEventKind::GatewaySeizure,
                            WorldEventKind::ArrestWarning, WorldEventKind::Arrest,
                            WorldEventKind::ShotByFedsWarning, WorldEventKind::ShotByFeds}) {
@@ -34,6 +33,7 @@ inline auto matchesScheduledEvent(std::string_view name) {
 inline std::string_view fixtureEventName(const WorldEvent &event) {
     for (const auto *name : {"mission-generation", "offer-expiry", "security-reset", "npc-dispatch", "npc-attempt", "mission-due-check", "recent-hack-check"})
         if (matchesScheduledEvent(name)(event)) return name;
+    if (isHardwareOrderEvent(event)) return event.pack->name;
     return worldEventKindName(legacyFixtureEventKind(event));
 }
 

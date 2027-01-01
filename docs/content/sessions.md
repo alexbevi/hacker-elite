@@ -3578,9 +3578,10 @@ each parallel or loopback link as its own entry. The LAN View path, selected
 node and active screen are transient.
 Body 64 adds `hardware-warning` and `hardware-install` world events with a required
 `hardware` object containing category, amount and paid price. The event date and
-sequence retain each stage's position. Older bodies reject these event kinds.
-Opening migrates the typed rows to pack events with the same order, date and
-sequence. Decoding does not deliver or reprice orders. See the
+sequence retain each stage's position. Body 117 permits security-device orders.
+The save reader decodes these rows directly into pack events and leaves both
+stages queued at the paid price. The next save writes the captured order in
+the pack payload. See the
 [hardware upgrades contract](services.md#hardware-upgrades).
 Body 62 preserves [frame-user objectives](#saved-frame-user-objectives).
 Body 61 preserves [remove-user objectives](#saved-remove-user-objectives).

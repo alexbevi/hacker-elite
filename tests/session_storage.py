@@ -625,7 +625,7 @@ class SessionStorage(unittest.TestCase):
                 self.assertEqual(wire["state"],expected)
                 if slot==1:self.assertEqual((self.profiles/"Agent.state0").read_bytes(),original)
 
-    def test_hardware_orders_and_lan_layout_keep_the_required_save_body(self):
+    def test_hardware_orders_canonicalize_without_changing_lan_layout(self):
         body = records.world_capacity_body(self.body, 4)
         state = body["state"]
         router = state["company_world"]["computers"][-1]
@@ -644,12 +644,22 @@ class SessionStorage(unittest.TestCase):
                 if version == 65:
                     router["lan_topology"] = {"nodes": [{"id": 2, "kind": "router", "x": 0, "y": 0, "visibility": 0}],
                                               "links": []}
-                self.write(0, generation, body)
+                original = self.write(0, generation, body).read_bytes()
+                loaded = self.invoke(readonly=True)
+                self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
                 saved = self.invoke("--save-current", generation)
                 self.assertEqual((saved["generation"], saved["storage"]["slot"]), (generation + 1, 1))
+                self.assertEqual(saved["random_state"], loaded["random_state"])
+                self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
                 wire = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
-                self.assertEqual(wire["version"], version)
-                self.assertEqual(wire["state"]["world_schedule"], state["world_schedule"])
+                self.assertEqual(wire["version"], 148)
+                queue = copy.deepcopy(state["world_schedule"])
+                for row in queue["events"][:2]:
+                    payload = row.pop("hardware")
+                    row["pack"] = dict(owner="hacker-elite", name=row["kind"],
+                                       payload=json.dumps(payload, separators=(",", ":"), sort_keys=True))
+                    row["kind"] = "pack-stateless"
+                self.assertEqual(wire["state"]["world_schedule"], queue)
                 self.assertEqual(wire["state"]["company_world"]["computers"][-1].get("lan_topology"),
                                  router.get("lan_topology"))
                 self.assertEqual(self.invoke(readonly=True), saved)
