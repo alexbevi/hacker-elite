@@ -65,6 +65,20 @@ Json describe(const ContentSet &content,const WorldEvent &event) {
         {"wrapped",wrapped?Json(*wrapped):Json(nullptr)}, {"gateway",event.seizure?Json(event.seizure->gatewayId):Json(nullptr)},
         {"address",event.legal&&event.legal->address?Json(*event.legal->address):Json(nullptr)}};
 }
+SessionState prepareExpiryCandidate(const ContentSet &content, const SessionState &source,
+                                    ScriptCancellation cancellation = {}) {
+    auto candidate = source;
+    require(candidate.worldSchedule.has_value(), "Fine expiry fixture needs a queue");
+    auto schedule = std::move(*candidate.worldSchedule);
+    candidate.worldSchedule.reset();
+    schedule.selectInsertion(content);
+    FineExpiryEffects effects(content, candidate, schedule, std::move(cancellation));
+    effects.run("hacker-elite:missions.fine-expiry-flow", "fine-expiry-flow-v1");
+    candidate.worldSchedule = std::move(schedule);
+    candidate.validate(content);
+    return candidate;
+}
+
 Json run(const ContentSet &content,const fs::path &root) {
     Json cases;std::ifstream(root/"cases.json")>>cases;Json output=Json::array();
     for(const auto &test:cases) {
@@ -77,7 +91,7 @@ Json run(const ContentSet &content,const fs::path &root) {
                     test.value("previous", state.date), test.value("initial", false), cancellation);
                 result = {{"date", date}};
             } else {
-                const auto after=prepareFineExpiry(content,state,cancellation);Json events=Json::array(),remaining=Json::array();
+                const auto after=prepareExpiryCandidate(content,state,cancellation);Json events=Json::array(),remaining=Json::array();
                 for(const auto &event:after.worldSchedule->events)if(event.sequence>=state.worldSchedule->nextSequence)events.push_back(describe(content,event));
                 for(const auto &mission:after.missions)remaining.push_back(mission.id);
                 auto isolated=after;isolated.missions=state.missions;isolated.worldSchedule=state.worldSchedule;
@@ -88,11 +102,11 @@ Json run(const ContentSet &content,const fs::path &root) {
                 }
                 require(after.worldSchedule->nextSequence==state.worldSchedule->nextSequence+events.size(),"Fine queue allocation differs");
                 const auto restored=decodeSessionRecord(bytes,state.profile,content);
-                require(prepareFineExpiry(content,restored).sameWorld(after),"Saved input changed expiry continuation");
+                require(prepareExpiryCandidate(content,restored).sameWorld(after),"Saved input changed expiry continuation");
                 const auto saved=encodeSessionRecord(after,content);
                 require(decodeSessionRecord(saved,state.profile,content).sameWorld(after),"Fine requests/removals did not round trip");
                 Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
-                require(prepareFineExpiry(content,state).sameWorld(after),"Diagnostics changed fine expiry");Debug::configure({});
+                require(prepareExpiryCandidate(content,state).sameWorld(after),"Diagnostics changed fine expiry");Debug::configure({});
                 Json expired=Json::array();
                 for(const auto &mission:state.missions)if(std::ranges::find(after.missions,mission.id,&SessionMission::id)==after.missions.end())expired.push_back(mission.id);
                 result={{"expired",expired},{"remaining",remaining},{"events",events}};

@@ -160,6 +160,8 @@ void FineExpiryEffects::bind(std::vector<ScriptHostFunction> &hosts, std::string
 void FineExpiryEffects::run(std::string_view target, std::string_view feature,
                             std::function<std::string_view()> legacyExpiry,
                             std::function<std::string_view()> legacyFollowup) {
+    stopped(_cancellation);
+    require(!applied);
     const auto policy = _content.behavior(target);
     const auto &exports = policy.declaration.exports;
     const auto run = exports.find("run");
@@ -168,7 +170,8 @@ void FineExpiryEffects::run(std::string_view target, std::string_view feature,
             run->second.result == ScriptKind::Nil);
 
     std::vector<ScriptHostFunction> hosts;
-    bind(hosts, "hacker-elite", policy, std::move(legacyExpiry), std::move(legacyFollowup));
+    const auto owner = target.substr(0, target.find(':'));
+    bind(hosts, owner, policy, std::move(legacyExpiry), std::move(legacyFollowup));
     invokeCheckedPackFlow(_content, target, "run", std::move(hosts), _cancellation, {}, "Fine expiry effects evaluation failed");
     require(applied);
     finish();
@@ -179,18 +182,6 @@ void FineExpiryEffects::finish() const {
     if (_plan && !_plan->finished()) throw std::runtime_error("Prepared fine expiry was not completed");
 }
 
-SessionState prepareFineExpiry(const ContentSet &content, const SessionState &state,
-        ScriptCancellation cancellation) {
-    stopped(cancellation); state.validate(content); require(state.worldSchedule.has_value());
-    auto detached = state;
-    auto schedule = std::move(*detached.worldSchedule);
-    detached.worldSchedule.reset();
-    schedule.selectInsertion(content);
-    FineExpiryEffects effects(content, detached, schedule, cancellation);
-    effects.run("hacker-elite:missions.fine-expiry-flow", "fine-expiry-flow-v1");
-    detached.worldSchedule = std::move(schedule);
-    detached.validate(content); return detached;
-}
 std::uint32_t fineExpiryDeadline(const ContentSet &content, std::string_view target, std::uint32_t previous,
         bool initial, ScriptCancellation cancellation) {
     stopped(cancellation); require(previous); const auto provider = selected(content, target);

@@ -334,6 +334,7 @@
   "pack-event-notice-v2": ["behaviors-v1"],
   "pack-fine-expiry-effects-v1": ["fine-expiry-v2", "pack-event-cadence-v1"],
   "pack-fine-expiry-effects-v2": ["pack-fine-expiry-effects-v1"],
+  "pack-fine-expiry-flow-v1": ["pack-fine-expiry-effects-v2", "fine-expiry-flow-v1"],
   "pack-fine-followup-rule-v1": ["fine-failure-v1", "pack-fine-expiry-effects-v1"],
   "pack-gateway-seizure-selector-v1": ["gateway-seizure-effects-v1", "gateway-seizure-selector-v1", "world-event-handlers-v1"],
   "pack-gateway-delivery-rule-v1": ["gateway-ready-effects-v1", "world-event-handlers-v1"],

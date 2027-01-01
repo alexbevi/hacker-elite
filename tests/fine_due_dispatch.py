@@ -31,6 +31,8 @@ def invoke(root, name, cases, replacements=None, *, effects=False, rules=None, f
         manifest['requires'] += ['fine-expiry-v2', 'fine-failure-v1', 'fine-payment-v1']
         if stable_indices:
             manifest['requires'].append('fine-expiry-indices-v1')
+        if 'missions.fine-expiry-flow' in replacements:
+            manifest['requires'].append('fine-expiry-flow-v1')
         if 'missions.fine-expiry-legacy-flow' in replacements:
             manifest['requires'].append('legacy-fine-expiry-flow-v1')
         if effects:
@@ -233,6 +235,14 @@ with tempfile.TemporaryDirectory(prefix='he daily phase ') as temporary:
     ]
     invoke(root, 'named-followup-after-restore', followup_cases,
            {'events.mission-due-check': handler.read_text()}, followup=True)
+    selected_flow = {"missions.fine-expiry-flow": """return {run = function()
+        for _ = 1, host.select_fine_expiry("missions.fine-expiry") do
+            host.select_fine_followup("org.example.fine-dispatch:missions.alternate-followup")
+            host.remove_expired_fine()
+        end
+        return nil
+    end}"""}
+    invoke(root, 'selected-flow-after-restore', followup_cases, selected_flow, followup=True)
     registered_cases = [
         dict(case, event=4000000004, extra_event=dict(
             owner='org.example.fine-dispatch', name='extra-expiry', date=99999))

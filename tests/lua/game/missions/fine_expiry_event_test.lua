@@ -33,7 +33,7 @@ end
 
 local function expire_and_reschedule()
   local deadline, successor = 100, 86500
-  expect_effects()
+  host.expect_string("apply_fine_expiry", "missions.fine-expiry-flow")
   host.stub_integer("event_deadline", "missions.fine-expiry", successor)
   host.expect_integer("reschedule", successor)
   host.dispatch("", deadline, deadline + 2)

@@ -2305,6 +2305,13 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
         const bool namedFineExpiry = handler.requirements.contains("pack-fine-expiry-effects-v1");
         const bool selectsFineRule = handler.requirements.contains("pack-fine-expiry-effects-v2")
             ? fineExpiryEffect : namedFineExpiry;
+        if (fineExpiryEffect && handler.requirements.contains("pack-fine-expiry-flow-v1")) {
+            actions.push_back(packRuleOperation("apply_fine_expiry", ScriptKind::Nil, event.pack->owner, handler,
+                "Unavailable fine expiry flow", [&fineExpiry](std::string_view rule) -> ScriptValue {
+                    fineExpiry.run(rule, "fine-expiry-flow-v1");
+                    return {};
+                }));
+        }
         if (selectsFineRule || handler.requirements.contains("fine-expiry-effects-v1")) {
             const bool selectsFollowup = handler.requirements.contains("pack-fine-followup-rule-v1");
             using RuleSelector = std::function<std::string_view()>;

@@ -4,9 +4,6 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-// Private due-list transaction. The caller owns dispatch and checked publication.
-SessionState prepareFineExpiry(const ContentSet &content, const SessionState &state,
-    ScriptCancellation cancellation = {});
 class FineExpiryPlan {
 public:
     FineExpiryPlan(const ContentSet &content, const SessionState &world, std::string_view target,

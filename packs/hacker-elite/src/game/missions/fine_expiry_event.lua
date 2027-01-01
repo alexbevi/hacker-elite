@@ -6,7 +6,7 @@ local function accepts(payload)
 end
 
 local function dispatch()
-  effects.apply_selected()
+  host.apply_fine_expiry("missions.fine-expiry-flow")
   host.reschedule(host.event_deadline(effects.expiry))
   return nil
 end

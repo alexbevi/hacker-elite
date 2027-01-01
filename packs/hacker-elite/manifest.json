@@ -350,6 +350,7 @@
     "fine-expiry-v2",
     "fine-expiry-indices-v1",
     "fine-expiry-flow-v1",
+    "pack-fine-expiry-flow-v1",
     "legacy-fine-expiry-flow-v1",
     "fine-expiry-rule-selector-v1",
     "pack-fine-expiry-effects-v1",

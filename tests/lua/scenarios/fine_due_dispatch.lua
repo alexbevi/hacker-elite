@@ -166,6 +166,7 @@ local function check_selected()
   local rolled_back = result("restored-selected-rule-rollback")
   expect(child(rolled_back, "continuation_rejected"), true)
   expect(child(rolled_back, "missions"), {1, 2, 3})
+  expect_equal("/selected-flow-after-restore/results", "/named-followup-after-restore/results")
   expect_equal("/legacy-followup-immediate/results", "/named-followup-after-restore/results")
   expect_equal("/legacy-followup-staged/results", "/named-followup-after-restore/results")
 end
@@ -220,7 +221,8 @@ local function check_run_outcomes()
     "paired", "legacy-handler", "named-only", "deferred-handler", "mail-first",
     "mixed-diagnostics", "full-assignment-list", "continued", "default-resume", "custom-resume",
     "selected-rule", "legacy-immediate", "legacy-staged", "restored-selected-rule-rollback",
-    "named-followup-after-restore", "registered-followup-after-restore", "legacy-followup-immediate",
+    "named-followup-after-restore", "selected-flow-after-restore", "registered-followup-after-restore",
+    "legacy-followup-immediate",
     "legacy-followup-staged", "stable-index-replay", "compacting-index-replay",
   }) do
     for index = 0, host.size("/" .. name .. "/results") - 1 do

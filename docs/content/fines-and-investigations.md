@@ -251,15 +251,7 @@ the same child with distinct rating/mail effects. Live fine admission remains un
 `next_deadline(previous: integer, initial: boolean) -> integer` and
 `initialize(now: integer, new_world: boolean) -> integer`. Version 1 providers
 are rejected because they lack explicit missing-phase policy.
-[`prepareFineExpiry`](../../src/game/fine_expiry.h) returns a private complete-world
-candidate. The event queue must be known. The
-[direct flow](../../packs/hacker-elite/src/game/missions/fine_expiry_flow.lua)
-`hacker-elite:missions.fine-expiry-flow` requires `fine-expiry-flow-v1`
-and exports stateless `run() -> nil`. It selects the expiry and follow-up rules
-with the same checked operations as [daily dispatch](#known-daily-phase-dispatch).
-The bundled flow shares the daily handler's effects module. It does not
-reschedule the daily event. The selected expiry rule receives the processing
-date and these invocation-only hosts:
+The selected expiry rule receives the processing date and these invocation-only hosts:
 
 | Host | Result and scope |
 | --- | --- |
@@ -311,6 +303,15 @@ uses its [Lua handler](../../packs/hacker-elite/src/game/missions/fine_expiry_ev
 after recipient and mail preparation. Its declaration registers
 `"event_effect": "fine-expiry"`, which replacement handlers inherit. Packs
 can register the effect on their own stateless events.
+
+The bundled handler calls `host.apply_fine_expiry(rule)` with
+[`missions.fine-expiry-flow`](../../packs/hacker-elite/src/game/missions/fine_expiry_flow.lua).
+This operation requires `pack-fine-expiry-flow-v1` and a registered fine-expiry
+effect. The selected stateless flow requires `fine-expiry-flow-v1` and exports
+`run() -> nil`. It uses the named expiry, follow-up and removal operations
+below and must complete the plan before returning. Rule IDs resolve within the
+owning pack and the selected provider's pack. The handler can apply only one
+expiry plan and chooses its successor separately.
 
 Handlers using `pack-fine-expiry-effects-v2` can select an expiry rule by
 name only on events registered for this effect. The v2 feature builds on `pack-fine-expiry-effects-v1`, `fine-expiry-v2` and
@@ -372,7 +373,6 @@ The dispatcher owns the private world and its detached queue while callbacks run
 Fine expiry stages removals in that world, and its unpaid-fine child supplies
 captured requests to the same queue. Complete SessionState validation runs after
 all due callbacks and successors have been composed and the queue is reattached.
-The standalone `prepareFineExpiry` entry point returns a fully attached candidate.
 A child, later callback, deadline, capacity or sequence failure discards the
 private world and queue. Stale publication rejects the whole prepared result.
 
