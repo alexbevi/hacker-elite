@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local toolbar, request = "hud_hardware", "report_request"
+local report_event = "pane-action-rules:report"
 
 local function cases()
   host.scenario("local_pack_action", "en", "local-form", "pane-action-rules", "", 12345, false)
@@ -44,7 +45,7 @@ local function run_action()
   assert(host.record() == record and host.control(request) == active)
 
   click(request)
-  assert(host.deadline("pack") == host.fact("date") + 1 and host.record() ~= record)
+  assert(host.deadline(report_event) == host.fact("date") + 1 and host.record() ~= record)
   assert(host.control(request) == active and not host.modal())
   assert(host.fact("messages") == 1 and host.disk() == disk)
   host.set("speed", 1)
@@ -54,7 +55,7 @@ end
 
 local function resume()
   local disk = host.disk()
-  local deadline = host.deadline("pack")
+  local deadline = host.deadline(report_event)
   assert(host.fact("messages") == 1 and host.fact("date") + 1 == deadline)
   host.clock(1001)
   host.tick(0)
@@ -112,7 +113,7 @@ local function run_toolbar()
   assert(host.diagnostic() == "" and host.control(request) == open_request)
   assert(host.bounds(report, "x") == 329 and icon_selected(report) and not icon_selected(history))
   click(request)
-  assert(host.deadline("pack") == host.fact("date") + 1 and not host.modal())
+  assert(host.deadline(report_event) == host.fact("date") + 1 and not host.modal())
 
   click(history)
   assert(host.exists("report_history") and not host.exists(request))

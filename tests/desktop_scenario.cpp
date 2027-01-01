@@ -610,8 +610,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 return std::int64_t(state.messages.size() - 1);
             }},
             {"deadline", {String}, Integer, [&](Args a) -> std::int64_t {
+                const std::string_view id = text(a[0]);
+                const auto separator = id.find(':');
+                const std::string_view owner = separator == id.npos ? "hacker-elite" : id.substr(0, separator);
+                const auto name = separator == id.npos ? id : id.substr(separator + 1);
                 for (const auto &event : world().worldSchedule.value().events)
-                    if (isStatelessPackEvent(event, "hacker-elite", text(a[0]))) return event.date;
+                    if (isStatelessPackEvent(event, owner, name)) return event.date;
                 throw std::invalid_argument("No such event");
             }},
             {"fact", {String}, Integer, [&](Args a) -> std::int64_t {
