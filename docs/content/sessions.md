@@ -3370,8 +3370,9 @@ uses the original bytes, including padding. [Gateway exchange](services.md#gatew
 owns installation and presentation.
 
 Body 143 introduced typed `mission-deadline` events with a Player assignment
-ID. Opening converts them to body 148 pack events in place, preserving the
-assignment ID, due date and insertion sequence. There is at most one deadline
+ID. The save decoder reads these rows as stateless pack events, preserving
+the assignment ID, due date and insertion sequence. Subsequent saves write
+the pack event format introduced in body 148. There is at most one deadline
 per active authored assignment. The [deadline rule](mission-scheduling.md#authored-assignment-deadlines)
 owns expiry at dispatch.
 

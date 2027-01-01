@@ -12,7 +12,6 @@ std::string_view worldEventKindName(WorldEventKind kind) {
     case WorldEventKind::Pack: return "pack";
     case WorldEventKind::LoanInterest: return loanInterestEventName;
     case WorldEventKind::MissionGeneration: return "mission-generation";
-    case WorldEventKind::MissionDeadline: return missionDeadlineEventName;
     case WorldEventKind::MissionDueCheck: return "mission-due-check";
     case WorldEventKind::RecentHackCheck: return "recent-hack-check";
     case WorldEventKind::MembershipFee: return "membership-fee";
@@ -50,8 +49,6 @@ void upgradeLegacyWorldSchedule(WorldSchedule &schedule) {
             payload = exchangeJson(*event.exchange).dump();
         else if (event.hardware)
             payload = hardwareJson(*event.hardware).dump();
-        else if (event.mission)
-            payload = std::to_string(*event.mission);
         else if (event.robbery)
             payload = robberyJson(*event.robbery).dump();
         else if (event.legacyPlot)
@@ -73,14 +70,12 @@ void validateLegacyWorldEvent(const WorldEvent &event) {
     require(kind != WorldEventKind::Pack && !event.pack && !worldEventKindName(kind).empty() &&
             event.date && event.sequence);
     require((kind == WorldEventKind::BankRobbery) == event.robbery.has_value());
-    require((kind == WorldEventKind::MissionDeadline) == event.mission.has_value());
     require((kind == WorldEventKind::PlotScene) == event.legacyPlot.has_value());
     require((kind == WorldEventKind::GatewayExchange) == event.exchange.has_value());
     require((kind == WorldEventKind::NpcMissionAttempt) == event.agent.has_value());
     require(isHardwareEvent(kind) == event.hardware.has_value());
     validateWorldEventAttachments(event);
     if (event.robbery) event.robbery->validate();
-    if (event.mission) require(*event.mission != 0);
     if (event.legacyPlot) require(event.legacyPlot->act && event.legacyPlot->scene);
     if (event.exchange) event.exchange->validate();
     if (event.hardware) event.hardware->validate();
@@ -159,7 +154,6 @@ Json scheduleJson(const WorldSchedule &schedule) {
             item["pack"] = {{"owner", event.pack->owner}, {"name", event.pack->name}, {"payload", event.pack->payload}};
         }
         if (event.agent) item["agent"] = *event.agent;
-        if (event.mission) item["mission"] = *event.mission;
         if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
         if (event.legal) item["legal"] = legalJson(*event.legal, isArrestEvent(event) || isArrestWarningEvent(event));
         if (event.robbery) item["robbery"] = robberyJson(*event.robbery);
@@ -223,6 +217,17 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                 }
                 return event;
             }
+            if (kind == missionDeadlineEventName) {
+                require(version >= 143);
+                fields(item, {"kind", "date", "sequence", "mission"});
+                require(item.at("sequence").is_number_unsigned());
+                const auto assignment = unsigned32(item.at("mission"));
+                require(assignment != 0);
+                return WorldEvent{.kind = WorldEventKind::Pack, .date = unsigned32(item.at("date")),
+                    .sequence = item.at("sequence").get<std::uint64_t>(),
+                    .pack = PackEvent{std::string(basePackId), std::string(missionDeadlineEventName),
+                                      std::to_string(assignment), true}};
+            }
             const bool seizure = kind == gatewaySeizureEventName || kind == gatewaySeizureWarningEventName;
             const bool arrest = kind == arrestEventName || kind == arrestWarningEventName;
             const bool shooting = kind == shootingEventName || kind == shootingWarningEventName;
@@ -231,12 +236,10 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             const bool hardware = kind == hardwareWarningEventName || kind == hardwareInstallEventName;
             const bool plot = kind == plotSceneEventName;
             const bool exchange = kind == gatewayExchangeEventName;
-            const bool missionDeadline = kind == missionDeadlineEventName;
             fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == npcAttemptEventName ? "agent" : nullptr,
                 version >= 36 && seizure ? "seizure" : nullptr, version >= 46 && legal ? "legal" : nullptr,
                 version >= 51 && robbery ? "robbery" : nullptr, version >= 64 && hardware ? "hardware" : nullptr,
-                version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr,
-                version >= 143 && missionDeadline ? "mission" : nullptr);
+                version >= 98 && plot ? "plot" : nullptr, version >= 119 && exchange ? "exchange" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
                     WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset, WorldEventKind::MissionDueCheck,
@@ -246,7 +249,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     WorldEventKind::ShotByFeds, WorldEventKind::ShotByFedsWarning, WorldEventKind::BankRobbery,
                     WorldEventKind::HardwareWarning, WorldEventKind::HardwareInstall, WorldEventKind::RecentHackCheck,
                     WorldEventKind::MembershipFee, WorldEventKind::CompanyGrowth, WorldEventKind::PlotScene,
-                    WorldEventKind::GatewayExchange, WorldEventKind::MissionDeadline})
+                    WorldEventKind::GatewayExchange})
                 if (kind == worldEventKindName(candidate)) parsed = candidate;
             require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
                     (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
@@ -257,7 +260,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
                      version >= 28) && (!seizure || version >= 36) && (!legal || version >= 46) && (!robbery || version >= 51) &&
                     (!hardware || version >= 64) && (!plot || version >= 98) && (!exchange || version >= 119) &&
-                    (!missionDeadline || version >= 143) && item.at("sequence").is_number_unsigned());
+                    item.at("sequence").is_number_unsigned());
             const auto scene = plot ? std::optional(plotSceneValue(item.at("plot"))) : std::nullopt;
             return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
                 *parsed == WorldEventKind::NpcMissionAttempt ? std::optional(string(item.at("agent"))) : std::nullopt,
@@ -267,8 +270,7 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
                     *parsed == WorldEventKind::ArrestWarning || *parsed == WorldEventKind::ShotByFedsWarning)) : std::nullopt,
                 robbery ? std::optional(robberyValue(item.at("robbery"))) : std::nullopt,
                 hardware ? std::optional(hardwareValue(item.at("hardware"), version)) : std::nullopt, scene,
-                exchange ? std::optional(exchangeValue(item.at("exchange"), version)) : std::nullopt,
-                missionDeadline ? std::optional(unsigned32(item.at("mission"))) : std::nullopt};
+                exchange ? std::optional(exchangeValue(item.at("exchange"), version)) : std::nullopt};
         }, version >= 98 ? 260 : version >= 84 ? 259 : version >= 82 ? 258 : version >= 81 ? 257 : 256);
     if (version >= packRecordVersion && value.contains("records")) {
         const auto &records = value.at("records");
@@ -333,8 +335,6 @@ unsigned scheduleRecordVersion(const std::optional<WorldSchedule> &value) {
     if (schedule.pendingPlots.size() > 1 || runnableScenes > 1) version = 114;
     if (!schedule.pendingPlots.empty() && runnableScenes > 0) version = 120;
     if (!schedule.hasLegacyEventOrder()) version = 138;
-    if (std::ranges::find(schedule.events, WorldEventKind::MissionDeadline, &WorldEvent::kind) != schedule.events.end())
-        version = 143;
     return version;
 }
 

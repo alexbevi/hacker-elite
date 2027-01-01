@@ -30,7 +30,7 @@
 #include <bit>
 #include <cmath>
 #include <limits>
-#include <miniz.h>
+#include "session_record_frame.h"
 #include <nlohmann/json.hpp>
 #include <array>
 #include <fstream>
@@ -46,14 +46,7 @@ template<class F> void rejects(F operation, SessionRecordCode expected) {
     throw std::runtime_error("Expected session record rejection");
 }
 using Json = nlohmann::json;
-std::vector<std::uint8_t> wireTextFrame(std::string_view text) {
-    std::vector<std::uint8_t> bytes{'H', 'E', 'S', 'E', 'S', 'S', '0', '1'};
-    bytes.insert(bytes.end(), text.begin(), text.end());
-    const std::uint32_t checksum = mz_crc32(MZ_CRC32_INIT, bytes.data(), bytes.size());
-    for (unsigned shift = 0; shift < 32; shift += 8)
-        bytes.push_back(static_cast<std::uint8_t>(checksum >> shift));
-    return bytes;
-}
+using Test::wireTextFrame;
 std::vector<std::uint8_t> wireFrame(const Json &body) {
     return wireTextFrame(body.dump());
 }
@@ -1648,33 +1641,31 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
 void scheduleRecords(SessionState state, const ContentSet &content) {
     {
         using namespace SessionRecordCodec;
-        WorldSchedule queue;
-        queue.nextSequence = 3;
-        queue.events = {
-            {.kind = WorldEventKind::MissionDeadline, .date = 100, .sequence = 1, .mission = 7},
-            {.kind = WorldEventKind::MissionDeadline, .date = 100, .sequence = 2, .mission = 9},
-        };
-        require(scheduleRecordVersion(queue) == 143 && scheduleValue(scheduleJson(queue), 143) == queue,
-                "Body 143 lost its typed assignment deadlines");
-        queue.insertPack(101, Test::basePackEvent("loan-interest"));
-        const auto currentRow = queue.events.back();
-        const auto nextSequence = queue.nextSequence;
-        auto invalid = queue;
-        invalid.events[1].mission = 0;
-        const auto before = invalid;
-        rejects([&] { scheduleValue(scheduleJson(invalid), 148); }, SessionRecordCode::InvalidFields);
-        rejects([&] { upgradeLegacyWorldSchedule(invalid); }, SessionRecordCode::InvalidFields);
-        require(invalid == before, "A malformed typed row partially upgraded the queue");
+        const auto legacy = Json::parse(R"({
+            "next_sequence":3,
+            "events":[
+                {"kind":"mission-deadline","date":100,"sequence":1,"mission":7},
+                {"kind":"mission-deadline","date":100,"sequence":2,"mission":9}
+            ]
+        })");
+        WorldSchedule expected;
+        expected.insertPack(100, Test::basePackEvent("mission-deadline", "7"));
+        expected.insertPack(100, Test::basePackEvent("mission-deadline", "9"));
+        require(scheduleValue(legacy, 143) == expected,
+                "Decoding body 143 changed assignment deadline IDs, dates or insertion order");
+        rejects([&] { scheduleValue(legacy, 142); }, SessionRecordCode::InvalidFields);
+        auto invalid = legacy;
+        invalid["events"][1]["mission"] = 0u;
+        rejects([&] { scheduleValue(invalid, 143); }, SessionRecordCode::InvalidFields);
 
-        upgradeLegacyWorldSchedule(queue);
-        require(queue.events[0].date == 100 && queue.events[0].sequence == 1 &&
-                    queue.events[1].date == 100 && queue.events[1].sequence == 2 &&
-                    queue.events.back() == currentRow && queue.nextSequence == nextSequence,
-                "Migration changed event order, sequence, date or an existing pack row");
-        require(scheduleRecordVersion(queue) == 148 && scheduleValue(scheduleJson(queue), 148) == queue &&
-                    missionDeadlineAssignment(queue.events[0]) == 7 &&
-                    missionDeadlineAssignment(queue.events[1]) == 9,
-                "Migration changed saved assignment deadline identities or order");
+        expected.insertPack(101, Test::basePackEvent("loan-interest"));
+        const auto canonical = scheduleJson(expected);
+        auto mixed = legacy;
+        mixed["next_sequence"] = canonical["next_sequence"];
+        mixed["events"].push_back(canonical["events"].back());
+        const auto decoded = scheduleValue(mixed, 148);
+        require(decoded == expected && scheduleRecordVersion(decoded) == 148 && scheduleJson(decoded) == canonical,
+                "Decoding mixed rows failed to preserve deadlines or the existing pack row");
     }
     state.generation = 1;
     state.worldSchedule.emplace();

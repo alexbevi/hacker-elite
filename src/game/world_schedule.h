@@ -20,7 +20,7 @@ class ContentSet;
 enum class WorldEventKind { MissionGeneration, MissionDueCheck, OfferExpiry, LoanInterest, SecurityReset,
                             NpcMissionDispatch, NpcMissionAttempt, GatewaySeizure, GatewaySeizureWarning,
                             Arrest, ArrestWarning, ShotByFeds, ShotByFedsWarning, BankRobbery, HardwareWarning, HardwareInstall,
-                            RecentHackCheck, MembershipFee, CompanyGrowth, PlotScene, GatewayExchange, MissionDeadline, Pack };
+                            RecentHackCheck, MembershipFee, CompanyGrowth, PlotScene, GatewayExchange, Pack };
 std::string_view worldEventKindName(WorldEventKind kind);
 struct GatewaySeizureEventData {
     std::string name;
@@ -84,7 +84,6 @@ struct WorldEvent {
     std::optional<HardwareOrder> hardware{};
     std::optional<PlotScene> legacyPlot{};
     std::optional<GatewayExchange> exchange{};
-    std::optional<std::uint32_t> mission{};
     std::optional<PackEvent> pack{};
     std::optional<PlotScene> plotScene() const;
     bool operator==(const WorldEvent &) const = default;

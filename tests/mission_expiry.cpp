@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "session_record_frame.h"
 #include "game/mission_expiry.h"
 #include "game/game_session.h"
 #include "game/game_date.h"
@@ -12,6 +13,7 @@
 #include <array>
 #include <fstream>
 #include <iostream>
+#include <nlohmann/json.hpp>
 
 namespace {
 using namespace HackerElite;
@@ -174,15 +176,17 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
     require(packed && packed->state.worldSchedule == expectedQueue,
             "Saved pack deadlines lost their payloads, dates or insertion sequences");
 
-    auto legacy = *live.state();
-    for (auto &event : legacy.worldSchedule->events) {
-        if (const auto assignment = missionDeadlineAssignment(event)) {
-            event.kind = WorldEventKind::MissionDeadline;
-            event.mission = assignment;
-            event.pack.reset();
-        }
+    auto oldBody = nlohmann::json::parse(packed->record.begin() + 8, packed->record.end() - 4);
+    for (auto &event : oldBody["state"]["world_schedule"]["events"]) {
+        if (event["kind"] != "pack-stateless" || event["pack"]["owner"] != "hacker-elite" ||
+            event["pack"]["name"] != "mission-deadline") continue;
+        event["mission"] = std::stoul(event["pack"]["payload"].get<std::string>());
+        event["kind"] = "mission-deadline";
+        event.erase("pack");
     }
-    storage.save(legacy, content);
+    const auto legacyRecord = Test::wireTextFrame(oldBody.dump());
+    write(home / ("Agent.state" + std::to_string(packed->slot)), legacyRecord);
+
     tick(live, due + 1);
     const auto source = Detail::readFile(root / "assignment_deadline.lua", 65536);
     std::unique_ptr<ContentSet> selection;
@@ -207,8 +211,7 @@ void contributionDeadlines(const IcuData &data, const fs::path &base, const fs::
         state.worldNextUpdate = due;
         const auto before = encodeSessionRecord(state, *selection);
         const auto saved = storage.load(profile, *selection);
-        require(saved && saved->state.generation == legacy.generation &&
-                    saved->state.worldSchedule == legacy.worldSchedule,
+        require(saved && saved->record == legacyRecord && saved->state.worldSchedule == expectedQueue,
                 "The read-only load did not select the legacy deadline fixture");
 
         std::string failure;

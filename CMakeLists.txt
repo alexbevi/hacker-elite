@@ -794,7 +794,7 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:mission-generation-contract>" "${icu_data_file}" "${base_pack_source}")
     set_tests_properties(all-deletion-dispatch-contract PROPERTIES TIMEOUT 600)
     add_executable(mission-expiry-contract tests/mission_expiry.cpp)
-    target_link_libraries(mission-expiry-contract PRIVATE hacker-elite-session)
+    target_link_libraries(mission-expiry-contract PRIVATE hacker-elite-session miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets mission-expiry-contract)
     add_test(NAME mission-expiry-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_expiry.py"
         "$<TARGET_FILE:mission-expiry-contract>" "${icu_data_file}" "${base_pack_source}")

@@ -52,7 +52,7 @@ void validateText(std::string_view value, std::size_t maximum) {
 }
 void validatePackEvent(const WorldEvent &event) {
     require(event.kind == WorldEventKind::Pack && event.pack && event.date && event.sequence);
-    require(!event.agent && !event.robbery && !event.mission && !event.legacyPlot && !event.exchange && !event.hardware);
+    require(!event.agent && !event.robbery && !event.legacyPlot && !event.exchange && !event.hardware);
     require(validContentPackId(event.pack->owner) && validStateKey(event.pack->name));
     validateWorldEventAttachments(event);
     if (event.seizure || event.legal) {
@@ -224,7 +224,6 @@ std::optional<std::uint32_t> parseMissionAssignmentId(std::string_view payload) 
 }
 
 std::optional<std::uint32_t> missionDeadlineAssignment(const WorldEvent &event) {
-    if (event.kind == WorldEventKind::MissionDeadline) return event.mission;
     if (!isStatelessPackEvent(event, baseOwner, missionDeadlineEventName)) return std::nullopt;
     return parseMissionAssignmentId(event.pack->payload);
 }
@@ -451,7 +450,7 @@ void WorldSchedule::validate() const {
 std::int64_t LegalEventRequests::create(WorldEvent value) {
     require(_events.size() < 256 && (value.kind == WorldEventKind::GatewaySeizure ||
         value.kind == WorldEventKind::Arrest || value.kind == WorldEventKind::ShotByFeds));
-    require(value.date && !value.pack && !value.agent && !value.robbery && !value.mission &&
+    require(value.date && !value.pack && !value.agent && !value.robbery &&
             !value.legacyPlot && !value.exchange && !value.hardware);
     validateWorldEventAttachments(value);
     value.sequence = 0;
