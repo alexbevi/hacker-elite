@@ -32,6 +32,7 @@
   "bank-loan-interest-sender-v1": ["bank-loan-interest-notice-v1"],
   "loan-interest-sender-rule-v1": ["behaviors-v1"],
   "loan-interest-principal-rule-v1": ["behaviors-v1"],
+  "loan-interest-settlement-v1": ["behaviors-v1"],
   "loan-interest-admission-v1": ["behaviors-v1"],
   "legacy-interest-notice-v1": ["behaviors-v1"],
   "bank-loan-interest-staged-v1": ["bank-loan-interest-v3"],

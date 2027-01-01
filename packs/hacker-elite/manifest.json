@@ -163,6 +163,7 @@
     "bank-loan-interest-sender-v1",
     "loan-interest-sender-rule-v1",
     "loan-interest-principal-rule-v1",
+    "loan-interest-settlement-v1",
     "legacy-interest-notice-v1",
     "world-event-handlers-v1",
     "debug-log-v1",
@@ -2874,6 +2875,14 @@
       "exports": {
         "source": {"function": "source", "arguments": ["boolean"], "result": "string"}
       }
+    },
+    "bank.loan-interest-settlement": {
+      "script": "src/game/bank/loan_interest_settlement.lua",
+      "state_schema": null,
+      "exports": {
+        "run": {"function": "run", "arguments": ["integer"], "result": "nil"}
+      },
+      "limits": {"heap_bytes": 1048576, "instructions": 100000, "host_calls": 512}
     },
     "bank.loan-interest-principal": {
       "script": "src/game/bank/loan_interest_principal.lua",

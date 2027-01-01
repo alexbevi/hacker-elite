@@ -20,6 +20,26 @@ def fixtures(root, base):
     (root / "names").mkdir()
     name_fixtures(root / "names", base)
     manifest = json.loads((base / "manifest.json").read_text())
+    settlement = "bank.loan-interest-settlement"
+    for name, source in {
+        "settlement-reverse": """
+for index = 1, count do host.apply_loan(index) end
+for index = count, 1, -1 do host.deliver_receipt(index) end
+""",
+        "settlement-duplicate": "host.apply_loan(1); host.deliver_receipt(1); host.deliver_receipt(1)",
+        "settlement-early": "host.apply_loan(1); host.deliver_receipt(2)",
+        "settlement-incomplete": "for index = 1, count do host.apply_loan(index) end",
+    }.items():
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = f"org.example.{name}"
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        pack["requires"].append("loan-interest-settlement-v1")
+        pack["behaviors"] = {"settlement": dict(manifest["behaviors"][settlement], script="scripts/settlement.lua")}
+        pack["replacements"] = {f"hacker-elite:{settlement}": "settlement"}
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/settlement.lua").write_text(
+            f"return {{run = function(count) {source}; return nil end}}", encoding="utf-8")
     sender_target = "bank.loan-interest-sender"
     for name, source in (("sender-selected", "initializer"), ("sender-rejected", "selected")):
         folder = root / name
@@ -628,7 +648,7 @@ end}
         (folder / "scripts/update.lua").write_text(f"return {{run = function() {body}; return nil end}}", encoding="utf-8")
 
     for name in ("dispatch_cutoff.lua", "live_world_sweep.lua", "loan_interest_sender.lua", "opening_world_sweep.lua",
-                 "paired_interest.lua"):
+                 "paired_interest.lua", "scheduled_interest_settlement.lua"):
         shutil.copyfile(Path(__file__).parent / "lua/scenarios" / name, root / name)
     security = behavior_script(base, "world.security").read_text()
     for name, logic in {
@@ -701,7 +721,7 @@ if __name__ == "__main__":
         fixtures(root, base)
         subprocess.run(
             [str(binary), str(data), str(base), str(root), str(examples)]
-            + (["--benchmark"] if "--benchmark" in sys.argv else []),
+            + [mode for mode in ("--benchmark", "--settlement") if mode in sys.argv],
             check=True,
-            timeout=120,
+            timeout=210,
         )

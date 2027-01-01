@@ -2439,7 +2439,11 @@ if(BUILD_TESTING)
     add_test(NAME session-interest-contract
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_interest.py"
             "$<TARGET_FILE:session-interest-contract>" "${icu_data_file}" "${base_pack_source}")
-    set_tests_properties(session-interest-contract PROPERTIES TIMEOUT 150)
+    set_tests_properties(session-interest-contract PROPERTIES TIMEOUT 240)
+    add_test(NAME scheduled-interest-settlement-contract
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_interest.py"
+            "$<TARGET_FILE:session-interest-contract>" "${icu_data_file}" "${base_pack_source}" --settlement)
+    set_tests_properties(scheduled-interest-settlement-contract PROPERTIES TIMEOUT 150)
     add_test(NAME session-start-date-contract
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_start_date.py"
             "$<TARGET_FILE:hacker-elite-session-probe>" "${icu_data_file}" "${base_pack_source}"

@@ -349,8 +349,13 @@ void BankLoanInterest::settleEvent(SessionState &after, Settlement settlement) {
         require(!after.worldSchedule && after.mail && checkActive());
         const auto &input = settlement._input;
         require(captureAccounts(after, input.deadline, settlement._includeAccounts).accounts == input.accounts);
+        auto &charges = settlement._evaluation.charges;
+        enum class Effect { Pending, Applied, Delivered };
+        std::vector<Effect> effects(charges.size(), Effect::Pending);
         std::map<std::string, std::map<std::int32_t, std::int32_t>> loans;
-        for (auto &charge : settlement._evaluation.charges) {
+        const auto applyLoan = [&](std::size_t index) {
+            require(effects[index] == Effect::Pending);
+            auto &charge = charges[index];
             const auto &captured = input.accounts[charge.account];
             if (charge.sender.empty())
                 charge.sender = resolveSender(captured, "selected");
@@ -358,8 +363,41 @@ void BankLoanInterest::settleEvent(SessionState &after, Settlement settlement) {
                 after.account.loan = charge.loan;
             else
                 loans[captured.address].emplace(captured.account, charge.loan);
+            effects[index] = Effect::Applied;
+        };
+        const auto deliverReceipt = [&](std::size_t index) {
+            require(effects[index] == Effect::Applied);
+            auto &charge = charges[index];
+            const auto &captured = input.accounts[charge.account];
             appendPlayerNotice(after, captured.bank, std::move(charge.subject), std::move(charge.body),
                                std::move(charge.sender));
+            effects[index] = Effect::Delivered;
+        };
+        constexpr auto target = "hacker-elite:bank.loan-interest-settlement";
+        if (_content->providers().contains(target)) {
+            using enum ScriptKind;
+            const auto index = [&](const ScriptValue &value) {
+                const auto number = std::get<std::int64_t>(value);
+                require(number >= 1 && std::uint64_t(number) <= charges.size());
+                return static_cast<std::size_t>(number - 1);
+            };
+            const std::array<ScriptValue, 1> args{std::int64_t(charges.size())};
+            invokeCheckedPackEffect(*_content, target, "loan-interest-settlement-v1", {
+                {"apply_loan", {Integer}, Nil, [&](auto values) -> ScriptValue {
+                    applyLoan(index(values[0]));
+                    return {};
+                }},
+                {"deliver_receipt", {Integer}, Nil, [&](auto values) -> ScriptValue {
+                    deliverReceipt(index(values[0]));
+                    return {};
+                }},
+            }, _cancellation, args);
+            require(std::ranges::all_of(effects, [](auto effect) { return effect == Effect::Delivered; }));
+        } else {
+            for (std::size_t index = 0; index < charges.size(); ++index) {
+                applyLoan(index);
+                deliverReceipt(index);
+            }
         }
         if (after.financial) for (auto &bank : after.financial->banks) {
             const auto changes = loans.find(bank.host);

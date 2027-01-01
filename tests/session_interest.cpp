@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "scheduled_event_fixture.h"
+#include "lua_json_scenario.h"
+#include "game/session_record_codec.h"
 #include "session_record_frame.h"
 #include "game/access_codes.h"
 #include "game/company_world.h"
@@ -627,6 +629,72 @@ void senderReplay(const IcuData &data, const ContentSet &content, const fs::path
     std::get<std::monostate>(replay.invoke("run", args));
 }
 
+void settlementReplay(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
+    Fixture fixture(content, root / "settlement-replay");
+    auto &state = *fixture.session.state();
+    Test::addFinancialWorld(state);
+    Test::addPlayerFinancialAccounts(state);
+    fixture.due();
+    const auto due = *state.loanInterestNext;
+    auto &queue = *state.worldSchedule;
+    for (auto &event : queue.events)
+        if (!isLoanInterestEvent(event)) event.date = due + 3 * period;
+    std::ranges::sort(queue.events, {}, [](const auto &event) { return std::pair{event.date, event.sequence}; });
+    const auto sequence = queue.nextSequence;
+    const auto firstNotice = state.messages.size();
+    const auto &accounts = *state.financial->playerAccounts;
+    const SessionStorage storage(fixture.home);
+    fixture.session.save(storage, content);
+    const auto files = disk(fixture.home);
+    nlohmann::json observed{
+        {"due", due}, {"sequence", sequence}, {"player_number", state.account.number},
+    };
+    for (const std::string_view name : {"default", "settlement-reverse", "settlement-duplicate",
+                                        "settlement-early", "settlement-incomplete"}) {
+        std::vector packs{base};
+        if (name != "default") packs.push_back(root / name);
+        const auto selected = ContentSet::load(packs, &data);
+        GameSession replay;
+        auto opened = prepareSession(storage, selected, fixture.profile, {});
+        replay.publish(opened, selected);
+        const auto before = encodeSessionRecord(*replay.state(), selected);
+        auto &result = observed[std::string(name)];
+        bool rejected = false;
+        try {
+            auto update = replay.prepareWorldUpdate();
+            replay.commitSecurity(update);
+        } catch (const std::exception &) {
+            rejected = true;
+        }
+        const auto &after = *replay.state();
+        result["rejected"] = rejected;
+        result["checkpoint_unchanged"] = disk(fixture.home) == files;
+        if (rejected) {
+            result["world_unchanged"] = encodeSessionRecord(after, selected) == before;
+            continue;
+        }
+        result["rng_unchanged"] = after.randomSeed == state.randomSeed;
+        const auto &schedule = *after.worldSchedule;
+        result["queue"] = SessionRecordCodec::scheduleJson(schedule);
+        for (const auto &event : schedule.events)
+            if (isLoanInterestEvent(event))
+                result["interest_events"].push_back({{"date", event.date}, {"sequence", event.sequence}});
+        for (const auto &account : accounts)
+            result["loans"].push_back(after.financialAccount(account).value().loan);
+        for (const auto &message : std::span(after.messages).subspan(firstNotice))
+            result["receipts"].push_back({{"account", std::get<std::int64_t>(message.body.arguments.at("account"))},
+                {"loan", std::get<std::int64_t>(message.body.arguments.at("loan"))},
+                {"date", message.date}});
+        const auto continuationHome = root / ("settlement-saved-" + std::string(name));
+        fs::copy(fixture.home, continuationHome, fs::copy_options::recursive);
+        const SessionStorage continuation(continuationHome);
+        replay.save(continuation, selected);
+        auto restored = prepareSession(continuation, selected, fixture.profile, {});
+        result["restored"] = restored.state()->sameWorld(*replay.state());
+    }
+    Test::checkJsonScenario(root / "scheduled_interest_settlement.lua", observed);
+}
+
 void selected(const IcuData &data, const fs::path &base, const fs::path &root, const fs::path &examples) {
     for (const auto name : {"loan-interest", "loan-terms"}) {
         const auto content = ContentSet::load({base, examples / (std::string("org.example.") + name)}, &data);
@@ -1101,8 +1169,13 @@ int main(int argc, char *argv[]) {
         const fs::path base(argv[2]), root(argv[3]), examples(argv[4]);
         const auto content = ContentSet::load({base}, &data);
         if (argc == 6) {
-            if (fs::path(argv[5]) != fs::path("--benchmark")) return 2;
-            benchmark(content, root);
+            const fs::path option(argv[5]);
+            if (option == "--benchmark")
+                benchmark(content, root);
+            else if (option == "--settlement")
+                settlementReplay(data, content, base, root);
+            else
+                return 2;
             return 0;
         }
         registration(data, content, base, root);

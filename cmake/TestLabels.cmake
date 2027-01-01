@@ -162,6 +162,7 @@ label_test_domain(bank
     recurring-interest-contract
     membership-fee-contract
     session-interest-contract
+    scheduled-interest-settlement-contract
     bank-account-contract
     bank-contract
     finance-contract)

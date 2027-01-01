@@ -226,10 +226,19 @@ this deliberately rejects native missing/duplicate reference states.
 Lua chooses eligibility, charge order, amount, notice text and sender source,
 and a successor for each dispatch. Each dispatch reads the loans after earlier
 callbacks in the batch and schedules from its own prior deadline.
-C++ applies accepted loans to their actual owners and uses the shared inbox
-writer to deliver PLAYER notices in request order at processing time. The
-displayed From uses the captured bank-name recipe. The raw sender must be
-nonempty UTF-8 of at most 63 bytes. Cash, log pairs/holes, account
+
+[`bank.loan-interest-settlement`](../../packs/hacker-elite/src/game/bank/loan_interest_settlement.lua)
+requires `loan-interest-settlement-v1` and exports stateless `run(count) -> nil`.
+The handler sees the prepared charges in request order, numbered from one.
+It calls `host.apply_loan(index)` once for each charge before its
+`host.deliver_receipt(index)` call. The bundled rule alternates the two
+operations in charge order. Replacements can choose another receipt order.
+Missing, duplicate or premature effects discard the private world update.
+C++ checks account ownership and writes the accepted loans and notices into the
+candidate. Older content selections without the settlement rule apply the
+charge and its receipt in request order. The displayed From uses the captured
+bank-name recipe. The raw sender must be nonempty UTF-8 of at most 63 bytes.
+Cash, log pairs/holes, account
 cursors, credentials, Player link order, NPC values and RNG remain unchanged.
 
 Inbox capacity, identity range, names, invalid state, dependency failure or a
