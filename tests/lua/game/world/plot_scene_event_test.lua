@@ -8,19 +8,19 @@ local function cases()
   return nil
 end
 
-local function run(queue_changed, admission)
+local function run(queue_changed)
   host.expect_string_flag_result("select_plot_scene", "hacker-elite:world.plot-scene", queue_changed)
-  host.expect_string("complete_plot_scene", admission)
+  host.expect_string("complete_plot_scene", "default")
   host.dispatch('{"act":1,"scene":2}', 100, 101)
   return nil
 end
 
 local function empty_queue_change()
-  return run(false, "")
+  return run(false)
 end
 
 local function successor_admission()
-  return run(true, "selected")
+  return run(true)
 end
 
 return {

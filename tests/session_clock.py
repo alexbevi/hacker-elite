@@ -257,6 +257,7 @@ end}
         "compat-scene-error": staged + '; error("scene-private-failure")',
     }
     admission_handlers = {
+        "scene-admission-default": "default",
         "scene-admission-selected": "selected",
         "scene-admission-authored": "org.example.scene-rules:admission",
         "scene-admission-foreign": "unrelated:admission",
@@ -311,7 +312,9 @@ end}
             "first": "Observatory opens", "next": "Observatory expands", "details": "News from the observatory."}})
         handler = compatibility_handlers.get(
             name, f'host.select_plot_scene({json.dumps(target)}); host.complete_plot_scene()')
-        if name in admission_handlers:
+        if admission_handlers.get(name) == "default":
+            handler = f'host.select_plot_scene({json.dumps(target)}); host.complete_plot_scene("default")'
+        elif name in admission_handlers:
             admission = json.dumps(admission_handlers[name])
             handler = (f'local changed = host.select_plot_scene({json.dumps(target)}); '
                        f'host.complete_plot_scene(changed and {admission} or "")')
@@ -337,6 +340,27 @@ return {{run = function(date, act, scene)
 end}}
 """, encoding="utf-8")
 
+
+    completion = "world.plot-scene-completion"
+    for fixture, result in (
+        ("completion-selected", 'changed and "org.example.scene-completion:admission" or ""'),
+        ("completion-invalid", '""'),
+    ):
+        pack = root / fixture
+        manifest = gameplay_pack(pack)
+        manifest["id"] = "org.example.scene-completion"
+        manifest["dependencies"] = {"hacker-elite": model["version"]}
+        manifest["requires"].extend(["plot-scene-completion-v1", "plot-scene-admission-v1"])
+        manifest["behaviors"] = {
+            "completion": dict(model["behaviors"][completion], script="scripts/completion.lua"),
+            "admission": dict(model["behaviors"]["world.plot-scene-admission"], script="scripts/admission.lua"),
+        }
+        manifest["replacements"] = {f"hacker-elite:{completion}": "completion"}
+        write_json(pack / "manifest.json", manifest)
+        (pack / "scripts/completion.lua").write_text(
+            f'return {{select = function(changed) return {result} end}}\n', encoding="utf-8")
+        (pack / "scripts/admission.lua").write_text(
+            'return {admits = function(act, scene) return act == 9 and scene == 2 end}\n', encoding="utf-8")
 
     for fixture, choice in (
         ("selected-admission", "org.example.scene-admission:observatory"),

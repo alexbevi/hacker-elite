@@ -381,6 +381,7 @@
     "plot-reply-v7": ["behaviors-v1"],
     "plot-reply-v8": ["behaviors-v1"],
     "plot-event-admission-v1": ["pack-plot-scene-rule-v1"],
+    "plot-scene-completion-v1": ["behaviors-v1"],
     "plot-reply-v9": ["behaviors-v1"],
     "plot-scene-agent-name-news-v1": ["plot-scene-v41"],
     "plot-scene-calendar-v1": ["plot-scene-v41"],
@@ -942,6 +943,7 @@
     "plot-scene-effects-v1",
     "pack-plot-scene-rule-v1",
     "plot-event-admission-v1",
+    "plot-scene-completion-v1",
     "plot-scene-rule-selector-v1",
     "plot-scene-try-agent-file-v1",
     "plot-scene-calendar-v1",
@@ -6250,6 +6252,13 @@
         "open": {"function": "open", "arguments": ["integer"], "result": "nil"}
       },
       "state_schema": null
+    },
+    "world.plot-scene-completion": {
+      "script": "src/game/campaign/plot_scene_completion.lua",
+      "state_schema": null,
+      "exports": {
+        "select": {"function": "select", "arguments": ["boolean"], "result": "string"}
+      }
     },
     "world.plot-admission-policy": {
       "script": "src/game/campaign/plot_admission_policy.lua",

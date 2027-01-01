@@ -2875,8 +2875,33 @@ PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &cand
 }
 
 PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared,
-                              const ScriptCancellation &cancellation) {
-    if (prepared.queueChanged) selectPlotSceneDispatch(content, schedule, cancellation);
+                              const ScriptCancellation &cancellation, PlotCompletionAdmission admission) {
+    std::string choice, provider;
+    if (admission.choice == "default") {
+        using enum ScriptKind;
+        constexpr auto target = "hacker-elite:world.plot-scene-completion";
+        const auto selected = content.behavior(target);
+        const auto &exports = selected.declaration.exports;
+        const auto select = exports.find("select");
+        require(selected.requirements.contains("plot-scene-completion-v1") && !selected.declaration.stateSchema &&
+                    exports.size() == 1 && select != exports.end() && !select->second.optional &&
+                    select->second.arguments == std::vector{Boolean} && select->second.result == String,
+                "Invalid plot scene completion policy");
+        auto rule = content.activate(target, {}, cancellation);
+        const std::array<ScriptValue, 1> args{prepared.queueChanged};
+        choice = std::get<std::string>(rule->invoke("select", args, cancellation));
+        provider = selected.provider;
+        admission = {choice, "hacker-elite", provider};
+    }
+    if (admission.choice == "selected") {
+        selectPlotSceneDispatch(content, schedule, cancellation);
+    } else if (!admission.choice.empty()) {
+        const auto admissionRule = requirePackBehavior(admission.choice, admission.owner, admission.provider,
+                                                       "Unavailable plot admission rule");
+        applyPlotSceneAdmission(content, schedule, admissionRule, cancellation);
+    } else {
+        require(!prepared.queueChanged, "Plot scene queued effects require admission");
+    }
     return std::move(prepared.effects);
 }
 

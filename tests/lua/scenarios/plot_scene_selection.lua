@@ -143,6 +143,31 @@ local function compatibility()
   return nil
 end
 
+local function completion(fixture)
+  host.restore(fixture, "completion-invalid")
+  host.remember()
+  assert(not host.dispatch() and host.unchanged() and host.storage_unchanged(),
+         "An omitted admission published newly queued scenes")
+
+  host.restore(fixture, "completion-selected")
+  local deadline = host.date() + 45
+  assert(host.dispatch() and host.count() == 1 and host.headline() == "Observatory opens")
+  assert(host.deadline(9, 2, false) == deadline and host.deadline(2, 3, true) == deadline)
+  local admitted = host.sequence(9, 2, false)
+  local deferred = host.sequence(2, 3, true)
+  assert(admitted > deferred and deferred > 0 and host.storage_unchanged())
+  host.save()
+
+  host.restore(fixture, "completion-selected")
+  assert(host.count() == 1 and host.headline() == "Observatory opens")
+  assert(host.deadline(9, 2, true) == deadline and host.sequence(9, 2, true) == admitted)
+  assert(host.deadline(2, 3, false) == deadline and host.sequence(2, 3, false) == deferred)
+  host.at(deadline + 1)
+  assert(host.dispatch() and host.count() == 2 and host.headline() == "Observatory expands")
+  assert(host.deadline(9, 2, true) == deadline and host.storage_unchanged())
+  return nil
+end
+
 local function defaults()
   local runnable = {"hacker-elite:offer-expiry 0 0 100 1\n"}
   local deferred = {}
@@ -175,5 +200,7 @@ return {
   admission = admission,
   handler_admission = handler_admission,
   compatibility = compatibility,
+  shared_completion = function() return completion("scene-admission-default") end,
+  legacy_completion = function() return completion("compat-scene-staged") end,
   defaults = defaults,
 }

@@ -76,10 +76,11 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
                         variant == "compat-scene-immediate" || variant == "compat-scene-staged" ||
                         variant == "compat-scene-error" || variant == "scene-admission-selected" ||
                         variant == "scene-admission-authored" || variant == "scene-admission-foreign" ||
-                        variant == "scene-admission-missing", "Unknown scene fixture");
+                        variant == "scene-admission-missing" || variant == "scene-admission-default", "Unknown scene fixture");
             const auto &admission = std::get<std::string>(args[1]);
             require(admission.empty() || admission == "selected-admission" || admission == "selected-admission-error" ||
-                        admission == "admit-all" || admission == "defer-all" || admission == "replaced-admit-all",
+                        admission == "admit-all" || admission == "defer-all" || admission == "replaced-admit-all" ||
+                        admission == "completion-selected" || admission == "completion-invalid",
                     "Unknown admission fixture");
             std::vector packs{base, root / variant};
             if (!admission.empty()) packs.push_back(root / admission);
@@ -687,6 +688,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "admission");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "handler_admission");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "compatibility");
+        runSelectedScene(root, base, sceneHome, data, sceneProfile, "shared_completion");
+        runSelectedScene(root, base, sceneHome, data, sceneProfile, "legacy_completion");
         for (const auto *handler : {"scene-handler-legacy", "scene-handler-mismatch", "scene-handler-duplicate",
                                     "scene-handler-successor", "scene-handler-omit", "scene-handler-incomplete"}) {
             const auto replacement = ContentSet::load({base, root / variant, root / handler}, &data);

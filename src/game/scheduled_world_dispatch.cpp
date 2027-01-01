@@ -1939,12 +1939,12 @@ public:
                     return _prepared->queueChanged;
                 }));
             actions.push_back({"complete_plot_scene", {String}, Nil, [this, provider = handler.provider](auto args) {
-                return completeWithAdmission(std::get<std::string>(args[0]), provider);
+                return complete({std::get<std::string>(args[0]), _owner, provider});
             }});
             return;
         }
 
-        const ScriptHostFunction completion{"complete_plot_scene", {}, Nil, [this](auto) { return completeLegacy(); }};
+        const ScriptHostFunction completion{"complete_plot_scene", {}, Nil, [this](auto) { return complete(); }};
         if (handler.requirements.contains("pack-plot-scene-rule-v1")) {
             actions.push_back(packRuleOperation("select_plot_scene", Nil, _owner, handler,
                 "Unavailable plot scene rule", [this](std::string_view rule) { return prepare(rule); }));
@@ -2004,26 +2004,11 @@ private:
         return *_prepared;
     }
 
-    ScriptValue completeWithAdmission(std::string_view admission, std::string_view provider) {
-        auto &scene = preparedScene();
-        const auto &security = _dispatch._security;
-        auto &schedule = _dispatch._schedule;
-        if (admission == "selected") {
-            selectPlotSceneDispatch(*security._content, schedule, security._cancellation);
-        } else if (!admission.empty()) {
-            const auto rule = requirePackBehavior(admission, _owner, provider, "Unavailable plot admission rule");
-            applyPlotSceneAdmission(*security._content, schedule, rule, security._cancellation);
-        } else if (scene.queueChanged) {
-            throw std::runtime_error("Plot scene queued effects require admission");
-        }
-        return publish(scene.effects);
-    }
-
-    ScriptValue completeLegacy() {
+    ScriptValue complete(PlotCompletionAdmission admission = {}) {
         const auto &security = _dispatch._security;
         auto &scene = preparedScene();
         return publish(completePlotScene(*security._content, _dispatch._schedule, std::move(scene),
-                                         security._cancellation));
+                                         security._cancellation, admission));
     }
 
     ScriptValue publish(const PlotEffects &effects) {
@@ -2036,7 +2021,7 @@ private:
 
     ScriptValue playLegacy() {
         prepare(legacyRule());
-        return completeLegacy();
+        return complete();
     }
 
     ScheduledDispatch &_dispatch;

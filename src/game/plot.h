@@ -39,8 +39,13 @@ struct PreparedPlotScene {
 PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                                   PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation,
                                   std::string_view rule = plotSceneTarget);
+struct PlotCompletionAdmission {
+    std::string_view choice = "default";
+    std::string_view owner = "hacker-elite";
+    std::string_view provider;
+};
 PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared,
-                              const ScriptCancellation &cancellation);
+                              const ScriptCancellation &cancellation, PlotCompletionAdmission admission = {});
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 bool hasPlotReply(const ContentSet &content);

@@ -354,14 +354,20 @@ prepared scene added to the queue. Complete the scene once with
 admission policy, or specify a stateless `plot-scene-admission-v1` behavior
 with the `admits(act, scene) -> boolean` export from the event owner or
 selected handler's pack. Pass an empty string to keep the current placement
-when the scene did not add to the queue. The bundled handler requests
-the selected policy when the queue changed. Admission evaluates the queued
+when the scene did not add to the queue. The bundled handler passes
+`"default"` to use the shared
+[completion policy](../../packs/hacker-elite/src/game/campaign/plot_scene_completion.lua).
+It requires `plot-scene-completion-v1` and exports the stateless
+`select(queue_changed) -> string`. Its result can be `"selected"`, a rule ID
+from Hacker Elite or the completion provider's pack, or an empty string
+when the queue did not change. The bundled policy requests the session's
+admission rule when the queue changed. Admission evaluates the queued
 campaign scenes and preserves their dates and sequences. On restore, the
 session's admission policy evaluates the saved queue again. A rejected
 completion discards the scene's effects and leaves the original event queued.
 
-Earlier handlers calling `host.complete_plot_scene()` apply the session's
-policy when the queue changed. Older handlers can use
+Earlier handlers calling `host.complete_plot_scene()` also use the shared
+completion policy. Older handlers can use
 `host.prepare_plot_scene(act, scene)` with `host.complete_plot_scene()` when
 they declare `plot-scene-effects-v1`, or call `host.run_plot_scene(act, scene)`
 or `host.apply()`. Starting in runtime v1261, these callbacks use the
