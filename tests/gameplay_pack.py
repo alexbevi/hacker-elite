@@ -242,6 +242,25 @@ class GameplayPack(unittest.TestCase):
         reordered = select()
         self.assertEqual(reordered.returncode, 0, reordered.stderr)
         self.assertEqual(json.loads(reordered.stdout)["sha256"], digest)
+
+        rules = policy["feature_prerequisites"]
+        policy_path = owner / "rules.json"
+        policy["feature_prerequisites"] = policy_path.name
+        write_json(policy_path, rules)
+        external = select()
+        self.assertEqual(external.returncode, 0, external.stderr)
+        self.assertEqual(json.loads(external.stdout)["sha256"], digest)
+        write_json(policy_path, {stateless_v2: [stateless_v1]})
+        reject_selection(f"{stateless_v2} requires {stateless_v1}")
+        write_json(policy_path, rules)
+        script = policy["behaviors"]["sample.flow"]["script"]
+        policy["behaviors"]["sample.flow"]["script"] = policy_path.name
+        reject_selection("script path is already used by another file role")
+        policy["behaviors"]["sample.flow"]["script"] = script
+        policy["feature_prerequisites"] = "../rules.json"
+        reject_selection("expected lowercase relative portable path")
+
+        policy["feature_prerequisites"] = rules
         policy["feature_prerequisites"][stateless_v2] = [dated]
         changed = select()
         self.assertEqual(changed.returncode, 0, changed.stderr)

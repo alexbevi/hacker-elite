@@ -114,12 +114,11 @@ add_library(pack-content-reader STATIC src/content/content_pack.cpp src/content/
 target_include_directories(pack-content-reader PUBLIC src)
 target_link_libraries(pack-content-reader PRIVATE hacker-elite-resources hacker-elite-i18n nlohmann_json::nlohmann_json he-picosha2 hacker-elite-debug)
 add_library(hacker-elite-content STATIC src/game/pack_features.cpp)
-target_link_libraries(hacker-elite-content PUBLIC pack-content-reader)
+target_link_libraries(hacker-elite-content PUBLIC pack-content-reader PRIVATE nlohmann_json::nlohmann_json)
 set(base_pack_source "${CMAKE_CURRENT_SOURCE_DIR}/packs/hacker-elite")
-set(base_pack_manifest "${base_pack_source}/manifest.json")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${base_pack_manifest}")
-file(READ "${base_pack_manifest}" base_pack_data)
-string(JSON base_feature_prerequisites GET "${base_pack_data}" feature_prerequisites)
+set(base_pack_feature_policy "${base_pack_source}/feature-prerequisites.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${base_pack_feature_policy}")
+file(READ "${base_pack_feature_policy}" base_feature_prerequisites)
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/pack_feature_prerequisites.inc"
     CONTENT [=[constexpr std::string_view defaultFeaturePrerequisites = R"pack(@base_feature_prerequisites@)pack";
 ]=] @ONLY)
@@ -1898,7 +1897,7 @@ add_custom_target(hacker-elite-runtime-data
     COMMAND ${CMAKE_COMMAND} -E rm -rf "${staged_pack}"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${staged_pack}"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${base_pack_source}/manifest.json"
-        "${staged_pack}/manifest.json"
+        "${base_pack_feature_policy}" "${staged_pack}/"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${base_pack_source}/src"
         "${staged_pack}/src"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${base_pack_source}/locales"
@@ -1930,7 +1929,7 @@ install(TARGETS hacker-elite-script-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-message-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-text-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-shape-probe RUNTIME DESTINATION bin)
-install(FILES "${base_pack_source}/manifest.json" DESTINATION "${base_pack_destination}")
+install(FILES "${base_pack_source}/manifest.json" "${base_pack_feature_policy}" DESTINATION "${base_pack_destination}")
 install(DIRECTORY "${base_pack_source}/src" "${base_pack_source}/locales"
     DESTINATION "${base_pack_destination}")
 install(FILES COPYING NOTICE DESTINATION "${base_pack_destination}/licenses")

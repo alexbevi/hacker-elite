@@ -21,6 +21,7 @@ struct PackManifest {
     Json source;
     std::set<std::string> features;
     std::optional<PackLoadContract::FeaturePrerequisites::Rules> prerequisites;
+    std::string prerequisitePath;
     std::size_t bytes = 0;
 
     void validatePrerequisites(const PackLoadContract::FeaturePrerequisites::Rules &rules) const;

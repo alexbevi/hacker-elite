@@ -512,7 +512,16 @@ ContentDetail::PackManifest ContentPack::readManifest(const std::filesystem::pat
         if (!candidate.features.contains("behaviors-v1") || !contract.prerequisitePolicy ||
             candidate.id != contract.prerequisitePolicy->owner)
             fail(context, "feature prerequisites require the configured gameplay policy owner");
-        candidate.prerequisites = readFeaturePrerequisites(manifest.at("feature_prerequisites"), contract, context);
+        const auto &declaration = manifest.at("feature_prerequisites");
+        if (declaration.is_string()) {
+            candidate.prerequisitePath = text(declaration, context + " feature prerequisites path", 240);
+            if (candidate.prerequisitePath == "manifest.json")
+                fail(context, "feature prerequisites require a distinct file");
+            const auto policy = readJson(candidate.root, candidate.prerequisitePath, maxManifestBytes, candidate.bytes);
+            candidate.prerequisites = readFeaturePrerequisites(policy, contract, context + " " + candidate.prerequisitePath);
+        } else {
+            candidate.prerequisites = readFeaturePrerequisites(declaration, contract, context);
+        }
     }
     return candidate;
 }
@@ -551,6 +560,7 @@ ContentPack ContentPack::loadCandidate(const ContentDetail::PackManifest &candid
             fail(context, "catalogs must declare a valid default locale");
     }
     std::set<std::string> paths{"manifest.json"};
+    if (!candidate.prerequisitePath.empty()) paths.insert(candidate.prerequisitePath);
     const auto readCatalog = [&](const std::string &locale, const Json &declaration) {
         if (!localeId(locale))
             fail(context, "invalid catalog locale '" + locale + "'");

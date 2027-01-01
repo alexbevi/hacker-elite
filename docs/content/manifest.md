@@ -79,16 +79,21 @@ supplies the former pack ID reservation and the format labels used for
 gameplay fingerprints. [Save loading](sessions.md#saves-and-compatibility)
 owns the translation of saved references.
 
-The base gameplay manifest can declare `feature_prerequisites`, an object
-mapping supported feature IDs to nonempty lists of prerequisites. Each entry
-is either a supported feature ID or a nonempty list of alternatives. Every
-entry must be satisfied by the pack's own `requires`. An alternatives list
-needs only one match. The [bundled table](../../packs/hacker-elite/manifest.json)
-defines the game's prerequisite policy. A caller with its own supported
-feature IDs and defaults uses the same declarative validation.
-Only the configured base pack can supply the table. The build reads the same
-data for single-pack probes and selections with an older or absent base
-manifest. The table is included in the base pack's gameplay fingerprint.
+The base gameplay manifest can declare `feature_prerequisites` as an inline
+object or a pack-relative path to a JSON file containing that object. Each key
+is a supported feature ID. Each value lists prerequisite clauses that the
+pack's own `requires` must satisfy. A clause can name one feature or a list
+of alternatives, of which at least one must be present.
+
+Only the configured base pack can supply this policy. The
+[bundled table](../../packs/hacker-elite/feature-prerequisites.json) defines
+the game's prerequisites and provides the build's fallback for single-pack
+probes and selections whose base manifest predates the table. The engine
+recognizes the fallback's feature IDs along with native features that have
+no prerequisites. A mounted table resolves against that supported set.
+The base pack's gameplay fingerprint uses the parsed table, so moving
+between inline and file-backed declarations preserves its identity. Editing
+other manifest fields requires no CMake regeneration.
 
 An original example manifest, containing no recovered game content:
 
