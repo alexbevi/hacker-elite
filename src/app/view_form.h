@@ -36,6 +36,7 @@ public:
         std::function<std::vector<ScriptValue>(const ContentSet &)> values{};
         std::string collection{};
         std::string initialPage{};
+        bool editorAliases = false;
     };
     struct Event {
         Engine::Input input;

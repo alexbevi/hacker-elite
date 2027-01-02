@@ -18,6 +18,7 @@ local function create(site, id, submit, fields)
             local control = id .. field.control
             text(control .. "title", field.caption, "button", 180, field.y - 15, 200, 15)
             host.region(control, 180, field.y, 200, field.height, "edit", "")
+            if field.slot then host.bind_editor(field.role, field.slot) end
             host.editor(field.role, control, social and "boxed" or "area")
         end
         host.inputs(social and prefix .. "record.loading" or "", id .. "name")

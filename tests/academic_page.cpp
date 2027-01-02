@@ -202,6 +202,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         if (name == "default") {
             const auto before = *session.state();
             const auto oldField = t.button(fields[2]);
+            shared->developmentPacks.push_back(root / "editor-layout");
             t.key(SDLK_F5);
             const auto field = t.button(fields[2]);
             require(field != oldField && desktop->buttons().highlighted() == field &&

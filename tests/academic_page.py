@@ -3,6 +3,7 @@
 import copy
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -12,10 +13,27 @@ from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
+from view_fixture import view_pack
 
 
 def packs(root, base):
     model = json.loads((base / 'manifest.json').read_text())
+    editor_pack = view_pack(root, model['version'], 'editor-layout', 'academic-records')
+    editor_manifest = json.loads((editor_pack / 'manifest.json').read_text())
+    editor_manifest['requires'].append('person-record-editor-bindings-v1')
+    modules = {key: model['view_modules'][key] for key in ('person_records', 'record_browser')}
+    for module in modules.values():
+        path = editor_pack / module['script']
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(base / module['script'], path)
+    editor_manifest['view_modules'] = modules
+    editor_manifest['views']['window']['imports'] = ['person_records']
+    layout = (base / model['views']['academic-records']['script']).read_text(encoding='utf-8')
+    assert layout.count('role = "other"') == 1
+    (editor_pack / 'layout.lua').write_text(layout.replace('role = "other"', 'role = "notes", slot = "other"'),
+                                            encoding='utf-8')
+    write_json(editor_pack / 'manifest.json', editor_manifest)
+
     source = '''local text='hacker-elite:world.population.identity'
 return {initialize=function(n)
 host.world();host.company('Government','','',1,5,10,-20,false)
@@ -109,6 +127,5 @@ if __name__ == '__main__':
                for name in ['default-profiles','custom-profiles'] for p in (root/name).rglob('*') if p.is_file()}
         assert before==after,'Academic UI restoration wrote profiles'
         if '--capture' in sys.argv:
-            import shutil
             out=Path(sys.argv[sys.argv.index('--capture')+1]);out.mkdir(parents=True,exist_ok=True)
             for p in root.glob('*.bmp'):shutil.copyfile(p,out/p.name)

@@ -1147,9 +1147,14 @@ an absent current record. Unknown people select photo0 without replacing field
 captions, preserving the recovered branch. Current record IDs follow the native
 scan cursor, independently of rendered row indices.
 
-The three Academic qualification fields and four Social Security fields accept
-transient edits even without Commit permission. The selected rule supplies
-Commit visibility and the result of a checked request. The
+The Academic qualification slots are `college`, `university` and `other`.
+The Social Security slots are `number`, `date-of-birth`, `marital-status` and
+`personal-status`. With `person-record-editor-bindings-v1`, a layout can call
+`host.bind_editor(role, slot)` during record composition to give a slot a
+different editor role. Each slot must have one control. Older layouts can
+use the slot as the editor role. F5 retains drafts and focus by slot.
+The fields accept transient edits even without Commit permission. The selected
+rule supplies Commit visibility and the result of a checked request. The
 [record adapter](../../src/app/remote_record_form.cpp) preflights the message
 and draw before publishing the kernel's prepared bank.
 A changed captured bank or invalidated access rejects the old form. Failed field,

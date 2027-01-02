@@ -15,7 +15,7 @@ struct RecordDisplay {
     std::int32_t photo = 0;
 };
 struct RecordField {
-    const char *role, *column;
+    const char *slot, *column;
 };
 constexpr std::array academicFields{
     RecordField{"college", "College"}, RecordField{"university", "University"}, RecordField{"other", "Other"},
@@ -150,10 +150,12 @@ void RemoteRecordForm::configure(std::string_view page, ViewForm::Model &form, V
         if (canEdit) form.editors.push_back({"conviction"});
     } else if (_kind == Kind::Academic) {
         canEdit = _session.academicEditAccess(_source.content, AcademicAction::Edit) == RecordEditAccess::Allowed;
-        for (const auto &field : academicFields) form.editors.push_back({field.role});
+        for (const auto &field : academicFields) form.editors.push_back({field.slot});
+        form.editorAliases = true;
     } else {
         canEdit = _session.socialSecurityEditAccess(_source.content, SocialSecurityAction::Edit) == RecordEditAccess::Allowed;
-        for (const auto &field : socialFields) form.editors.push_back({field.role});
+        for (const auto &field : socialFields) form.editors.push_back({field.slot});
+        form.editorAliases = true;
     }
     form.extra = {_session.state()->findComputer(_address)->name, canEdit, canArrest};
     if (!search) {
@@ -225,7 +227,7 @@ RemoteRecordForm::Preview RemoteRecordForm::preview(ViewForm &form, const Sessio
         std::vector<InputFieldReplacement> values;
         for (const auto &field : fields) {
             const auto *value = record->field(field.column);
-            values.push_back({form.field(field.role)->id(), value ? *value : std::string{}});
+            values.push_back({form.field(field.slot)->id(), value ? *value : std::string{}});
         }
         result.fields = form.input()->prepareReplacements(values);
     }
@@ -362,7 +364,7 @@ void RemoteRecordForm::change(ViewForm &form, RecordId record, CriminalEditActio
 }
 void RemoteRecordForm::commitPerson(ViewForm &form, RecordId record, std::uint32_t now, const Current &current) {
     const auto value = [&](const auto &fields, std::size_t index) -> const std::string & {
-        return form.field(fields[index].role)->caption;
+        return form.field(fields[index].slot)->caption;
     };
     const auto present = [&](auto &edit, auto commit) {
         if (edit.outcome() != RecordEditAccess::Allowed) {
