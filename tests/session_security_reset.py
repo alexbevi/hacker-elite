@@ -18,7 +18,7 @@ def fixtures(root, base):
     dataset = root / 'dataset'
     dataset.mkdir()
     scenarios = Path(__file__).parent / "lua/scenarios"
-    for name in ("recent_hack_dispatch.lua", "security_reset_dispatch.lua"):
+    for name in ("recent_hack_dispatch.lua", "recent_hack_restart.lua", "security_reset_dispatch.lua"):
         shutil.copyfile(scenarios / name, root / name)
     gateway = (b'Columns\nnumgateways 1\nGateway ALPHA       \n0 4 4 0 2 7 200 200 Test\n'
                b'cpu 1 2 3 4 5 6 7 8\nmem 1 2 3 4 5 6 7 8\nsec 1 2 3 4\nmodem 1 2\npower 3 4\n')

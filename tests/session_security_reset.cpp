@@ -909,16 +909,16 @@ RecentHacks &counters(SessionState &state, std::string_view address) {
     return host->recentHacks;
 }
 
-void checkRecentHackNews(GameSession &session, std::string_view occurrence) {
+std::string recentHackNews(GameSession &session) {
     auto &state = *session.state();
     std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address)->files->format();
     auto sweep = session.prepareSecurityReset();
     const auto &news = sweep.state().news;
     require(news && !news->empty() && news->back().details, "Deletion sweep omitted its news details");
     const auto &details = std::get<SessionText>(*news->back().details);
-    require(std::get<std::string>(details.arguments.at("occurrence")) == occurrence,
-            "Deletion news did not use the updated recent-hack count");
+    auto occurrence = std::get<std::string>(details.arguments.at("occurrence"));
     session.commitSecurity(sweep);
+    return occurrence;
 }
 
 void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::path &root, bool restart,
@@ -940,50 +940,50 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
         OnboardingProfile profile;
         require(OnboardingProfiles(home).load("Agent", profile).succeeded(), "Recent-hack profile is absent");
         SessionStorage storage(home);
-        for (const std::string_view provider : {"", "recent-hacks-custom", "recent-hacks-legacy", "recent-hacks-selected",
-                                                "recent-hacks-compat-immediate", "recent-hacks-compat-staged",
-                                                "recent-hacks-compat-indexed"}) {
-            const bool custom = !provider.empty();
-            const auto selected = custom ? ContentSet::load({base, root / provider}, &data) : content;
-            const auto stored = storage.load(profile, selected);
-            require(stored && recentHackEvent(stored->state).date == date(4, 1), "Saved recent-hack deadline changed");
-            auto opening = prepareSession(storage, selected, profile, {}, {}, nullptr, reader(root));
-            GameSession session;
-            session.publish(opening, selected);
-            auto &state = *session.state();
-            require(state.worldSchedule == stored->state.worldSchedule && state.hosts == stored->state.hosts,
-                    "Opening ran the saved recent-hack event");
-            advance(session, date(4, 1) + 1);
-            if (sourceEdit) {
-                require(recentHackEvent(state).date == date(4, 8) + 90 &&
-                            counters(state, Test::companyInternal) == RecentHacks{41, 0, 0} &&
-                            state.randomSeed == stored->state.randomSeed,
-                        "The source edit changed saved counters or failed to change the successor");
-                advance(session, date(4, 8) + 91);
-                require(recentHackEvent(state).date == date(4, 15) + 180 &&
-                            counters(state, Test::companyInternal) == RecentHacks{41, 0, 0},
-                        "The edited cadence did not use its new saved deadline for the next occurrence");
-                return;
-            }
-            if (custom) {
-                require(recentHackEvent(state).date == date(4, 1) + 17 &&
-                            counters(state, Test::companyInternal) == RecentHacks{2, 0, 0} &&
-                            state.randomSeed == stored->state.randomSeed,
-                        "Saved recurrence did not use the selected replacement");
-                checkRecentHackNews(session, "second");
-                advance(session, date(4, 1) + 18);
-                require(recentHackEvent(state).date == date(4, 1) + 34 &&
-                            counters(state, Test::companyInternal) == RecentHacks{0, 0, 0},
-                        "Second custom recurrence lost the new phase or counters");
-            } else {
-                checkRecentHackNews(session, "again");
-                advance(session, date(4, 8) + 1);
+        const auto resources = reader(root);
+        std::optional<ContentSet> replacement;
+        std::optional<GameSession> session;
+        const auto selected = [&]() -> const ContentSet & { return replacement ? *replacement : content; };
+        decltype(storage.load(profile, content)) stored;
+        const auto script = Detail::readFile(root / "recent_hack_restart.lua", maxScriptSourceBytes);
+        using enum ScriptKind;
+        ScriptProgram replay(std::string(script.begin(), script.end()), "recent_hack_restart.lua", {
+            {"source_edit", {}, Boolean, [&](auto) { return sourceEdit; }},
+            {"date", {Integer, Integer}, Integer, [&](auto args) {
+                return std::int64_t(date(int(std::get<std::int64_t>(args[0])), int(std::get<std::int64_t>(args[1]))));
+            }},
+            {"open", {String}, Boolean, [&](auto args) {
+                const auto &provider = std::get<std::string>(args[0]);
+                session.reset();
+                replacement.reset();
+                if (!provider.empty()) replacement.emplace(ContentSet::load({base, root / provider}, &data));
+                stored = storage.load(profile, selected());
+                require(stored.has_value(), "Saved recent-hack checkpoint is absent");
+                auto opening = prepareSession(storage, selected(), profile, {}, {}, nullptr, resources);
+                session.emplace().publish(opening, selected());
+                return session->state()->worldSchedule == stored->state.worldSchedule &&
+                    session->state()->hosts == stored->state.hosts;
+            }},
+            {"advance", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                advance(*session, static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+            {"deadline", {}, Integer, [&](auto) { return std::int64_t(recentHackEvent(*session->state()).date); }},
+            {"counters_match", {Integer, Integer, Integer}, Boolean, [&](auto args) {
+                const auto values = counters(*session->state(), Test::companyInternal);
+                return values.recent == std::get<std::int64_t>(args[0]) &&
+                    values.currentPeriod == std::get<std::int64_t>(args[1]) &&
+                    values.previousPeriod == std::get<std::int64_t>(args[2]);
+            }},
+            {"rng_unchanged", {}, Boolean, [&](auto) { return session->state()->randomSeed == stored->state.randomSeed; }},
+            {"deletion_occurrence", {}, String, [&](auto) { return recentHackNews(*session); }},
+            {"matches_continuation", {}, Boolean, [&](auto) {
                 std::ifstream input(root / "recent-hacks-continued.bin", std::ios::binary);
                 const std::vector<std::uint8_t> expected(std::istreambuf_iterator<char>(input), {});
-                require(encodeSessionRecord(state, selected) == expected,
-                        "Fresh-process recent-hack continuation changed world, RNG or queue");
-            }
-        }
+                return encodeSessionRecord(*session->state(), selected()) == expected;
+            }},
+        });
+        replay.invoke("run");
         return;
     }
 
@@ -1234,7 +1234,7 @@ void runRecentHacks(const fs::path &dataPath, const fs::path &base, const fs::pa
             "Day-22 deadline did not reset to the following month");
     fixture.save();
     advance(session, date(4, 1) + 1);
-    checkRecentHackNews(session, "again");
+    (void)recentHackNews(session);
     advance(session, date(4, 8) + 1);
     const auto continued = fixture.record();
     std::ofstream output(root / "recent-hacks-continued.bin", std::ios::binary);
