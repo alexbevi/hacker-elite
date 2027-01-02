@@ -935,6 +935,7 @@
     "news": { "script": "src/ui/screens/news.lua", "imports": ["calendar"] },
     "software-market": { "script": "src/ui/screens/software_market.lua" },
     "hardware-market": { "script": "src/ui/screens/hardware_market.lua" },
+    "hardware-market-rows": { "script": "src/ui/screens/hardware_market_rows.lua" },
     "gateway-catalogue": { "script": "src/ui/screens/gateway_catalogue.lua" },
     "mission-board": { "script": "src/ui/screens/mission_board.lua" },
     "mission-contact": { "script": "src/ui/screens/mission_contact.lua" },

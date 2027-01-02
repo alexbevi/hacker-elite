@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_rows.h"
 #include "game/player_financial.h"
-#include <algorithm>
 #include <array>
 #include <charconv>
 #include <utility>
@@ -22,19 +21,42 @@ std::string outcomeName(HardwarePurchaseOutcome outcome) {
 
 class HardwareOffers final : public RemoteRows {
 public:
-    HardwareOffers(GameSession &game, RemoteActions purchases, std::string name = {})
-        : session(game), checkout(std::move(purchases)), category(std::move(name)) {
+    HardwareOffers(GameSession &game, const ContentSet &views, RemoteActions purchases, std::string name = {})
+        : session(game), viewContent(views), checkout(std::move(purchases)), category(std::move(name)) {
         if (selector()) return;
         const auto kind = parseHardwareKind(category);
-        offers = hardwareOffers(checkout.rules);
-        std::erase_if(offers, [&](const auto &offer) { return offer.kind != kind; });
+        const auto catalogue = hardwareOffers(checkout.rules);
+        std::vector<bool> included(catalogue.size());
+        const auto index = [&](const ScriptValue &value) {
+            const auto row = std::get<std::int64_t>(value);
+            if (row < 1 || std::uint64_t(row) > catalogue.size())
+                throw std::runtime_error("Hardware offer row is outside the catalogue");
+            return static_cast<std::size_t>(row - 1);
+        };
+        const std::array<ScriptValue, 2> facts{category, std::int64_t(catalogue.size())};
+        using enum ScriptKind;
+        auto policy = viewContent.activateView("hacker-elite:hardware-market-rows", {
+            {"offer_category", {Integer}, String, [&](auto args) {
+                return std::string(hardwareKindName(catalogue[index(args[0])].kind));
+            }},
+            {"include_offer", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                const auto row = index(args[0]);
+                if (included[row] || catalogue[row].kind != kind)
+                    throw std::runtime_error("Duplicate hardware offer or offer from another category");
+                included[row] = true;
+                offers.push_back(catalogue[row]);
+                return {};
+            }},
+        });
+        if (policy->invoke("select", facts) != ScriptValue{"rows"})
+            throw std::runtime_error("Invalid hardware offer selection");
     }
 
     bool selector() const override { return category.empty(); }
 
     std::unique_ptr<RemoteRows> browse(const std::string &name) const override {
         if (selector() && name.empty()) throw std::runtime_error("Already on the selector");
-        return std::make_unique<HardwareOffers>(session, checkout, name);
+        return std::make_unique<HardwareOffers>(session, viewContent, checkout, name);
     }
 
     void arguments(std::vector<ScriptValue> &args) const override {
@@ -106,6 +128,7 @@ public:
 
 private:
     GameSession &session;
+    const ContentSet &viewContent;
     RemoteActions checkout;
     std::string category;
     std::vector<HardwareOrder> offers;
@@ -115,7 +138,8 @@ private:
 };
 } // namespace
 
-std::unique_ptr<RemoteRows> RemoteRows::hardwareRows(GameSession &session, RemoteActions checkout) {
-    return std::make_unique<HardwareOffers>(session, std::move(checkout));
+std::unique_ptr<RemoteRows> RemoteRows::hardwareRows(GameSession &session, const ContentSet &views,
+                                                     RemoteActions checkout) {
+    return std::make_unique<HardwareOffers>(session, views, std::move(checkout));
 }
 } // namespace HackerElite

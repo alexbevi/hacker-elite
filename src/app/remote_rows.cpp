@@ -277,7 +277,7 @@ std::unique_ptr<RemoteRows> RemoteRows::open(std::string_view collection, Remote
         return gatewayOffers(session, view, target, panels, std::move(*checkout));
     if (collection == "hardware" && operation == RemoteOperation::PurchaseHardware &&
         checkout && checkout->hardware && session.hasHardwareMarketAccess(checkout->rules))
-        return hardwareRows(session, std::move(*checkout));
+        return hardwareRows(session, view.content, std::move(*checkout));
     if (collection == "software" && operation == RemoteOperation::PurchaseSoftware &&
         checkout && checkout->software && session.usesGameplay(checkout->rules))
         return softwareOffers(session, view, target, std::move(*checkout), sounds);

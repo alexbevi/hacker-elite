@@ -282,6 +282,15 @@ Replace `hacker-elite:hardware-market` through the
 [view API](runtime.md#presentation-views). The game keeps the selected
 [hardware rule](#selected-hardware-market) across a view reload.
 
+Opening a category calls
+[`hacker-elite:hardware-market-rows`](../../packs/hacker-elite/src/ui/screens/hardware_market_rows.lua)
+with `select(category, count) -> "rows"`. A view can read each one-based
+catalogue entry's category with `host.offer_category(index)` and call
+`host.include_offer(index)` in display order. The host rejects duplicates
+and offers from other categories. The bundled view includes every matching
+offer in catalogue order. Checkout uses the same listed offer and its
+gameplay price.
+
 - `handle(state, action, running, slot, count, selected, category)` receives a
   one-based row slot, a zero-based offset for a scrollbar, or zero for
   other controls and Escape. The selected

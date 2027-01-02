@@ -256,6 +256,32 @@ end}}
     del views["views"]["parts"]["replaces"]
     write_json(replacement, views)
     shutil.copyfile(replacement, root / "original.json")
+    write_json(parts / "original.json", views)
+    for name, second_offer in (
+        ("ordered-rows", "if second and second ~= last then host.include_offer(second) end"),
+        ("duplicate-rows", "if last then host.include_offer(last) end"),
+    ):
+        row_views = dict(views["views"], rows={
+            "script": f"src/ui/screens/{name}.lua", "replaces": "hacker-elite:hardware-market-rows",
+        })
+        write_json(parts / f"{name}.json", dict(views, views=row_views))
+        (parts / row_views["rows"]["script"]).write_text(f"""
+return {{select = function(category, count)
+  local second, last
+  local matches = 0
+  for index = 1, count do
+    if host.offer_category(index) == category then
+      matches = matches + 1
+      if matches == 2 then second = index end
+      last = index
+    end
+  end
+  if last then host.include_offer(last) end
+  {second_offer}
+  return "rows"
+end}}
+""", encoding="utf-8")
+
 
     custom = root / "custom"
     manifest = gameplay_pack(custom)

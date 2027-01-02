@@ -85,7 +85,7 @@ private:
                                                      const std::string &target, RemoteActions actions);
     static std::unique_ptr<RemoteRows> gatewayOffers(GameSession &session, ViewSource &view, const std::string &target,
                                                      RemotePanels &panels, RemoteActions checkout);
-    static std::unique_ptr<RemoteRows> hardwareRows(GameSession &session, RemoteActions checkout);
+    static std::unique_ptr<RemoteRows> hardwareRows(GameSession &session, const ContentSet &views, RemoteActions checkout);
     static std::unique_ptr<RemoteRows> softwareOffers(GameSession &session, const ViewSource &view,
                                                       const std::string &target, RemoteActions checkout,
                                                       SoundCommandQueue &sounds);
