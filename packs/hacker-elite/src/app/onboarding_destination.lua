@@ -8,7 +8,7 @@ local function handle(entry, checkpoint, connection_event)
   end
   assert(checkpoint == "selected" and (entry == "published" or entry == "retry" or entry == "resume"),
     "Unknown onboarding checkpoint route")
-  return "explanation"
+  return "explanation:gateway.selected"
 end
 
 return {handle = handle}

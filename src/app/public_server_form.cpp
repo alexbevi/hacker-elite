@@ -6,9 +6,17 @@
 
 namespace HackerElite {
 namespace {
+bool isGatewayExplanation(std::string_view operation, PublicServerForm::Role role) {
+    return role == PublicServerForm::Role::GatewayExplanation || operation == PublicServerForm::selected;
+}
+
 ViewForm::Model model(const CatalogLoginData &shared, std::string operation, bool onboarding,
-                      std::uint32_t now, ViewCanvas::Images *images) {
+                      std::uint32_t now, ViewCanvas::Images *images, PublicServerForm::Role role) {
     ViewForm::Model page{std::move(operation), "", {onboarding}, {}, now, {}, images};
+    if (isGatewayExplanation(page.operation, role)) {
+        if (!onboarding) throw std::runtime_error("Gateway setup requires onboarding");
+        return page;
+    }
     if (page.operation == PublicServerForm::registration) {
         page.editors = {
             {"name"},
@@ -16,7 +24,7 @@ ViewForm::Model model(const CatalogLoginData &shared, std::string operation, boo
             {.role = "confirmation", .password = true, .retainOnReload = false},
         };
     }
-    if (!onboarding && (page.operation == PublicServerForm::gateway || page.operation == PublicServerForm::selected))
+    if (!onboarding && page.operation == PublicServerForm::gateway)
         throw std::runtime_error("Gateway setup requires onboarding");
     if (page.operation == PublicServerForm::gateway) {
         page.extra.emplace_back(shared.defconMap);
@@ -76,10 +84,10 @@ std::optional<PublicServerForm::Destination> submit(ViewForm &form, const Catalo
 
 PublicServerForm::PublicServerForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                                    std::uint32_t now, PublicServerPageHost host, std::string operation,
-                                   ViewCanvas::Images *images, std::shared_ptr<const ContentSet> retained)
-    : FormScreen(renderer, shared, content, model(shared, std::move(operation), !host.buttons, now, images),
+                                   ViewCanvas::Images *images, std::shared_ptr<const ContentSet> retained, Role role)
+    : FormScreen(renderer, shared, content, model(shared, std::move(operation), !host.buttons, now, images, role),
                  shared.assets->theme.color("Background").rgb(), host, std::move(retained)),
-      _defconMap(shared.defconMap) {}
+      _defconMap(shared.defconMap), _explainsGateway(isGatewayExplanation(form.operation(), role)) {}
 
 void PublicServerForm::reload(const ContentSet &content, std::uint32_t now) {
     FormScreen::reload(content, now);
@@ -112,6 +120,14 @@ PublicServerForm::takeRequest(bool running, std::uint32_t now, bool registered) 
             command = dispatch(*action);
         }
         if (!command) return {};
+        if (_explainsGateway) {
+            if (command->name == "connect") return Connect{command->argument};
+            if (command->name == "open") {
+                if (command->argument == "gateway.connect") return Connect{command->argument};
+                if (command->argument == "login") return Login{};
+            }
+            throw std::runtime_error("Invalid Gateway explanation destination");
+        }
         if (form.operation() == registration) {
             if (command->name == "submit" && command->argument.empty() && !_controls.embedded()) {
                 if (_submissionFailed) return {};
@@ -128,9 +144,6 @@ PublicServerForm::takeRequest(bool running, std::uint32_t now, bool registered) 
                 throw std::runtime_error("Invalid gateway choice");
             return GatewaySelection{static_cast<unsigned>(slot[0] - '0'), _defconMap};
         }
-        if (form.operation() == selected && !_controls.embedded() &&
-            (command->name == "connect" || (command->name == "open" && command->argument == "gateway.connect")))
-            return Connect{command->argument};
         if (command->name == "open") {
             const auto &target = command->argument;
             if (target == "login" && !_controls.embedded()) return Login{};

@@ -6,9 +6,9 @@ local function cases()
 end
 
 local function selected_and_connected_checkpoints()
-  assert(host.decision_two_strings("published", "selected") == "explanation")
-  assert(host.decision_two_strings("retry", "selected") == "explanation")
-  assert(host.decision_two_strings("resume", "selected") == "explanation")
+  assert(host.decision_two_strings("published", "selected") == "explanation:gateway.selected")
+  assert(host.decision_two_strings("retry", "selected") == "explanation:gateway.selected")
+  assert(host.decision_two_strings("resume", "selected") == "explanation:gateway.selected")
   assert(host.decision_two_strings("resume", "connected") == "session")
   assert(host.onboarding_connection_route("resume", "connected", "complete") == "session")
   assert(host.onboarding_connection_route("resume", "connected", "retry") == "session")

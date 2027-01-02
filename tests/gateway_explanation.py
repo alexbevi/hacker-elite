@@ -39,7 +39,7 @@ end }
   if entry == "published" then return "session" end
   if entry == "retry" then return "connection:fixture.connect" end
   assert(entry == "resume")
-  return "connection"
+  return "explanation:fixture.explanation"
 end}
 """, encoding="utf-8")
     model = json.loads((base / "manifest.json").read_text())
@@ -55,8 +55,13 @@ end}
     standard = '    ["gateway.connect"] = sequence("hacker-elite:gateway-connection"),'
     assert source.count(standard) == 1
     alternate = standard.replace('["gateway.connect"]', '["fixture.connect"]')
+    source = source.replace(standard, f"{standard}\n{alternate}")
+    standard = '    ["gateway.selected"] = form("hacker-elite:gateway-explanation", "none", nil, acknowledge),'
+    assert source.count(standard) == 1
+    alternate = standard.replace('["gateway.selected"]', '["fixture.explanation"]')
     (route / entry["script"]).write_text(source.replace(standard, f"{standard}\n{alternate}"), encoding="utf-8")
     write_json(route / "manifest.json", manifest)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_explanation_route.lua", root / "gateway_explanation_route.lua")
     reload_fixture(root, "allocation")
     translation(root / "explanation-translation", {
         "gateway.explanation.title": "Page FR", "gateway.explanation.subtitle": "Votre passerelle",

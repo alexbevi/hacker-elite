@@ -3701,10 +3701,11 @@ only after the connection checkpoint is committed, with `entry` set to
 `resume`, `checkpoint` set to `connected`, and `connection_event` set to
 `complete` or `retry`. Existing two-argument handlers can keep their routes.
 The entries are `published`, `retry` and `resume`. For a selected checkpoint,
-return `explanation` or `connection:<operation>` for a registered connection
-sequence. Older rules can return `connection` to select `gateway.connect`.
-For a resumed connected checkpoint,
-return `session`. With a connection event, `stay` holds the completed
+return `explanation:<operation>` for a registered explanation form or
+`connection:<operation>` for a registered connection sequence. Older rules can
+return `explanation` or `connection` to select `gateway.selected` or
+`gateway.connect`. For a resumed connected checkpoint, return `session`.
+With a connection event, `stay` holds the completed
 scene and offers Retry. The default opens the explanation for selected
 checkpoints and enters the session for connected ones. A replacement may start the
 connection directly after a successful gateway write or when a selected
@@ -3730,13 +3731,14 @@ pending clicks on success. See the [native positions](../evidence/gateway-map.md
 
 ### Gateway explanation
 
-After publishing or restoring a selected gateway, the entry resolves
-`gateway.selected` to the [explanation](../../packs/hacker-elite/src/ui/screens/gateway_explanation.lua).
+After publishing or restoring a selected gateway, the bundled checkpoint rule
+selects `gateway.selected`, which the entry resolves to the
+[explanation](../../packs/hacker-elite/src/ui/screens/gateway_explanation.lua).
 The form receives `onboarding` (true) and no profile data. It uses the
 [public server widget](../../packs/hacker-elite/src/ui/widgets/public_server.lua)
 for the login exit and for activating Done from either Enter key.
 
-Only this operation can request `host.command("connect", operation)` for a
+Only the explanation form can request `host.command("connect", operation)` for a
 registered connection sequence. The bundled Done action selects `gateway.connect`.
 Existing versions of the form can also request `host.command("open", "gateway.connect")`.
 It cannot select another location. Connection preparation must succeed before

@@ -3,6 +3,7 @@
 #include "app/frontend.h"
 #include "initial_loading_fixture.h"
 #include "resources/detail.h"
+#include "scripts/program.h"
 #include <SDL3/SDL_main.h>
 #include <array>
 #include <cstdlib>
@@ -232,10 +233,25 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             submit.key.windowID = SDL_GetWindowID(window.get());
             submit.key.key = SDLK_RETURN;
             frontend.event(submit, 100);
-            require(frontend.connection() && !frontend.login() && !frontend.explanation() && frontend.onboardingProfile() &&
+            const auto source = Detail::readFile(root / "gateway_explanation_route.lua", maxScriptSourceBytes);
+            using enum ScriptKind;
+            ScriptProgram scenario(std::string(source.begin(), source.end()), "gateway_explanation_route.lua", {
+                {"screen", {}, String, [&](auto) {
+                    if (frontend.explanation()) return std::string(frontend.explanation()->routeName());
+                    if (frontend.connection()) return std::string(frontend.connection()->operation());
+                    return std::string{};
+                }},
+                {"checkpoint_unchanged", {}, Boolean, [&](auto) {
+                    return frontend.onboardingProfile() &&
                         frontend.onboardingProfile()->stage == OnboardingProfile::Stage::GatewaySelected &&
-                        Detail::readFile(checkpoint, 256 * 1024) == published,
-                    "Resume did not follow the selected connection route or rewrote the checkpoint");
+                        Detail::readFile(checkpoint, 256 * 1024) == published;
+                }},
+                {"done", {}, Nil, [&](auto) -> ScriptValue {
+                    click(frontend, frontend.explanation()->buttons.get("gateway_done")->bounds, 101);
+                    return {};
+                }},
+            });
+            scenario.invoke("run");
         }
         fs::remove(checkpoint);
     }

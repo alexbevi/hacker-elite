@@ -1160,7 +1160,10 @@ Frontend::CheckpointDestination Frontend::selectCheckpointDestination(Checkpoint
     const auto rule = _shared->content->activateView("hacker-elite:onboarding-destination");
     const auto choice = std::get<std::string>(rule->invoke("handle", args));
     if (!connected) {
-        if (choice == "explanation") return {CheckpointDestination::Explanation};
+        if (choice == "explanation") return {CheckpointDestination::Explanation, PublicServerForm::selected};
+        constexpr std::string_view explanation = "explanation:";
+        if (choice.starts_with(explanation) && choice.size() > explanation.size())
+            return {CheckpointDestination::Explanation, choice.substr(explanation.size())};
         if (choice == "connection") return {CheckpointDestination::Connection, "gateway.connect"};
         constexpr std::string_view prefix = "connection:";
         if (choice.starts_with(prefix) && choice.size() > prefix.size())
@@ -1193,8 +1196,11 @@ void Frontend::publishGatewayConnection(PreparedGatewayConnection next) {
 
 Frontend::SelectedGatewayScene Frontend::prepareSelectedGatewayScene(const CheckpointDestination &destination,
                                                                      std::uint32_t now) {
-    if (destination.kind == CheckpointDestination::Explanation)
-        return preparePublicForm(PublicServerForm::selected, menuViews(PublicServerForm::selected), now);
+    if (destination.kind == CheckpointDestination::Explanation) {
+        const auto &operation = destination.operation;
+        return std::make_unique<PublicServerForm>(*_renderer, *_shared, menuViews(operation), now,
+            PublicServerPageHost{}, operation, nullptr, nullptr, PublicServerForm::Role::GatewayExplanation);
+    }
     if (destination.kind == CheckpointDestination::Connection)
         return prepareGatewayConnection(*_shared->content, destination.operation, now);
     throw std::logic_error("Gateway selection requires a public onboarding scene");

@@ -55,7 +55,9 @@ public:
     PublicServerForm *publicMenu() const;
     PublicServerForm *membership() const;
     PublicServerForm *gateway() const { return publicForm(PublicServerForm::gateway); }
-    PublicServerForm *explanation() const { return publicForm(PublicServerForm::selected); }
+    PublicServerForm *explanation() const {
+        return _publicScreen && _publicScreen->explainsGateway() ? _publicScreen.get() : nullptr;
+    }
     LoadingSequence *connection() const { return _connection.get(); }
     LoadingSequence *boot() const { return _boot.get(); }
     Desktop *desktop() const { return _desktop.get(); }

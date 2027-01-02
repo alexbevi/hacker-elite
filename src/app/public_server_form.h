@@ -7,6 +7,7 @@
 namespace HackerElite {
 class PublicServerForm final : public FormScreen {
     const bool _defconMap;
+    const bool _explainsGateway;
     bool _submissionFailed = false;
 
 public:
@@ -21,14 +22,17 @@ public:
     static constexpr auto registration = "public-server.registration";
     static constexpr auto gateway = "gateway.select";
     static constexpr auto selected = "gateway.selected";
+    enum class Role { Page, GatewayExplanation };
     struct Connect { std::string operation; };
     struct Login {};
     using Destination = std::variant<Route, Login, AgentRegistration, GatewaySelection, Connect>;
 
     PublicServerForm(SDL_Renderer &renderer, const CatalogLoginData &shared, const ContentSet &content,
                      std::uint32_t now, PublicServerPageHost host = {}, std::string operation = about,
-                     ViewCanvas::Images *images = nullptr, std::shared_ptr<const ContentSet> retained = {});
+                     ViewCanvas::Images *images = nullptr, std::shared_ptr<const ContentSet> retained = {},
+                     Role role = Role::Page);
     std::string_view routeName() const { return form.operation(); }
+    bool explainsGateway() const { return _explainsGateway; }
     void reload(const ContentSet &content, std::uint32_t now) override;
     std::optional<Destination> takeRequest(bool running, std::uint32_t now, bool registered = false);
 };
