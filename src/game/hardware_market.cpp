@@ -13,6 +13,7 @@
 #include <array>
 #include <exception>
 #include <iterator>
+#include <memory>
 #include "debug/log.h"
 
 namespace HackerElite {
@@ -283,6 +284,47 @@ HardwarePurchaseOutcome prepareHardwareOrder(const ContentSet &content, SessionS
     return HardwarePurchaseOutcome::Ordered;
 }
 
+namespace {
+constexpr char defaultHardwareNoticeFeature[] = "hardware-default-notice-v1";
+enum class HardwareDeliveryOutcome { Warning, Installed, Refunded };
+struct HardwareDeliveryText {
+    std::string sender;
+    std::string from;
+    std::string subject;
+    std::string body;
+    std::string item;
+    static HardwareDeliveryText fromScript(std::span<const ScriptValue> args);
+};
+
+class PreparedHardwareDelivery {
+public:
+    PreparedHardwareDelivery(const ContentSet &content, const SessionState &state, const WorldEvent &event,
+                             const Resources::Reader &resources, ScriptCancellation cancellation,
+                             std::string_view target);
+    HardwareDeliveryOutcome outcome() const { return _outcome; }
+    bool partialRefund() const { return _refund && _refund->amount < _order.price; }
+    void apply(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) const;
+
+private:
+    HardwareOrder _order;
+    HardwareDeliveryOutcome _outcome;
+    std::string _definition;
+    std::optional<std::int32_t> _instance;
+    std::optional<std::int32_t> _observedProximity;
+    std::vector<std::uint32_t> _cpus;
+    std::uint32_t _memory;
+    std::size_t _securityCount;
+    std::uint32_t _slot;
+    std::int32_t _proximity;
+    struct Refund {
+        std::int32_t amount;
+        SessionText description;
+    };
+    std::optional<Refund> _refund;
+    std::optional<FileData> _driver;
+    bool _requiresDriverPlacement = false;
+};
+
 PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, const SessionState &state,
     const WorldEvent &event, const Resources::Reader &resources, ScriptCancellation cancellation, std::string_view target)
     : _order(hardwareEventOrder(event)), _definition(state.gateway.definition), _instance(state.gateway.instanceId),
@@ -518,6 +560,8 @@ HardwareDeliveryText prepareHardwareDeliveryNotice(const ContentSet &content, st
     return std::move(*notice);
 }
 
+} // namespace
+
 bool GameSession::hasHardwareMarketAccess(const ContentSet &content) {
     return _state && _state->bootComplete && _state->connected && _state->route.size() >= 2 && _security &&
         usesGameplay(content) && _state->isInternalServices(_state->route.back()) &&
@@ -560,5 +604,171 @@ void GameSession::commitHardwarePurchase(SessionHardwarePurchase &purchase, cons
     _state->randomSeed = after.randomSeed;
     HE_DEBUG(1, Debug::Component::World, "Hardware order published previous-balance=%d balance=%d",
              after.account.balance, _state->account.balance);
+}
+
+namespace {
+class HardwareDeliveryEvent {
+public:
+    HardwareDeliveryEvent(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
+                          const Resources::Reader &resources, ScriptCancellation cancellation, std::string_view target)
+        : _content(content), _candidate(candidate), _event(event), _resources(resources),
+          _cancellation(std::move(cancellation)), _target(target), _order(hardwareEventOrder(event)),
+          _warning(isHardwareWarningEvent(event)) {}
+
+    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
+        using enum ScriptKind;
+        const bool selectsDelivery = handler.requirements.contains("pack-hardware-delivery-rule-v1");
+        const bool authoredWarning = _warning && handler.requirements.contains("hardware-warning-notice-v1");
+        const bool authoredInstall = !_warning && handler.requirements.contains("hardware-install-notice-v1");
+        if (authoredWarning) {
+            actions.push_back({"warning_notice", {String, String, String, String}, Nil, [this](auto args) -> ScriptValue {
+                if (_text || _applied) throw std::runtime_error("Hardware warning requires one notice before delivery");
+                _text = HardwareDeliveryText::fromScript(args);
+                return {};
+            }});
+        }
+        if (authoredInstall) {
+            actions.push_back({"installation_notice", {String, String, String, String}, Nil,
+                [this](auto args) -> ScriptValue {
+                    if (_applied || _text || (!_installStaged && !_prepared))
+                        throw std::runtime_error("Installation requires one notice after its effect");
+                    auto text = HardwareDeliveryText::fromScript(args);
+                    if (_installStaged) {
+                        appendHardwareDeliveryNotice(_candidate, _order, _target, text);
+                        _applied = true;
+                    } else {
+                        _text = std::move(text);
+                    }
+                    return {};
+                }});
+        }
+        actions.push_back({"hardware_warning", {}, Boolean, [this](auto) { return _warning; }});
+        actions.push_back({"order_kind", {}, String, [this](auto) { return std::string(hardwareKindName(_order.kind)); }});
+        actions.push_back({"order_amount", {}, Integer, [this](auto) { return std::int64_t(_order.amount); }});
+        actions.push_back({"order_price", {}, Integer, [this](auto) { return std::int64_t(_order.price); }});
+        if (!selectsDelivery) {
+            actions.push_back({_warning ? "warn_hardware_order" : "install_hardware_order",
+                {String, Integer, Integer}, authoredInstall ? Boolean : Nil,
+                [this, authoredWarning, authoredInstall](auto args) {
+                    checkOrder(args);
+                    return deliverLegacy(authoredWarning, authoredInstall);
+                }});
+            if (!authoredInstall)
+                actions.push_back({"apply", {}, Nil, [this, authoredWarning](auto) {
+                    return deliverLegacy(authoredWarning, false);
+                }});
+        }
+        if (!handler.requirements.contains("hardware-delivery-effects-v1")) return;
+        if (selectsDelivery) {
+            actions.push_back(packRuleOperation("select_hardware_delivery", Boolean, _event.pack.owner, handler,
+                "Unavailable hardware delivery rule", [this](std::string_view rule) { return prepare(rule); }));
+        } else {
+            actions.push_back({"prepare_hardware_delivery", {String, Integer, Integer}, Boolean, [this](auto args) {
+                checkOrder(args);
+                return prepare(legacyRule());
+            }});
+        }
+        if (handler.requirements.contains("pack-hardware-delivery-notice-v1")) {
+            actions.push_back(packRuleOperation("select_hardware_notice", Nil, _event.pack.owner, handler,
+                "Unavailable hardware delivery notice rule", [this](std::string_view rule) { return describe(rule); }));
+        } else if (handler.requirements.contains(defaultHardwareNoticeFeature)) {
+            actions.push_back({"default_hardware_notice", {}, Nil, [this](auto) { return describe(); }});
+        }
+        actions.push_back({"complete_hardware_delivery", {}, Nil, [this](auto) { return complete(_target); }});
+    }
+
+    bool applied() const { return _applied; }
+
+private:
+    void checkOrder(std::span<const ScriptValue> args) const {
+        if (std::get<std::string>(args[0]) != hardwareKindName(_order.kind) ||
+            std::get<std::int64_t>(args[1]) != _order.amount || std::get<std::int64_t>(args[2]) != _order.price)
+            throw std::runtime_error("Hardware delivery requires the saved order");
+    }
+
+    std::string legacyRule() const {
+        std::array<std::string, 1> selection;
+        const std::array<ScriptValue, 1> args{_warning};
+        selectPackPolicyTargets(_content, "hacker-elite:hardware.delivery-compatibility",
+                                "hardware-delivery-selector-v1", selection, _cancellation, args);
+        return std::move(selection.front());
+    }
+
+    ScriptValue prepare(std::string_view rule) {
+        if (_applied || _prepared) throw std::runtime_error("Duplicate pack event effect");
+        _prepared.emplace(_content, _candidate, _event, _resources, _cancellation, rule);
+        return _prepared->outcome() == HardwareDeliveryOutcome::Refunded;
+    }
+
+    ScriptValue describe(std::string_view rule = "hacker-elite:hardware.delivery-notice") {
+        if (_applied || _installStaged || !_prepared || _text)
+            throw std::runtime_error("Hardware notice requires a prepared delivery");
+        _text = prepareHardwareDeliveryNotice(_content, rule, _order.kind, _prepared->outcome(),
+                                              _prepared->partialRefund(), _cancellation);
+        return {};
+    }
+
+    ScriptValue complete(std::string_view producer) {
+        if (_applied || _installStaged || !_prepared || !_text)
+            throw std::runtime_error("Hardware delivery completion requires a prepared outcome and notice");
+        _prepared->apply(_content, _candidate, _cancellation);
+        appendHardwareDeliveryNotice(_candidate, _order, producer, *_text);
+        _applied = true;
+        return {};
+    }
+
+    ScriptValue deliverLegacy(bool authoredWarning, bool authoredInstall) {
+        using enum ScriptKind;
+        if (authoredWarning && !_text) throw std::runtime_error("Missing hardware warning notice");
+        if (_applied || _prepared) throw std::runtime_error("Duplicate pack event effect");
+        std::vector<ScriptHostFunction> effects{
+            {"prepare_hardware_delivery", {}, Boolean, [this](auto) { return prepare(legacyRule()); }},
+        };
+        if (authoredInstall) {
+            effects.push_back({"stage_hardware_installation", {}, Nil, [this](auto) -> ScriptValue {
+                if (_installStaged || !_prepared)
+                    throw std::runtime_error("Installation requires one prepared hardware delivery");
+                _prepared->apply(_content, _candidate, _cancellation);
+                _installStaged = true;
+                return {};
+            }});
+        } else {
+            if (!authoredWarning)
+                effects.push_back({"default_hardware_notice", {}, Nil, [this](auto) { return describe(); }});
+            effects.push_back({"complete_hardware_delivery", {}, Nil, [this, authoredWarning](auto) {
+                return complete(authoredWarning ? std::string_view(_target) : hardwareMarketTarget);
+            }});
+        }
+        const std::array<ScriptValue, 2> args{authoredWarning, authoredInstall};
+        invokeCheckedPackEffect(_content, "hacker-elite:hardware.delivery-legacy-effects",
+                                "legacy-hardware-delivery-v1", std::move(effects), _cancellation, args);
+        if (authoredInstall && _installStaged) return _prepared->outcome() == HardwareDeliveryOutcome::Refunded;
+        if (!_applied) throw std::runtime_error("Legacy hardware delivery omitted its effect");
+        return {};
+    }
+
+    const ContentSet &_content;
+    SessionState &_candidate;
+    const WorldEvent &_event;
+    const Resources::Reader &_resources;
+    ScriptCancellation _cancellation;
+    std::string _target;
+    HardwareOrder _order;
+    std::optional<HardwareDeliveryText> _text;
+    std::optional<PreparedHardwareDelivery> _prepared;
+    bool _warning;
+    bool _installStaged = false;
+    bool _applied = false;
+};
+
+} // namespace
+
+std::function<bool()> bindHardwareDeliveryEvent(std::vector<ScriptHostFunction> &actions, const ContentSet &content,
+    SessionState &candidate, const WorldEvent &event, const Resources::Reader &resources, ScriptCancellation cancellation,
+    const ResolvedBehavior &handler, std::string_view target) {
+    auto delivery = std::make_shared<HardwareDeliveryEvent>(content, candidate, event, resources,
+                                                            std::move(cancellation), target);
+    delivery->bind(actions, handler);
+    return [delivery = std::move(delivery)] { return delivery->applied(); };
 }
 } // namespace HackerElite

@@ -356,8 +356,10 @@ queue dispatches by pack and event name through the [Lua delivery handler](../..
 `hacker-elite:events.hardware-warning` and `hacker-elite:events.hardware-install`.
 Both declarations register `"event_effect": "hardware-delivery"`.
 Replacement handlers inherit this effect. The host checks the saved event
-identity to determine which stage of the paid order is due. The native
-delivery binding owns the prepared outcome and notice for this event.
+identity to determine which stage of the paid order is due. The
+[hardware binding](../../src/game/hardware_market.cpp) owns delivery preparation
+and its notice. The world dispatcher checks that the event applied once and
+consumed its queue entry.
 
 The handler reads the stage with `host.hardware_warning()` and the captured
 fields with `host.order_kind()`, `host.order_amount()` and `host.order_price()`.
