@@ -1173,6 +1173,15 @@ public:
         actions.push_back({"seizure_subject", {}, String, [this](auto) { return _payload.name; }});
         actions.push_back({"seizure_gateway_id", {}, Integer,
             [this](auto) { return std::int64_t(_payload.gatewayId); }});
+        if (selectsRule) {
+            actions.push_back(packRuleOperation("select_gateway_seizure_subject", Nil, owner, handler,
+                "Unavailable Gateway seizure subject rule", [this](std::string_view rule) -> ScriptValue {
+                    if (_subjectRule || _preparedWarning || _prepared || _applied)
+                        throw std::runtime_error("Gateway seizure subject must be selected once before preparation");
+                    _subjectRule.emplace(rule);
+                    return {};
+                }));
+        }
         if (_warning && handler.requirements.contains("pack-gateway-warning-effects-v1")) {
             actions.push_back(packRuleOperation("prepare_gateway_warning", Nil, owner, handler,
                 "Unavailable Gateway warning selector", [this](std::string_view selector) { return stageWarning(selector); }));
@@ -1320,11 +1329,13 @@ private:
     };
     std::optional<Warning> _preparedWarning;
     std::optional<GatewaySeizureOutcome> _prepared;
+    std::optional<std::string> _subjectRule;
     bool _applied = false;
 };
 
 bool SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::playerSubject() const {
-    constexpr auto target = "hacker-elite:world.gateway-seizure-subject";
+    constexpr std::string_view defaultTarget = "hacker-elite:world.gateway-seizure-subject";
+    const std::string_view target = _subjectRule ? std::string_view(*_subjectRule) : defaultTarget;
     const auto &security = _dispatch._security;
     const auto &content = *security._content;
     if (content.behavior(target).declaration.stateSchema)

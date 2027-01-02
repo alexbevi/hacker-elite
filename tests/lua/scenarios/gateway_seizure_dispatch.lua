@@ -19,6 +19,7 @@ local function run()
   replay("seizure-proximity-selected", 20)
   replay("seizure-proximity-legacy", 20)
   replay("seizure-subject-selected", 0x7fffffff + 4 - 0x100000000)
+  replay("seizure-subject-authored", 0x7fffffff + 4 - 0x100000000)
 
   assert(host.prepare("seizure-subject-invalid", "") == "script-error")
   unchanged("Invalid subject provider")
@@ -28,7 +29,7 @@ local function run()
 
   for _, provider in ipairs({
     "seizure-handler-mismatch", "seizure-handler-duplicate", "clock-invalid",
-    "seizure-proximity-invalid",
+    "seizure-proximity-invalid", "seizure-subject-foreign",
     "seizure-selector-error", "seizure-handler-invalid-selector", "legacy-effect-missing", "legacy-effect-wrong", "legacy-effect-late",
   }) do
     assert(host.prepare(provider, "") ~= "", provider .. " produced an invalid candidate")

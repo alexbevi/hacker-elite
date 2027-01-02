@@ -526,6 +526,12 @@ Handlers declaring `pack-gateway-seizure-selector-v1` can still use
 `host.select_gateway_warning(selector)` to do both steps. Resolution starts
 with `host.select_gateway_seizure(selector)`.
 
+Before either stage prepares, a handler declaring
+`pack-gateway-seizure-selector-v1` may call
+`host.select_gateway_seizure_subject(rule)` once. The host calls the stateless
+classifier with the saved subject name. The bundled handler selects
+`world.gateway-seizure-subject`, which is also the default for older handlers.
+
 These calls apply to the saved capture. Bare rule IDs resolve in the event's
 owning pack. Qualified IDs can also name a rule in the handler provider's pack.
 The bundled handler chooses

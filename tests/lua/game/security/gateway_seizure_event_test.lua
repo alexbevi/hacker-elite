@@ -10,9 +10,11 @@ local function cases()
 end
 
 local selector = "world.gateway-seizure-selector"
+local subject = "world.gateway-seizure-subject"
 
 local function warn_once()
   host.stub_boolean("seizure_warning", true)
+  host.expect_string("select_gateway_seizure_subject", subject)
   host.expect_string("prepare_gateway_warning", selector)
   host.expect_string("apply_gateway_warning", "world.gateway-warning-proximity")
   host.dispatch("v1", 10, 11)
@@ -23,6 +25,7 @@ end
 
 local function prepare(outcome)
   host.stub_boolean("seizure_warning", false)
+  host.expect_string("select_gateway_seizure_subject", subject)
   host.expect_string_text("select_gateway_seizure", selector, outcome)
 end
 

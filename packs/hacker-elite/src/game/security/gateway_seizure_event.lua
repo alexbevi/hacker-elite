@@ -8,6 +8,7 @@ local effects = (...).gateway_seizure_effects
 local selector = "world.gateway-seizure-selector"
 
 local function dispatch()
+  host.select_gateway_seizure_subject("world.gateway-seizure-subject")
   if host.seizure_warning() then
     host.prepare_gateway_warning(selector)
     effects.complete_warning()

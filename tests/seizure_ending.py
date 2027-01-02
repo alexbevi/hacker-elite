@@ -202,6 +202,36 @@ end}
 '''
             (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
             write_json(folder / "manifest.json", manifest)
+        for name, classifier in (
+            ("seizure-subject-authored", "org.example.flow:subject"),
+            ("seizure-subject-foreign", "unrelated:subject"),
+        ):
+            folder = shutil.copytree(root / "seizure-subject-selected", root / name)
+            path = folder / "manifest.json"
+            manifest = json.loads(path.read_text())
+            manifest["replacements"].pop(f"hacker-elite:{subject_target}")
+            manifest["requires"].extend(("gateway-seizure-effects-v1", "gateway-seizure-selector-v1",
+                                         "world-event-handlers-v1", "pack-gateway-seizure-selector-v1"))
+            for stage, effect in (
+                ("gateway-seizure-warning", 'host.select_gateway_warning("world.gateway-seizure-selector")'),
+                ("gateway-seizure", 'assert(host.select_gateway_seizure("world.gateway-seizure-selector") == "none")\n'
+                                    '  host.finish_gateway_seizure()'),
+            ):
+                target = f"events.{stage}"
+                script = f"scripts/{stage}.lua"
+                declaration = dict(model["behaviors"][target], script=script)
+                for key in ("one_shot", "event_effect", "imports"):
+                    declaration.pop(key, None)
+                manifest["behaviors"][stage] = declaration
+                manifest["replacements"][f"hacker-elite:{target}"] = stage
+                (folder / script).write_text(f'''
+return {{accepts = function(payload) return payload == "v1" end, dispatch = function()
+  host.select_gateway_seizure_subject({json.dumps(classifier)})
+  {effect}
+  return nil
+end}}
+''', encoding="utf-8")
+            write_json(path, manifest)
         proximity_target = "world.gateway-warning-proximity"
         for name, handler, update in (
             ("seizure-proximity-selected", "seizure-handler-selected", "return proximity + increment + 10"),
