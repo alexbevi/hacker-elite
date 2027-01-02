@@ -23,7 +23,8 @@ def fixture(root, base):
     layout_images(root, width=200, height=140)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_devices.lua", root / "gateway_devices.lua")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_loss.lua", root / "gateway_loss.lua")
-    shutil.copyfile(Path(__file__).parent / "lua/scenarios/hardware_delivery.lua", root / "hardware_delivery.lua")
+    for name in ("hardware_checkout.lua", "hardware_delivery.lua"):
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios" / name, root / name)
     model = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
     ending = view_pack(root, model["version"], "gateway-ending-route", "live-ending-destination")
     (ending / "layout.lua").write_text("""return {handle = function(kind, reason)

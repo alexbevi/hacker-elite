@@ -951,22 +951,7 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
             require(!desktop.buttons().contains(offer), "Reload retained the replacement offer");
         }
 
-        const auto order = [&](std::string_view category, std::string_view id, int price) {
-            const auto count = hardwareEvents(state).size();
-            click(std::string("hardware_market_category_") + std::string(category));
-            click("hardware_market_order");
-            require(state.account.balance == expected && hardwareEvents(state).size() == count,
-                    "A new category retained the previous selection");
-            click(id);
-            click("hardware_market_order");
-            expected -= price;
-            require(state.account.balance == expected && hardwareEvents(state).size() == count + 2,
-                    "Order failed to charge exactly once and enqueue both stages");
-            click("hardware_market_back");
-            selector();
-        };
         if (!custom) state.account.balance = expected = 50000;
-        const auto oldCpus = state.gateway.cpus;
         if (!custom) {
             for (const auto *pack : {"legacy-order", "hardware-required-driver"}) {
                 const auto legacy = ContentSet::load({base, root / pack}, &shared->data);
@@ -980,48 +965,50 @@ void journey(SDL_Window &window, SDL_Renderer &renderer, const std::filesystem::
                         "Legacy hardware order lost its debit, deadlines or delivery order");
             }
         }
-        order("cpu", "hardware_market_cpu_60", custom ? 777 : 1000);
-        if (!custom) {
-            auto stale = session.prepareHardwarePurchase(HardwareKind::Cpu, 80, content);
-            order("memory", "hardware_market_memory_8", 3000);
-            const auto memoryOrdered = encodeSessionRecord(state, content);
-            bool rejected = false;
-            try {
-                session.commitHardwarePurchase(stale, content);
-            } catch (const std::runtime_error &) {
-                rejected = true;
-            }
-            require(rejected && encodeSessionRecord(state, content) == memoryOrdered,
-                    "Stale order replaced a competing purchase");
-            order("memory", "hardware_market_memory_8", 3000);
-            order("modem", "hardware_market_modem_2", 2000);
-            order("security", "hardware_market_security_2", 10000);
-            order("security", "hardware_market_security_1", 20000);
-            order("security", "hardware_market_security_2", 10000);
-            const auto before = encodeSessionRecord(state, content);
-            click("hardware_market_category_cpu");
-            click("hardware_market_cpu_200");
-            click("hardware_market_order");
-            require(encodeSessionRecord(state, content) == before, "Insufficient credits changed the world");
-            click("hardware_market_back");
-            selector();
-        }
-        require(state.gateway.cpus == oldCpus && state.gateway.files == bank && state.gateway.modem == 1,
-                "Ordering installed hardware prematurely");
+        using Test::Scenario::Args;
+        using Test::Scenario::Snapshots;
+        using enum ScriptKind;
+        Snapshots<std::vector<std::uint8_t>> records;
+        Snapshots<SessionGateway> gateways;
+        Snapshots<HardwareOrder> orders;
+        std::optional<SessionHardwarePurchase> preview;
+        const auto event = [&](Args args) {
+            return hardwareEvents(state).at(static_cast<std::size_t>(std::get<std::int64_t>(args[0])));
+        };
+        const Test::InspectionScenario checkout(renderer, window, root, "hardware_checkout.lua", {.hostCalls = 320});
+        now = checkout("run", desktop, *shared, now, {
+            {"custom", {}, Boolean, [&](Args) { return custom; }},
+            {"balance", {}, Integer, [&](Args) { return std::int64_t(state.account.balance); }},
+            {"date", {}, Integer, [&](Args) { return std::int64_t(state.date); }},
+            {"gateway", {}, Integer, [&](Args) { return gateways.capture(state.gateway); }},
+            {"record", {}, Integer, [&](Args) { return records.capture(encodeSessionRecord(state, content)); }},
+            {"pending", {}, Integer, [&](Args) { return std::int64_t(hardwareEvents(state).size()); }},
+            {"event_id", {Integer}, String, [&](Args args) {
+                const auto captured = event(args);
+                return captured.pack.stateless ? captured.pack.owner + ":" + captured.pack.name : std::string{};
+            }},
+            {"event_date", {Integer}, Integer, [&](Args args) { return std::int64_t(event(args).date); }},
+            {"event_order", {Integer}, Integer, [&](Args args) {
+                return orders.capture(hardwareEventOrder(event(args)));
+            }},
+            {"prepare_purchase", {String, Integer}, Nil, [&](Args args) -> ScriptValue {
+                const auto kind = parseHardwareKind(Test::Scenario::text(args[0]));
+                const auto amount = Test::Scenario::number(args[1]);
+                require(amount > 0 && amount <= UINT32_MAX, "Invalid checkout fixture amount");
+                preview.emplace(session.prepareHardwarePurchase(kind, static_cast<std::uint32_t>(amount), content));
+                return {};
+            }},
+            {"commit_purchase", {}, Boolean, [&](Args) {
+                try {
+                    session.commitHardwarePurchase(preview.value(), content);
+                    return true;
+                } catch (const std::runtime_error &) {
+                    return false;
+                }
+            }},
+        });
+        expected = state.account.balance;
         pending = hardwareEvents(state);
-        const auto count = pending.size() / 2;
-        for (std::size_t i = 0; i < count; ++i) {
-            const auto &warning = pending[i];
-            const auto &install = pending[i + count];
-            require(isStatelessPackEvent(warning, "hacker-elite", "hardware-warning") && warning.date == date + warningDelay &&
-                        isStatelessPackEvent(install, "hacker-elite", "hardware-install") && install.date == date + installDelay &&
-                        hardwareEventOrder(warning) == hardwareEventOrder(install),
-                    "Captured warning, delivery or purchase values differ from the contract");
-        }
-        click("hardware_market_menu");
-        require(desktop.buttons().get("menuscreentext 3 7 128.185.0.8") && !desktop.buttons().get("hardware_market_order"),
-                "Leaving the market retained its controls");
-        require(!desktop.takeError(), "Hardware market reported a controller error");
         session.save(*shared->sessions, content);
         if (!custom) {
             const auto packed = shared->sessions->load(profile, content);
