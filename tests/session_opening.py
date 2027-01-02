@@ -3,6 +3,7 @@
 
 import copy
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -112,15 +113,15 @@ def interest_opening_fixtures(root, profiles):
     (legacy / "Agent.state0").write_bytes(records.record(initial))
 
 
-def restore_flow_pack(root, base, name, target, feature, source):
+def session_flow_pack(root, base, name, target, feature, source, *, behavior="restore"):
     folder = root / name
     pack = gameplay_pack(folder)
     pack["id"] = name
     pack["dependencies"] = {"hacker-elite": base["version"]}
     if feature:
         pack["requires"].append(feature)
-    pack["behaviors"] = {"restore": dict(base["behaviors"][target], script="scripts/flow.lua")}
-    pack["replacements"] = {f"hacker-elite:{target}": "restore"}
+    pack["behaviors"] = {behavior: dict(base["behaviors"][target], script="scripts/flow.lua")}
+    pack["replacements"] = {f"hacker-elite:{target}": behavior}
     write_json(folder / "manifest.json", pack)
     (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
 
@@ -145,7 +146,7 @@ def restore_flow_fixtures(root):
         "omitted-restore": steps,
         "premature-restore": "host.restore_schedule()",
     }.items():
-        restore_flow_pack(
+        session_flow_pack(
             root, base, name, target, "restore-session-world-v1",
             "return {prepare = function(needs_npc_facts)\n"
             "  if needs_npc_facts then host.prepare_npc_facts() end\n"
@@ -168,10 +169,10 @@ def restore_flow_fixtures(root):
         "unavailable-legacy-repair": "return {prepare = function() host.repair_companies(); return nil end}",
         "known-file-repair": "return {prepare = function() host.repair_remote_files(); return nil end}",
     }.items():
-        restore_flow_pack(root, base, name, "session.restore-repairs", "restore-world-repairs-v1", source)
+        session_flow_pack(root, base, name, "session.restore-repairs", "restore-world-repairs-v1", source)
 
     for name, cursor in (("retained-login-cursor", "saved"), ("invalid-login-cursor", "-1")):
-        restore_flow_pack(
+        session_flow_pack(
             root, base, name, "session.login-world-cursor", None,
             f"return {{select = function(now, saved) assert(saved > now); return {cursor} end}}",
         )
@@ -179,6 +180,27 @@ def restore_flow_fixtures(root):
     (root / "session_restore.lua").write_bytes(
         (Path(__file__).parent / "lua/scenarios/session_restore.lua").read_bytes()
     )
+
+
+def new_world_data_fixtures(root):
+    target = "session.new-world-data"
+    feature = "new-session-world-data-v1"
+    base = json.loads((BASE / "manifest.json").read_text())
+    for name, body in {
+        "selected-new-world-data": 'assert(not host.needs_step("prepare_social_security")); '
+        'assert(host.needs_step("prepare_player_accounts")); host.prepare_player_accounts(); host.prepare_administration()',
+        "incomplete-new-world-data": "host.prepare_player_accounts()",
+        "unavailable-new-world-data": "host.prepare_password_challenges()",
+    }.items():
+        session_flow_pack(root, base, name, target, feature,
+                          f"return {{prepare = function() {body}; return nil end}}", behavior="prepare")
+
+    legacy = root / "base-without-new-world-data"
+    shutil.copytree(BASE, legacy)
+    del base["behaviors"][target]
+    base["requires"].remove(feature)
+    write_json(legacy / "manifest.json", base)
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/new_world_data.lua", root / "new_world_data.lua")
 
 
 class SessionOpening(unittest.TestCase):
@@ -530,6 +552,7 @@ if __name__ == "__main__":
             opening_mode_packs(root)
             interest_opening_fixtures(root, live)
             restore_flow_fixtures(root)
+            new_world_data_fixtures(root)
             before = {
                 p: p.read_bytes()
                 for directory in [live, new]

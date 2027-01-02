@@ -289,6 +289,7 @@
   "mission-generation-v24": ["behaviors-v1"],
   "mission-target-order-v1": ["behaviors-v1"],
   "new-session-world-v1": ["behaviors-v1"],
+  "new-session-world-data-v1": ["behaviors-v1"],
   "npc-attempt-queue-selection-v1": ["behaviors-v1"],
   "npc-attempt-queue-selection-v2": ["npc-attempt-queue-selection-v1"],
   "npc-attempt-effects-v1": ["npc-mission-attempt-v1"],

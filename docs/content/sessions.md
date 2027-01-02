@@ -42,6 +42,15 @@ an unavailable mode before it draws the winning-code mask or initializes
 the world. A saved world bypasses mode selection.
 
 After base world construction, the stateless
+[`hacker-elite:session.new-world-data`](../../packs/hacker-elite/src/game/session/new_world_data.lua)
+requires `new-session-world-data-v1` and exports `prepare() -> nil`. It queries
+`host.needs_step(name)` and calls the selected operations for social security,
+initialized computers, criminal and financial records, password challenges,
+Player accounts and administration. The host checks availability and
+prerequisites and requires each available operation once. Older base packs
+without this behavior use the bundled order.
+
+The stateless
 `hacker-elite:session.new-world.prepare(has_late_world, has_warmup, has_contributions) -> nil`
 flow under `new-session-world-v1` sequences the remaining phases on the private
 candidate. It prepares actors, security and mail, initial missions, and company

@@ -55,6 +55,7 @@
     "opening-missions-v1",
     "opening-mission-rules-v1",
     "new-session-world-v1",
+    "new-session-world-data-v1",
     "restore-session-world-v1",
     "restore-world-repairs-v1",
     "restore-service-roles-v1",
@@ -1072,6 +1073,13 @@
       "state_schema": null,
       "exports": {
         "prepare": {"function": "prepare", "arguments": ["boolean"], "result": "nil"}
+      }
+    },
+    "session.new-world-data": {
+      "script": "src/game/session/new_world_data.lua",
+      "state_schema": null,
+      "exports": {
+        "prepare": {"function": "prepare", "arguments": [], "result": "nil"}
       }
     },
     "session.new-world": {

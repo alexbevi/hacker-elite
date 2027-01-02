@@ -567,6 +567,73 @@ struct NewSessionContext {
     bool publicRouteOpened;
 };
 
+void prepareNewWorldData(const ContentSet &content, SessionState &state,
+                         const CompanyWorldSource *source, const ScriptCancellation &cancellation) {
+    constexpr unsigned social = 1u << 0, computers = 1u << 1, criminal = 1u << 2,
+        financial = 1u << 3, challenges = 1u << 4, accounts = 1u << 5, administration = 1u << 6;
+    constexpr auto records = social | computers | criminal | financial;
+    struct Step {
+        const char *name;
+        unsigned operation, prerequisites;
+        bool needed;
+        std::function<void()> apply;
+    };
+    const std::array operations{
+        Step{"prepare_social_security", social, 0, source && !state.socialSecurity, [&] {
+            state = prepareSocialSecurity(content, state, *source, cancellation);
+        }},
+        Step{"prepare_initialized_computers", computers, social, source && !state.initializedWorld, [&] {
+            state = prepareInitializedComputers(content, state, source->read, true, cancellation);
+        }},
+        Step{"prepare_criminal_records", criminal, social, source && !state.criminal, [&] {
+            state = prepareCriminalWorld(content, state, *source, cancellation);
+        }},
+        Step{"prepare_financial_records", financial, social | computers, source && !state.financial, [&] {
+            state = prepareFinancialWorld(content, state, *source, true, cancellation);
+        }},
+        Step{"prepare_password_challenges", challenges, records, source != nullptr, [&] {
+            state = preparePasswordChallenges(content, state, source->read, cancellation);
+        }},
+        Step{"prepare_player_accounts", accounts, challenges, !state.pendingPlayerBank, [&] {
+            state = preparePlayerFinancial(content, state, true, cancellation);
+        }},
+        Step{"prepare_administration", administration, records | challenges | accounts, true, [&] {
+            state = prepareAdministrationCypher(content, state, cancellation);
+        }},
+    };
+    constexpr auto target = "hacker-elite:session.new-world-data";
+    if (!content.providers().contains(target)) {
+        for (const auto &operation : operations)
+            if (operation.needed) operation.apply();
+        return;
+    }
+
+    unsigned required = 0;
+    for (const auto &operation : operations)
+        if (operation.needed) required |= operation.operation;
+
+    using enum ScriptKind;
+    OpeningSteps steps("New session data", required, cancellation);
+    std::vector<ScriptHostFunction> hosts{{"needs_step", {String}, Boolean, [&](auto args) -> ScriptValue {
+        const auto &name = std::get<std::string>(args[0]);
+        const auto operation = std::ranges::find_if(operations, [&](const auto &step) { return name == step.name; });
+        if (operation == operations.end()) throw std::runtime_error("Unknown new session data step");
+        return operation->needed;
+    }}};
+    for (const auto &operation : operations)
+        hosts.push_back(steps.bind(operation.name, operation.operation, operation.prerequisites & required,
+                                   operation.apply));
+
+    const auto selected = content.behavior(target);
+    const auto prepare = selected.declaration.exports.find("prepare");
+    if (!selected.requirements.contains("new-session-world-data-v1") || selected.declaration.stateSchema ||
+        selected.declaration.exports.size() != 1 || prepare == selected.declaration.exports.end() ||
+        !prepare->second.arguments.empty() || prepare->second.result != Nil)
+        throw std::runtime_error("Invalid new session data contract");
+    auto rule = content.activate(target, std::move(hosts), cancellation);
+    steps.invoke(*rule, "prepare");
+}
+
 std::chrono::steady_clock::duration prepareNewSessionWorld(const ContentSet &content, SessionState &state,
     const NewSessionContext &context, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
@@ -1048,19 +1115,8 @@ SessionOpening prepareLoadedSession(const SessionStorage &storage, const Content
             auto world = prepareOpeningWorld(content, *state, *worldSource, mode, cancellation);
             *state = std::move(world.state);
             publicRouteOpened = world.publicRouteOpened;
-            if (!state->socialSecurity)
-                *state = prepareSocialSecurity(content, *state, *worldSource, cancellation);
-            if (!state->initializedWorld)
-                *state = prepareInitializedComputers(content, *state, worldSource->read, true, cancellation);
-            if (!state->criminal)
-                *state = prepareCriminalWorld(content, *state, *worldSource, cancellation);
-            if (!state->financial)
-                *state = prepareFinancialWorld(content, *state, *worldSource, true, cancellation);
-            *state = preparePasswordChallenges(content, *state, worldSource->read, cancellation);
         }
-        if (!state->pendingPlayerBank)
-            *state = preparePlayerFinancial(content, *state, true, cancellation);
-        *state = prepareAdministrationCypher(content, *state, cancellation);
+        prepareNewWorldData(content, *state, worldSource, cancellation);
         actorElapsed = prepareNewSessionWorld(content, *state,
             {.worldSource = worldSource, .resources = runtimeResources, .beforeInitialOffers = beforeInitialOffers,
              .newMailboxes = newMailboxes, .registeredRank = registeredRank, .selectedGateway = selectedGateway,
