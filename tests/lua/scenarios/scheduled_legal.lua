@@ -34,6 +34,15 @@ local function run()
   assert(host.status() == 0 and host.player_status() == 1 and host.news_count() == 1)
   assert(host.news_subject() == "PLAYER" and host.retained_queue())
   unchanged("replacement subject")
+
+  for _, provider in ipairs({"selected-rule", "compat-apply", "compat-named"}) do
+    assert(host.prepare(provider, false), provider .. " could not apply the selected rule")
+    assert(host.status() == -7 and host.news_count() == 1 and host.news_type() == 9 and host.retained_queue(),
+           provider .. " changed the replacement outcome or the remaining queue")
+    assert(host.news_producer() == "org.example.legal:legal" and host.news_headline() == "Lua headline",
+           provider .. " lost the selected rule's catalog authority")
+    unchanged(provider)
+  end
   return nil
 end
 

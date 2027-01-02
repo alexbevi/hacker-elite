@@ -177,6 +177,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
             std::string administrator;
             std::int64_t births;
             bool retainedQueue;
+            std::int64_t newsType = -1;
+            std::string newsProducer{}, newsHeadline{};
         };
         std::optional<LegalResult> result;
         const auto source = Detail::readFile(root / "scheduled_legal.lua", maxScriptSourceBytes);
@@ -220,6 +222,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
                                    after.companyWorld->companies.front().administrator.value(),
                                    std::int64_t(after.population->people.size() - original.population->people.size()),
                                    after.worldSchedule->events == retained);
+                    if (!after.news->empty()) {
+                        const auto &news = after.news->front();
+                        result->newsType = news.type;
+                        if (const auto *headline = std::get_if<SessionText>(&news.headline)) {
+                            result->newsProducer = headline->behavior;
+                            result->newsHeadline = formatSessionText(replacement, "en", *headline);
+                        }
+                    }
                 }
                 const auto saved = storage.load(profile(replacement), replacement);
                 worldUnchanged = state.sameWorld(original);
@@ -230,6 +240,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
             {"player_status", {}, Integer, [&](auto) { return result.value().playerStatus; }},
             {"news_count", {}, Integer, [&](auto) { return result.value().newsCount; }},
             {"news_subject", {}, String, [&](auto) { return result.value().newsSubject; }},
+            {"news_type", {}, Integer, [&](auto) { return result.value().newsType; }},
+            {"news_producer", {}, String, [&](auto) { return result.value().newsProducer; }},
+            {"news_headline", {}, String, [&](auto) { return result.value().newsHeadline; }},
             {"administrator", {}, String, [&](auto) { return result.value().administrator; }},
             {"births", {}, Integer, [&](auto) { return result.value().births; }},
             {"retained_queue", {}, Boolean, [&](auto) { return result.value().retainedQueue; }},
@@ -242,15 +255,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, bool 
         const auto changed = load("selected-rule");
         auto opening = prepareSession(storage, changed, profile(changed), {}, {}, nullptr, read);
         game.publish(opening, changed);
-        auto retained = expectedQueue.events;
-        std::erase_if(retained, [&](const auto &event) { return event.date < untouched.date; });
         auto change = game.prepareWorldUpdate(); const auto expected = change.state();
-        require(expected.actorFacts(PersonActor{7})->status == -7 && expected.news->size() == 1 &&
-                    expected.news->front().type == 9 && expected.worldSchedule->events == retained,
-                "Retried dispatch lost outcomes or consumed exact-date and future events");
-        const auto &headline = std::get<SessionText>(expected.news->front().headline);
-        require(headline.behavior == "org.example.legal:legal" && formatSessionText(changed, "en", headline) == "Lua headline",
-                "Arrest news lost the selected rule's catalog authority");
         for (const auto name : {"compat-apply", "compat-named"}) {
             stage = name;
             const auto replacement = load(name);

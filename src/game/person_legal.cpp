@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/person_legal.h"
+#include "engine/pack_rule.h"
 #include "game/company_administrators.h"
 #include "game/session_random.h"
 #include <algorithm>
@@ -175,5 +176,51 @@ SessionState preparePersonLegal(const ContentSet &content, const SessionState &s
     const std::array<ScriptValue, 1> args{std::string(name)};
     invoke(content, target, "resolve", args, std::move(hosts), running, cancellation, nestedFailure);
     after.validate(content); stopped(cancellation); return after;
+}
+
+std::function<bool()> bindPersonLegalEvent(std::string_view effect, std::vector<ScriptHostFunction> &actions,
+    const ContentSet &content, SessionState &candidate, const CompanyWorldSource &source, const WorldEvent &event,
+    const ResolvedBehavior &handler, bool &legalChanged, const ScriptCancellation &cancellation) {
+    if (effect != "person-legal") return {};
+    if (!isPersonLegalEvent(event) || !event.legal)
+        throw std::runtime_error("Person legal effect requires a saved legal capture");
+
+    using enum ScriptKind;
+    actions.push_back({"legal_event_kind", {}, String, [&event](auto) { return event.pack.name; }});
+    actions.push_back({"legal_subject", {}, String, [&event](auto) { return event.legal->name; }});
+    auto applied = std::make_shared<std::optional<bool>>();
+    const auto apply = [&, applied](auto selectRule) -> ScriptValue {
+        if (applied->has_value()) throw std::runtime_error("Duplicate pack event effect");
+        *applied = false;
+        const auto rule = selectRule();
+        candidate = preparePersonLegal(content, candidate, source, rule, event.pack.name, *event.legal, cancellation);
+        legalChanged = true;
+        *applied = true;
+        return {};
+    };
+    if (handler.requirements.contains("pack-person-legal-rule-v1")) {
+        actions.push_back(packRuleOperation("select_person_legal", Nil, event.pack.owner, handler,
+            "Unavailable person legal rule", [apply](std::string_view rule) {
+                return apply([rule] { return rule; });
+            }));
+    } else {
+        const auto legacy = [&, apply] {
+            return apply([&] {
+                std::array<std::string, 1> selection;
+                const std::array<ScriptValue, 1> facts{event.pack.name};
+                selectPackPolicyTargets(content, "hacker-elite:world.person-legal-compatibility",
+                                        "person-legal-rule-selector-v1", selection, cancellation, facts);
+                return std::move(selection.front());
+            });
+        };
+        const auto *operation = isPersonLegalWarningEvent(event) ? "warn_person_legal" : "resolve_person_legal";
+        actions.push_back({operation, {String}, Nil, [&event, legacy](auto args) {
+            if (std::get<std::string>(args[0]) != event.legal->name)
+                throw std::runtime_error("Person legal event requires the saved subject");
+            return legacy();
+        }});
+        actions.push_back({"apply", {}, Nil, [legacy](auto) { return legacy(); }});
+    }
+    return [applied = std::move(applied)] { return applied->value_or(false); };
 }
 }
