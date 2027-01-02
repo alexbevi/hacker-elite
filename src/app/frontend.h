@@ -63,7 +63,7 @@ public:
     TerminalScreen *disavowed() const { return terminal(TerminalScreen::Kind::FatalEnding); }
     TerminalScreen *connectionLost() const { return terminal(TerminalScreen::Kind::GatewayLoss); }
     const SessionState *session() const { return _session.state(); }
-    PublicServerForm *registration() const { return publicForm(PublicServerForm::registration); }
+    PublicServerForm *registration() const { return publicForm(PublicServerForm::Role::Registration); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
@@ -229,7 +229,8 @@ private:
     PublicServerForm *publicForm(PublicServerForm::Role role) const;
     std::unique_ptr<PublicServerForm> preparePublicForm(const std::string &operation, const ContentSet &views,
         std::uint32_t now, PublicServerForm::Role role = PublicServerForm::Role::Page);
-    void enterPublicForm(const std::string &operation, const ContentSet &views, std::uint32_t now);
+    void enterPublicForm(const std::string &operation, const ContentSet &views, std::uint32_t now,
+                         PublicServerForm::Role role = PublicServerForm::Role::Page);
     void consumePublicScreen(std::uint32_t now);
     bool selectPublicTransition(std::string_view event, std::string_view operation);
     std::string publicTransition(std::string_view event);

@@ -979,11 +979,12 @@ std::unique_ptr<PublicServerForm> Frontend::preparePublicForm(const std::string 
         nullptr, role);
 }
 
-void Frontend::enterPublicForm(const std::string &operation, const ContentSet &views, std::uint32_t now) {
+void Frontend::enterPublicForm(const std::string &operation, const ContentSet &views, std::uint32_t now,
+                               PublicServerForm::Role role) {
     try {
         if (_menu && !PublicServerForm::acceptsPage({}, operation))
             throw std::runtime_error("Invalid public server entry destination");
-        auto next = preparePublicForm(operation, views, now);
+        auto next = preparePublicForm(operation, views, now, role);
         if (_loading || _connection || _boot || _menu) {
             next->draw();
             finishAutosave();
@@ -1057,7 +1058,7 @@ void Frontend::applyPublicRequest(PublicServerForm::Destination &request, std::u
         using Request = std::remove_cvref_t<decltype(value)>;
         if constexpr (std::is_same_v<Request, PublicServerForm::Route>) {
             if (selectPublicTransition("page", "open-page"))
-                enterPublicForm(value.operation, menuViews(value.operation), now);
+                enterPublicForm(value.operation, menuViews(value.operation), now, value.role);
         } else if constexpr (std::is_same_v<Request, PublicServerForm::Login>) {
             if (selectPublicTransition("login", "login")) enterLogin(now);
         } else if constexpr (std::is_same_v<Request, GatewaySelection>) {

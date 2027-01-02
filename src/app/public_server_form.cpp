@@ -11,6 +11,7 @@ PublicServerForm::Role pageRole(std::string_view operation, PublicServerForm::Ro
     if (role != Page) return role;
     if (operation == PublicServerForm::selected) return GatewayExplanation;
     if (operation == PublicServerForm::gateway) return GatewaySelection;
+    if (operation == PublicServerForm::registration) return Registration;
     return Page;
 }
 
@@ -18,7 +19,8 @@ ViewForm::Model model(const CatalogLoginData &shared, std::string operation, boo
                       std::uint32_t now, ViewCanvas::Images *images, PublicServerForm::Role role) {
     ViewForm::Model page{std::move(operation), "", {onboarding}, {}, now, {}, images};
     const auto effectiveRole = pageRole(page.operation, role);
-    if (effectiveRole != PublicServerForm::Role::Page) {
+    if (effectiveRole == PublicServerForm::Role::GatewayExplanation ||
+        effectiveRole == PublicServerForm::Role::GatewaySelection) {
         if (!onboarding) throw std::runtime_error("Gateway setup requires onboarding");
         if (effectiveRole == PublicServerForm::Role::GatewaySelection) {
             page.extra.emplace_back(shared.defconMap);
@@ -27,7 +29,7 @@ ViewForm::Model model(const CatalogLoginData &shared, std::string operation, boo
         }
         return page;
     }
-    if (page.operation == PublicServerForm::registration) {
+    if (effectiveRole == PublicServerForm::Role::Registration) {
         page.editors = {
             {"name"},
             {.role = "password", .password = true, .retainOnReload = false},
@@ -138,7 +140,7 @@ PublicServerForm::takeRequest(bool running, std::uint32_t now, bool registered) 
                 throw std::runtime_error("Invalid gateway choice");
             return GatewaySelection{static_cast<unsigned>(slot[0] - '0'), _defconMap};
         }
-        if (form.operation() == registration) {
+        if (_role == Role::Registration) {
             if (command->name == "submit" && command->argument.empty() && !_controls.embedded()) {
                 if (_submissionFailed) return {};
                 return submit(form, _shared, registered, now);
@@ -148,6 +150,8 @@ PublicServerForm::takeRequest(bool running, std::uint32_t now, bool registered) 
                 return {};
             }
         }
+        if (_role == Role::Page && form.operation() == membership && command->name == "register")
+            return Route{command->argument, Role::Registration};
         if (command->name == "open") {
             const auto &target = command->argument;
             if (target == "login" && !_controls.embedded()) return Login{};

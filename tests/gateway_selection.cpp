@@ -242,6 +242,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         const auto route = root / "gateway-map-route";
         shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"gateway-publication",route},&shared->data));
         Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));registration(frontend);
+        const auto registrationRoute = std::string(frontend.registration()->routeName());
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
         const auto marker=frontend.gateway()->buttons.get("nearestgateway_location 3");
         const auto selectedProvider=shared->content->behavior("hacker-elite:world.gateway-locations").provider;
@@ -281,6 +282,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         const auto script = Detail::readFile(root / "gateway_map_route.lua", maxScriptSourceBytes);
         using enum ScriptKind;
         ScriptProgram scenario(std::string(script.begin(), script.end()), "gateway_map_route.lua", {
+            {"registration_route", {}, String, [&](auto) { return registrationRoute; }},
             {"screen", {}, String, [&](auto) {
                 if (frontend.gateway()) return std::string(frontend.gateway()->routeName());
                 if (frontend.explanation()) return std::string(frontend.explanation()->routeName());

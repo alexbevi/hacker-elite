@@ -3622,8 +3622,11 @@ See [timing and image lifetime](../evidence/public-server-menu.md).
 ### Uplink public server Membership
 
 [Membership](../../packs/hacker-elite/src/ui/screens/public_server_membership.lua)
-shows the description immediately. Cancel opens a fresh menu. Continue opens
-`public-server.registration`, a form reachable only from Membership.
+shows the description immediately. Cancel opens a fresh menu. Continue uses
+`host.command("register", operation)` to open a registered form with the
+registration editors. Only Membership can request this role. The bundled
+view selects `public-server.registration`, which older views can still request
+with `open`.
 Both pointer actions work while paused. While running, Return or keypad Enter
 requests `host.command("activate", "publicserver_continue")`. A key event can
 activate one control registered by the current form. Its release callback

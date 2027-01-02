@@ -47,7 +47,7 @@ local function membership()
         check("return", true, "publicserver_continue", "activate")
         check("return", false)
         check("cancel", false, "public-server.menu")
-        check("continue", false, "public-server.registration")
+        check("continue", false, "public-server.registration", "register")
     end)
 end
 

@@ -18,7 +18,7 @@ end
 
 local function destination(action)
     if action == "cancel" then return "public-server.menu" end
-    if action == "continue" then return "public-server.registration" end
+    if action == "continue" then return "public-server.registration", "register" end
 end
 
 return server.screen("membership", draw, destination, proceed)

@@ -3593,9 +3593,9 @@ std::unique_ptr<PublicServerForm> Desktop::preparePublic(const PublicNavigation 
     const auto *views = selectedView(page.operation);
     auto accepted = views ? nullptr : _paneRoute->retained;
     if (!views) views = accepted.get();
-    auto *images = page.operation == PublicServerForm::menu ? &_menuImages : nullptr;
+    auto *images = page.role == PublicServerForm::Role::Page && page.operation == PublicServerForm::menu ? &_menuImages : nullptr;
     auto next = std::make_unique<PublicServerForm>(*_renderer, *_shared, views ? *views : *_shared->content, now,
-        PublicServerPageHost{&_buttons, &_messages}, page.operation, images, std::move(accepted));
+        PublicServerPageHost{&_buttons, &_messages}, page.operation, images, std::move(accepted), page.role);
     next->draw();
     return next;
 }

@@ -7,7 +7,7 @@
 namespace HackerElite {
 class PublicServerForm final : public FormScreen {
 public:
-    enum class Role { Page, GatewaySelection, GatewayExplanation };
+    enum class Role { Page, Registration, GatewaySelection, GatewayExplanation };
 
 private:
     const bool _defconMap;
@@ -22,6 +22,7 @@ public:
     static bool acceptsPage(std::string_view source, std::string_view target);
     struct Route {
         std::string operation;
+        Role role = Role::Page;
     };
     static constexpr auto registration = "public-server.registration";
     static constexpr auto gateway = "gateway.select";
