@@ -2,7 +2,9 @@
 #pragma once
 
 #include "content/content_set.h"
+#include <algorithm>
 #include <exception>
+#include <initializer_list>
 #include <stdexcept>
 
 namespace HackerElite {
@@ -13,6 +15,17 @@ inline void checkOpeningCancellation(const ScriptCancellation &cancellation) {
 
 class OpeningSteps {
 public:
+    static void validateProvider(const ResolvedBehavior &selected, const char *feature, std::string_view entry,
+                                 std::initializer_list<ScriptKind> arguments, const char *error) {
+        const auto &declaration = selected.declaration;
+        const auto &exports = declaration.exports;
+        const auto operation = exports.find(entry);
+        if ((feature && !selected.requirements.contains(feature)) || declaration.stateSchema ||
+            exports.size() != 1 || operation == exports.end() || operation->second.result != ScriptKind::Nil ||
+            !std::ranges::equal(operation->second.arguments, arguments))
+            throw std::runtime_error(error);
+    }
+
     OpeningSteps(std::string_view name, unsigned required, const ScriptCancellation &cancellation)
         : _name(name), _required(required), _cancellation(cancellation) {}
 

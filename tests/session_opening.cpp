@@ -93,10 +93,12 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
         const auto &initial = *dateOnlyOpening.state();
         const auto incomplete = failureWith("incomplete-new-world-data");
         const auto unavailableStep = failureWith("unavailable-new-world-data");
+        const auto featureless = failureWith("featureless-new-world-data");
         const auto source = Detail::readFile(root / "new_world_data.lua", maxScriptSourceBytes);
         ScriptProgram scenario(std::string(source.begin(), source.end()), "new_world_data.lua", {});
-        const std::array<ScriptValue, 5> args{selectedOpening.state()->sameWorld(initial),
-            legacyOpening.state()->sameWorld(initial), incomplete, unavailableStep, !storage.load(profile, content)};
+        const std::array<ScriptValue, 6> args{selectedOpening.state()->sameWorld(initial),
+            legacyOpening.state()->sameWorld(initial), incomplete, unavailableStep, featureless,
+            !storage.load(profile, content)};
         scenario.invoke("run", args);
     }
 

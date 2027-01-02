@@ -107,13 +107,8 @@ SessionState completeOpeningRegistration(const ContentSet &content, SessionState
                                          std::int32_t rank, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:session.registration-flow";
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto registration = exports.find("register");
-    if (!selected.requirements.contains("opening-registration-flow-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || registration == exports.end() || registration->second.result != Nil ||
-        !std::ranges::equal(registration->second.arguments, std::array{Boolean}))
-        throw std::runtime_error("Invalid opening registration flow contract");
+    OpeningSteps::validateProvider(content.behavior(target), "opening-registration-flow-v1", "register",
+                                   {Boolean}, "Invalid opening registration flow contract");
 
     constexpr unsigned account = 1u << 0, rating = 1u << 1, delivery = 1u << 2;
     const bool pendingBank = state.pendingPlayerBank.has_value();
@@ -181,13 +176,8 @@ void prepareOpeningActors(const ContentSet &content, SessionState &state, ActorW
                           bool seedAgentBankCodes, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:session.opening-actors";
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto prepare = exports.find("prepare");
-    if (!selected.requirements.contains("opening-actors-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
-        !std::ranges::equal(prepare->second.arguments, std::array{Boolean}))
-        throw std::runtime_error("Invalid opening actors contract");
+    OpeningSteps::validateProvider(content.behavior(target), "opening-actors-v1", "prepare",
+                                   {Boolean}, "Invalid opening actors contract");
 
     SessionActorSteps actors(content, state, context, seedAgentBankCodes, cancellation);
     OpeningSteps steps("Opening actors", actors.required(), cancellation);
@@ -203,12 +193,8 @@ std::string prepareOpeningMissions(const ContentSet &content, SessionState &stat
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:session.opening-missions";
     const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto prepare = exports.find("prepare");
-    if (!selected.requirements.contains("opening-missions-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
-        !std::ranges::equal(prepare->second.arguments, std::array{Boolean}))
-        throw std::runtime_error("Invalid opening missions contract");
+    OpeningSteps::validateProvider(selected, "opening-missions-v1", "prepare",
+                                   {Boolean}, "Invalid opening missions contract");
 
     constexpr unsigned board = 1u << 0, offers = 1u << 1;
     const bool canGenerate = state.companyWorld.has_value();
@@ -248,13 +234,8 @@ std::string prepareOpeningMissions(const ContentSet &content, SessionState &stat
 void prepareLateOpeningWorld(const ContentSet &content, SessionState &state, const CompanyWorldSource &source,
                              const Resources::Reader &resources, const ScriptCancellation &cancellation) {
     constexpr auto target = "hacker-elite:session.late-world-opening";
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto prepare = exports.find("prepare");
-    if (!selected.requirements.contains("late-world-opening-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || prepare == exports.end() || !prepare->second.arguments.empty() ||
-        prepare->second.result != ScriptKind::Nil)
-        throw std::runtime_error("Invalid late world opening contract");
+    OpeningSteps::validateProvider(content.behavior(target), "late-world-opening-v1", "prepare",
+                                   {}, "Invalid late world opening contract");
 
     constexpr unsigned lans = 1u << 0, companies = 1u << 1, logs = 1u << 2;
     OpeningSteps steps("Late world opening", lans | companies | logs, cancellation);
@@ -277,12 +258,8 @@ void prepareOpeningSchedule(const ContentSet &content, SessionState &state, bool
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:session.opening-schedule";
     const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto prepare = exports.find("prepare");
-    if (!selected.requirements.contains("opening-schedule-flow-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
-        !std::ranges::equal(prepare->second.arguments, std::array{Boolean}))
-        throw std::runtime_error("Invalid opening schedule flow contract");
+    OpeningSteps::validateProvider(selected, "opening-schedule-flow-v1", "prepare",
+                                   {Boolean}, "Invalid opening schedule flow contract");
 
     constexpr unsigned interest = 1u << 0, notifications = 1u << 1, campaign = 1u << 2, authoredEvents = 1u << 3;
     const unsigned builtIn = interest | notifications | (campaignAvailable ? campaign : 0);
@@ -366,13 +343,8 @@ void finalizeOpeningWorld(const ContentSet &content, SessionState &state, const 
                           const ScriptCancellation &cancellation) {
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:session.opening-finalization";
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto finish = exports.find("finish");
-    if (!selected.requirements.contains("opening-finalization-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || finish == exports.end() || finish->second.result != Nil ||
-        !std::ranges::equal(finish->second.arguments, std::array{Boolean, Boolean, Boolean, Boolean}))
-        throw std::runtime_error("Invalid opening finalization contract");
+    OpeningSteps::validateProvider(content.behavior(target), "opening-finalization-v1", "finish",
+                                   {Boolean, Boolean, Boolean, Boolean}, "Invalid opening finalization contract");
 
     constexpr unsigned warmup = 1u << 0, sweep = 1u << 1, registration = 1u << 2, gateway = 1u << 3, route = 1u << 4;
     const bool atCheckpoint = !state.unregisteredOpening();
@@ -425,13 +397,8 @@ void repairRestoredWorld(const ContentSet &content, SessionState &state,
                          const CompanyWorldSource *source, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:session.restore-repairs";
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto prepare = exports.find("prepare");
-    if (!selected.requirements.contains("restore-world-repairs-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
-        !std::ranges::equal(prepare->second.arguments, std::array{Boolean, Boolean}))
-        throw std::runtime_error("Invalid restored world repair contract");
+    OpeningSteps::validateProvider(content.behavior(target), "restore-world-repairs-v1", "prepare",
+                                   {Boolean, Boolean}, "Invalid restored world repair contract");
 
     constexpr unsigned files = 1u << 0, companies = 1u << 1, people = 1u << 2, social = 1u << 3,
         computers = 1u << 4, criminal = 1u << 5, financial = 1u << 6, challenges = 1u << 7,
@@ -511,13 +478,8 @@ RestoredSessionPreparation prepareRestoredSessionWorld(const ContentSet &content
         const CompanyWorldSource *source, ActorWorldContext actorContext, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:session.restore-world";
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto prepare = exports.find("prepare");
-    if (!selected.requirements.contains("restore-session-world-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
-        !std::ranges::equal(prepare->second.arguments, std::array{Boolean}))
-        throw std::runtime_error("Invalid restored session world contract");
+    OpeningSteps::validateProvider(content.behavior(target), "restore-session-world-v1", "prepare",
+                                   {Boolean}, "Invalid restored session world contract");
 
     constexpr unsigned services = 1u << 5, gateway = 1u << 6, board = 1u << 7,
         officials = 1u << 8, contacts = 1u << 9, schedule = 1u << 10;
@@ -624,12 +586,8 @@ void prepareNewWorldData(const ContentSet &content, SessionState &state,
         hosts.push_back(steps.bind(operation.name, operation.operation, operation.prerequisites & required,
                                    operation.apply));
 
-    const auto selected = content.behavior(target);
-    const auto prepare = selected.declaration.exports.find("prepare");
-    if (!selected.requirements.contains("new-session-world-data-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 1 || prepare == selected.declaration.exports.end() ||
-        !prepare->second.arguments.empty() || prepare->second.result != Nil)
-        throw std::runtime_error("Invalid new session data contract");
+    OpeningSteps::validateProvider(content.behavior(target), "new-session-world-data-v1", "prepare",
+                                   {}, "Invalid new session data contract");
     auto rule = content.activate(target, std::move(hosts), cancellation);
     steps.invoke(*rule, "prepare");
 }
@@ -638,13 +596,8 @@ std::chrono::steady_clock::duration prepareNewSessionWorld(const ContentSet &con
     const NewSessionContext &context, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:session.new-world";
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto prepare = exports.find("prepare");
-    if (!selected.requirements.contains("new-session-world-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || prepare == exports.end() || prepare->second.result != Nil ||
-        !std::ranges::equal(prepare->second.arguments, std::array{Boolean, Boolean, Boolean}))
-        throw std::runtime_error("Invalid new session world contract");
+    OpeningSteps::validateProvider(content.behavior(target), "new-session-world-v1", "prepare",
+                                   {Boolean, Boolean, Boolean}, "Invalid new session world contract");
 
     constexpr unsigned actors = 1u << 0, services = 1u << 1, missions = 1u << 2, officials = 1u << 3,
         lateWorld = 1u << 4, contacts = 1u << 5, schedule = 1u << 6, finalization = 1u << 7, contributions = 1u << 8;

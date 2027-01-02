@@ -743,11 +743,7 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                             registration, cancellation);
     const auto &target = registration.front();
     const auto selected = content.behavior(target);
-    const auto &contract = selected.declaration;
-    const auto prepare = contract.exports.find("prepare");
-    if (contract.stateSchema || contract.exports.size() != 1 || prepare == contract.exports.end() ||
-        !prepare->second.arguments.empty() || prepare->second.result != ScriptKind::Nil)
-        throw std::runtime_error("Invalid world schedule rule");
+    OpeningSteps::validateProvider(selected, nullptr, "prepare", {}, "Invalid world schedule rule");
 
     auto result = state;
     if (!result.worldSchedule) result.worldSchedule.emplace();
@@ -1046,12 +1042,8 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
             rule->invoke("prepare", {}, cancellation);
             preparing = false;
             constexpr auto completion = "hacker-elite:world.legacy-opening-completion";
-            const auto provider = content.behavior(completion);
-            const auto &exports = provider.declaration.exports;
-            const auto run = exports.find("run");
-            if (!provider.requirements.contains("legacy-opening-completion-v1") || provider.declaration.stateSchema ||
-                exports.size() != 1 || run == exports.end() || !run->second.arguments.empty() || run->second.result != Nil)
-                throw std::runtime_error("Invalid legacy world schedule completion contract");
+            OpeningSteps::validateProvider(content.behavior(completion), "legacy-opening-completion-v1", "run", {},
+                                           "Invalid legacy world schedule completion contract");
 
             auto flow = content.activate(completion, std::move(completionHosts), cancellation);
             steps.invoke(*flow, "run");

@@ -234,13 +234,8 @@ static SessionState finalizeSessionCandidate(const ContentSet &content, SessionS
                                              bool prepareContacts, const ScriptCancellation &cancellation) {
     using enum ScriptKind;
     constexpr auto target = "hacker-elite:session.candidate-finalization";
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto finalize = exports.find("finalize");
-    if (!selected.requirements.contains("session-finalization-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || finalize == exports.end() || finalize->second.result != Nil ||
-        !std::ranges::equal(finalize->second.arguments, std::array{Boolean, Boolean}))
-        throw std::runtime_error("Invalid session candidate finalization contract");
+    OpeningSteps::validateProvider(content.behavior(target), "session-finalization-v1", "finalize",
+                                   {Boolean, Boolean}, "Invalid session candidate finalization contract");
 
     constexpr unsigned files = 1u << 0, mail = 1u << 1, board = 1u << 2, interest = 1u << 3, contacts = 1u << 4;
     const unsigned required = mail | board | interest | (prepareFiles ? files : 0) | (prepareContacts ? contacts : 0);

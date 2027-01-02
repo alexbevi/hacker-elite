@@ -194,6 +194,8 @@ def new_world_data_fixtures(root):
     }.items():
         session_flow_pack(root, base, name, target, feature,
                           f"return {{prepare = function() {body}; return nil end}}", behavior="prepare")
+    session_flow_pack(root, base, "featureless-new-world-data", target, None,
+                      'error("The provider was activated before validation")', behavior="prepare")
 
     legacy = root / "base-without-new-world-data"
     shutil.copytree(BASE, legacy)
