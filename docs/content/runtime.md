@@ -3683,7 +3683,7 @@ the captured request.
 | `page` | `open-page` opens the form requested by the current screen. |
 | `login`, `cancel-explanation` | `login` returns to Login. |
 | `register` | `stage-registration` keeps the checked draft for the map. |
-| `draft-ready` | `select-gateway` prepares the map once the modal clears. |
+| `draft-ready` | `select-gateway:<operation>` prepares the registered map once the modal clears. |
 | `gateway-choice` | `publish-gateway` writes the selected checkpoint before choosing its next screen. |
 | `retry-explanation` | `explain` retries the route from the accepted checkpoint. |
 | `connect` | `connect` prepares the connection sequence from the checkpoint. |
@@ -3714,7 +3714,9 @@ and current screen. Retry uses the same checkpoint without rewriting it.
 
 ### Nearest gateway
 
-After accepting a draft, the transition policy requests the [map](../../packs/hacker-elite/src/ui/screens/gateway_selection.lua).
+After accepting a draft, the bundled transition policy requests `gateway.select`
+for the [map](../../packs/hacker-elite/src/ui/screens/gateway_selection.lua).
+Older rules can return `select-gateway` for the same form.
 The final `compose` arguments are `onboarding` (true) and `defcon`. Read
 `host.coordinate(index, axis)` for slots 0–7 and axes `"x"` and `"y"`. These
 [world points](sessions.md#session-creation) are fixed for the life of the form. The view

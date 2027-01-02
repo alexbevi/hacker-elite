@@ -3,6 +3,7 @@
 #include "app/frontend.h"
 #include "initial_loading_fixture.h"
 #include "resources/detail.h"
+#include "scripts/program.h"
 #include <SDL3/SDL_main.h>
 #include <array>
 #include <cstdlib>
@@ -238,14 +239,15 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     shared->locale="en";
     {
-        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"gateway-publication"},&shared->data));
+        const auto route = root / "gateway-map-route";
+        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"gateway-publication",route},&shared->data));
         Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));registration(frontend);
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
         const auto marker=frontend.gateway()->buttons.get("nearestgateway_location 3");
         const auto selectedProvider=shared->content->behavior("hacker-elite:world.gateway-locations").provider;
         require(marker && marker->bounds.x==286 && marker->bounds.y==330,"Custom coordinates did not reach the pack map");
         const auto pack = root / "locator";
-        shared->developmentPacks = {base, root / "gateway-publication", pack};
+        shared->developmentPacks = {base, root / "gateway-publication", route, pack};
         auto &map = *frontend.gateway();
         const auto reload = [&](const char *manifest) {
             fs::copy_file(pack / manifest, pack / "manifest.json", fs::copy_options::overwrite_existing);
@@ -276,12 +278,30 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(map.messages.visible() && !frontend.onboardingProfile() && !fs::exists(root / "active/Draft.usr"),
                 "Out-of-range gateway index reached storage");
         map.messages.close();
-        click(frontend, map.buttons.get("preview_city")->bounds, 2107);
+        const auto script = Detail::readFile(root / "gateway_map_route.lua", maxScriptSourceBytes);
+        using enum ScriptKind;
+        ScriptProgram scenario(std::string(script.begin(), script.end()), "gateway_map_route.lua", {
+            {"screen", {}, String, [&](auto) {
+                if (frontend.gateway()) return std::string(frontend.gateway()->routeName());
+                if (frontend.explanation()) return std::string(frontend.explanation()->routeName());
+                return std::string{};
+            }},
+            {"choose", {}, Nil, [&](auto) -> ScriptValue {
+                click(frontend, map.buttons.get("preview_city")->bounds, 2107);
+                return {};
+            }},
+            {"saved_slot", {}, Integer, [&](auto) {
+                OnboardingProfile saved;
+                if (!shared->onboarding->load("Draft", saved).succeeded() || !frontend.onboardingProfile() ||
+                    saved != *frontend.onboardingProfile()) return std::int64_t{-1};
+                return std::int64_t(saved.gateway.index);
+            }},
+            {"saved_coordinate_schema", {}, Integer, [&](auto) {
+                return std::int64_t(frontend.onboardingProfile()->identity->stateSchemas.at(selectedProvider));
+            }},
+        });
+        scenario.invoke("run");
         shared->developmentPacks.clear();
-        require(frontend.onboardingProfile() && frontend.onboardingProfile()->gateway.index==3,"Custom coordinate selection did not publish the requested slot");
-        require(frontend.onboardingProfile()->identity->stateSchemas.at(selectedProvider)==3,"Coordinate provider checkpoint lost its schema metadata");
-        OnboardingProfile saved;require(shared->onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile(),"Custom choice bypassed the common writer");
-        require(frontend.explanation() && !frontend.gateway(),"Published custom choice did not open explanation");
         click(frontend, frontend.explanation()->buttons.get("onboarding_return")->bounds, 2108);
         fs::remove(root / "active/Draft.usr");
     }

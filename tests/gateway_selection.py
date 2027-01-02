@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 from login_fixture import returning_agent_command
-from view_fixture import reload_fixture
+from view_fixture import entry_aliases, reload_fixture, view_pack
 from pathlib import Path
 
 from catalog_fixture import write_json
@@ -30,6 +30,13 @@ def coordinate_pack(root, source, schema=None):
 
 def fixtures(root, base):
     registration_fixtures(root, base)
+    named = view_pack(root, "0.1.0", "gateway-map-route", "public-onboarding")
+    entry_aliases(base, named, {"gateway.select": "fixture.map"})
+    model = json.loads((base / "manifest.json").read_text())
+    original = (base / model["views"]["public-onboarding"]["script"]).read_text(encoding="utf-8")
+    (named / "layout.lua").write_text(original.replace("select-gateway:gateway.select", "select-gateway:fixture.map"),
+                                      encoding="utf-8")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_map_route.lua", root / "gateway_map_route.lua")
     shared = 'return {coordinate=function(i,defcon,axis) return (defcon and 100 or 50)+i+(axis=="y" and 10 or 0) end}'
     coordinate_pack(root / "gateway-shared", shared)
     publication = 'return {coordinate=function(i,defcon,axis) return (defcon and 100 or 50)+i*20+(axis=="y" and 10 or 0) end}'

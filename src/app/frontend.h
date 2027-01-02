@@ -54,10 +54,8 @@ public:
     PublicServerForm *about() const;
     PublicServerForm *publicMenu() const;
     PublicServerForm *membership() const;
-    PublicServerForm *gateway() const { return publicForm(PublicServerForm::gateway); }
-    PublicServerForm *explanation() const {
-        return _publicScreen && _publicScreen->explainsGateway() ? _publicScreen.get() : nullptr;
-    }
+    PublicServerForm *gateway() const { return publicForm(PublicServerForm::Role::GatewaySelection); }
+    PublicServerForm *explanation() const { return publicForm(PublicServerForm::Role::GatewayExplanation); }
     LoadingSequence *connection() const { return _connection.get(); }
     LoadingSequence *boot() const { return _boot.get(); }
     Desktop *desktop() const { return _desktop.get(); }
@@ -172,7 +170,7 @@ private:
     void persistPreference(Engine::Input publication);
     void retryPreference();
     void servicePreferences(std::uint32_t now);
-    void enterGateway(std::uint32_t now);
+    void enterGateway(const std::string &operation, std::uint32_t now);
     void publishGateway(GatewaySelection choice, std::uint32_t now);
     enum class CheckpointEntry { Published, Retry, Resume };
     struct CheckpointDestination {
@@ -228,11 +226,13 @@ private:
     void enterLogin(std::uint32_t now);
     void prepareOpeningMenus(std::uint32_t now);
     PublicServerForm *publicForm(std::string_view operation) const;
+    PublicServerForm *publicForm(PublicServerForm::Role role) const;
     std::unique_ptr<PublicServerForm> preparePublicForm(const std::string &operation, const ContentSet &views,
-                                                       std::uint32_t now);
+        std::uint32_t now, PublicServerForm::Role role = PublicServerForm::Role::Page);
     void enterPublicForm(const std::string &operation, const ContentSet &views, std::uint32_t now);
     void consumePublicScreen(std::uint32_t now);
     bool selectPublicTransition(std::string_view event, std::string_view operation);
+    std::string publicTransition(std::string_view event);
     void applyPublicRequest(PublicServerForm::Destination &request, std::uint32_t now);
     MessageBox &activeMessages();
     ButtonManager &activeButtons();

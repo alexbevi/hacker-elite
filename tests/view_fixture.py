@@ -40,6 +40,32 @@ def view_imports(base, manifest, target):
     }
 
 
+def entry_aliases(base, pack, aliases):
+    model = json.loads((base / "manifest.json").read_text())
+    entry = model["entry"]
+    manifest_file = pack / "manifest.json"
+    manifest = json.loads(manifest_file.read_text())
+    manifest["views"]["entry"] = dict(entry, replaces="hacker-elite:entry")
+    modules = manifest.setdefault("view_modules", {})
+    for name in entry["imports"]:
+        modules[name] = model["view_modules"][name]
+        path = Path(modules[name]["script"])
+        (pack / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(base / path, pack / path)
+    source = (base / entry["script"]).read_text(encoding="utf-8")
+    for operation, alias in aliases.items():
+        key = f'["{operation}"]'
+        routes = [line for line in source.splitlines() if line.startswith(f"    {key} = ")]
+        assert len(routes) == 1, operation
+        route = routes[0]
+        alternate = route.replace(key, f'["{alias}"]')
+        source = source.replace(route, f"{route}\n{alternate}", 1)
+    path = pack / entry["script"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(source, encoding="utf-8")
+    write_json(manifest_file, manifest)
+
+
 def quicksave_feedback_pack(root, version):
     name = 'custom-quicksave-feedback'
     pack = view_pack(root, version, name, 'quicksave-feedback', {

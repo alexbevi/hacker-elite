@@ -18,7 +18,7 @@ local function requests()
 end
 
 local function deferred_gateway()
-  assert(host.onboarding_transition("draft-ready", true, false, false) == "select-gateway")
+  assert(host.onboarding_transition("draft-ready", true, false, false) == "select-gateway:gateway.select")
   assert(host.onboarding_transition("draft-ready", true, true, false) == "stay")
   assert(host.onboarding_transition("draft-ready", false, false, false) == "stay")
   assert(host.onboarding_transition("gateway-choice", false, false, false) == "publish-gateway")

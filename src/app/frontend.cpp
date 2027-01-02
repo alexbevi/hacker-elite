@@ -119,6 +119,14 @@ struct SessionDestination {
     std::string operation{};
 };
 
+std::optional<std::string> selectedOperation(std::string_view choice, std::string_view action,
+                                             std::string_view legacy) {
+    if (choice == action) return std::string(legacy);
+    if (!choice.starts_with(action) || choice.size() <= action.size() + 1 || choice[action.size()] != ':')
+        return {};
+    return std::string(choice.substr(action.size() + 1));
+}
+
 SessionDestination selectSessionDestination(const ContentSet &content, bool bootComplete, bool resuming, bool retrying) {
     const auto rule = content.activateView("hacker-elite:session-destination");
     const std::array<ScriptValue, 3> args{bootComplete, resuming, retrying};
@@ -126,10 +134,8 @@ SessionDestination selectSessionDestination(const ContentSet &content, bool boot
     if (choice == "stay") return {SessionDestination::Stay};
     if (choice == "desktop" && bootComplete) return {SessionDestination::Desktop};
     if (!bootComplete) {
-        if (choice == "boot") return {SessionDestination::Boot, "gateway.startup"};
-        constexpr std::string_view prefix = "boot:";
-        if (choice.starts_with(prefix) && choice.size() > prefix.size())
-            return {SessionDestination::Boot, choice.substr(prefix.size())};
+        if (auto operation = selectedOperation(choice, "boot", "gateway.startup"))
+            return {SessionDestination::Boot, std::move(*operation)};
     }
     throw std::runtime_error("Invalid destination for prepared session");
 }
@@ -958,14 +964,19 @@ PublicServerForm *Frontend::publicForm(std::string_view operation) const {
     return _publicScreen && _publicScreen->form.operation() == operation ? _publicScreen.get() : nullptr;
 }
 
+PublicServerForm *Frontend::publicForm(PublicServerForm::Role role) const {
+    return _publicScreen && _publicScreen->role() == role ? _publicScreen.get() : nullptr;
+}
+
 PublicServerForm *Frontend::about() const { return publicForm(PublicServerForm::about); }
 PublicServerForm *Frontend::publicMenu() const { return publicForm(PublicServerForm::menu); }
 PublicServerForm *Frontend::membership() const { return publicForm(PublicServerForm::membership); }
 
 std::unique_ptr<PublicServerForm> Frontend::preparePublicForm(const std::string &operation, const ContentSet &views,
-                                                            std::uint32_t now) {
+                                                            std::uint32_t now, PublicServerForm::Role role) {
     return std::make_unique<PublicServerForm>(*_renderer, *_shared, views, now, PublicServerPageHost{},
-                                             operation, operation == PublicServerForm::menu ? &_menuImages : nullptr);
+        operation, role == PublicServerForm::Role::Page && operation == PublicServerForm::menu ? &_menuImages : nullptr,
+        nullptr, role);
 }
 
 void Frontend::enterPublicForm(const std::string &operation, const ContentSet &views, std::uint32_t now) {
@@ -1020,19 +1031,22 @@ MessageBox &Frontend::activeMessages() {
     throw std::logic_error("Unknown frontend screen");
 }
 
-bool Frontend::selectPublicTransition(std::string_view event, std::string_view operation) {
-    std::string decision;
+std::string Frontend::publicTransition(std::string_view event) {
     try {
         if (!_publicTransition)
             _publicTransition = _shared->content->activateView("hacker-elite:public-onboarding");
         const std::array<ScriptValue, 4> args{
             std::string(event), _gatewayPending, _publicScreen->messages.visible(), _onboardingProfile.has_value(),
         };
-        decision = std::get<std::string>(_publicTransition->invoke("handle", args));
+        return std::get<std::string>(_publicTransition->invoke("handle", args));
     } catch (...) {
         _publicTransition.reset();
         throw;
     }
+}
+
+bool Frontend::selectPublicTransition(std::string_view event, std::string_view operation) {
+    const auto decision = publicTransition(event);
     if (decision == "stay") return false;
     if (decision == operation) return true;
     throw std::runtime_error("Invalid public onboarding operation");
@@ -1084,9 +1098,13 @@ void Frontend::consumePublicScreen(std::uint32_t now) {
             applyPublicRequest(*request, now);
             if (!registration) return;
         }
-        if (_gatewayPending && selectPublicTransition("draft-ready", "select-gateway")) {
+        if (_gatewayPending) {
+            const auto decision = publicTransition("draft-ready");
+            if (decision == "stay") return;
+            const auto operation = selectedOperation(decision, "select-gateway", PublicServerForm::gateway);
+            if (!operation) throw std::runtime_error("Invalid public onboarding operation");
             if (_publicScreen->messages.visible()) throw std::logic_error("Gateway transition requires a clear form");
-            enterGateway(now);
+            enterGateway(*operation, now);
         }
     } catch (const std::exception &) {
         _failed = true;
@@ -1098,10 +1116,10 @@ void Frontend::consumePublicScreen(std::uint32_t now) {
     }
 }
 
-void Frontend::enterGateway(std::uint32_t now) {
+void Frontend::enterGateway(const std::string &operation, std::uint32_t now) {
     try {
         if (!_registrationDraft) throw std::logic_error("Gateway selection requires an owned registration");
-        auto next = preparePublicForm(PublicServerForm::gateway, menuViews(PublicServerForm::gateway), now);
+        auto next = preparePublicForm(operation, menuViews(operation), now, PublicServerForm::Role::GatewaySelection);
         prepareOpeningMenus(now);
         if (_opening)
             _opening->registerOpeningPlayer(*_registrationDraft, *_shared->content);
@@ -1160,14 +1178,10 @@ Frontend::CheckpointDestination Frontend::selectCheckpointDestination(Checkpoint
     const auto rule = _shared->content->activateView("hacker-elite:onboarding-destination");
     const auto choice = std::get<std::string>(rule->invoke("handle", args));
     if (!connected) {
-        if (choice == "explanation") return {CheckpointDestination::Explanation, PublicServerForm::selected};
-        constexpr std::string_view explanation = "explanation:";
-        if (choice.starts_with(explanation) && choice.size() > explanation.size())
-            return {CheckpointDestination::Explanation, choice.substr(explanation.size())};
-        if (choice == "connection") return {CheckpointDestination::Connection, "gateway.connect"};
-        constexpr std::string_view prefix = "connection:";
-        if (choice.starts_with(prefix) && choice.size() > prefix.size())
-            return {CheckpointDestination::Connection, choice.substr(prefix.size())};
+        if (auto operation = selectedOperation(choice, "explanation", PublicServerForm::selected))
+            return {CheckpointDestination::Explanation, std::move(*operation)};
+        if (auto operation = selectedOperation(choice, "connection", "gateway.connect"))
+            return {CheckpointDestination::Connection, std::move(*operation)};
     }
     if (entry == CheckpointEntry::Resume && connected) {
         if (choice == "session") return {CheckpointDestination::Session};
@@ -1198,8 +1212,7 @@ Frontend::SelectedGatewayScene Frontend::prepareSelectedGatewayScene(const Check
                                                                      std::uint32_t now) {
     if (destination.kind == CheckpointDestination::Explanation) {
         const auto &operation = destination.operation;
-        return std::make_unique<PublicServerForm>(*_renderer, *_shared, menuViews(operation), now,
-            PublicServerPageHost{}, operation, nullptr, nullptr, PublicServerForm::Role::GatewayExplanation);
+        return preparePublicForm(operation, menuViews(operation), now, PublicServerForm::Role::GatewayExplanation);
     }
     if (destination.kind == CheckpointDestination::Connection)
         return prepareGatewayConnection(*_shared->content, destination.operation, now);

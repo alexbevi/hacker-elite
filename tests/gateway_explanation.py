@@ -14,7 +14,7 @@ from catalog_fixture import write_json
 from gateway_selection import fixtures as gateway_fixtures
 from gameplay_pack_fixture import gameplay_pack
 from registration import translation
-from view_fixture import reload_fixture, view_pack
+from view_fixture import entry_aliases, reload_fixture, view_pack
 
 def fixtures(root, base):
     gateway_fixtures(root, base)
@@ -42,25 +42,7 @@ end }
   return "explanation:fixture.explanation"
 end}
 """, encoding="utf-8")
-    model = json.loads((base / "manifest.json").read_text())
-    entry = model["entry"]
-    manifest = json.loads((route / "manifest.json").read_text())
-    manifest["views"]["entry"] = dict(entry, replaces="hacker-elite:entry")
-    manifest["view_modules"] = {name: model["view_modules"][name] for name in entry["imports"]}
-    for module in manifest["view_modules"].values():
-        path = route / module["script"]
-        path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(base / module["script"], path)
-    source = (base / entry["script"]).read_text(encoding="utf-8")
-    standard = '    ["gateway.connect"] = sequence("hacker-elite:gateway-connection"),'
-    assert source.count(standard) == 1
-    alternate = standard.replace('["gateway.connect"]', '["fixture.connect"]')
-    source = source.replace(standard, f"{standard}\n{alternate}")
-    standard = '    ["gateway.selected"] = form("hacker-elite:gateway-explanation", "none", nil, acknowledge),'
-    assert source.count(standard) == 1
-    alternate = standard.replace('["gateway.selected"]', '["fixture.explanation"]')
-    (route / entry["script"]).write_text(source.replace(standard, f"{standard}\n{alternate}"), encoding="utf-8")
-    write_json(route / "manifest.json", manifest)
+    entry_aliases(base, route, {"gateway.connect": "fixture.connect", "gateway.selected": "fixture.explanation"})
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/gateway_explanation_route.lua", root / "gateway_explanation_route.lua")
     reload_fixture(root, "allocation")
     translation(root / "explanation-translation", {

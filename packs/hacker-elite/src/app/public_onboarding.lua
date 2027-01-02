@@ -12,7 +12,7 @@ local operations = {
 
 local function handle(event, pending, modal, checkpoint)
   if event == "draft-ready" then
-    return pending and not modal and "select-gateway" or "stay"
+    return pending and not modal and "select-gateway:gateway.select" or "stay"
   end
   if event == "gateway-choice" and checkpoint then
     return "stay"
