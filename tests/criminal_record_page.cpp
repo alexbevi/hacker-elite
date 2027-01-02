@@ -5,6 +5,7 @@
 #include "password_child_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <array>
@@ -19,6 +20,29 @@ void require(bool v, const char *why) {
 void check(bool v) {
     if (!v)
         throw std::runtime_error(SDL_GetError());
+}
+void checkArrestPair(const fs::path &root, const ContentSet &content, const WorldEvent &arrest,
+                     const WorldEvent &warning, bool replacement, std::uint32_t start = 0) {
+    require(isArrestEvent(arrest) && isArrestWarningEvent(warning) && arrest.legal && warning.legal,
+            "Expected captured arrest and warning events");
+    const auto path = root / "criminal_arrest_queue.lua";
+    const auto script = Detail::readFile(path, maxScriptSourceBytes);
+    const auto event = [&](auto args) -> const WorldEvent & { return std::get<bool>(args[0]) ? warning : arrest; };
+    using enum ScriptKind;
+    ScriptProgram check(std::string(script.begin(), script.end()), path.filename().string(), {
+        {"name", {Boolean}, String, [&](auto args) { return event(args).legal->name; }},
+        {"has_address", {Boolean}, Boolean, [&](auto args) { return event(args).legal->address.has_value(); }},
+        {"deadline", {Boolean}, Integer, [&](auto args) { return std::int64_t(event(args).date); }},
+        {"sequence", {Boolean}, Integer, [&](auto args) { return std::int64_t(event(args).sequence); }},
+        {"wrapped_date", {Boolean}, Integer, [&](auto args) {
+            return std::int64_t(event(args).legal->wrappedDate.value_or(0));
+        }},
+        {"same_reason", {}, Boolean, [&](auto) { return warning.legal->reason == arrest.legal->reason; }},
+        {"reason_key", {}, String, [&](auto) { return arrest.legal->reason.key; }},
+        {"reason_text", {}, String, [&](auto) { return formatSessionText(content, "en", arrest.legal->reason); }},
+    });
+    const std::array<ScriptValue, 2> args{replacement, std::int64_t(start)};
+    check.invoke("run", args);
 }
 std::string utf8(const fs::path &p) {
     const auto s = p.u8string();
@@ -310,15 +334,8 @@ void controller(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSess
     const auto &events = state.worldSchedule->events;
     const auto arrest = std::ranges::find(events, sequence, &WorldEvent::sequence);
     const auto warning = std::ranges::find(events, sequence + 1, &WorldEvent::sequence);
-    require(arrest != events.end() && warning != events.end() && isArrestEvent(*arrest) &&
-                isArrestWarningEvent(*warning) && arrest->date == now + 180 * 60 &&
-                warning->date == now + 178 * 60 && arrest->legal && warning->legal &&
-                arrest->legal->name == "Agent" && warning->legal->name == arrest->legal->name &&
-                !arrest->legal->address && !warning->legal->address && !arrest->legal->wrappedDate &&
-                warning->legal->wrappedDate == arrest->date && warning->legal->reason == arrest->legal->reason &&
-                formatSessionText(*shared.content, "en", arrest->legal->reason) ==
-                    "Parole violation with two prior convictions.",
-            "Saved arrest payload lost raw identity, timing or warning linkage");
+    require(arrest != events.end() && warning != events.end(), "Arrest did not queue both events");
+    checkArrestPair(root, *shared.content, *arrest, *warning, false, now);
     game.save(*shared.sessions, *shared.content);
     const auto restored = shared.sessions->load(state.profile, *shared.content);
     require(restored && restored->state.worldSchedule == state.worldSchedule,
@@ -366,9 +383,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const std::string &name :
          restart ? std::vector<std::string>{"default", "custom"}
-                 : std::vector<std::string>{"default", "custom", "readonly", "bad-result", "controller"}) {
+                 : std::vector<std::string>{"default", "custom", "readonly", "bad-result", "controller", "legacy-controller"}) {
         std::cout << "Checking criminal page " << name << (restart ? " restore" : "") << std::endl;
         const bool custom = name == "custom";
+        const bool legacy = name == "legacy-controller";
+        const bool controllerCase = legacy || name == "controller";
         const auto home = root / (name + "-profiles");
         fs::create_directories(home);
         std::vector<std::string> args{"test",
@@ -381,7 +400,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                       utf8(home),
                                       "--fallback",
                                       utf8(font)};
-        if (custom || name == "bad-result")
+        if (custom || name == "bad-result" || legacy)
             args.insert(args.end(), {"--pack", utf8(root / name)});
         if (name == "default" && !restart)
             args.insert(args.end(), {"--dev-pack", utf8(base), "--pack", utf8(root / "criminal-layout")});
@@ -412,7 +431,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                        {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                                        SessionRandom(12345), token);
                 Test::addCompanyWorld(s);
-                if (name == "controller") {
+                if (controllerCase) {
                     s.population = SessionPopulation{1, {}, {}};
                     for (auto &company : s.companyWorld->companies) company.administrator = "";
                 }
@@ -438,7 +457,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         game.state()->bootComplete = true;
         game.state()->speed = 1;
         auto &bank = game.state()->companyWorld->computers[1].records;
-        if (name == "controller") {
+        if (controllerCase) {
             auto connection =
                 game.prepareConnection({"127.0.0.1", Test::companyInternal}, true, *shared->content);
             game.commitConnection(connection);
@@ -454,11 +473,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto &events = game.state()->worldSchedule->events;
             const auto arrest = std::ranges::find_if(events, isArrestEvent);
             const auto warning = std::ranges::find_if(events, isArrestWarningEvent);
-            require(arrest != events.end() && warning != events.end() &&
-                        arrest->legal->name == "Agent" && warning->legal->name == "Agent" &&
-                        warning->date + 120 == arrest->date && warning->legal->wrappedDate == arrest->date &&
-                        warning->sequence == arrest->sequence + 1,
-                    "Restore lost the arrest requested by the pack form or its independent warning");
+            require(arrest != events.end() && warning != events.end(), "Restore lost the pack arrest or warning");
+            checkArrestPair(root, *shared->content, *arrest, *warning, true);
         }
         auto desktop =
             std::make_unique<Desktop>(*renderer, *shared, game, *game.state(), 0, Desktop::Entry::Restored);
@@ -607,10 +623,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             t.click("criminal_arrest");
             t.advance(3000);
             const auto &events = game.state()->worldSchedule->events;
-            const auto event = std::ranges::find(events, sequence, &WorldEvent::sequence);
-            require(event != events.end() && isArrestEvent(*event) &&
-                        event->date == date + 900 && event->legal->name == "Agent",
-                    "Selected arrest policy did not schedule its custom deadline");
+            const auto warning = std::ranges::find(events, sequence, &WorldEvent::sequence);
+            const auto event = std::ranges::find(events, sequence + 1, &WorldEvent::sequence);
+            require(event != events.end() && warning != events.end(), "Pack arrest did not queue both events");
+            checkArrestPair(root, *shared->content, *event, *warning, true, date);
             const auto expected = shared->content->catalogs().format(
                 "en", "hacker-elite:calendar.short", gameDateArguments(GameDate(event->date).fields())).message.text;
             require(desktop->messages().visible() && desktop->messages().text().find(expected) != std::string_view::npos,

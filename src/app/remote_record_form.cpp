@@ -362,16 +362,13 @@ void RemoteRecordForm::authoriseArrest(ViewForm &form, RecordId record, std::uin
         feedback(form, arrest.outcome() == RecordEditAccess::ProxyDenied ? "proxy" : "arrest-denied", now);
         return;
     }
-    const auto &events = arrest.state()->worldSchedule->events;
-    const auto sequence = _session.state()->worldSchedule->nextSequence;
-    const auto due = std::ranges::find(events, sequence, &WorldEvent::sequence);
-    if (due == events.end() || !isArrestEvent(*due))
-        throw std::logic_error("Arrest candidate has no scheduled deadline");
+    const auto due = arrest.arrestDeadline();
+    if (!due) throw std::logic_error("Arrest candidate has no scheduled deadline");
     feedback(form, "arrest-allowed", now, [&] {
         if (!current() || selectedRecord() != record || bank() != _captured)
             throw std::logic_error("Criminal arrest record changed during presentation");
         _session.commitCriminalEdit(arrest, _source.content);
-    }, due->date);
+    }, *due);
 }
 
 void RemoteRecordForm::change(ViewForm &form, RecordId record, CriminalEditAction action,

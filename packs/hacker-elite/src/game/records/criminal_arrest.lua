@@ -16,7 +16,9 @@ return {
                 parole = true
             end
             if lines > 1 and parole then
-                host.schedule(180 * 60, 178 * 60)
+                local arrest = host.arrest(180 * 60, "hacker-elite:remote.criminal.arrest.reason")
+                host.schedule(arrest)
+                host.warning(arrest, 178 * 60)
                 return "allowed"
             end
         end

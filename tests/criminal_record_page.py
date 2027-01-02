@@ -11,13 +11,30 @@ import zipfile
 from catalog_fixture import message, write_json
 from criminal_entry import entry_assets
 from desktop import fixtures
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_script, gameplay_pack
 from tiff_probe import tiff
 from view_fixture import view_pack
 
 
 def packs(root, base):
     model = json.loads((base/'manifest.json').read_text())
+    legacy = root / 'legacy-controller'
+    manifest = gameplay_pack(legacy)
+    manifest['dependencies'] = {'hacker-elite': model['version']}
+    manifest['requires'].append('criminal-arrest-v1')
+    rule = 'records.criminal-arrest'
+    declaration = dict(model['behaviors'][rule], script='scripts/flow.lua')
+    manifest['behaviors'] = {'arrest': declaration}
+    manifest['replacements'] = {'hacker-elite:' + rule: 'arrest'}
+    source = behavior_script(base, rule).read_text(encoding='utf-8')
+    sequence = ('local arrest = host.arrest(180 * 60, "hacker-elite:remote.criminal.arrest.reason")\n'
+                '                host.schedule(arrest)\n'
+                '                host.warning(arrest, 178 * 60)')
+    assert source.count(sequence) == 1
+    (legacy / 'scripts/flow.lua').write_text(source.replace(sequence, 'host.schedule(180 * 60, 178 * 60)'),
+                                           encoding='utf-8')
+    write_json(legacy / 'manifest.json', manifest)
+
     for name in ['custom', 'bad-result']:
         folder = root/name
         m = gameplay_pack(folder)
@@ -32,14 +49,23 @@ def packs(root, base):
             'return {can_edit=function(s)return true end,change=function(a,s,p,k,h,c) '
             'host.publish("allowed",true,'+value+');return nil end}')
         if name == 'custom':
-            m['requires'] += ['translations-v1', 'criminal-arrest-v1']
+            m['requires'] += ['translations-v1', 'criminal-arrest-v1', 'criminal-arrest-scheduling-v2']
             arrest = copy.deepcopy(model['behaviors']['records.criminal-arrest'])
             arrest['script'] = 'scripts/arrest.lua'
             m['behaviors']['arrest'] = arrest
             m['replacements']['hacker-elite:records.criminal-arrest'] = 'arrest'
-            (folder/'scripts/arrest.lua').write_text(
-                'return {visible=function() return true end, authorise=function() '
-                'host.schedule(900,780);return "allowed" end}')
+            (folder/'scripts/arrest.lua').write_text('''return {
+    visible = function() return true end,
+    authorise = function()
+        local arrest = host.arrest(900, "org.example.flow:arrest.review")
+        host.warning(arrest, 780)
+        host.schedule(arrest)
+        return "allowed"
+    end,
+}
+''', encoding='utf-8')
+            write_json(folder / 'locales/en.json', {'format_version': 1, 'locale': 'en',
+                'messages': {'arrest.review': message('Arrest review requested.')}})
             m["requires"].append("views-v1")
             original = model["views"]["criminal-records"]
             m["view_modules"] = {key: model["view_modules"][key] for key in original["imports"]}
@@ -119,6 +145,8 @@ if __name__ == '__main__':
             theme = archive.read('graphics/theme.txt').decode()
         (root/'graphics/theme.txt').write_text(theme+'\nMenuText 1 1 1\nTextBorder 1 1 1\n')
         packs(root, base)
+        scenario = Path(__file__).parent / 'lua/scenarios/criminal_arrest_queue.lua'
+        shutil.copyfile(scenario, root / scenario.name)
         layout_fixture(root, base)
         (root/'graphics/photos').mkdir()
         (root/'graphics/photos/image0.tif').write_bytes(tiff(128,160,3,bytes([40,90,130])*128*160))

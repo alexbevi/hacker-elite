@@ -911,11 +911,16 @@ is denied. The record and schedule are unchanged on refusal.
 
 The behavior requires `criminal-arrest-v1` and a null state schema.
 `visible(security)` returns a boolean. `authorise(security, proxy, has_history,
-history)` returns `allowed`, `denied` or `proxy-denied`. Only `authorise`
-has a `schedule(arrest_delay, warning_delay)` host, taking relative game
-seconds. Acceptance supplies one request. C++ captures the raw record name,
-catalog reason and null address. It validates the schedule and active
-connection, then publishes after preparing the confirmation dialog. For the
+history)` returns `allowed`, `denied` or `proxy-denied`. With
+`criminal-arrest-scheduling-v2`, `authorise` calls `host.arrest(delay, reason_key)`
+to capture the current record subject and an authorized catalog reason. It
+receives a handle for `host.schedule(handle)` and `host.warning(handle, delay)`.
+The host stages each event in call order. Both delays are relative game seconds,
+and the warning must be due before the arrest. Acceptance requires one arrest
+and one linked warning. A refusal stages neither. Earlier providers retain
+`host.schedule(arrest_delay, warning_delay)` with the bundled parole reason.
+C++ validates the schedule and active connection, then publishes after
+preparing the confirmation dialog. For the
 `arrest-allowed` feedback action the view can read the queued month with
 `host.date_month()` and choose a date recipe with
 `host.date_text(key, month_key)`. A catalog month key supplies `month_name`
@@ -924,7 +929,8 @@ and `second`. An empty month key supplies numeric `month`. Both supply
 `scheduled`. Older views that omit the call receive the long calendar date.
 An invalid recipe leaves the event queue unchanged.
 
-The default inserts the arrest at +180 minutes and its warning at +178.
+The default inserts the arrest first at +180 minutes and its warning second
+at +178.
 Both use the existing saved legal-event format. The warning is consumed
 without a visible message. When the arrest becomes due, the
 [legal event dispatcher](security.md#pending-person-legal-publication) updates

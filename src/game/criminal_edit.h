@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/record_edit_access.h"
+#include <cstdint>
 #include <optional>
 
 namespace HackerElite {
@@ -38,6 +39,7 @@ class SessionCriminalEdit {
     SessionCriminalEdit &operator=(const SessionCriminalEdit &) = delete;
     RecordEditAccess outcome() const;
     const SessionState *state() const;
+    std::optional<std::uint32_t> arrestDeadline() const;
 
   private:
     friend class GameSession;

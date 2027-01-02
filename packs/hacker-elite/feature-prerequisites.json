@@ -106,6 +106,7 @@
   "console-operations-v1": ["behaviors-v1"],
   "console-program-feedback-v1": ["behaviors-v1"],
   "criminal-arrest-v1": ["behaviors-v1"],
+  "criminal-arrest-scheduling-v2": ["criminal-arrest-v1"],
   "criminal-edit-v1": ["behaviors-v1"],
   "criminal-record-v1": ["behaviors-v1"],
   "criminal-world-v1": ["behaviors-v1"],
