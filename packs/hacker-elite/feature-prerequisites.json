@@ -182,6 +182,7 @@
   "gateway-seizure-v2": ["behaviors-v1"],
   "gateway-warning-proximity-v1": ["behaviors-v1"],
   "hardware-default-driver-v1": ["behaviors-v1"],
+  "hardware-driver-select-v1": ["hardware-default-driver-v1", "hardware-delivery-driver-v1"],
   "hardware-default-refund-v1": ["behaviors-v1"],
   "hardware-refund-select-v1": ["hardware-default-refund-v1", "hardware-delivery-refund-v1"],
   "hardware-default-notice-v1": ["behaviors-v1"],

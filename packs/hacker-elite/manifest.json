@@ -136,6 +136,7 @@
     "hardware-slot-select-v1",
     "hardware-driver-slot-v1",
     "hardware-default-driver-v1",
+    "hardware-driver-select-v1",
     "hardware-default-notice-v1",
     "hardware-notice-sender-v1",
     "hardware-default-refund-v1",

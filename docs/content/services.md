@@ -493,16 +493,19 @@ Earlier providers using `hardware-driver-placement-v1` call
 failed placement rolls back the whole pending world update so the queued order
 can retry when space is available.
 
-With `hardware-default-driver-v1`, a delivery provider can use
-`host.default_security_driver()` in place of `host.security_driver(...)`.
-Both calls require a completed security installation and stage one file.
-The host calls the selected [driver descriptor](../../packs/hacker-elite/src/game/hardware/security_driver.lua)
-for that default request and for older delivery providers that leave driver
-selection to the host. The stateless descriptor requires
-`hardware-default-driver-v1`. Its `describe(kind)` export receives
-the saved order's security kind (1 for self-destruct, 2 for motion sensor),
-calls `host.driver(title, size, version)` once and returns nil. The bundled
-descriptor supplies the stock 1 Gq version 1.0 files.
+With `hardware-driver-select-v1`, a delivery provider can use
+`host.select_security_driver(rule)` in place of `host.security_driver(...)`
+after completing with `security`. The descriptor may belong to the delivery
+rule's owner or selected provider's pack. The bundled delivery chooses
+[`hardware.security-driver`](../../packs/hacker-elite/src/game/hardware/security_driver.lua).
+Earlier delivery providers can request that rule with
+`host.default_security_driver()` under `hardware-default-driver-v1`.
+The host also uses it for older delivery providers that omit driver selection.
+
+Descriptors require `hardware-default-driver-v1` and export stateless
+`describe(kind) -> nil`. The host passes the saved order's security kind.
+The rule calls `host.driver(title, size, version)` once. The bundled descriptor
+supplies the stock 1 Gq version 1.0 files.
 
 Immediately before insertion, the placement rule chooses the memory position
 using the bank left by earlier deliveries.

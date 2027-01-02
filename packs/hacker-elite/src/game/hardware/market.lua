@@ -68,7 +68,7 @@ local function deliver(category, amount, cpus, cpu_limit, memory, memory_limit, 
         host.select_hardware_refund("hardware.delivery-refund")
     elseif category == "security" then
         host.complete("security", 0, proximity)
-        host.default_security_driver()
+        host.select_security_driver("hardware.security-driver")
         host.select_driver_placement("hardware.driver-slot", false)
     else
         host.complete(category, 0, proximity)

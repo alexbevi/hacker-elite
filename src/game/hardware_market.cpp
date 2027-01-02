@@ -121,9 +121,10 @@ constexpr char defaultSecurityDriverFeature[] = "hardware-default-driver-v1";
 constexpr char defaultRefundFeature[] = "hardware-default-refund-v1";
 constexpr std::string_view defaultRefundTarget = "hacker-elite:hardware.delivery-refund";
 
-FileData defaultSecurityDriver(const ContentSet &content, GatewaySecurityDevice device,
-                               const ScriptCancellation &cancellation) {
-    constexpr std::string_view target = "hacker-elite:hardware.security-driver";
+constexpr std::string_view defaultSecurityDriverRule = "hacker-elite:hardware.security-driver";
+
+FileData describeSecurityDriver(const ContentSet &content, std::string_view target, GatewaySecurityDevice device,
+                                const ScriptCancellation &cancellation) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto describe = exports.find("describe");
@@ -132,19 +133,15 @@ FileData defaultSecurityDriver(const ContentSet &content, GatewaySecurityDevice 
             describe->second.arguments == std::vector{Kind::Integer} && describe->second.result == Kind::Nil);
 
     std::optional<FileData> driver;
-    bool running = false;
-    auto rule = content.activate(target, {
+    const std::array<ScriptValue, 1> args{std::int64_t(device)};
+    invokeCheckedPackFlow(content, target, "describe", {
         {"driver", {Kind::String, Kind::Integer, Kind::Number}, Kind::Nil, [&](auto args) -> ScriptValue {
-            require(running && !driver);
+            require(!driver);
             driver = securityDriver(std::get<std::string>(args[0]), std::get<std::int64_t>(args[1]),
                                     std::get<double>(args[2]));
             return {};
         }},
-    });
-    const std::array<ScriptValue, 1> args{std::int64_t(device)};
-    running = true;
-    (void)rule->invoke("describe", args, cancellation);
-    running = false;
+    }, cancellation, args);
     require(driver.has_value());
     return std::move(*driver);
 }
@@ -335,6 +332,7 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
     const bool warning = isHardwareWarningEvent(event);
     const auto limits = warning ? Capacity{} : capacity(resources, state.gateway);
     const auto selected = content.behavior(target);
+    const auto owner = target.substr(0, target.find(':'));
     const bool scriptedRefund = selected.requirements.contains("hardware-delivery-refund-v1");
     const bool scriptedDriver = selected.requirements.contains("hardware-delivery-driver-v1");
     const bool scriptedPlacement = selected.requirements.contains("hardware-driver-placement-v1");
@@ -407,7 +405,6 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
             return {};
         };
         if (selected.requirements.contains("hardware-refund-select-v1")) {
-            const auto owner = target.substr(0, target.find(':'));
             hosts.push_back(packRuleOperation("select_hardware_refund", Kind::Nil, owner, selected,
                 "Unavailable hardware refund rule", selectRefund));
         } else if (selected.requirements.contains(defaultRefundFeature)) {
@@ -428,7 +425,6 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
             requireDriverPlacement = required;
         };
         if (selected.requirements.contains("hardware-slot-select-v1")) {
-            const auto owner = target.substr(0, target.find(':'));
             hosts.push_back({"select_driver_placement", {Kind::String, Kind::Boolean}, Kind::Nil,
                 [&, owner, requirePlacement](auto args) -> ScriptValue {
                     auto rule = requirePackBehavior(std::get<std::string>(args[0]), owner, selected.provider,
@@ -443,11 +439,17 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
                 return {};
             }});
         }
-        if (selected.requirements.contains(defaultSecurityDriverFeature)) {
-            hosts.push_back({"default_security_driver", {}, Kind::Nil, [&](auto) -> ScriptValue {
-                require(running && delivery && delivery->action == "security" && !_driver);
-                _driver = defaultSecurityDriver(content, static_cast<GatewaySecurityDevice>(order.amount), cancellation);
-                return {};
+        const auto selectDriver = [&](std::string_view rule) -> ScriptValue {
+            require(running && delivery && delivery->action == "security" && !_driver);
+            _driver = describeSecurityDriver(content, rule, static_cast<GatewaySecurityDevice>(order.amount), cancellation);
+            return {};
+        };
+        if (selected.requirements.contains("hardware-driver-select-v1")) {
+            hosts.push_back(packRuleOperation("select_security_driver", Kind::Nil, owner, selected,
+                "Unavailable hardware driver descriptor", selectDriver));
+        } else if (selected.requirements.contains(defaultSecurityDriverFeature)) {
+            hosts.push_back({"default_security_driver", {}, Kind::Nil, [selectDriver](auto) {
+                return selectDriver(defaultSecurityDriverRule);
             }});
         }
     }
@@ -474,7 +476,8 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
     } else if (action == "security") {
         require(order.kind == HardwareKind::Security && hasSecuritySlot(gateway, limits));
         if (!scriptedDriver) {
-            _driver = defaultSecurityDriver(content, static_cast<GatewaySecurityDevice>(order.amount), cancellation);
+            _driver = describeSecurityDriver(content, defaultSecurityDriverRule,
+                                             static_cast<GatewaySecurityDevice>(order.amount), cancellation);
         }
         require(_driver.has_value() && (!scriptedPlacement || requireDriverPlacement.has_value()));
         _requiresDriverPlacement = requireDriverPlacement.value_or(false);

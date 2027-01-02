@@ -301,7 +301,9 @@ end}}
     refund_selection = '        host.select_hardware_refund("hardware.delivery-refund")\n'
     assert stock_market.count(refund_selection) == 1
     stock_market = stock_market.replace(refund_selection, "")
-    stock_market = stock_market.replace("        host.default_security_driver()\n", "")
+    driver_selection = 'host.select_security_driver("hardware.security-driver")'
+    assert stock_market.count(driver_selection) == 1
+    stock_market = stock_market.replace(f"        {driver_selection}\n", "")
     slot_selection = 'host.select_driver_placement("hardware.driver-slot", false)'
     assert stock_market.count(slot_selection) == 1
     stock_market = stock_market.replace(f"        {slot_selection}\n", "")
@@ -323,6 +325,7 @@ end}}
     assert source.count(slot_selection) == 1
     (required_driver / "scripts/market.lua").write_text(
         source.replace(scheduling, legacy_schedule)
+        .replace(driver_selection, "host.default_security_driver()")
         .replace(slot_selection, "host.require_driver_placement(true)"), encoding="utf-8")
     legacy = root / "legacy-order"
     older = gameplay_pack(legacy)
@@ -717,6 +720,22 @@ return {describe = function(kind)
     return nil
 end}
 """, encoding="utf-8")
+    for name, descriptor in (
+        ("hardware-selected-driver-descriptor", "org.example.flow:descriptor"),
+        ("hardware-foreign-driver-descriptor", "org.example.unrelated:descriptor"),
+    ):
+        pack = root / name
+        shutil.copytree(root / "hardware-default-driver-delivery-with-descriptor", pack)
+        path = pack / "manifest.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest["requires"].append("hardware-driver-select-v1")
+        del manifest["replacements"]["hacker-elite:hardware.security-driver"]
+        write_json(path, manifest)
+        script = behavior_script(pack, "delivery")
+        source = script.read_text(encoding="utf-8")
+        old = "host.default_security_driver()"
+        assert source.count(old) == 1
+        script.write_text(source.replace(old, f"host.select_security_driver({json.dumps(descriptor)})"), encoding="utf-8")
     invalid_identity = root / "hardware-duplicate-identity"
     shutil.copytree(root / "hardware-driver-delivery", invalid_identity)
     last_slot = '''

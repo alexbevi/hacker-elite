@@ -110,9 +110,20 @@ local function run()
            check_default_drivers(legacy, full, "Gateway_Nuke", "Motion_Sensor", 1, 1.0))
   end
   local function check_selected_descriptor(pack)
-    return check_default_drivers(pack .. "-with-descriptor", false, "Selected_Release", "Selected_Sensor", 2, 1.5)
+    return check_default_drivers(pack, false, "Selected_Release", "Selected_Sensor", 2, 1.5)
   end
-  assert(check_selected_descriptor(defaults) == check_selected_descriptor(legacy))
+  local described = check_selected_descriptor(defaults .. "-with-descriptor")
+  assert(described == check_selected_descriptor(legacy .. "-with-descriptor"))
+  assert(described == check_selected_descriptor("hardware-selected-driver-descriptor"))
+  host.reopen_delivery()
+  assert(host.driver_count("Selected_Release", 2, 1.5) == 1)
+  assert(host.driver_count("Selected_Sensor", 2, 1.5) == 1)
+
+  host.restore("hardware-foreign-driver-descriptor")
+  warn()
+  host.at(install + 1)
+  local before_foreign = host.record()
+  assert(not host.dispatch() and host.record() == before_foreign and host.saved() == saved)
 
   local function check_drivers(full)
     host.restore("hardware-driver-delivery")
