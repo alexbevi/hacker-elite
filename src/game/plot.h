@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_state.h"
+#include <functional>
 #include <memory>
 
 namespace HackerElite {
 class BehaviorInstance;
 struct CompanyWorldSource;
+struct ResolvedBehavior;
+struct ScriptHostFunction;
 inline constexpr std::string_view plotSceneTarget = "hacker-elite:world.plot-scene";
 SessionState prepareOpeningPlot(const ContentSet &content, const SessionState &state,
                                 std::string_view rule, ScriptCancellation cancellation = {});
@@ -31,21 +34,11 @@ struct PlotEffects {
     std::vector<PlotMailDelivery> personalMailDeliveries;
     void merge(const PlotEffects &other);
 };
-struct PreparedPlotScene {
-    PlotEffects effects;
-    bool queueChanged;
-    bool hostsAdded;
-};
-PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
-                                  PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation,
-                                  std::string_view rule = plotSceneTarget);
-struct PlotCompletionAdmission {
-    std::string_view choice = "default";
-    std::string_view owner = "hacker-elite";
-    std::string_view provider;
-};
-PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared,
-                              const ScriptCancellation &cancellation, PlotCompletionAdmission admission = {});
+using PlotScenePublisher = std::function<void(const PlotEffects &, bool hostsAdded)>;
+std::function<bool()> bindPlotSceneEvent(std::string_view effect, std::vector<ScriptHostFunction> &actions,
+    const ContentSet &content, SessionState &candidate, WorldSchedule &schedule, const WorldEvent &event,
+    const ResolvedBehavior &handler, const CompanyWorldSource &source, ScriptCancellation cancellation,
+    PlotScenePublisher publish);
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                          PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 bool hasPlotReply(const ContentSet &content);

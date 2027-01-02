@@ -2862,9 +2862,24 @@ PlotProgramResult runPlotProgram(const ContentSet &content, SessionState &candid
     return {.ran = true, .launchAttempted = result->launched, .tracerInstalled = result->tracerInstalled,
             .revelationReleases = result->effects.revelationReleases};
 }
+namespace {
+constexpr std::string_view plotCompletionTarget = "hacker-elite:world.plot-scene-completion";
+
+struct PreparedPlotScene {
+    PlotEffects effects;
+    bool queueChanged;
+    bool hostsAdded;
+};
+
+struct PlotCompletionAdmission {
+    std::string_view choice = "default";
+    std::string_view owner = "hacker-elite";
+    std::string_view provider;
+};
+
 PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,
                                   PlotScene scene, const CompanyWorldSource &source, ScriptCancellation cancellation,
-                                  std::string_view rule) {
+                                  std::string_view rule = plotSceneTarget) {
     const auto selected = content.behavior(rule);
     const auto &exports = selected.declaration.exports;
     using enum ScriptKind;
@@ -2948,11 +2963,11 @@ PreparedPlotScene preparePlotScene(const ContentSet &content, SessionState &cand
 }
 
 PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule, PreparedPlotScene prepared,
-                              const ScriptCancellation &cancellation, PlotCompletionAdmission admission) {
+                              const ScriptCancellation &cancellation, PlotCompletionAdmission admission = {},
+                              std::string_view target = plotCompletionTarget) {
     std::string choice, provider;
     if (admission.choice == "default") {
         using enum ScriptKind;
-        constexpr auto target = "hacker-elite:world.plot-scene-completion";
         const auto selected = content.behavior(target);
         const auto &exports = selected.declaration.exports;
         const auto select = exports.find("select");
@@ -2964,7 +2979,7 @@ PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule
         const std::array<ScriptValue, 1> args{prepared.queueChanged};
         choice = std::get<std::string>(rule->invoke("select", args, cancellation));
         provider = selected.provider;
-        admission = {choice, "hacker-elite", provider};
+        admission = {choice, target.substr(0, target.find(':')), provider};
     }
     if (admission.choice == "selected") {
         selectPlotSceneDispatch(content, schedule, cancellation);
@@ -2976,6 +2991,130 @@ PlotEffects completePlotScene(const ContentSet &content, WorldSchedule &schedule
         require(!prepared.queueChanged, "Plot scene queued effects require admission");
     }
     return std::move(prepared.effects);
+}
+
+class PlotSceneDispatch {
+public:
+    PlotSceneDispatch(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule, const WorldEvent &event,
+                      const CompanyWorldSource &source, ScriptCancellation cancellation, PlotScenePublisher publish)
+        : _content(content), _candidate(candidate), _schedule(schedule), _scene(savedScene(event)),
+          _owner(event.pack.owner), _source(source), _cancellation(std::move(cancellation)), _publish(std::move(publish)) {}
+
+    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
+        using enum ScriptKind;
+        actions.push_back({"plot_act", {}, Integer, [this](auto) { return std::int64_t(_scene.act); }});
+        actions.push_back({"plot_scene", {}, Integer, [this](auto) { return std::int64_t(_scene.scene); }});
+        if (handler.requirements.contains("plot-event-admission-v1")) {
+            actions.push_back(packRuleOperation("select_plot_scene", Boolean, _owner, handler,
+                "Unavailable plot scene rule", [this](std::string_view rule) {
+                    prepare(rule);
+                    return _prepared->queueChanged;
+                }));
+            actions.push_back({"complete_plot_scene", {String}, Nil, [this, provider = handler.provider](auto args) {
+                return complete({std::get<std::string>(args[0]), _owner, provider});
+            }});
+            actions.push_back(packRuleOperation("complete_plot_scene_with_policy", Nil, _owner, handler,
+                "Unavailable plot completion policy", [this](std::string_view policy) {
+                    return complete({}, policy);
+                }));
+            return;
+        }
+
+        const ScriptHostFunction completion{"complete_plot_scene", {}, Nil, [this](auto) { return complete(); }};
+        if (handler.requirements.contains("pack-plot-scene-rule-v1")) {
+            actions.push_back(packRuleOperation("select_plot_scene", Nil, _owner, handler,
+                "Unavailable plot scene rule", [this](std::string_view rule) { return prepare(rule); }));
+            actions.push_back(completion);
+            return;
+        }
+
+        actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [this, completion](auto args) {
+            checkIdentity(args);
+            return playLegacy(completion);
+        }});
+        actions.push_back({"apply", {}, Nil, [this, completion](auto) { return playLegacy(completion); }});
+        if (handler.requirements.contains("plot-scene-effects-v1")) {
+            actions.push_back({"prepare_plot_scene", {Integer, Integer}, Nil, [this](auto args) {
+                checkIdentity(args);
+                return prepare(legacyRule());
+            }});
+            actions.push_back(completion);
+        }
+    }
+
+    bool applied() const {
+        if (_prepared) throw ScriptError(ScriptFailure::Runtime, "Prepared plot scene was not completed");
+        return _applied;
+    }
+
+private:
+    static PlotScene savedScene(const WorldEvent &event) {
+        const auto captured = event.plotScene();
+        if (!captured) throw std::runtime_error("Plot dispatch requires a saved scene");
+        return *captured;
+    }
+
+    void checkIdentity(std::span<const ScriptValue> args) const {
+        if (std::get<std::int64_t>(args[0]) != _scene.act || std::get<std::int64_t>(args[1]) != _scene.scene)
+            throw std::runtime_error("Plot dispatch requires the saved act and scene");
+    }
+
+    std::string legacyRule() const {
+        std::array<std::string, 1> selection;
+        const std::array<ScriptValue, 2> args{std::int64_t(_scene.act), std::int64_t(_scene.scene)};
+        selectPackPolicyTargets(_content, "hacker-elite:world.plot-scene-compatibility",
+                                "plot-scene-rule-selector-v1", selection, _cancellation, args);
+        return std::move(selection.front());
+    }
+
+    ScriptValue prepare(std::string_view rule) {
+        if (_applied || _prepared) throw std::runtime_error("Duplicate pack event effect");
+        _prepared.emplace(preparePlotScene(_content, _candidate, _schedule, _scene, _source, _cancellation, rule));
+        return {};
+    }
+
+    ScriptValue complete(PlotCompletionAdmission admission = {}, std::string_view policy = plotCompletionTarget) {
+        if (!_prepared) throw std::runtime_error("Plot scene completion requires a prepared scene");
+        auto effects = completePlotScene(_content, _schedule, std::move(*_prepared), _cancellation, admission, policy);
+        _publish(effects, _prepared->hostsAdded);
+        _prepared.reset();
+        _applied = true;
+        return {};
+    }
+
+    ScriptValue playLegacy(const ScriptHostFunction &completion) {
+        invokeCheckedPackEffect(_content, "hacker-elite:world.plot-scene-legacy-dispatch",
+                                "legacy-plot-scene-dispatch-v1", {
+            {"prepare_plot_scene", {}, ScriptKind::Nil, [this](auto) { return prepare(legacyRule()); }},
+            completion,
+        }, _cancellation);
+        if (!_applied) throw std::runtime_error("Legacy plot scene omitted its effect");
+        return {};
+    }
+
+    const ContentSet &_content;
+    SessionState &_candidate;
+    WorldSchedule &_schedule;
+    const PlotScene _scene;
+    const std::string &_owner;
+    const CompanyWorldSource &_source;
+    ScriptCancellation _cancellation;
+    PlotScenePublisher _publish;
+    std::optional<PreparedPlotScene> _prepared;
+    bool _applied = false;
+};
+
+} // namespace
+
+std::function<bool()> bindPlotSceneEvent(std::string_view effect, std::vector<ScriptHostFunction> &actions,
+    const ContentSet &content, SessionState &candidate, WorldSchedule &schedule, const WorldEvent &event,
+    const ResolvedBehavior &handler, const CompanyWorldSource &source, ScriptCancellation cancellation,
+    PlotScenePublisher publish) {
+    if (effect != "plot-scene") return {};
+    auto scene = std::make_shared<PlotSceneDispatch>(content, candidate, schedule, event, source,
+                                                    std::move(cancellation), std::move(publish));
+    scene->bind(actions, handler);
+    return [scene = std::move(scene)] { return scene->applied(); };
 }
 
 PlotEffects runPlotScene(const ContentSet &content, SessionState &candidate, WorldSchedule &schedule,

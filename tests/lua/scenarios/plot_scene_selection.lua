@@ -123,6 +123,27 @@ local function handler_admission()
   return nil
 end
 
+local function handler_completion()
+  host.restore("scene-admission-authored", "")
+  assert(host.dispatch())
+  local deadline = host.deadline(9, 2, false)
+  local admitted = host.sequence(9, 2, false)
+  local deferred = host.sequence(2, 3, true)
+  assert(deadline > 0 and admitted > deferred and deferred > 0)
+  host.remember()
+
+  host.restore("scene-completion-authored", "")
+  assert(host.dispatch() and host.count() == 1 and host.headline() == "Observatory opens")
+  assert(host.deadline(9, 2, false) == deadline and host.deadline(2, 3, true) == deadline)
+  assert(host.sequence(9, 2, false) == admitted and host.sequence(2, 3, true) == deferred)
+  assert(host.same_rng() and host.storage_unchanged())
+
+  host.restore("scene-completion-foreign", "")
+  host.remember()
+  assert(not host.dispatch() and host.unchanged() and host.same_rng() and host.storage_unchanged())
+  return nil
+end
+
 local function compatibility()
   for _, fixture in ipairs({"compat-scene-apply", "compat-scene-immediate", "compat-scene-staged"}) do
     host.restore(fixture, "")
@@ -225,6 +246,7 @@ return {
   execution = execution,
   admission = admission,
   handler_admission = handler_admission,
+  handler_completion = handler_completion,
   compatibility = compatibility,
   shared_completion = function() return completion("scene-admission-default") end,
   legacy_completion = function() return completion("compat-scene-staged") end,

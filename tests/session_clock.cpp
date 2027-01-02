@@ -83,6 +83,7 @@ void runSelectedScene(const fs::path &root, const fs::path &base, const fs::path
                         variant == "compat-scene-error" || variant == "compat-scene-flow-error" ||
                         variant == "scene-admission-selected" ||
                         variant == "scene-admission-authored" || variant == "scene-admission-foreign" ||
+                        variant == "scene-completion-authored" || variant == "scene-completion-foreign" ||
                         variant == "scene-admission-missing" || variant == "scene-admission-default", "Unknown scene fixture");
             const auto &admission = std::get<std::string>(args[1]);
             require(admission.empty() || admission == "selected-admission" || admission == "selected-admission-error" ||
@@ -734,6 +735,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "execution");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "admission");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "handler_admission");
+        runSelectedScene(root, base, sceneHome, data, sceneProfile, "handler_completion");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "compatibility");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "shared_completion");
         runSelectedScene(root, base, sceneHome, data, sceneProfile, "legacy_completion");

@@ -11,7 +11,7 @@ end
 
 local function run(queue_changed)
   host.expect_string_flag_result("select_plot_scene", "hacker-elite:world.plot-scene", queue_changed)
-  host.expect_string("complete_plot_scene", "default")
+  host.expect_string("complete_plot_scene_with_policy", "world.plot-scene-completion")
   host.dispatch('{"act":1,"scene":2}', 100, 101)
   return nil
 end

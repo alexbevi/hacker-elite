@@ -39,9 +39,7 @@
 #include <map>
 #include <span>
 #include <stdexcept>
-#include <type_traits>
 #include <utility>
-#include <variant>
 
 namespace HackerElite {
 namespace {
@@ -764,7 +762,6 @@ private:
     class NpcUptakeEvent;
     class NpcAttemptEvent;
     class GatewaySeizureEvent;
-    class PlotSceneEvent;
     class OneShotEvent;
     static WorldSchedule detachSchedule(SessionState &candidate);
     void dispatchEvent(const WorldEvent &event);
@@ -1389,120 +1386,6 @@ void SessionSecurity::ScheduledDispatch::GatewaySeizureEvent::captureDisavowal(s
     candidate.obituary = captureObituary(content, candidate, std::move(reason), security._cancellation);
 }
 
-class SessionSecurity::ScheduledDispatch::PlotSceneEvent {
-public:
-    PlotSceneEvent(ScheduledDispatch &dispatch, const WorldEvent &event)
-        : _dispatch(dispatch), _scene(savedScene(event)), _owner(event.pack.owner) {}
-
-    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
-        using enum ScriptKind;
-        actions.push_back({"plot_act", {}, Integer, [this](auto) { return std::int64_t(_scene.act); }});
-        actions.push_back({"plot_scene", {}, Integer, [this](auto) { return std::int64_t(_scene.scene); }});
-        if (handler.requirements.contains("plot-event-admission-v1")) {
-            actions.push_back(packRuleOperation("select_plot_scene", Boolean, _owner, handler,
-                "Unavailable plot scene rule", [this](std::string_view rule) {
-                    prepare(rule);
-                    return _prepared->queueChanged;
-                }));
-            actions.push_back({"complete_plot_scene", {String}, Nil, [this, provider = handler.provider](auto args) {
-                return complete({std::get<std::string>(args[0]), _owner, provider});
-            }});
-            return;
-        }
-
-        const ScriptHostFunction completion{"complete_plot_scene", {}, Nil, [this](auto) { return complete(); }};
-        if (handler.requirements.contains("pack-plot-scene-rule-v1")) {
-            actions.push_back(packRuleOperation("select_plot_scene", Nil, _owner, handler,
-                "Unavailable plot scene rule", [this](std::string_view rule) { return prepare(rule); }));
-            actions.push_back(completion);
-            return;
-        }
-
-        actions.push_back({"run_plot_scene", {Integer, Integer}, Nil, [this, completion](auto args) {
-            checkIdentity(args);
-            return playLegacy(completion);
-        }});
-        actions.push_back({"apply", {}, Nil, [this, completion](auto) { return playLegacy(completion); }});
-        if (handler.requirements.contains("plot-scene-effects-v1")) {
-            actions.push_back({"prepare_plot_scene", {Integer, Integer}, Nil, [this](auto args) {
-                checkIdentity(args);
-                return prepare(legacyRule());
-            }});
-            actions.push_back(completion);
-        }
-    }
-
-    void checkPrepared() const {
-        if (_prepared) throw ScriptError(ScriptFailure::Runtime, "Prepared plot scene was not completed");
-    }
-
-    void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
-
-private:
-    static PlotScene savedScene(const WorldEvent &event) {
-        const auto captured = event.plotScene();
-        if (!captured) throw std::runtime_error("Plot dispatch requires a saved scene");
-        return *captured;
-    }
-
-    void checkIdentity(std::span<const ScriptValue> args) const {
-        if (std::get<std::int64_t>(args[0]) != _scene.act || std::get<std::int64_t>(args[1]) != _scene.scene)
-            throw std::runtime_error("Plot dispatch requires the saved act and scene");
-    }
-
-    std::string legacyRule() const {
-        const auto &security = _dispatch._security;
-        const std::array<ScriptValue, 2> args{std::int64_t(_scene.act), std::int64_t(_scene.scene)};
-        return selectEventRule(*security._content, "hacker-elite:world.plot-scene-compatibility",
-                               "plot-scene-rule-selector-v1", security._cancellation, args);
-    }
-
-    ScriptValue prepare(std::string_view rule) {
-        if (_applied || _prepared) throw std::runtime_error("Duplicate pack event effect");
-        const auto &security = _dispatch._security;
-        _prepared.emplace(preparePlotScene(*security._content, _dispatch._after, _dispatch._schedule, _scene,
-                                           _dispatch._source, security._cancellation, rule));
-        return {};
-    }
-
-    PreparedPlotScene &preparedScene() {
-        if (!_prepared) throw std::runtime_error("Plot scene completion requires a prepared scene");
-        return *_prepared;
-    }
-
-    ScriptValue complete(PlotCompletionAdmission admission = {}) {
-        const auto &security = _dispatch._security;
-        auto &scene = preparedScene();
-        return publish(completePlotScene(*security._content, _dispatch._schedule, std::move(scene),
-                                         security._cancellation, admission));
-    }
-
-    ScriptValue publish(const PlotEffects &effects) {
-        _dispatch._effects.plot.merge(effects);
-        _dispatch._effects.generated |= _prepared->hostsAdded;
-        _prepared.reset();
-        _applied = true;
-        return {};
-    }
-
-    ScriptValue playLegacy(const ScriptHostFunction &completion) {
-        const auto &security = _dispatch._security;
-        invokeCheckedPackEffect(*security._content, "hacker-elite:world.plot-scene-legacy-dispatch",
-                                "legacy-plot-scene-dispatch-v1", {
-            {"prepare_plot_scene", {}, ScriptKind::Nil, [this](auto) { return prepare(legacyRule()); }},
-            completion,
-        }, security._cancellation);
-        if (!_applied) throw std::runtime_error("Legacy plot scene omitted its effect");
-        return {};
-    }
-
-    ScheduledDispatch &_dispatch;
-    const PlotScene _scene;
-    const std::string &_owner;
-    std::optional<PreparedPlotScene> _prepared;
-    bool _applied = false;
-};
-
 class SessionSecurity::ScheduledDispatch::OneShotEvent {
 public:
     bool bind(std::string_view effect, ScheduledDispatch &dispatch, const WorldEvent &event,
@@ -1511,11 +1394,9 @@ public:
             const auto &security = dispatch._security;
             _applied = bindHardwareDeliveryEvent(actions, *security._content, dispatch._after, event,
                                                  security._resources, security._cancellation, handler, target);
-        } else if (effect == "plot-scene")
-            _binding.emplace<PlotSceneEvent>(dispatch, event).bind(actions, handler);
-        else if (effect == "gateway-seizure")
-            _binding.emplace<GatewaySeizureEvent>(dispatch, event).bind(actions, handler, target, event.pack.owner);
-        else {
+        } else if (effect == "gateway-seizure") {
+            _seizure.emplace(dispatch, event).bind(actions, handler, target, event.pack.owner);
+        } else {
             const auto &security = dispatch._security;
             _applied = bindPersonLegalEvent(effect, actions, *security._content, dispatch._after, dispatch._source,
                                            event, handler, dispatch._effects.legal, security._cancellation);
@@ -1525,26 +1406,31 @@ public:
             if (!_applied)
                 _applied = bindBankRobberyEvent(effect, actions, *security._content, dispatch._after,
                                                event, handler, security._cancellation);
+            if (!_applied)
+                _applied = bindPlotSceneEvent(effect, actions, *security._content, dispatch._after, dispatch._schedule,
+                    event, handler, dispatch._source, security._cancellation,
+                    [&dispatch](const PlotEffects &plot, bool hostsAdded) {
+                        dispatch._effects.plot.merge(plot);
+                        dispatch._effects.generated |= hostsAdded;
+                    });
             return bool(_applied);
         }
         return true;
     }
 
-    void checkPrepared() const {
-        if (const auto *plot = std::get_if<PlotSceneEvent>(&_binding)) plot->checkPrepared();
+    void checkPrepared() {
+        if (_applied) _appliedResult = _applied();
     }
 
     void finish(std::optional<std::uint32_t> successor) const {
-        if (_applied) requireConsumedEffect(_applied(), successor);
-        std::visit([successor](const auto &effect) {
-            using Effect = std::decay_t<decltype(effect)>;
-            if constexpr (!std::is_same_v<Effect, std::monostate>) effect.finish(successor);
-        }, _binding);
+        if (_appliedResult) requireConsumedEffect(*_appliedResult, successor);
+        if (_seizure) _seizure->finish(successor);
     }
 
 private:
-    std::variant<std::monostate, PlotSceneEvent, GatewaySeizureEvent> _binding;
+    std::optional<GatewaySeizureEvent> _seizure;
     std::function<bool()> _applied;
+    std::optional<bool> _appliedResult;
 };
 
 void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {

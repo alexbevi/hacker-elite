@@ -6,7 +6,7 @@ end
 
 local function dispatch()
   host.select_plot_scene("hacker-elite:world.plot-scene")
-  host.complete_plot_scene("default")
+  host.complete_plot_scene_with_policy("world.plot-scene-completion")
   return nil
 end
 

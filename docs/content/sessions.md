@@ -385,13 +385,14 @@ prepared scene added to the queue. Complete the scene once with
 admission policy, or specify a stateless `plot-scene-admission-v1` behavior
 with the `admits(act, scene) -> boolean` export from the event owner or
 selected handler's pack. Pass an empty string to keep the current placement
-when the scene did not add to the queue. The bundled handler passes
-`"default"` to use the shared
-[completion policy](../../packs/hacker-elite/src/game/campaign/plot_scene_completion.lua).
-It requires `plot-scene-completion-v1` and exports the stateless
-`select(queue_changed) -> string`. Its result can be `"selected"`, a rule ID
-from Hacker Elite or the completion provider's pack, or an empty string
-when the queue did not change. The bundled policy requests the session's
+when the scene did not add to the queue. Pass `"default"` for the shared
+[completion policy](../../packs/hacker-elite/src/game/campaign/plot_scene_completion.lua),
+or call `host.complete_plot_scene_with_policy(rule)` to select a completion
+rule from the event owner or handler provider. The bundled handler selects
+`world.plot-scene-completion`. A completion rule requires `plot-scene-completion-v1`
+and exports stateless `select(queue_changed) -> string`. Its result can be
+`"selected"`, an admission rule ID from the completion rule's owner or provider,
+or an empty string when the queue did not change. The bundled policy requests the session's
 admission rule when the queue changed. Admission evaluates the queued
 campaign scenes and preserves their dates and sequences. On restore, the
 session's admission policy evaluates the saved queue again. A rejected

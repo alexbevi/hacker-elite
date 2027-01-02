@@ -352,12 +352,17 @@ end}
         "scene-admission-foreign": "unrelated:admission",
         "scene-admission-missing": "",
     }
+    completion_handlers = {
+        "scene-completion-authored": "org.example.scene-rules:completion",
+        "scene-completion-foreign": "unrelated:completion",
+    }
     for name, target, finish in (
         ("selected-scene", "org.example.scene-rules:scene", "return nil"),
         ("selected-scene-error", "org.example.scene-rules:scene", 'error("scene-private-failure")'),
         ("selected-scene-foreign", "unrelated:scene", "return nil"),
         *((name, "org.example.scene-rules:scene", "return nil") for name in compatibility_handlers),
         *((name, "org.example.scene-rules:scene", "return nil") for name in admission_handlers),
+        *((name, "org.example.scene-rules:scene", "return nil") for name in completion_handlers),
     ):
         pack = root / name
         manifest = gameplay_pack(pack)
@@ -378,13 +383,19 @@ end}
             },
         }
         manifest["behaviors"]["event"].pop("event_effect", None)
-        if name in admission_handlers:
+        if name in admission_handlers or name in completion_handlers:
             manifest["requires"].extend(["plot-event-admission-v1", "plot-scene-admission-v1"])
             manifest["behaviors"]["admission"] = dict(
                 model["behaviors"]["world.plot-scene-admission"], script="scripts/admission.lua")
             (pack / "scripts/admission.lua").write_text(
                 'return {admits = function(act, scene) return act == 9 and scene == 2 end}',
                 encoding="utf-8")
+        if name in completion_handlers:
+            manifest["requires"].append("plot-scene-completion-v1")
+            manifest["behaviors"]["completion"] = dict(
+                model["behaviors"]["world.plot-scene-completion"], script="scripts/completion.lua")
+            (pack / "scripts/completion.lua").write_text(
+                'return {select = function(changed) return changed and "admission" or "" end}', encoding="utf-8")
         if name == "selected-scene":
             manifest["behaviors"]["events.copied-scene"] = dict(
                 manifest["behaviors"]["event"], event_effect="plot-scene")
@@ -415,6 +426,9 @@ end}
             admission = json.dumps(admission_handlers[name])
             handler = (f'local changed = host.select_plot_scene({json.dumps(target)}); '
                        f'host.complete_plot_scene(changed and {admission} or "")')
+        elif name in completion_handlers:
+            policy = json.dumps(completion_handlers[name])
+            handler = f'host.select_plot_scene({json.dumps(target)}); host.complete_plot_scene_with_policy({policy})'
         (pack / "scripts/flow.lua").write_text(
             'return {accepts = function(payload) return #payload > 0 end, '
             f'dispatch = function() {handler}; return nil end}}', encoding="utf-8")
