@@ -1922,20 +1922,31 @@ void Frontend::consumeDesktop(std::uint32_t now) {
             throw std::runtime_error("Logoff requires session storage");
         stage = "collect pending save";
         finishAutosave();
-        stage = "prepare login view";
-        auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *_shared->assets, loginViews(), now);
-        next->draw(0);
+        stage = "prepare logoff destination";
+        const auto &views = loginViews();
+        constexpr std::string_view policy = "hacker-elite:frontend-logoff-destination";
+        const auto destination = views.views().contains(policy)
+            ? std::get<std::string>(views.activateView(policy)->invoke("handle")) : "login";
+        std::unique_ptr<LoginScreen> login;
+        std::unique_ptr<FormScreen> form;
+        if (destination == "login") {
+            login = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, *_shared->assets, views, now);
+            login->draw(0);
+        } else {
+            form = prepareStandaloneForm(destination, views, now);
+        }
         stage = "capture desktop state";
         _desktop->storeState();
         stage = "save session";
         const auto result = _session.logoff(*_shared->sessions, *_shared->content);
-        stage = "publish login view";
+        stage = "publish logoff destination";
         _desktop.reset();
         _autosaveNotice.reset();
         _exitSaveFailed.reset();
         _onboardingProfile.reset();
         _registrationDraft.reset();
-        _login = std::move(next);
+        if (form) publishStandaloneForm(std::move(form));
+        else _login = std::move(login);
         persistPreference(StartupTransition::Logoff);
         servicePreferences(now);
         if (result.cleanup)

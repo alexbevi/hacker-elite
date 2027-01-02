@@ -85,7 +85,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 ContentSet::load({base, root / overlay}, &shared->data));
         return std::pair{std::move(shared), directory};
     };
-    const auto put = [&](const CatalogLoginData &shared, bool booted = true) {
+    const auto put = [&](const CatalogLoginData &shared, bool booted = true, unsigned speed = 0) {
         OnboardingProfile profile{{"Agent", "exit-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -96,7 +96,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto state =
             createSession(*shared.content, profile, loadSessionMask(*shared.content, *shared.resources, true), SessionRandom(12345));
         state.bootComplete = booted;
-        state.speed = 0;
+        state.speed = speed;
         state.account.balance = 7890;
         state.links.pop_back();
         state.draft = {"test@uplink.net", "Retained", "Exit draft", {}};
@@ -126,6 +126,44 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         e.window.windowID = target ? target : id;
         frontend.event(e, 2000);
     };
+    const auto click = [&](Frontend &frontend, const std::shared_ptr<Button> &control, std::uint32_t now) {
+        require(bool(control), "Missing logoff fixture control");
+        SDL_Event event{};
+        event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        event.button.windowID = id;
+        event.button.button = SDL_BUTTON_LEFT;
+        const auto &bounds = control->bounds;
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), bounds.x + 1.f, bounds.y + 1.f,
+                                            &event.button.x, &event.button.y));
+        frontend.event(event, now);
+    };
+    for (const bool valid : {true, false}) {
+        auto [shared, directory] = sharedData(valid ? "logoff-form" : "logoff-invalid");
+        const auto profile = put(*shared, true, 1);
+        Frontend frontend(*window, *renderer, *shared, 0);
+        open(frontend);
+        auto *desktop = frontend.desktop();
+        require(desktop && frontend.session(), "No desktop before logoff");
+        const auto before = snapshot(directory);
+        const auto state = encodeSessionRecord(*frontend.session(), *shared->content);
+        const auto generation = frontend.session()->generation;
+        click(frontend, desktop->buttons().get("hud_mainmenu"), 2000);
+        if (valid) {
+            require(frontend.menu() && frontend.menu()->form.operation() == "credits" &&
+                        !frontend.desktop() && !frontend.login() && !frontend.session(),
+                    "Logoff did not publish the selected form");
+            const auto saved = shared->sessions->load(profile, *shared->content);
+            require(saved && saved->state.generation == generation + 1,
+                    "Logoff to the selected form did not publish the save");
+            click(frontend, frontend.menu()->buttons.get("makers_exit"), 2001);
+            require(frontend.login() && !frontend.menu(), "Logoff form could not return to Login");
+        } else {
+            require(frontend.desktop() == desktop && !frontend.menu() && !frontend.login() && frontend.session() &&
+                        encodeSessionRecord(*frontend.session(), *shared->content) == state &&
+                        snapshot(directory) == before && desktop->messages().visible(),
+                    "Invalid logoff destination changed the live session or saved state");
+        }
+    }
     for (const auto trigger : {SDL_EVENT_QUIT, SDL_EVENT_WINDOW_CLOSE_REQUESTED, SDL_EVENT_KEY_DOWN}) {
         auto [shared, directory] = sharedData();
         Frontend frontend(*window, *renderer, *shared, 0);

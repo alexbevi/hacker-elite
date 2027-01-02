@@ -14,6 +14,11 @@ if __name__ == "__main__":
         root = Path(temp)
         fixtures(root, Path(base))
         scroll_images(root)
+        for name, destination in (("logoff-form", "credits"), ("logoff-invalid", "unregistered-logoff")):
+            pack = view_pack(root, "0.1.0", name, "frontend-logoff-destination")
+            (pack / "layout.lua").write_text(
+                f'return {{handle = function() return "{destination}" end}}\n', encoding="utf-8"
+            )
         for name, choice in (("save-retained-draft", "save"), ("reject-unsafe-exit", "close")):
             pack = view_pack(root, "0.1.0", name, "session-exit")
             (pack / "layout.lua").write_text(

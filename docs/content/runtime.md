@@ -2388,6 +2388,17 @@ leaves the current screen active and queues the existing exit diagnostic.
 With no published session, close needs no plan and performs no session write.
 See the [checked exit behavior](../evidence/session-exit.md#standalone-contract).
 
+### Desktop logoff
+
+On Desktop logoff, [`hacker-elite:frontend-logoff-destination`](../../packs/hacker-elite/src/app/frontend/logoff_destination.lua)
+receives `handle()` from the frontend view selection. The bundled view returns
+`"login"`. Earlier packs without the view also return to Login. A replacement
+may return an operation registered as a standalone form by the frontend.
+The frontend collects any pending autosave and prepares the destination before
+capturing the draft and writing the logoff save. It publishes the destination
+after the save succeeds. A rejected destination or failed write keeps Desktop
+and its active session available for retry.
+
 ### Session save feedback
 
 The selected [save feedback view](../../packs/hacker-elite/src/app/session_save_feedback.lua)
