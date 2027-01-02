@@ -298,7 +298,9 @@ end}}
     shutil.copyfile(Path(__file__).parent / "fixtures/rule-packs/campaign_program_launch.lua",
                     behavior_script(custom, "campaign"))
     stock_market = behavior_script(base, "hardware.market").read_text()
-    stock_market = stock_market.replace("        host.default_hardware_refund()\n", "")
+    refund_selection = '        host.select_hardware_refund("hardware.delivery-refund")\n'
+    assert stock_market.count(refund_selection) == 1
+    stock_market = stock_market.replace(refund_selection, "")
     stock_market = stock_market.replace("        host.default_security_driver()\n", "")
     stock_market = stock_market.replace("        host.require_driver_placement(false)\n", "")
     required_driver = root / "hardware-required-driver"
@@ -306,7 +308,7 @@ end}}
     required["requires"].extend([
         "hardware-market-v2", "hardware-order-effects-v1", "hardware-delivery-refund-v1",
         "hardware-delivery-driver-v1", "hardware-default-driver-v1", "hardware-driver-placement-v1",
-        "hardware-default-refund-v1",
+        "hardware-default-refund-v1", "hardware-refund-select-v1",
     ])
     required["dependencies"] = {"hacker-elite": base_manifest["version"]}
     required["behaviors"] = {"market": dict(base_manifest["behaviors"]["hardware.market"], script="scripts/market.lua")}
@@ -640,10 +642,12 @@ return {{deliver = function(kind, amount, _, _, _, _, warning, proximity)
     return nil
 end}}
 """, encoding="utf-8")
-    for name, legacy, amount in (
-        ("hardware-refund-policy", False, "paid - 1"),
-        ("hardware-refund-policy-legacy", True, "paid - 1"),
-        ("hardware-refund-policy-invalid", True, "paid + 1"),
+    for name, legacy, amount, rule in (
+        ("hardware-refund-policy", False, "paid - 1", None),
+        ("hardware-refund-policy-legacy", True, "paid - 1", None),
+        ("hardware-refund-policy-invalid", True, "paid + 1", None),
+        ("hardware-selected-refund-policy", False, "paid - 1", "org.example.flow:refund"),
+        ("hardware-foreign-refund-policy", False, "paid - 1", "org.example.unrelated:refund"),
     ):
         pack = root / name
         delivery = "hardware-legacy-refund" if legacy else "hardware-selected-delivery"
@@ -654,11 +658,17 @@ end}}
             source = script.read_text(encoding="utf-8")
             direct_refund = f"host.refund_hardware_order(host.order_price(), {refund_key})"
             assert source.count(direct_refund) == 1
-            script.write_text(source.replace(direct_refund, "host.default_hardware_refund()"), encoding="utf-8")
+            operation = "host.default_hardware_refund()"
+            if rule:
+                operation = f"host.select_hardware_refund({json.dumps(rule)})"
+            script.write_text(source.replace(direct_refund, operation), encoding="utf-8")
         target = "hardware.delivery-refund"
         manifest["requires"].append("hardware-default-refund-v1")
         manifest["behaviors"]["refund"] = dict(base_manifest["behaviors"][target], script="scripts/refund.lua")
-        manifest["replacements"][f"hacker-elite:{target}"] = "refund"
+        if rule:
+            manifest["requires"].append("hardware-refund-select-v1")
+        else:
+            manifest["replacements"][f"hacker-elite:{target}"] = "refund"
         write_json(pack / "manifest.json", manifest)
         (pack / "scripts/refund.lua").write_text(f"""
 return {{describe = function(paid)

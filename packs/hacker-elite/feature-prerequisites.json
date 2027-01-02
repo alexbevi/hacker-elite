@@ -183,6 +183,7 @@
   "gateway-warning-proximity-v1": ["behaviors-v1"],
   "hardware-default-driver-v1": ["behaviors-v1"],
   "hardware-default-refund-v1": ["behaviors-v1"],
+  "hardware-refund-select-v1": ["hardware-default-refund-v1", "hardware-delivery-refund-v1"],
   "hardware-default-notice-v1": ["behaviors-v1"],
   "hardware-notice-sender-v1": ["hardware-default-notice-v1"],
   "hardware-delivery-driver-v1": [["hardware-market-v2", "hardware-delivery-v1"]],

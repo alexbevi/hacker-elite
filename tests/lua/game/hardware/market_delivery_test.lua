@@ -80,7 +80,7 @@ end
 
 local function memory_refund_after_capacity_change()
   host.expect_string_two_integers("complete", "refund", 0, 0)
-  host.expect_call("default_hardware_refund")
+  host.expect_string("select_hardware_refund", "hardware.delivery-refund")
   host.deliver("memory", 8, 1, 3, 16, 16, false, 0)
   return nil
 end

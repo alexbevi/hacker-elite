@@ -380,15 +380,20 @@ rule may also credit a positive amount below the paid price. The description
 is a qualified catalog key readable by the delivery rule. The host stages the
 selected credit with the notice and queue consumption.
 
-With `hardware-default-refund-v1`, a delivery rule can call
-`host.default_hardware_refund()` after completing with `refund`. The
-bundled delivery and older providers without a refund operation share the
-[refund rule](../../packs/hacker-elite/src/game/hardware/delivery_refund.lua),
-`hacker-elite:hardware.delivery-refund`. It declares no state schema and
-exports `describe(paid) -> nil`. It calls
-`host.refund_hardware_order(amount, description_key)` once. The bundled
-recipe credits the full paid price. A replacement may credit a positive amount
-below that price and choose a catalog key visible to the refund provider.
+With `hardware-refund-select-v1`, a delivery rule can call
+`host.select_hardware_refund(rule)` once after completing with `refund`.
+The recipe may belong to the delivery rule's owner or the selected provider's
+pack. The bundled delivery chooses
+[`hardware.delivery-refund`](../../packs/hacker-elite/src/game/hardware/delivery_refund.lua).
+Earlier rules with `hardware-default-refund-v1` can call
+`host.default_hardware_refund()` for that recipe. Rules without a refund
+operation also use that recipe.
+
+A refund recipe requires `hardware-default-refund-v1` and exports stateless
+`describe(paid) -> nil`. It calls `host.refund_hardware_order(amount, description_key)`
+once. The bundled recipe credits the full paid price. A replacement may
+credit a positive amount below that price and choose a catalog key visible
+to the refund provider.
 
 After preparation, handlers declaring `pack-hardware-delivery-notice-v1`
 call `host.select_hardware_notice(rule)` to choose the notice recipe from

@@ -253,12 +253,14 @@ local function partial_refunds()
   host.at(install + 2)
   assert(host.dispatch() and host.balance() == balance + paid - orders and host.messages() == messages + orders * 2)
 
-  host.restore("hardware-refund-policy-invalid")
-  host.at(install + 1)
-  before = host.record()
-  assert(not host.dispatch() and host.record() == before and host.saved() == saved)
+  for _, provider in ipairs({"hardware-refund-policy-invalid", "hardware-foreign-refund-policy"}) do
+    host.restore(provider)
+    host.at(install + 1)
+    before = host.record()
+    assert(not host.dispatch() and host.record() == before and host.saved() == saved)
+  end
 
-  for _, provider in ipairs({"hardware-refund-policy", "hardware-refund-policy-legacy"}) do
+  for _, provider in ipairs({"hardware-refund-policy", "hardware-refund-policy-legacy", "hardware-selected-refund-policy"}) do
     host.restore(provider)
     host.at(install + 1)
     assert(host.dispatch() and host.pending() == 0)

@@ -138,6 +138,7 @@
     "hardware-default-notice-v1",
     "hardware-notice-sender-v1",
     "hardware-default-refund-v1",
+    "hardware-refund-select-v1",
     "pack-hardware-delivery-rule-v1",
     "pack-hardware-delivery-notice-v1",
     "hardware-delivery-selector-v1",

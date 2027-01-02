@@ -352,8 +352,8 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
         return Refund{static_cast<std::int32_t>(amount),
                       {std::string(producer), std::get<std::string>(args[1]), {}}};
     };
-    const auto describeRefund = [&] {
-        const auto policy = content.behavior(defaultRefundTarget);
+    const auto describeRefund = [&](std::string_view rule) {
+        const auto policy = content.behavior(rule);
         const auto &exports = policy.declaration.exports;
         const auto describe = exports.find("describe");
         require(policy.requirements.contains(defaultRefundFeature) && !policy.declaration.stateSchema &&
@@ -362,10 +362,10 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
                 !describe->second.optional);
         std::optional<Refund> described;
         const std::array<ScriptValue, 1> args{std::int64_t(order.price)};
-        invokeCheckedPackFlow(content, defaultRefundTarget, "describe", {
+        invokeCheckedPackFlow(content, rule, "describe", {
             {"refund_hardware_order", {Kind::Integer, Kind::String}, Kind::Nil, [&](auto args) -> ScriptValue {
                 require(!described);
-                described = refund(args, defaultRefundTarget, true);
+                described = refund(args, rule, true);
                 return {};
             }},
         }, cancellation, args);
@@ -398,12 +398,21 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
             return {};
         }});
     }
-    if (!warning && selected.requirements.contains(defaultRefundFeature)) {
-        hosts.push_back({"default_hardware_refund", {}, Kind::Nil, [&](auto) -> ScriptValue {
+    if (!warning) {
+        const auto selectRefund = [&](std::string_view rule) -> ScriptValue {
             require(running && delivery && delivery->action == "refund" && !_refund);
-            _refund = describeRefund();
+            _refund = describeRefund(rule);
             return {};
-        }});
+        };
+        if (selected.requirements.contains("hardware-refund-select-v1")) {
+            const auto owner = target.substr(0, target.find(':'));
+            hosts.push_back(packRuleOperation("select_hardware_refund", Kind::Nil, owner, selected,
+                "Unavailable hardware refund rule", selectRefund));
+        } else if (selected.requirements.contains(defaultRefundFeature)) {
+            hosts.push_back({"default_hardware_refund", {}, Kind::Nil, [selectRefund](auto) {
+                return selectRefund(defaultRefundTarget);
+            }});
+        }
     }
     if (scriptedDriver && !warning && order.kind == HardwareKind::Security) {
         hosts.push_back({"security_driver", {Kind::String, Kind::Integer, Kind::Number}, Kind::Nil, [&](auto args) -> ScriptValue {
@@ -462,7 +471,7 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
     _outcome = action == "refund" ? HardwareDeliveryOutcome::Refunded
         : warning ? HardwareDeliveryOutcome::Warning : HardwareDeliveryOutcome::Installed;
     if (_outcome == HardwareDeliveryOutcome::Refunded && !scriptedRefund && !_refund)
-        _refund = describeRefund();
+        _refund = describeRefund(defaultRefundTarget);
     require(_refund.has_value() == (_outcome == HardwareDeliveryOutcome::Refunded));
 }
 
