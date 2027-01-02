@@ -6,8 +6,8 @@ local function cases()
 end
 
 local function boot_progress_selects_the_destination()
-  assert(host.decision_three_flags(false, false, false) == "boot")
-  assert(host.decision_three_flags(false, true, false) == "boot")
+  assert(host.decision_three_flags(false, false, false) == "boot:gateway.startup")
+  assert(host.decision_three_flags(false, true, false) == "boot:gateway.startup")
   assert(host.decision_three_flags(true, true, false) == "desktop")
   assert(host.decision_three_flags(true, true, true) == "desktop")
   return nil

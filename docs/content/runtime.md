@@ -4037,9 +4037,11 @@ and [publication checks](../evidence/gateway-completion.md#selected-policy-ui-an
 The selected [session destination](../../packs/hacker-elite/src/app/session_destination.lua)
 receives `handle(boot_complete, resuming, retrying)` after a nonterminal
 session is prepared. The flags describe saved boot state, entry from Login,
-and a repeated attempt from the same checkpoint. Return `boot` for an
-unfinished session or `desktop` for a completed one. A replacement can
-return `stay` to retain Login or the connection screen and allow retry.
+and a repeated attempt from the same checkpoint. For an unfinished session,
+return `boot:<operation>` to select a registered loading sequence. The bundled
+rule selects `boot:gateway.startup`. Older rules can return `boot` for the
+same operation. Return `desktop` for a completed session or `stay` to retain
+Login or the connection screen and allow retry.
 
 The host checks destination eligibility, prepares the first frame and
 publishes the session only after the existing checkpoint and save checks.

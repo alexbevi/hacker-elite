@@ -11,13 +11,31 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import behavior_script, gameplay_pack
 from onboarding_profile import record
 from session_startup import fixtures as startup_fixtures
-from view_fixture import quicksave_feedback_pack
+from view_fixture import quicksave_feedback_pack, view_pack
 
 
 def fixtures(root, base):
     startup_fixtures(root, base)
     shutil.copytree(root / "boot-fixtures/deferred-session-destination", root / "restore-session-destination")
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/hud_header.lua", root / "hud_header.lua")
+    shutil.copyfile(Path(__file__).parent / "lua/scenarios/boot_destination.lua", root / "boot_destination.lua")
+    model = json.loads((base / "manifest.json").read_text())
+    entry = model["entry"]
+    modules = {name: base / model["view_modules"][name]["script"] for name in entry["imports"]}
+    boot = view_pack(root, model["version"], "restore-boot-route", "entry", modules=modules)
+    source = (base / entry["script"]).read_text(encoding="utf-8")
+    standard = '    ["gateway.startup"] = sequence("hacker-elite:gateway-boot"),'
+    assert source.count(standard) == 1
+    alternate = standard.replace("gateway.startup", "fixture.boot")
+    (boot / "layout.lua").write_text(source.replace(standard, f"{standard}\n{alternate}"), encoding="utf-8")
+    manifest = json.loads((boot / "manifest.json").read_text())
+    manifest["views"]["destination"] = {"script": "destination.lua", "replaces": "hacker-elite:session-destination"}
+    write_json(boot / "manifest.json", manifest)
+    (boot / "destination.lua").write_text('''return {handle = function(boot_complete, resuming, retrying)
+  assert(not boot_complete and resuming)
+  return retrying and "boot:fixture.boot" or "boot:missing.boot"
+end}
+''', encoding="utf-8")
     (root / "active/Agent.usr").write_bytes(record())
     for name, schema in [("changed", None), ("state", 7)]:
         target = root / ("restore-" + name)

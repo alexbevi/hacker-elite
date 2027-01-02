@@ -752,6 +752,29 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     snapshot(root / "active") == files, "Destination retry did not publish the saved desktop intact");
         removeAgent("RetryRoute");
     }
+    {
+        auto shared = sharedData("boot-route");
+        put(*shared, "BootRoute", true, true);
+        const auto files = snapshot(root / "active");
+        Frontend frontend(*window, *renderer, *shared, 0);
+        const auto script = Detail::readFile(root / "boot_destination.lua", maxScriptSourceBytes);
+        using enum ScriptKind;
+        ScriptProgram scenario(std::string(script.begin(), script.end()), "boot_destination.lua", {
+            {"proceed", {Integer}, Nil, [&](auto args) -> ScriptValue {
+                proceed(frontend, "BootRoute", static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+                return {};
+            }},
+            {"screen", {}, String, [&](auto) {
+                if (frontend.boot()) return std::string(frontend.boot()->operation());
+                return std::string(frontend.login() ? "login" : "");
+            }},
+            {"session", {}, Boolean, [&](auto) { return frontend.session() != nullptr; }},
+            {"save_unchanged", {}, Boolean, [&](auto) { return snapshot(root / "active") == files; }},
+        });
+        scenario.invoke("run");
+        leave(frontend, 300);
+        removeAgent("BootRoute");
+    }
     for (const auto navigation : {"custom", "failed"}) {
         auto shared = sharedData({}, "fr", true, navigation);
         put(*shared, "CustomDesktop", true, true, true);

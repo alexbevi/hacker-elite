@@ -114,15 +114,23 @@ std::string sequenceDecision(const ContentSet &content, std::unique_ptr<ScriptPr
     }
 }
 
-enum class SessionDestination { Boot, Desktop, Stay };
+struct SessionDestination {
+    enum Kind { Boot, Desktop, Stay } kind;
+    std::string operation{};
+};
 
 SessionDestination selectSessionDestination(const ContentSet &content, bool bootComplete, bool resuming, bool retrying) {
     const auto rule = content.activateView("hacker-elite:session-destination");
     const std::array<ScriptValue, 3> args{bootComplete, resuming, retrying};
     const auto choice = std::get<std::string>(rule->invoke("handle", args));
-    if (choice == "stay") return SessionDestination::Stay;
-    if (choice == "boot" && !bootComplete) return SessionDestination::Boot;
-    if (choice == "desktop" && bootComplete) return SessionDestination::Desktop;
+    if (choice == "stay") return {SessionDestination::Stay};
+    if (choice == "desktop" && bootComplete) return {SessionDestination::Desktop};
+    if (!bootComplete) {
+        if (choice == "boot") return {SessionDestination::Boot, "gateway.startup"};
+        constexpr std::string_view prefix = "boot:";
+        if (choice.starts_with(prefix) && choice.size() > prefix.size())
+            return {SessionDestination::Boot, choice.substr(prefix.size())};
+    }
     throw std::runtime_error("Invalid destination for prepared session");
 }
 
@@ -1439,7 +1447,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
         phase = "destination";
         stage = "select session destination";
         const auto destination = selectSessionDestination(*_shared->content, _opening->state()->bootComplete, resuming, retrying);
-        if (destination == SessionDestination::Stay) {
+        if (destination.kind == SessionDestination::Stay) {
             showFailure(now);
             return;
         }
@@ -1447,13 +1455,13 @@ void Frontend::enterSession(const OnboardingProfile &profile, bool retrying, std
         std::unique_ptr<LoadingSequence> boot;
         std::unique_ptr<LoadingSequenceView> view;
         stage = "prepare restored view";
-        if (destination == SessionDestination::Desktop) {
+        if (destination.kind == SessionDestination::Desktop) {
             phase = "desktop";
             desktop = prepareRestoredDesktop(*_opening, now);
         } else {
             phase = "boot";
             boot = std::make_unique<LoadingSequence>(_shared->data, *_shared->content, _shared->locale,
-                _shared->assets->fonts, _shared->localized, now, "gateway.startup", ScriptCancellation{},
+                _shared->assets->fonts, _shared->localized, now, destination.operation, ScriptCancellation{},
                 _shared->resources.get(), _shared->resourceVariant, LoadingSequenceKind::Boot);
             if (boot->takeError())
                 throw std::runtime_error("Boot could not initialize");
