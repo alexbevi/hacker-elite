@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Calculate successive company growth events and verify saved continuation."""
+"""Run the company growth scenario across two processes."""
 
-from fractions import Fraction
 import json
 import shutil
 from pathlib import Path
@@ -11,69 +10,8 @@ import tempfile
 
 from catalog_fixture import write_json
 from desktop_connection import fixtures
-from financial_world import rounded
 from gameplay_pack_fixture import gameplay_pack
 from links import scroll_images
-
-
-DAY = 86400
-MONTH = 30 * DAY
-
-
-def reference(custom, *, tied=False, storage=False):
-    seed = 12345
-
-    def draw():
-        nonlocal seed
-        seed ^= seed >> 13
-        seed ^= (seed << 21) & 0xffffffff
-        seed ^= seed >> 11
-        return (seed * 0xdeadbf03) & 0x7fffffff
-
-    def ext(value):
-        return rounded(Fraction(value), 64)
-
-    def variance(base, spread):
-        accumulator = Fraction(0)
-        for _ in range(12):
-            last = ext(accumulator + Fraction(draw(), 2**31))
-            accumulator = rounded(last, 24, -126)
-        magnitude = ext(ext(Fraction(spread, 3)) * ext(last - 6))
-        percent = max(-spread, min(spread, magnitude))
-        return int(ext(base * ext(ext(percent + 100) / 100)))
-
-    companies = [
-        dict(name="Fixture Company", size=19, growth=30, prices=[0, 0, 0, *range(11, 20)], month=1),
-        dict(name="Alpha", size=14, growth=11, prices=[0] * 12, month=0),
-        dict(name="Zulu", size=19, growth=-350, prices=[0] * 12, month=0),
-    ]
-    recipients = [companies[2], companies[1]] if storage else companies
-    deadline = ((2010 - 1970) * 12 + 2) * MONTH + 3962 + (21 if custom else 0)
-    result = []
-    for _ in range(2):
-        month = ((deadline + 1) // MONTH) % 12
-        for company in recipients:
-            growth = company["growth"]
-            scale = ext(ext(ext(ext(Fraction(180 if custom else 30, 90)) * growth) + 100) / 100)
-            size = int(ext(scale * company["size"]))
-            company["size"] = size + (1 if custom else 0)
-            prices = company["prices"]
-            prices[month] = max(1, variance(size, 30))
-            for offset in range(1, 12):
-                slot = (month - offset) % 12
-                if prices[slot]:
-                    break
-                sample = draw()
-                prices[slot] = size - 1 if size <= 0 else (sample * size) // 2**31
-            company["growth"] = growth + 5 if custom else variance(growth, 20)
-            company["month"] = month
-        successor = deadline - (deadline % MONTH // DAY) * DAY + MONTH + (21 if custom else 0)
-        result.append(dict(deadline=deadline, next=successor, seed=seed,
-                           companies=[dict(c, prices=c["prices"][:]) for c in companies],
-                           fine=(companies[0]["size"] // 10 + 1) * 1000))
-        if not tied:
-            deadline = successor
-    return result
 
 
 def growth_pack(root, model, script, *, legacy=False, selects_order=False, captured_indices=False):
@@ -401,29 +339,17 @@ end}
             (pack / declaration["script"]).write_text(
                 f"return {{run = function() {flow_body}; return nil end}}", encoding="utf-8")
             write_json(manifest_path, manifest)
-        scenarios = Path(__file__).parent / "lua/scenarios"
-        for name in ("company_growth_settlement.lua", "registered_company_growth.lua"):
+        tests = Path(__file__).parent
+        scenarios = tests / "lua/scenarios"
+        for name in ("company_growth_replay.lua", "company_growth_settlement.lua", "registered_company_growth.lua"):
             shutil.copyfile(scenarios / name, root / name)
         handler_pack(root / "fee-handler-legacy", model, fee, legacy)
         handler_pack(root / "fee-handler-defer", model, fee,
                      "host.reschedule(host.membership_fee_deadline(deadline) + 45)")
-        write_json(root / "growth.json", {
-            "default": reference(False), "custom": reference(True), "storage": reference(False, storage=True),
-            "tied": reference(False, tied=True)[1],
-        })
+        shutil.copyfile(tests / "fixtures/monthly-company-growth.json", root / "growth.json")
         command = [str(binary), str(root), str(icu), str(base), str(font), "--company-growth"]
         for phase in ("live", "resume"):
             run = subprocess.run([*command, phase], capture_output=True, text=True, timeout=120)
             if run.returncode:
                 raise RuntimeError(f"{phase}: {run.stderr}")
-        for name in ("default", "custom", "storage"):
-            records = [json.loads(path.read_bytes()[8:-4])
-                       for path in (root / f"growth-{name}-profiles").glob("Agent.state[01]")]
-            body = max(records, key=lambda record: record["state"]["generation"])
-            events = body["state"]["world_schedule"]["events"]
-            assert body["version"] == 148
-            assert sum(event["kind"] == "pack-stateless" and
-                       event.get("pack") == {"owner": "hacker-elite", "name": "company-growth", "payload": ""}
-                       for event in events) == 1
-            assert all(event["kind"] != "company-growth" for event in events)
         print("Monthly company growth, native draw order, signed size, rollback and saved fine UI passed")

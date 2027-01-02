@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "lua_json_scenario.h"
 #include "scheduled_event_fixture.h"
 #include "session_record_frame.h"
 #include "app/desktop.h"
@@ -877,20 +878,33 @@ void seedGrowthWorld(SessionState &state, bool withFee = false) {
     state.randomSeed = 12345;
 }
 
-void checkGrowth(const SessionState &state, const nlohmann::json &expected) {
-    require(state.randomSeed == expected.at("seed").get<std::uint32_t>() &&
-                scheduledEvent(state, isCompanyGrowth).date == expected.at("next").get<std::uint32_t>(),
-            "Company growth shifted the draw tape or scheduled from processing time");
-    for (const auto &entry : expected.at("companies")) {
-        const auto company = std::ranges::find(state.companyWorld->companies, entry.at("name").get<std::string>(),
-                                               &SessionCompany::name);
-        require(company != state.companyWorld->companies.end() && company->stock &&
-                    company->size == entry.at("size").get<std::int32_t>() &&
-                    company->growth == entry.at("growth").get<std::int32_t>() &&
-                    company->stock->month == entry.at("month").get<unsigned>() &&
-                    company->stock->prices == entry.at("prices").get<std::array<std::int32_t, 12>>(),
-                "Company traversal, signed growth, variation or quote history differs");
+void checkGrowth(const Fixture &fixture, const SessionState &state, const nlohmann::json &expected,
+                 bool checkSavedQueue = false) {
+    auto companies = nlohmann::json::array();
+    for (const auto &company : state.companyWorld->companies) {
+        if (!company.stock) continue;
+        companies.push_back({
+            {"name", company.name}, {"size", company.size}, {"growth", company.growth},
+            {"month", company.stock->month}, {"prices", company.stock->prices},
+        });
     }
+    nlohmann::json facts{
+        {"expected", expected},
+        {"actual", {{"seed", std::get<std::uint32_t>(state.randomSeed.value())},
+                    {"next", scheduledEvent(state, isCompanyGrowth).date},
+                    {"companies", std::move(companies)}}},
+    };
+    if (checkSavedQueue) {
+        const auto saved = fixture.storage.load(state.profile, *fixture.content);
+        require(saved.has_value(), "Cannot read the growth checkpoint");
+        const auto &record = saved->record;
+        const auto body = nlohmann::json::parse(record.begin() + 8, record.end() - 4);
+        facts["saved"] = {
+            {"version", body.at("version")},
+            {"events", body.at("state").at("world_schedule").at("events")},
+        };
+    }
+    Test::checkJsonScenario(fixture.home.parent_path() / "company_growth_replay.lua", facts);
 }
 
 void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
@@ -923,7 +937,7 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
     restored.date = deadline + 1;
     restored.worldNextUpdate = deadline;
     fixture.world();
-    checkGrowth(restored, expected);
+    checkGrowth(fixture, restored, expected);
     require(restored.account.balance == balance - 300 && restored.messages.size() == messages + 1,
             "Tied membership fee did not publish its balance change and notice");
     const auto &events = restored.worldSchedule->events;
@@ -1022,7 +1036,7 @@ void checkTiedGrowth(Fixture &fixture, const nlohmann::json &expected) {
         require(loaded.sameWorld(restored), "The legacy handler diverged on the tied membership fee");
     });
     verifyReplacement("fee-handler-defer", [&](const SessionState &loaded) {
-        checkGrowth(loaded, expected);
+        checkGrowth(fixture, loaded, expected);
         require(loaded.account.balance == balance && loaded.messages.size() == messages &&
                     scheduledEvent(loaded, isMembershipFee).date == events[1].date + 45 &&
                     scheduledEvent(loaded, isMembershipFee).sequence == events[1].sequence,
@@ -1091,7 +1105,7 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         if (resume) {
             const auto saved = disk(home);
             advance(deadline + 1);
-            checkGrowth(state, expected.at(1));
+            checkGrowth(fixture, state, expected.at(1));
             require(fixture.encoded() == Detail::readFile(expectedRecord, maxSessionRecordBytes) && disk(home) == saved,
                     "Fresh process changed recurring company state or wrote the profile");
             growthFine(renderer, fixture, root / ("growth-fine-" + name), expected.at(1).at("fine").get<int>());
@@ -1147,10 +1161,10 @@ void runCompanyGrowth(SDL_Renderer &renderer, const fs::path &root, const fs::pa
         fixture.session->commitSecurity(growth);
         rejects([&] { fixture.session->commitSecurity(stale); });
         require(identity == &state.companyWorld->companies.front(), "Growth moved the existing company owner");
-        checkGrowth(state, expected.at(0));
         fixture.save();
+        checkGrowth(fixture, state, expected.at(0), true);
         advance(scheduledEvent(state, isCompanyGrowth).date + 1);
-        checkGrowth(state, expected.at(1));
+        checkGrowth(fixture, state, expected.at(1));
         const auto bytes = fixture.encoded();
         std::ofstream(expectedRecord, std::ios::binary).write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
 

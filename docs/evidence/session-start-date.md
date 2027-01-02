@@ -10777,8 +10777,10 @@ The batch's histories and queue survived reload. Ghidra revision
 
 The standalone `monthly-company-growth-contract` reopens a tied batch on
 a synthetic world and checks both applications against an independent
-calculation for the same processing month. It checks the final RNG, both
-successor dates and sequence IDs, and reloads the result.
+calculation for the same processing month. The [fixed vectors](../../tests/fixtures/monthly-company-growth.json)
+come from the independent extended-precision model in
+`f9e15f08e:tests/monthly_company_growth.py`. The contract checks the final RNG,
+both successor dates and sequence IDs, and reloads the result.
 
 ### Recent-hack notification
 

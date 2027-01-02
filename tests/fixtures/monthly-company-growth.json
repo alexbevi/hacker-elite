@@ -1,0 +1,211 @@
+{
+  "default": [
+    {
+      "deadline": 1249347962,
+      "next": 1251939962,
+      "seed": 894281278,
+      "companies": [
+        {
+          "name": "Fixture Company",
+          "size": 20,
+          "growth": 27,
+          "prices": [15, 16, 20, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+          "month": 2
+        },
+        {
+          "name": "Alpha",
+          "size": 14,
+          "growth": 11,
+          "prices": [1, 5, 11, 8, 11, 11, 5, 2, 10, 4, 7, 3],
+          "month": 2
+        },
+        {
+          "name": "Zulu",
+          "size": -3,
+          "growth": -308,
+          "prices": [-4, -4, 1, -4, -4, -4, -4, -4, -4, -4, -4, -4],
+          "month": 2
+        }
+      ],
+      "fine": 3000
+    },
+    {
+      "deadline": 1251939962,
+      "next": 1254531962,
+      "seed": 2837470123,
+      "companies": [
+        {
+          "name": "Fixture Company",
+          "size": 21,
+          "growth": 26,
+          "prices": [15, 16, 20, 20, 12, 13, 14, 15, 16, 17, 18, 19],
+          "month": 3
+        },
+        {
+          "name": "Alpha",
+          "size": 14,
+          "growth": 11,
+          "prices": [1, 5, 11, 14, 11, 11, 5, 2, 10, 4, 7, 3],
+          "month": 3
+        },
+        {
+          "name": "Zulu",
+          "size": 0,
+          "growth": -323,
+          "prices": [-4, -4, 1, 1, -4, -4, -4, -4, -4, -4, -4, -4],
+          "month": 3
+        }
+      ],
+      "fine": 3000
+    }
+  ],
+  "custom": [
+    {
+      "deadline": 1249347983,
+      "next": 1251940004,
+      "seed": 1834374695,
+      "companies": [
+        {
+          "name": "Fixture Company",
+          "size": 31,
+          "growth": 35,
+          "prices": [22, 25, 30, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+          "month": 2
+        },
+        {
+          "name": "Alpha",
+          "size": 18,
+          "growth": 16,
+          "prices": [3, 0, 15, 13, 12, 4, 5, 1, 4, 0, 16, 15],
+          "month": 2
+        },
+        {
+          "name": "Zulu",
+          "size": -113,
+          "growth": -345,
+          "prices": [-115, -115, 1, -115, -115, -115, -115, -115, -115, -115, -115, -115],
+          "month": 2
+        }
+      ],
+      "fine": 4000
+    },
+    {
+      "deadline": 1251940004,
+      "next": 1254532025,
+      "seed": 894281278,
+      "companies": [
+        {
+          "name": "Fixture Company",
+          "size": 53,
+          "growth": 40,
+          "prices": [22, 25, 30, 54, 12, 13, 14, 15, 16, 17, 18, 19],
+          "month": 3
+        },
+        {
+          "name": "Alpha",
+          "size": 24,
+          "growth": 21,
+          "prices": [3, 0, 15, 23, 12, 4, 5, 1, 4, 0, 16, 15],
+          "month": 3
+        },
+        {
+          "name": "Zulu",
+          "size": 667,
+          "growth": -340,
+          "prices": [-115, -115, 1, 546, -115, -115, -115, -115, -115, -115, -115, -115],
+          "month": 3
+        }
+      ],
+      "fine": 6000
+    }
+  ],
+  "storage": [
+    {
+      "deadline": 1249347962,
+      "next": 1251939962,
+      "seed": 49317724,
+      "companies": [
+        {
+          "name": "Fixture Company",
+          "size": 19,
+          "growth": 30,
+          "prices": [0, 0, 0, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+          "month": 1
+        },
+        {
+          "name": "Alpha",
+          "size": 14,
+          "growth": 10,
+          "prices": [8, 11, 13, 0, 10, 11, 12, 5, 11, 2, 11, 12],
+          "month": 2
+        },
+        {
+          "name": "Zulu",
+          "size": -3,
+          "growth": -293,
+          "prices": [-4, -4, 1, -4, -4, -4, -4, -4, -4, -4, -4, -4],
+          "month": 2
+        }
+      ],
+      "fine": 2000
+    },
+    {
+      "deadline": 1251939962,
+      "next": 1254531962,
+      "seed": 4156214984,
+      "companies": [
+        {
+          "name": "Fixture Company",
+          "size": 19,
+          "growth": 30,
+          "prices": [0, 0, 0, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+          "month": 1
+        },
+        {
+          "name": "Alpha",
+          "size": 14,
+          "growth": 10,
+          "prices": [8, 11, 13, 12, 10, 11, 12, 5, 11, 2, 11, 12],
+          "month": 3
+        },
+        {
+          "name": "Zulu",
+          "size": 0,
+          "growth": -268,
+          "prices": [-4, -4, 1, 1, -4, -4, -4, -4, -4, -4, -4, -4],
+          "month": 3
+        }
+      ],
+      "fine": 2000
+    }
+  ],
+  "tied": {
+    "deadline": 1249347962,
+    "next": 1251939962,
+    "seed": 2837470123,
+    "companies": [
+      {
+        "name": "Fixture Company",
+        "size": 21,
+        "growth": 26,
+        "prices": [15, 16, 20, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+        "month": 2
+      },
+      {
+        "name": "Alpha",
+        "size": 14,
+        "growth": 11,
+        "prices": [1, 5, 14, 8, 11, 11, 5, 2, 10, 4, 7, 3],
+        "month": 2
+      },
+      {
+        "name": "Zulu",
+        "size": 0,
+        "growth": -323,
+        "prices": [-4, -4, 1, -4, -4, -4, -4, -4, -4, -4, -4, -4],
+        "month": 2
+      }
+    ],
+    "fine": 3000
+  }
+}

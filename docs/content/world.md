@@ -442,10 +442,10 @@ batch leaves the accepted world intact. The caught fine rule uses the
 resulting size and signed division toward zero. [Native mapping](../evidence/session-start-date.md#monthly-company-growth).
 The [Lua rule tests](../../tests/lua/game/world/company_growth_test.lua) check
 cadence, signed growth and draw order. The
-[growth contract check](../../tests/monthly_company_growth.py) compares two
+[Lua growth replay](../../tests/lua/scenarios/company_growth_replay.lua) compares two
 due periods and a fresh-process restart under default and replacement rules.
-It covers a replacement that updates a subset in saved order and opens the
-saved size-based fine in the Mission pane.
+The contract also exercises a replacement that updates a subset in saved order
+and opens the saved size-based fine in the Mission pane.
 
 ### Computer activity
 
