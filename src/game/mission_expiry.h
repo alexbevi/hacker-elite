@@ -7,6 +7,16 @@
 
 namespace HackerElite {
 struct WorldEvent;
+class AssignmentDeadline {
+public:
+    void bind(std::vector<ScriptHostFunction> &actions, const ContentSet &content, SessionState &candidate,
+              const WorldEvent &event, const ResolvedBehavior &handler, std::vector<std::uint32_t> &expired,
+              ScriptCancellation cancellation);
+
+private:
+    std::optional<bool> _approved;
+};
+
 inline constexpr std::string_view missionExpiryTarget = "hacker-elite:missions.expire";
 struct MissionExpiryResult {
     SessionState state;

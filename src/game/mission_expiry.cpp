@@ -24,6 +24,77 @@ ResolvedBehavior expiryProvider(const ContentSet &content, std::string_view targ
             "Invalid mission-expiry-v1 provider");
     return selected;
 }
+
+bool assignmentExpiryAllowed(const ContentSet &content, std::string_view target, const SessionMission &mission,
+                             std::uint32_t date, std::uint32_t deadline, const ScriptCancellation &cancellation) {
+    require(mission.definition.has_value(), "Mission deadline requires an authored assignment");
+    const auto selected = content.behavior(target);
+    const auto &exports = selected.declaration.exports;
+    const auto expire = exports.find("expire");
+    using enum ScriptKind;
+    require(selected.requirements.contains("mission-deadline-v1") && !selected.declaration.stateSchema &&
+            exports.size() == 1 && expire != exports.end() &&
+            expire->second.arguments == std::vector{Integer, String, Integer, Integer} &&
+            expire->second.result == Boolean, "Invalid mission deadline policy contract");
+    const std::array<ScriptValue, 4> args{std::int64_t(mission.id), *mission.definition,
+                                         std::int64_t(date), std::int64_t(deadline)};
+    auto rule = content.activate(target, {}, cancellation);
+    return std::get<bool>(rule->invoke("expire", args, cancellation));
+}
+}
+
+void AssignmentDeadline::bind(std::vector<ScriptHostFunction> &actions, const ContentSet &content,
+                              SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
+                              std::vector<std::uint32_t> &expired, ScriptCancellation cancellation) {
+    using enum ScriptKind;
+    const auto assignment = parseMissionAssignmentId(event.pack.payload);
+    require(assignment.has_value(), "Invalid assignment expiry payload");
+    const auto find = [&candidate, id = *assignment] {
+        return std::ranges::find(candidate.missions, id, &SessionMission::id);
+    };
+    const bool present = find() != candidate.missions.end();
+    actions.push_back({"assignment_present", {}, Boolean, [present](auto) { return ScriptValue(present); }});
+
+    const auto check = [this, &content, &candidate, find, present, deadline = event.date, cancellation]
+                       (std::optional<std::string_view> rule) -> ScriptValue {
+        require(!_approved, "Duplicate assignment expiry evaluation");
+        _approved = false;
+        const auto mission = find();
+        if (!present || mission == candidate.missions.end()) return false;
+
+        std::array<std::string, 1> compatibility;
+        if (!rule) {
+            selectPackPolicyTargets(content, "hacker-elite:missions.deadline-compatibility",
+                                    "deadline-compatibility-v1", compatibility, cancellation);
+            rule = compatibility.front();
+        }
+        _approved = assignmentExpiryAllowed(content, *rule, *mission, candidate.date, deadline, cancellation);
+        return *_approved;
+    };
+    const ScriptHostFunction remove{"expire_assignment", {}, Nil, [this, &candidate, &expired, find](auto) -> ScriptValue {
+        require(_approved.value_or(false), "Assignment expiry requires approval");
+        const auto mission = find();
+        require(mission != candidate.missions.end() && mission->definition, "Approved assignment is no longer active");
+        expired.push_back(mission->id);
+        candidate.missions.erase(mission);
+        _approved = false;
+        return {};
+    }};
+    if (handler.requirements.contains("pack-mission-deadline-rule-v1")) {
+        actions.push_back(packRuleOperation("select_assignment_expiry", Boolean, event.pack.owner, handler,
+                                            "Unavailable assignment expiry rule", check));
+    } else {
+        const ScriptHostFunction approve{"expiry_allowed", {}, Boolean, [check](auto) { return check(std::nullopt); }};
+        actions.push_back(approve);
+        actions.push_back({"apply", {}, Nil, [this, &content, cancellation, approve, remove](auto) -> ScriptValue {
+            require(!_approved, "Duplicate assignment expiry evaluation");
+            invokeCheckedPackEffect(content, "hacker-elite:missions.deadline-legacy-effects", "legacy-assignment-expiry-v1",
+                                    {approve, remove}, cancellation);
+            require(_approved && !*_approved, "Incomplete legacy assignment expiry");
+            return {};
+        }});
+    }
+    actions.push_back(remove);
 }
 
 MissionExpiry::MissionExpiry(const ContentSet &content, ScriptCancellation cancellation)

@@ -127,6 +127,7 @@ def fixtures(root, base):
         "deadline-legacy-selected": "host.apply()",
         "deadline-legacy-invalid": "if host.expiry_allowed() then host.expire_assignment() end",
         "deadline-unchecked": "host.expire_assignment()",
+        "deadline-repeat-removal": "assert(host.expiry_allowed()); host.expire_assignment(); host.expire_assignment()",
         "deadline-legacy-incomplete-flow": "host.apply()",
         "deadline-legacy-failed-flow": "host.apply()",
     }.items():

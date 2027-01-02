@@ -13,6 +13,9 @@ local function run()
     assert(host.reject_replay("deadline-unchecked") ~= "")
     assert(host.live_unchanged() and host.save_unchanged(), "Unchecked expiry changed live or saved state")
 
+    assert(host.reject_replay("deadline-repeat-removal") == "script-error")
+    assert(host.live_unchanged() and host.save_unchanged(), "A duplicate expiry published the first removal")
+
     assert(host.reject_replay("deadline-legacy-invalid") ~= "")
     assert(host.live_unchanged() and host.save_unchanged(), "An unavailable compatibility rule published an expiry")
 

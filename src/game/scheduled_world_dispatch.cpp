@@ -18,6 +18,7 @@
 #include "game/hardware_market.h"
 #include "game/incoming_mail.h"
 #include "game/membership_fee.h"
+#include "game/mission_expiry.h"
 #include "game/npc_mission_attempt.h"
 #include "game/obituary.h"
 #include "game/opening_steps.h"
@@ -1095,9 +1096,6 @@ private:
     static WorldSchedule detachSchedule(SessionState &candidate);
     void dispatchEvent(const WorldEvent &event);
     void evaluate(const WorldEvent &event);
-    void bindAssignmentDeadline(std::vector<ScriptHostFunction> &actions, const WorldEvent &event,
-                                const ResolvedBehavior &handler, std::optional<bool> &expiryAllowed);
-    bool missionExpiryAllowed(std::string_view target, const SessionMission &mission, std::uint32_t deadline) const;
     SessionSecurity &_security;
     SessionState &_after;
     std::vector<SecurityBreachObservation> &_breaches;
@@ -2275,7 +2273,7 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     std::optional<std::string> legacyFineFollowupProvider;
     NpcUptakeEvent npcUptake(*this, event);
     NpcAttemptEvent npcAttempt(*this, event);
-    std::optional<bool> expiryAllowed;
+    AssignmentDeadline assignmentDeadline;
     OneShotEvent oneShot;
     const bool sharedCadence = handler.requirements.contains("pack-event-cadence-v1");
     if (sharedCadence) {
@@ -2297,7 +2295,8 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     };
     interest.bindSelected(actions, handler, matchesEffect("loan-interest"));
     if (matchesEffect(assignmentExpiryEffect))
-        bindAssignmentDeadline(actions, event, handler, expiryAllowed);
+        assignmentDeadline.bind(actions, content, _after, event, handler,
+                                _effects.expiredContributions, cancellation);
     else if (matchesEffect("npc-attempt"))
         npcAttempt.bind(actions, handler);
     else if (oneShot.bind(effect, *this, event, actions, handler, target))
@@ -2452,80 +2451,6 @@ void SessionSecurity::ScheduledDispatch::evaluate(const WorldEvent &event) {
     _effects.companyGrowth |= companyGrowth.has_value();
     oneShot.finish(successor);
     npcUptake.recordSuccessor(successor);
-}
-
-void SessionSecurity::ScheduledDispatch::bindAssignmentDeadline(
-        std::vector<ScriptHostFunction> &actions, const WorldEvent &event, const ResolvedBehavior &handler,
-        std::optional<bool> &expiryAllowed) {
-    const auto assignment = parseMissionAssignmentId(event.pack.payload);
-    if (!assignment) throw std::runtime_error("Invalid assignment expiry payload");
-    const auto &content = *_security._content;
-    const auto cancellation = _security._cancellation;
-    using enum ScriptKind;
-    const auto mission = std::ranges::find(_after.missions, *assignment, &SessionMission::id);
-    const bool present = mission != _after.missions.end();
-    actions.push_back({"assignment_present", {}, Boolean, [present](auto) -> ScriptValue { return present; }});
-
-    const auto check = [this, &content, cancellation, &expiryAllowed, mission, present, deadline = event.date]
-                       (std::optional<std::string_view> rule) -> ScriptValue {
-        if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
-        expiryAllowed = false;
-        if (!present) return false;
-
-        std::array<std::string, 1> compatibility;
-        if (!rule) {
-            selectPackPolicyTargets(content, "hacker-elite:missions.deadline-compatibility",
-                                    "deadline-compatibility-v1", compatibility, cancellation);
-            rule = compatibility.front();
-        }
-        expiryAllowed = missionExpiryAllowed(*rule, *mission, deadline);
-        return *expiryAllowed;
-    };
-    const ScriptHostFunction remove{"expire_assignment", {}, Nil, [this, &expiryAllowed, mission](auto) -> ScriptValue {
-        if (!expiryAllowed.value_or(false)) throw std::runtime_error("Assignment expiry requires approval");
-        _effects.expiredContributions.push_back(mission->id);
-        _after.missions.erase(mission);
-        expiryAllowed = false;
-        return {};
-    }};
-    if (handler.requirements.contains("pack-mission-deadline-rule-v1")) {
-        actions.push_back(packRuleOperation("select_assignment_expiry", Boolean, event.pack.owner, handler,
-                                           "Unavailable assignment expiry rule", check));
-    } else {
-        const ScriptHostFunction approve{"expiry_allowed", {}, Boolean, [check](auto) {
-            return check(std::nullopt);
-        }};
-        actions.push_back(approve);
-        actions.push_back({"apply", {}, Nil, [&content, cancellation, &expiryAllowed, approve, remove](auto) -> ScriptValue {
-            if (expiryAllowed) throw std::runtime_error("Duplicate assignment expiry evaluation");
-            invokeCheckedPackEffect(content, "hacker-elite:missions.deadline-legacy-effects", "legacy-assignment-expiry-v1",
-                               {approve, remove}, cancellation);
-            if (!expiryAllowed || *expiryAllowed)
-                throw std::runtime_error("Incomplete legacy assignment expiry");
-            return {};
-        }});
-    }
-    actions.push_back(remove);
-}
-
-bool SessionSecurity::ScheduledDispatch::missionExpiryAllowed(std::string_view target, const SessionMission &mission,
-                                                              std::uint32_t deadline) const {
-    if (!mission.definition) throw std::runtime_error("Mission deadline requires an authored assignment");
-
-    const auto &content = *_security._content;
-    const auto selected = content.behavior(target);
-    const auto &exports = selected.declaration.exports;
-    const auto expire = exports.find("expire");
-    using enum ScriptKind;
-    if (!selected.requirements.contains("mission-deadline-v1") || selected.declaration.stateSchema ||
-        exports.size() != 1 || expire == exports.end() ||
-        expire->second.arguments != std::vector{Integer, String, Integer, Integer} || expire->second.result != Boolean)
-        throw std::runtime_error("Invalid mission deadline policy contract");
-
-    const std::array<ScriptValue, 4> args{std::int64_t(mission.id), *mission.definition,
-                                          std::int64_t(_after.date), std::int64_t(deadline)};
-    auto rule = content.activate(target, {}, _security._cancellation);
-    return std::get<bool>(rule->invoke("expire", args, _security._cancellation));
 }
 
 std::span<const SecuritySystemState> SessionSecurity::connectedEventSystems(const SessionState &candidate) const {
