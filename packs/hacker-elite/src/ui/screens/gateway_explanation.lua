@@ -13,7 +13,7 @@ local function draw()
 end
 
 local function destination(action)
-    if action == "done" then return "gateway.connect" end
+    if action == "done" then return "gateway.connect", "connect" end
 end
 
 return server.screen("explanation", draw, destination, done)

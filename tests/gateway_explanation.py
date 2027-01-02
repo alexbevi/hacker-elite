@@ -37,10 +37,26 @@ end }
     (route / "layout.lua").write_text("""return {handle = function(entry, checkpoint)
   assert(checkpoint == "selected")
   if entry == "published" then return "session" end
-  assert(entry == "retry" or entry == "resume")
+  if entry == "retry" then return "connection:fixture.connect" end
+  assert(entry == "resume")
   return "connection"
 end}
 """, encoding="utf-8")
+    model = json.loads((base / "manifest.json").read_text())
+    entry = model["entry"]
+    manifest = json.loads((route / "manifest.json").read_text())
+    manifest["views"]["entry"] = dict(entry, replaces="hacker-elite:entry")
+    manifest["view_modules"] = {name: model["view_modules"][name] for name in entry["imports"]}
+    for module in manifest["view_modules"].values():
+        path = route / module["script"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(base / module["script"], path)
+    source = (base / entry["script"]).read_text(encoding="utf-8")
+    standard = '    ["gateway.connect"] = sequence("hacker-elite:gateway-connection"),'
+    assert source.count(standard) == 1
+    alternate = standard.replace('["gateway.connect"]', '["fixture.connect"]')
+    (route / entry["script"]).write_text(source.replace(standard, f"{standard}\n{alternate}"), encoding="utf-8")
+    write_json(route / "manifest.json", manifest)
     reload_fixture(root, "allocation")
     translation(root / "explanation-translation", {
         "gateway.explanation.title": "Page FR", "gateway.explanation.subtitle": "Votre passerelle",

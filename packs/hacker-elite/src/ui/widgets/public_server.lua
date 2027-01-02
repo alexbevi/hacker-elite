@@ -14,9 +14,9 @@ local function screen(name, draw, destination, returnButton)
             if running then host.command("activate", returnButton) end
             return page
         end
-        local target = destination(action, running, onboarding)
-        if action == "back" and onboarding then target = "login" end
-        if target then host.command("open", target) end
+        local target, command = destination(action, running, onboarding)
+        if action == "back" and onboarding then target, command = "login", "open" end
+        if target then host.command(command or "open", target) end
         return page
     end
 

@@ -3701,7 +3701,9 @@ only after the connection checkpoint is committed, with `entry` set to
 `resume`, `checkpoint` set to `connected`, and `connection_event` set to
 `complete` or `retry`. Existing two-argument handlers can keep their routes.
 The entries are `published`, `retry` and `resume`. For a selected checkpoint,
-return `explanation` or `connection`. For a resumed connected checkpoint,
+return `explanation` or `connection:<operation>` for a registered connection
+sequence. Older rules can return `connection` to select `gateway.connect`.
+For a resumed connected checkpoint,
 return `session`. With a connection event, `stay` holds the completed
 scene and offers Retry. The default opens the explanation for selected
 checkpoints and enters the session for connected ones. A replacement may start the
@@ -3734,7 +3736,9 @@ The form receives `onboarding` (true) and no profile data. It uses the
 [public server widget](../../packs/hacker-elite/src/ui/widgets/public_server.lua)
 for the login exit and for activating Done from either Enter key.
 
-Only this operation can request `host.command("open", "gateway.connect")`.
+Only this operation can request `host.command("connect", operation)` for a
+registered connection sequence. The bundled Done action selects `gateway.connect`.
+Existing versions of the form can also request `host.command("open", "gateway.connect")`.
 It cannot select another location. Connection preparation must succeed before
 the explanation closes. F5 replaces the view and discards pending input without
 advancing the checkpoint. See [failure and retry behavior](../evidence/gateway-explanation.md#source-and-standalone-mapping).
@@ -4014,8 +4018,8 @@ The host prepares controls separately from the timed scene. A broken scene
 can still receive Return. If control preparation fails, the previous screen
 stays active.
 
-- `open(operation)` lays out Return for `onboarding.connect`, `gateway.connect`
-  or `gateway.startup`. For `gateway.connect` only, the host also calls
+- `open(operation)` lays out Return for the selected sequence operation.
+  For a Gateway connection sequence, the host also calls
   `compose("completion")` and `compose("startup")` to prepare each Retry.
 - Each call must issue one `host.button(label, tooltip, x, y, w, h)` and return
   a script identifier for its action. Use scoped catalog keys and keep the

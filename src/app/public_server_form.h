@@ -21,7 +21,7 @@ public:
     static constexpr auto registration = "public-server.registration";
     static constexpr auto gateway = "gateway.select";
     static constexpr auto selected = "gateway.selected";
-    struct Connect {};
+    struct Connect { std::string operation; };
     struct Login {};
     using Destination = std::variant<Route, Login, AgentRegistration, GatewaySelection, Connect>;
 

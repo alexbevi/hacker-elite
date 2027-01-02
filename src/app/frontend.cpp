@@ -1051,7 +1051,7 @@ void Frontend::applyPublicRequest(PublicServerForm::Destination &request, std::u
             if (_onboardingProfile) throw std::logic_error("Gateway choice is already published");
             publishGateway(value, now);
         } else if constexpr (std::is_same_v<Request, PublicServerForm::Connect>) {
-            if (selectPublicTransition("connect", "connect")) enterConnection(now);
+            if (selectPublicTransition("connect", "connect")) enterConnection(value.operation, now);
         } else {
             static_assert(std::is_same_v<Request, AgentRegistration>);
             if (selectPublicTransition("register", "stage-registration")) {
@@ -1159,18 +1159,24 @@ Frontend::CheckpointDestination Frontend::selectCheckpointDestination(Checkpoint
     if (handoff) args.emplace_back(std::string(*handoff == ConnectionHandoff::Complete ? "complete" : "retry"));
     const auto rule = _shared->content->activateView("hacker-elite:onboarding-destination");
     const auto choice = std::get<std::string>(rule->invoke("handle", args));
-    if (!connected && choice == "explanation") return CheckpointDestination::Explanation;
-    if (!connected && choice == "connection") return CheckpointDestination::Connection;
+    if (!connected) {
+        if (choice == "explanation") return {CheckpointDestination::Explanation};
+        if (choice == "connection") return {CheckpointDestination::Connection, "gateway.connect"};
+        constexpr std::string_view prefix = "connection:";
+        if (choice.starts_with(prefix) && choice.size() > prefix.size())
+            return {CheckpointDestination::Connection, choice.substr(prefix.size())};
+    }
     if (entry == CheckpointEntry::Resume && connected) {
-        if (choice == "session") return CheckpointDestination::Session;
-        if (handoff && choice == "stay") return CheckpointDestination::Stay;
+        if (choice == "session") return {CheckpointDestination::Session};
+        if (handoff && choice == "stay") return {CheckpointDestination::Stay};
     }
     throw std::runtime_error("Invalid onboarding checkpoint destination");
 }
 
-Frontend::PreparedGatewayConnection Frontend::prepareGatewayConnection(std::uint32_t now) {
-    auto sequence = std::make_unique<LoadingSequence>(_shared->data, *_shared->content, _shared->locale,
-        _shared->assets->fonts, _shared->localized, now, "gateway.connect", ScriptCancellation{},
+Frontend::PreparedGatewayConnection Frontend::prepareGatewayConnection(const ContentSet &content,
+    std::string_view operation, std::uint32_t now) {
+    auto sequence = std::make_unique<LoadingSequence>(_shared->data, content, _shared->locale,
+        _shared->assets->fonts, _shared->localized, now, operation, ScriptCancellation{},
         _shared->resources.get(), _shared->resourceVariant, LoadingSequenceKind::Gateway);
     if (sequence->takeError()) throw std::runtime_error("Gateway connection preparation failed");
     auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, sequence.get());
@@ -1185,10 +1191,12 @@ void Frontend::publishGatewayConnection(PreparedGatewayConnection next) {
     HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=connection");
 }
 
-Frontend::SelectedGatewayScene Frontend::prepareSelectedGatewayScene(CheckpointDestination destination, std::uint32_t now) {
-    if (destination == CheckpointDestination::Explanation)
+Frontend::SelectedGatewayScene Frontend::prepareSelectedGatewayScene(const CheckpointDestination &destination,
+                                                                     std::uint32_t now) {
+    if (destination.kind == CheckpointDestination::Explanation)
         return preparePublicForm(PublicServerForm::selected, menuViews(PublicServerForm::selected), now);
-    if (destination == CheckpointDestination::Connection) return prepareGatewayConnection(now);
+    if (destination.kind == CheckpointDestination::Connection)
+        return prepareGatewayConnection(*_shared->content, destination.operation, now);
     throw std::logic_error("Gateway selection requires a public onboarding scene");
 }
 
@@ -1231,13 +1239,13 @@ void Frontend::enterSelectedGateway(CheckpointEntry entry, std::uint32_t now) {
         consumeConnection(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
 }
 
-void Frontend::enterConnection(std::uint32_t now) {
+void Frontend::enterConnection(std::string_view operation, std::uint32_t now) {
     const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
     PreparedGatewayConnection next;
     try {
         if (!_onboardingProfile || _onboardingProfile->stage != OnboardingProfile::Stage::GatewaySelected)
             throw std::logic_error("Gateway connection requires a selected checkpoint");
-        next = prepareGatewayConnection(now);
+        next = prepareGatewayConnection(_publicScreen->form.content(), operation, now);
     } catch (const std::exception &) {
         _failed = true;
         std::fputs("Hacker Elite: Gateway connection could not initialize\n", stderr);
@@ -1332,7 +1340,7 @@ void Frontend::publishConnection(std::uint32_t now) {
 }
 
 void Frontend::routeConnectedCheckpoint(ConnectionHandoff handoff, std::uint32_t now) {
-    CheckpointDestination destination;
+    CheckpointDestination destination{CheckpointDestination::Stay};
     try {
         if (!_onboardingProfile || _onboardingProfile->stage != OnboardingProfile::Stage::GatewayConnected)
             throw std::logic_error("Session handoff requires a connected checkpoint");
@@ -1343,7 +1351,7 @@ void Frontend::routeConnectedCheckpoint(ConnectionHandoff handoff, std::uint32_t
         _connection->reportStartupFailure("session_failed", now, Debug::errorReferenceText(reference));
         return;
     }
-    if (destination == CheckpointDestination::Session)
+    if (destination.kind == CheckpointDestination::Session)
         enterSession(*_onboardingProfile, handoff == ConnectionHandoff::Retry, now);
     else
         _connection->reportStartupFailure("session_failed", now);
@@ -1521,7 +1529,7 @@ void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
         if (!retrying) _opening.reset();
         _restoreProfile = std::move(profile);
         const auto destination = selectCheckpointDestination(CheckpointEntry::Resume, _restoreProfile->stage);
-        if (destination == CheckpointDestination::Session) {
+        if (destination.kind == CheckpointDestination::Session) {
             enterSession(*_restoreProfile, retrying, now);
             return;
         }

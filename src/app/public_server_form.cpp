@@ -128,10 +128,12 @@ PublicServerForm::takeRequest(bool running, std::uint32_t now, bool registered) 
                 throw std::runtime_error("Invalid gateway choice");
             return GatewaySelection{static_cast<unsigned>(slot[0] - '0'), _defconMap};
         }
+        if (form.operation() == selected && !_controls.embedded() &&
+            (command->name == "connect" || (command->name == "open" && command->argument == "gateway.connect")))
+            return Connect{command->argument};
         if (command->name == "open") {
             const auto &target = command->argument;
             if (target == "login" && !_controls.embedded()) return Login{};
-            if (form.operation() == selected && target == "gateway.connect") return Connect{};
             if (acceptsPage(form.operation(), target)) return Route{target};
         }
         throw std::runtime_error("Invalid public server destination");

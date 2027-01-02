@@ -68,7 +68,7 @@ end
 local function explanation()
     return check_actions(function(check)
         check("return", true, "gateway_done", "activate")
-        check("done", true, "gateway.connect")
+        check("done", true, "gateway.connect", "connect")
         check("unknown", true)
     end)
 end

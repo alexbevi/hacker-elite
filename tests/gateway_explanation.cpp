@@ -218,6 +218,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             published = Detail::readFile(checkpoint, 256 * 1024);
             click(frontend, frontend.gateway()->buttons.get("msgbox_yes")->bounds, 1107);
             require(frontend.connection() && !frontend.gateway() && !frontend.explanation() &&
+                        frontend.connection()->operation() == "fixture.connect" &&
                         frontend.onboardingProfile()->stage == OnboardingProfile::Stage::GatewaySelected &&
                         Detail::readFile(checkpoint, 256 * 1024) == published,
                     "Retry did not follow the selected connection route or rewrote the checkpoint");
