@@ -2,12 +2,16 @@
 #pragma once
 #include "content/content_set.h"
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
 #include <vector>
 
 namespace HackerElite {
+class SessionMail;
+struct SessionState;
+struct WorldEvent;
 inline constexpr std::string_view gatewaySeizureTarget = "hacker-elite:world.gateway-seizure";
 struct GatewaySeizureFacts {
     // Resolve requires the caller to resolve the named person first. Warning
@@ -47,4 +51,8 @@ private:
     std::string _provider;
     bool _failed = false, _running = false;
 };
+
+std::function<bool()> bindGatewaySeizureEvent(std::string_view effect, std::vector<ScriptHostFunction> &actions,
+    const ContentSet &content, SessionState &candidate, SessionMail &mail, const WorldEvent &event,
+    const ResolvedBehavior &handler, std::string_view target, ScriptCancellation cancellation);
 } // namespace HackerElite
