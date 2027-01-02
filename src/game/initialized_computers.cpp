@@ -300,22 +300,12 @@ SessionState prepare(const ContentSet &content, const SessionState &state, const
                 return {};
             }});
         }
-        hosts.push_back({"initialize_stock", {String}, Nil,
-            [&, initialized = std::set<std::string>{}, stock = CompanyStockInitializer(content, cancellation)]
-            (auto args) mutable -> ScriptValue {
-                auto &companies = world().companies;
-                const auto newborn = std::span(companies).subspan(state.companyWorld->companies.size());
-                const auto company = std::ranges::find(newborn, string(args[0]), &SessionCompany::name);
-                require(company != newborn.end() && initialized.emplace(company->name).second,
-                        "Fixed stock requires a company born in this invocation");
-                try {
-                    stock.initialize(*company, candidate.date, random);
-                } catch (const ScriptError &error) {
-                    childFailure = error.reason;
-                    throw;
-                }
-                return {};
-            }});
+        hosts.push_back(CompanyStockInitializer(content, cancellation).binding(
+            [&](std::string_view name) -> SessionCompany * {
+                const auto newborn = std::span(world().companies).subspan(state.companyWorld->companies.size());
+                const auto company = std::ranges::find(newborn, name, &SessionCompany::name);
+                return company == newborn.end() ? nullptr : &*company;
+            }, candidate.date, random, childFailure));
     }
     if (state.pendingPlayerBank) {
         hosts.push_back({"seed_player_bank", {ScriptKind::Integer}, ScriptKind::Nil,

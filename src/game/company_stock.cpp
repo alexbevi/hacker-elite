@@ -10,6 +10,7 @@
 #include <array>
 #include <memory>
 #include <numeric>
+#include <set>
 
 namespace HackerElite {
 namespace {
@@ -63,7 +64,8 @@ std::unique_ptr<BehaviorInstance> activateGrowth(const ContentSet &content, std:
     return content.activate(target, std::move(hosts), cancellation);
 }
 
-}
+} // namespace
+
 void growCompanyStock(const ContentSet &content, std::string_view target, SessionCompany &company,
                         std::uint32_t date, std::int32_t days, SessionRandom &random, ScriptCancellation cancellation) {
     const auto selected = content.behavior(target);
@@ -158,6 +160,26 @@ void CompanyStockInitializer::initialize(SessionCompany &company, std::uint32_t 
         }
     }
     growCompanyStock(_content, _rule, company, date, _days, random, _cancellation);
+}
+
+ScriptHostFunction CompanyStockInitializer::binding(std::function<SessionCompany *(std::string_view)> newborn,
+                                                    std::uint32_t date, SessionRandom &random,
+                                                    std::optional<ScriptFailure> &childFailure) && {
+    using enum ScriptKind;
+    return {"initialize_stock", {String}, Nil,
+        [initializer = std::move(*this), newborn = std::move(newborn), date, &random, &childFailure,
+         initialized = std::set<std::string>{}](auto args) mutable -> ScriptValue {
+            auto *company = newborn(std::get<std::string>(args[0]));
+            if (!company || !initialized.insert(company->name).second)
+                throw std::runtime_error("Stock initialization requires a company born in this invocation");
+            try {
+                initializer.initialize(*company, date, random);
+            } catch (const ScriptError &error) {
+                childFailure = error.reason;
+                throw;
+            }
+            return {};
+        }};
 }
 
 bool companyGrowthFactsKnown(const SessionState &state) {

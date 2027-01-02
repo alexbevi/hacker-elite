@@ -318,7 +318,8 @@ the fixed-service opening can call `initialize_stock(company)` once for a
 company born in their current invocation. The ordinary constructor calls it
 after the LAN and any access terminals. The bank company calls it after its
 LAN and before the public bank location and account cursor draws. The opening
-population initializes Government's stock after its LAN.
+population initializes Government's stock after its LAN. Both opening paths
+use the same binding, which accepts one stock initialization per newborn company.
 
 The first stock request in a constructor uses the stateless
 [`world.company-stock-initializer`](../../packs/hacker-elite/src/game/world/company_stock_initializer.lua)

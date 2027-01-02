@@ -4,6 +4,7 @@
 #include "game/session_random.h"
 #include "game/session_state.h"
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <utility>
 
@@ -18,6 +19,8 @@ public:
     CompanyStockInitializer(const ContentSet &content, ScriptCancellation cancellation)
         : _content(content), _cancellation(std::move(cancellation)) {}
     void initialize(SessionCompany &company, std::uint32_t date, SessionRandom &random);
+    ScriptHostFunction binding(std::function<SessionCompany *(std::string_view)> newborn, std::uint32_t date,
+                               SessionRandom &random, std::optional<ScriptFailure> &childFailure) &&;
 
 private:
     const ContentSet &_content;
