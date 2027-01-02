@@ -192,20 +192,41 @@ MailReplyRequest NotificationDocument::reply(const ViewForm &view) const {
     const auto &state = *_session.state();
     const auto *mission = isMission() ? &state.missions.at(_entry.index) : nullptr;
     MailPrefill fields;
-    if (mission) {
-        fields.to = mission->contact;
-        fields.claims.push_back({mission->id, text(view, mission->description)});
-    } else {
-        if (_sender.empty()) throw std::runtime_error("Invalid mail sender");
-        fields.to = _sender;
-    }
+    bool fillRecipient = true, attachClaim = mission != nullptr;
+    std::string description;
     if (_composeReply) {
+        using enum ScriptKind;
+        bool selected = false;
         const std::array<ScriptValue, 2> args{view.page(), std::string("reply")};
-        composeReply(view, fields, args, {mission ? fieldText(view, *mission) : fieldText(view, state.messages.at(_entry.index))});
+        composeReply(view, fields, args, {
+            mission ? fieldText(view, *mission) : fieldText(view, state.messages.at(_entry.index)),
+            {"reply_prefill", {String, String}, Nil, [&](auto values) -> ScriptValue {
+                const auto &recipient = ViewArguments::string(values[0]);
+                const auto &claim = ViewArguments::string(values[1]);
+                if (selected || (recipient != "source" && recipient != "blank") ||
+                    (claim != "none" && (claim != "mission" || !mission)))
+                    throw std::runtime_error("Invalid notification reply prefill");
+                selected = true;
+                fillRecipient = recipient == "source";
+                attachClaim = claim == "mission";
+                return {};
+            }},
+        });
     } else {
-        const auto &value = mission ? fields.claims.front().description : _reply->value;
+        if (mission) description = text(view, mission->description);
+        const auto &value = mission ? description : _reply->value;
         const std::array<ScriptValue, 4> args{_reply->subject, _reply->body, _reply->argument, value};
         composeReply(view, fields, args, {}, "hacker-elite:notification-legacy-reply");
+    }
+    if (fillRecipient) {
+        fields.to = mission ? mission->contact : _sender;
+        if (!mission && fields.to.empty()) throw std::runtime_error("Invalid mail sender");
+    } else {
+        fields.clearRecipient = true;
+    }
+    if (attachClaim) {
+        if (_composeReply) description = text(view, mission->description);
+        fields.claims.push_back({mission->id, std::move(description)});
     }
     for (const auto *field : {&fields.to, &fields.subject, &fields.body}) {
         if (field->size() > 65536) throw std::runtime_error("Mail reply exceeds its text limit");

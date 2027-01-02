@@ -53,7 +53,8 @@ end}}
 """, encoding="utf-8")
         write_json(editable / f"{name}.json", manifest)
     reader_field_fixture(root, "alternate-mission", field="description", wrong_field="subject",
-                         key="hacker-elite:desktop.mission.description", argument="description", reply_field="employer")
+                         key="hacker-elite:desktop.mission.description", argument="description", reply_field="employer",
+                         reply_prefills=(("invalid-prefill", "unknown", "mission"), ("blank-prefill", "blank", "none")))
     version = base_manifest["version"]
     reader = view_pack(root, version, "mission-reader-form", "notification-reader-form")
     (reader / "layout.lua").write_text('''local function empty() return "" end

@@ -11,6 +11,7 @@ end
 
 local function compose(_, phase, _, links)
   if phase == "reply" then
+    host.reply_prefill("source", "mission")
     return document.reply(key .. "reply.subject", key .. "reply.body", "description", host.field_text("description"))
   end
 

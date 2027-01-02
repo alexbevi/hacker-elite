@@ -39,6 +39,7 @@ local function default()
 end
 
 local function compose_reply()
+  host.expect_strings("reply_prefill", "source", "mission")
   host.stub_string("field_text", "description", "Captured text")
   host.stub_string("format", "hacker-elite:desktop.mission.reply.subject", "Subject")
   host.stub_string("format", "hacker-elite:desktop.mission.reply.body", "Body")

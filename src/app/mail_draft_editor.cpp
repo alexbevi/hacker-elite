@@ -355,6 +355,7 @@ struct MailDraftEditor::State : std::enable_shared_from_this<State> {
         host.push_back({"prefill", {Integer, Integer, Integer}, Nil, [&](Args a) -> ScriptValue {
             if (!reply || captions[0] || !fields[0] || !fields[1] || !fields[2])
                 throw std::runtime_error("Expected a reply and three draft fields");
+            if (reply->clearRecipient) show(0, {}, false);
             for (std::size_t i = 0; i < targets.size(); ++i)
                 stageCaption(i, targets[i], number(a[i], 0, 65536 * 50));
             return {};

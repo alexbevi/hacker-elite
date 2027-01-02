@@ -2,6 +2,7 @@
   "academic-access-v1": ["behaviors-v1"],
   "academic-record-v1": ["behaviors-v1"],
   "person-record-editor-bindings-v1": ["views-v1"],
+  "notification-reply-prefill-v1": ["views-v1"],
   "access-logs-console-v1": ["behaviors-v1"],
   "access-logs-file-row-v1": ["access-logs-v5"],
   "access-logs-v5": ["behaviors-v1"],

@@ -156,6 +156,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 const auto &mission = state.missions.at(0);
                 return state.draft.claims == std::vector<MissionClaim>{{mission.id, resolve(mission.description)}};
             }},
+            {"claim_count", {}, Integer, [&](auto) { return std::int64_t(state.draft.claims.size()); }},
             {"evaluate", {String}, String, [&](auto a) -> std::string {
                 auto submission = state.draft;
                 submission.body = text(a[0]);

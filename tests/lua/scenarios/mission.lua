@@ -398,6 +398,26 @@ local function reload_confirmation()
   check_claim()
   assert(host.draft("subject") == "Selected reply" and host.draft("body") == host.field("employer"))
   assert(host.evaluate(host.draft("body")) == "unmatched")
+
+  click("sendmail_close")
+  click(notification)
+  host.select_manifest("alternate-mission", "invalid-prefill")
+  host.key("F5", false)
+  local accepted_reader, accepted_world = host.control("selected_text"), host.record()
+  click("selected_reply")
+  assert(host.modal() and host.contains(host.diagnostic(), "Invalid notification reply prefill"))
+  assert(host.control("selected_text") == accepted_reader and host.record() == accepted_world)
+  assert(not host.exists(composer))
+  host.dismiss()
+
+  host.select_manifest("alternate-mission", "blank-prefill")
+  host.key("F5", false)
+  click("selected_reply")
+  host.tick(2000)
+  assert(host.exists(composer) and not host.modal())
+  host.store()
+  assert(host.draft("to") == "" and host.claim_count() == 0)
+  assert(host.draft("subject") == "Selected reply" and host.draft("body") == host.field("employer"))
   return nil
 end
 

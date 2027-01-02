@@ -37,6 +37,7 @@ local function default()
 end
 
 local function compose_reply()
+  host.expect_strings("reply_prefill", "source", "none")
   host.stub_string("field_text", "subject", "Captured text")
   host.stub_string("format", "hacker-elite:desktop.mail.reply.subject", "Subject")
   host.stub_string("format", "hacker-elite:desktop.mail.reply.body", "Body")

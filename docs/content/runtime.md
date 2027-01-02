@@ -1551,8 +1551,12 @@ After the reader requests the checked `reply` command, the host invokes
 `compose(state, "reply")`. That call can read the captured entry with
 `host.field_text(name)` and format authorized strings with `host.string_arg`
 and `host.format`. Submit the subject and body once with
-`host.reply_text(subject, body)` and return `"reply"`. The host supplies the
-recipient and any mission claim. Invalid or missing text leaves the reader
+`host.reply_text(subject, body)` and return `"reply"`. With
+`notification-reply-prefill-v1`, call `host.reply_prefill(recipient, claim)`
+once to select `source` or `blank` for the recipient and `mission` or `none`
+for the claim. Only a mission reader can request a claim. C++ uses the captured
+sender or contact and the captured mission identity. Readers that omit the call
+retain the original prefill. Invalid choices or missing text leave the reader
 and current draft in place.
 
 - `host.value(i, "link", 0)` resolves the one-based link's host name

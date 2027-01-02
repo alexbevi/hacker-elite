@@ -236,7 +236,7 @@ return {
 """)
 
 
-def reader_field_fixture(root, name, *, field, wrong_field, key, argument, reply_field):
+def reader_field_fixture(root, name, *, field, wrong_field, key, argument, reply_field, reply_prefills=()):
     pack = root / name
     replacement = json.loads((pack / "replacement.json").read_text())
     script = """
@@ -248,6 +248,7 @@ return {
     end,
     compose = function(_, phase, _, _, _, _, ...)
         if phase == "reply" then
+            if recipient then host.reply_prefill(recipient, claim) end
             if reply_field then host.reply_text("Selected reply", host.field_text(reply_field)) end
             return "reply"
         end
@@ -264,13 +265,19 @@ return {
     end,
 }
 """
-    for variant, requested, source in (("named-field", field, reply_field), ("wrong-field", wrong_field, reply_field),
-                                       ("incomplete-reply", field, None)):
+    variants = [("named-field", field, reply_field, None, None), ("wrong-field", wrong_field, reply_field, None, None),
+                ("incomplete-reply", field, None, None, None)]
+    variants.extend((variant, field, reply_field, recipient, claim) for variant, recipient, claim in reply_prefills)
+    for variant, requested, source, recipient, claim in variants:
         manifest = copy.deepcopy(replacement)
         path = f"{variant}.lua"
         reply_value = json.dumps(source) if source else "nil"
         values = (f"local field, argument, template, reply_field = {json.dumps(requested)}, "
                   f"{json.dumps(argument)}, {json.dumps(key)}, {reply_value}\n")
+        if recipient is not None:
+            values += f"local recipient, claim = {json.dumps(recipient)}, {json.dumps(claim)}\n"
+        else:
+            values += "local recipient, claim\n"
         (pack / path).write_text(values + script, encoding="utf-8")
         manifest["views"][name]["script"] = path
         write_json(pack / f"{variant}.json", manifest)

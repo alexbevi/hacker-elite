@@ -48,6 +48,7 @@ end
 
 local function compose(_, phase)
   if phase == "reply" then
+    host.reply_prefill("source", "none")
     return document.reply(key .. "reply.subject", key .. "reply.body", "value", host.field_text("subject"))
   end
 

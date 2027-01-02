@@ -9,6 +9,7 @@ namespace HackerElite {
 struct MailPrefill {
     std::string to, subject, body;
     std::vector<MissionClaim> claims{};
+    bool clearRecipient = false;
 };
 struct MailReplyRequest {
     NotificationIdentity entry;
