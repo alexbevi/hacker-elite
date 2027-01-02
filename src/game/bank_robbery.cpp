@@ -11,14 +11,14 @@ void require(bool value) {
 }
 }
 BankRobberyOutcome evaluateBankRobbery(const ContentSet &content, const BankTransferSubmission &request,
-        const BankRobberySource &source, ScriptCancellation cancellation) {
+        const BankRobberySource &source, ScriptCancellation cancellation, std::string_view target) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load())
             throw ScriptError(ScriptFailure::Cancelled, "Bank robbery query cancelled");
     };
     stopped();
     request.validate();
-    const auto selected = content.behavior(bankRobberyTarget);
+    const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     require(selected.requirements.contains("bank-robbery-v1") && !selected.declaration.stateSchema &&
         exports.size() == 1 && exports.contains("evaluate") &&
@@ -91,7 +91,7 @@ BankRobberyOutcome evaluateBankRobbery(const ContentSet &content, const BankTran
             }}
     };
     try {
-        auto instance = content.activate(bankRobberyTarget, std::move(hosts), cancellation); running = true;
+        auto instance = content.activate(target, std::move(hosts), cancellation); running = true;
         const std::array<ScriptValue, 5> args{request.source.bank, request.source.account,
             request.destination.bank, request.destination.account, std::int64_t(request.amount)};
         ScriptValue result;

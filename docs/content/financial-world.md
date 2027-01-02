@@ -917,7 +917,8 @@ the candidate. All hosts are resolution-only, including reads.
 
 | Host | Observation or operation |
 | --- | --- |
-| query() -> string | Lazily invokes selected bank.robbery and caches caught/clear/unsupported. Captures exact canonical account originals, including the current-account adapter and additional Player accounts. |
+| query_robbery_receipts(rule: string) -> string | Lazily evaluates a selected stateless `bank-robbery-v1` rule. The rule can belong to the outcome target's pack or its replacement provider's pack. The query captures exact canonical account originals, including the current-account adapter and additional Player accounts. |
+| query() -> string | Compatibility call that selects `hacker-elite:bank.robbery`. |
 | bank(side: integer), account(side: integer) -> string | Captured raw source tokens for side 0 or destination tokens for side 1. |
 | amount() -> integer | Captured signed-int32 amount. |
 | now(), attempt_date() -> integer | Processing date and independent original attempt date. |
@@ -931,12 +932,14 @@ the candidate. All hosts are resolution-only, including reads.
 | caught(reason_id: string) -> nil | Compatibility operation that runs the [Lua ending flow](../../packs/hacker-elite/src/game/bank/robbery_outcome.lua) through `bank.robbery-legacy-ending` with the caller's reason key. |
 | unsupported() -> nil | Select an unchanged result without child effects. |
 
-Exactly one outcome must be selected. Each rating field may be staged once,
+The parent can skip receipt evaluation. Repeating a query for the same rule
+returns its cached result. A different rule within the same resolution rejects
+the candidate. Exactly one outcome must be selected. Each rating field may be staged once,
 before `complete_clear()`. Staged effects cannot be combined with another
 outcome or the compatibility operation. After successful Lua return, C++
 applies each effect through the selected `world.rating-change` rule for the
 Player. Each call sees the preceding candidate's ratings and notices. The
-default outcome rule asks the receipt query and stages Uplink +150 followed by
+default outcome rule queries `bank.robbery` and stages Uplink +150 followed by
 Neuromancer +0 when clear. Either matching receipt selects caught.
 
 For caught, the bundled rule captures the obituary, pauses the session and

@@ -13,4 +13,7 @@ struct BankRobberyResolution {
 // presentation belong to the caller; unsupported results preserve all state.
 BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const SessionState &state,
     const BankRobberyEventData &event, std::string_view target, ScriptCancellation cancellation = {});
+std::function<bool()> bindBankRobberyEvent(std::string_view effect, std::vector<ScriptHostFunction> &actions,
+    const ContentSet &content, SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
+    ScriptCancellation cancellation);
 }

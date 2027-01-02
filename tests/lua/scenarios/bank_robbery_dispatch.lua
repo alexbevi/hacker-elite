@@ -33,6 +33,9 @@ local scenarios = {
   {name = "duplicate-event", pack = "duplicate-event", reject = true},
   {name = "mail-first", pack = "mail-first", fixture = "mail", uplink = 1050},
   {name = "reselected", pack = "reselected", uplink = 160, obituary = 9},
+  {name = "selected-receipts", pack = "selected-receipts", uplink = 160, obituary = 9},
+  {name = "foreign-receipts", pack = "foreign-receipts", reject = true},
+  {name = "changed-receipts", pack = "changed-receipts", reject = true},
 }
 
 local function cases()

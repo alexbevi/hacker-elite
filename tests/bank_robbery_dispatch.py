@@ -7,11 +7,12 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import behavior_script, gameplay_pack
+from gameplay_pack_fixture import behavior_features, behavior_script, gameplay_pack
 
 if __name__ == '__main__':
     binary,data,base = (Path(p).resolve() for p in sys.argv[1:4])
     model=json.loads((base/'manifest.json').read_text())
+    features = behavior_features(base, model)
     mail=behavior_script(base, 'world.mail').read_text().replace('process = function(event)',
         'process = function(event) do host.ratings(900,-16,13,4,13);return "processed" end',1)
     with tempfile.TemporaryDirectory(prefix='he robbery dispatch ') as directory:
@@ -80,13 +81,36 @@ if __name__ == '__main__':
              'return {accepts=function() return true end, dispatch=function(payload) '
              'assert(host.apply_robbery_outcome("bank.robbery-outcome")); host.apply(); return nil end}'),
             ('reselected','bank.robbery','return {evaluate=function(...)return "caught" end}'),
+            ('selected-receipts', 'bank.robbery-outcome', '''
+             return {resolve = function()
+               assert(host.query_robbery_receipts("org.example.flow:receipts") == "caught")
+               assert(host.query_robbery_receipts("org.example.flow:receipts") == "caught")
+               host.capture_obituary("hacker-elite:bank.robbery.disavowed.reason")
+               host.pause_session()
+               host.complete_caught()
+               return nil
+             end}
+             '''),
+            ('foreign-receipts', 'bank.robbery-outcome', '''
+             return {resolve = function()
+               host.query_robbery_receipts("foreign:receipts")
+               host.complete_clear()
+               return nil
+             end}
+             '''),
+            ('changed-receipts', 'bank.robbery-outcome', '''
+             return {resolve = function()
+               host.query_robbery_receipts("org.example.flow:receipts")
+               host.query()
+               host.complete_clear()
+               return nil
+             end}
+             '''),
             ('mail-first','world.mail',mail),
         ]:
             path=root/name; manifest=gameplay_pack(path)
             manifest['dependencies']={'hacker-elite':model['version']}
-            manifest['requires'] = [
-                feature for feature in model['requires'] if feature not in ('views-v1', 'desktop-forms-v1')
-            ]
+            manifest['requires'] = features.copy()
             declaration=copy.deepcopy(model['behaviors'][target]);declaration['script']='scripts/rule.lua'
             declaration.pop('one_shot', None)
             declaration.pop('event_effect', None)
@@ -101,6 +125,15 @@ if __name__ == '__main__':
                     declaration, event_effect='bank-robbery', one_shot=True)
             if name == 'custom':
                 manifest['requires'].remove('robbery-rating-effects-v1')
+            if name in ('selected-receipts', 'changed-receipts'):
+                manifest['behaviors']['receipts'] = dict(model['behaviors']['bank.robbery'], script='scripts/receipts.lua')
+                (path / 'scripts/receipts.lua').write_text('''
+return {evaluate = function(_, source, _, _, amount)
+    assert(source == "50" and amount == 500)
+    assert(host.account_state(0) == "known")
+    return "caught"
+end}
+''', encoding='utf-8')
             if name in ('selected', 'selected-caught'):
                 manifest['id'] = 'dispatch-selected'
                 outcome = copy.deepcopy(model['behaviors']['bank.robbery-outcome'])

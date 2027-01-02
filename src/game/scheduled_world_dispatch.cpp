@@ -1511,9 +1511,7 @@ public:
             const auto &security = dispatch._security;
             _applied = bindHardwareDeliveryEvent(actions, *security._content, dispatch._after, event,
                                                  security._resources, security._cancellation, handler, target);
-        } else if (effect == "bank-robbery")
-            bindRobbery(_binding.emplace<RuleEffect>(), dispatch, event, actions, handler);
-        else if (effect == "plot-scene")
+        } else if (effect == "plot-scene")
             _binding.emplace<PlotSceneEvent>(dispatch, event).bind(actions, handler);
         else if (effect == "gateway-seizure")
             _binding.emplace<GatewaySeizureEvent>(dispatch, event).bind(actions, handler, target, event.pack.owner);
@@ -1524,6 +1522,9 @@ public:
             if (!_applied)
                 _applied = bindGatewayDeliveryEvent(effect, actions, *security._content, dispatch._after, event,
                                                     handler, target, security._cancellation);
+            if (!_applied)
+                _applied = bindBankRobberyEvent(effect, actions, *security._content, dispatch._after,
+                                               event, handler, security._cancellation);
             return bool(_applied);
         }
         return true;
@@ -1542,67 +1543,7 @@ public:
     }
 
 private:
-    class RuleEffect {
-    public:
-        template<class Apply>
-        bool apply(Apply operation) {
-            if (std::exchange(_attempted, true)) throw std::runtime_error("Duplicate pack event effect");
-            _applied = operation();
-            return _applied;
-        }
-
-        void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
-
-    private:
-        bool _attempted = false;
-        bool _applied = false;
-    };
-
-    static void bindRobbery(RuleEffect &effect, ScheduledDispatch &dispatch, const WorldEvent &event,
-                            std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
-        using enum ScriptKind;
-        const auto &security = dispatch._security;
-        const auto resolve = [&dispatch, &event, &security](std::string_view rule) {
-            const auto attempt = bankRobberyEventData(event);
-            if (!attempt) throw std::runtime_error("Bank robbery requires a saved attempt");
-            auto result = prepareBankRobberyOutcome(*security._content, dispatch._after, *attempt, rule,
-                                                    security._cancellation);
-            if (result.outcome == BankRobberyOutcome::Unsupported) return false;
-            dispatch._after = std::move(result.state);
-            return true;
-        };
-        const auto requireSupported = [](bool applied) -> ScriptValue {
-            if (!applied) throw std::runtime_error("Bank robbery outcome is unavailable");
-            return {};
-        };
-        if (handler.requirements.contains("pack-robbery-event-flow-v1")) {
-            actions.push_back(packRuleOperation("apply_robbery_outcome", Boolean, event.pack.owner, handler,
-                "Unavailable bank robbery outcome rule", [&effect, resolve](std::string_view rule) {
-                    return effect.apply([&] { return resolve(rule); });
-                }));
-        }
-        if (handler.requirements.contains("pack-robbery-outcome-rule-v1")) {
-            actions.push_back(packRuleOperation("select_robbery_outcome", Nil, event.pack.owner, handler,
-                "Unavailable bank robbery outcome rule", [&effect, resolve, requireSupported](std::string_view rule) {
-                    return requireSupported(effect.apply([&] { return resolve(rule); }));
-                }));
-        }
-        const auto legacy = [&effect, &security, resolve, requireSupported] {
-            return requireSupported(effect.apply([&] {
-                const auto rule = selectEventRule(*security._content, "hacker-elite:bank.robbery-outcome-compatibility",
-                                                  "robbery-outcome-selector-v1", security._cancellation);
-                return resolve(rule);
-            }));
-        };
-        actions.push_back({"resolve_bank_robbery", {String}, Nil, [&event, legacy](auto args) {
-            if (std::get<std::string>(args[0]) != event.pack.payload)
-                throw std::runtime_error("Bank robbery requires the saved payload");
-            return legacy();
-        }});
-        actions.push_back({"apply", {}, Nil, [legacy](auto) { return legacy(); }});
-    }
-
-    std::variant<std::monostate, PlotSceneEvent, GatewaySeizureEvent, RuleEffect> _binding;
+    std::variant<std::monostate, PlotSceneEvent, GatewaySeizureEvent> _binding;
     std::function<bool()> _applied;
 };
 

@@ -19,5 +19,5 @@ struct BankRobberyEvidence {
 using BankRobberySource = std::function<BankRobberyEvidence(const BankTransferAccountKey &)>;
 // Read-only evidence query. The parent owns scheduling, ratings and endings.
 BankRobberyOutcome evaluateBankRobbery(const ContentSet &content, const BankTransferSubmission &request,
-    const BankRobberySource &source, ScriptCancellation cancellation = {});
+    const BankRobberySource &source, ScriptCancellation cancellation = {}, std::string_view target = bankRobberyTarget);
 }

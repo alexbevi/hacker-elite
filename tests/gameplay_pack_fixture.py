@@ -13,6 +13,22 @@ def behavior_script(root, behavior):
     return root / manifest["behaviors"][behavior]["script"]
 
 
+def behavior_features(base, model):
+    prerequisites = json.loads((base / "feature-prerequisites.json").read_text(encoding="utf-8"))
+
+    def supported(feature, available):
+        return all(clause in available if isinstance(clause, str) else not available.isdisjoint(clause)
+                   for clause in prerequisites.get(feature, ()))
+
+    features = [feature for feature in model["requires"] if feature not in ("views-v1", "desktop-forms-v1")]
+    while True:
+        available = set(features)
+        retained = [feature for feature in features if supported(feature, available)]
+        if retained == features:
+            return retained
+        features = retained
+
+
 def gameplay_pack(root):
     (root / "scripts").mkdir(parents=True)
     (root / "locales").mkdir()

@@ -8,7 +8,7 @@ local function finish_caught(reason)
 end
 
 local function resolve()
-    local result = host.query()
+    local result = host.query_robbery_receipts("bank.robbery")
     if result == "caught" then
         finish_caught("hacker-elite:bank.robbery.disavowed.reason")
     elseif result == "clear" then

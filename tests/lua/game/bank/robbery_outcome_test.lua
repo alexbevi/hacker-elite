@@ -10,7 +10,7 @@ local function cases()
 end
 
 local function clear_ratings()
-  host.stub_text("query", "clear")
+  host.expect_string_text("query_robbery_receipts", "bank.robbery", "clear")
   host.expect_string_integer("rating_delta", "uplink", 150)
   host.expect_string_integer("rating_delta", "neuromancer", 0)
   host.expect_call("complete_clear")
@@ -19,7 +19,7 @@ local function clear_ratings()
 end
 
 local function caught_without_ratings()
-  host.stub_text("query", "caught")
+  host.expect_string_text("query_robbery_receipts", "bank.robbery", "caught")
   host.expect_strings_flag("capture_obituary_with_date", "hacker-elite:bank.robbery.disavowed.reason",
     "hacker-elite:calendar.long", true)
   host.expect_call("pause_session")
@@ -29,7 +29,7 @@ local function caught_without_ratings()
 end
 
 local function unsupported_without_ratings()
-  host.stub_text("query", "unsupported")
+  host.expect_string_text("query_robbery_receipts", "bank.robbery", "unsupported")
   host.expect_call("unsupported")
   host.resolve()
   return nil

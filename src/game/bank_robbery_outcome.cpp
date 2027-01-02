@@ -5,7 +5,9 @@
 #include "game/obituary.h"
 #include "game/rating_change.h"
 #include <algorithm>
+#include <array>
 #include <exception>
+#include <memory>
 
 namespace HackerElite {
 namespace {
@@ -46,6 +48,7 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
         check(selected.requirements.contains("bank-robbery-outcome-v1") && !selected.declaration.stateSchema &&
             exports.size() == 1 && entry != exports.end() && entry->second.arguments.empty() && entry->second.result == ScriptKind::Nil);
         std::optional<BankRobberyOutcome> choice, observed;
+        std::string receiptRule;
         std::vector<RatingEffect> ratings;
         std::optional<SessionObituary> obituary;
         bool paused = false;
@@ -107,19 +110,30 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
                 }},
             };
         };
-        std::vector<ScriptHostFunction> hosts{
-            {"query", {}, ScriptKind::String, [&](std::span<const ScriptValue>) -> ScriptValue {
-                active();
-                if (!observed) try {
+        const auto query = [&](std::string_view rule) -> ScriptValue {
+            active();
+            check(!observed || receiptRule == rule);
+            if (!observed) {
+                try {
                     observed = evaluateBankRobbery(content, event.transfer,
-                        [&](const auto &reference) { return evidence(state, reference); }, cancellation);
-                } catch (...) { failed = true; childError = std::current_exception(); throw; }
-                switch (*observed) {
-                case BankRobberyOutcome::Caught: return std::string("caught");
-                case BankRobberyOutcome::Clear: return std::string("clear");
-                default: return std::string("unsupported");
+                        [&](const auto &reference) { return evidence(state, reference); }, cancellation, rule);
+                    receiptRule = rule;
+                } catch (...) {
+                    failed = true;
+                    childError = std::current_exception();
+                    throw;
                 }
-            }},
+            }
+            switch (*observed) {
+            case BankRobberyOutcome::Caught: return std::string("caught");
+            case BankRobberyOutcome::Clear: return std::string("clear");
+            default: return std::string("unsupported");
+            }
+        };
+        std::vector<ScriptHostFunction> hosts{
+            {"query", {}, String, [&](auto) { return query(bankRobberyTarget); }},
+            packRuleOperation("query_robbery_receipts", String, target.substr(0, target.find(':')), selected,
+                              "Unavailable bank robbery receipt rule", query),
             {"bank", {ScriptKind::Integer}, ScriptKind::String,
                 [&](std::span<const ScriptValue> a) -> ScriptValue { return key(a[0]).bank; }},
             {"account", {ScriptKind::Integer}, ScriptKind::String,
@@ -191,5 +205,57 @@ BankRobberyResolution prepareBankRobberyOutcome(const ContentSet &content, const
     } catch (const ScriptError &error) {
         throw ScriptError(error.reason, "Bank robbery outcome failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Bank robbery outcome failed: " + selected.provider); }
+}
+
+std::function<bool()> bindBankRobberyEvent(std::string_view effect, std::vector<ScriptHostFunction> &actions,
+    const ContentSet &content, SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
+    ScriptCancellation cancellation) {
+    if (effect != "bank-robbery") return {};
+
+    using enum ScriptKind;
+    auto applied = std::make_shared<std::optional<bool>>();
+    const auto apply = [&, applied, cancellation](auto selectRule) {
+        if (applied->has_value()) throw std::runtime_error("Duplicate pack event effect");
+        *applied = false;
+        const auto rule = selectRule();
+        const auto attempt = bankRobberyEventData(event);
+        if (!attempt) throw std::runtime_error("Bank robbery requires a saved attempt");
+        auto result = prepareBankRobberyOutcome(content, candidate, *attempt, rule, cancellation);
+        if (result.outcome == BankRobberyOutcome::Unsupported) return false;
+        candidate = std::move(result.state);
+        *applied = true;
+        return true;
+    };
+    const auto requireSupported = [](bool success) -> ScriptValue {
+        if (!success) throw std::runtime_error("Bank robbery outcome is unavailable");
+        return {};
+    };
+    if (handler.requirements.contains("pack-robbery-event-flow-v1")) {
+        actions.push_back(packRuleOperation("apply_robbery_outcome", Boolean, event.pack.owner, handler,
+            "Unavailable bank robbery outcome rule", [apply](std::string_view rule) {
+                return apply([rule] { return rule; });
+            }));
+    }
+    if (handler.requirements.contains("pack-robbery-outcome-rule-v1")) {
+        actions.push_back(packRuleOperation("select_robbery_outcome", Nil, event.pack.owner, handler,
+            "Unavailable bank robbery outcome rule", [apply, requireSupported](std::string_view rule) {
+                return requireSupported(apply([rule] { return rule; }));
+            }));
+    }
+    const auto legacy = [&content, cancellation, apply, requireSupported] {
+        return requireSupported(apply([&] {
+            std::array<std::string, 1> selection;
+            selectPackPolicyTargets(content, "hacker-elite:bank.robbery-outcome-compatibility",
+                                    "robbery-outcome-selector-v1", selection, cancellation);
+            return std::move(selection.front());
+        }));
+    };
+    actions.push_back({"resolve_bank_robbery", {String}, Nil, [&event, legacy](auto args) {
+        if (std::get<std::string>(args[0]) != event.pack.payload)
+            throw std::runtime_error("Bank robbery requires the saved payload");
+        return legacy();
+    }});
+    actions.push_back({"apply", {}, Nil, [legacy](auto) { return legacy(); }});
+    return [applied = std::move(applied)] { return applied->value_or(false); };
 }
 }

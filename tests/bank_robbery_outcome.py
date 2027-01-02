@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_features, gameplay_pack
 
 OUTCOME = 'bank.robbery-outcome'
 
@@ -25,6 +25,7 @@ def invoke(binary, data, base, root, cases, replacement=None):
 if __name__ == '__main__':
     binary, data, base = [Path(p).resolve() for p in sys.argv[1:4]]
     model = json.loads((base / 'manifest.json').read_text())
+    features = behavior_features(base, model)
     with tempfile.TemporaryDirectory(prefix='he robbery outcome ') as directory:
         root = Path(directory)
         def check(cases, expected, replacement=None):
@@ -58,9 +59,7 @@ if __name__ == '__main__':
         def replacement(name, sources, limits=None):
             path = root / name; manifest = gameplay_pack(path); manifest['id'] = 'org.example.' + name
             manifest['dependencies'] = {'hacker-elite': model['version']}
-            manifest['requires'] = [
-                feature for feature in model['requires'] if feature not in ('views-v1', 'desktop-forms-v1')
-            ]
+            manifest['requires'] = features.copy()
             manifest['behaviors'] = {}; manifest['replacements'] = {}
             for i, (target, script) in enumerate(sources.items()):
                 entry = 'replacement'+str(i); declaration = copy.deepcopy(model['behaviors'][target])

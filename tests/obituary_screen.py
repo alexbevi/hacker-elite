@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from catalog_fixture import write_json
-from gameplay_pack_fixture import gameplay_pack
+from gameplay_pack_fixture import behavior_features, gameplay_pack
 from session_startup import fixtures as startup_fixtures
 from registration import translation
 from tiff_probe import tiff
@@ -38,9 +38,7 @@ end}
     target = root / 'failed-rules'
     manifest = gameplay_pack(target)
     manifest['dependencies'] = {'hacker-elite': model['version']}
-    manifest['requires'] = [
-        feature for feature in model['requires'] if feature not in ('views-v1', 'desktop-forms-v1')
-    ]
+    manifest['requires'] = behavior_features(base, model)
     manifest['behaviors'] = copy.deepcopy(model['behaviors'])
     manifest['replacements'] = {'hacker-elite:' + key: key for key in manifest['behaviors']}
     for behavior in manifest['behaviors'].values():
