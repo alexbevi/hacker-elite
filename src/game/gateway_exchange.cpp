@@ -20,6 +20,8 @@ namespace HackerElite {
 namespace {
 using Kind = ScriptKind;
 constexpr char deliveryFeature[] = "gateway-exchange-v2";
+std::string gatewayExchangeSender(const ContentSet &content, const ScriptCancellation &cancellation,
+                                 std::string_view target = "hacker-elite:gateway.exchange-sender");
 void require(bool valid, const char *reason) {
     if (!valid) throw std::runtime_error(reason);
 }
@@ -182,10 +184,10 @@ void queueGatewayExchange(WorldSchedule &schedule, std::uint32_t date, const Gat
                               SessionRecordCodec::exchangeJson(order).dump(), true});
 }
 
-void stageGatewayExchange(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-                          std::string_view target, ScriptCancellation cancellation) {
+namespace {
+void stageGatewayExchange(const ContentSet &content, SessionState &candidate, const GatewayExchange &order,
+                          std::uint32_t deadline, std::string_view target, ScriptCancellation cancellation) {
     stopped(cancellation);
-    auto order = gatewayExchangeOrder(event);
     const auto selected = content.behavior(target);
     std::unique_ptr<BehaviorInstance> rule;
     if (target == gatewayExchangeTarget) {
@@ -204,10 +206,10 @@ void stageGatewayExchange(const ContentSet &content, SessionState &candidate, co
         rule = content.activate(target, {}, cancellation);
     }
     if (rule) {
-        const std::array<ScriptValue, 2> args{std::int64_t(candidate.date), std::int64_t(event.date)};
+        const std::array<ScriptValue, 2> args{std::int64_t(candidate.date), std::int64_t(deadline)};
         require(std::get<bool>(rule->invoke("deliver", args, cancellation)), "Selected gateway exchange rejected delivery");
     }
-    candidate.gateway.readyExchange = std::move(order);
+    candidate.gateway.readyExchange = order;
 }
 
 void sendLegacyGatewayReadyNotice(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {
@@ -215,8 +217,8 @@ void sendLegacyGatewayReadyNotice(const ContentSet &content, SessionState &candi
     candidate = prepareActorNotice(content, candidate, PlayerActor{}, std::move(notice), cancellation);
 }
 
-std::string gatewayExchangeSender(const ContentSet &content, const ScriptCancellation &cancellation) {
-    constexpr std::string_view target = "hacker-elite:gateway.exchange-sender";
+std::string gatewayExchangeSender(const ContentSet &content, const ScriptCancellation &cancellation,
+                                 std::string_view target) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto sender = exports.find("sender");
@@ -225,6 +227,139 @@ std::string gatewayExchangeSender(const ContentSet &content, const ScriptCancell
                 sender->second.result == Kind::String && !sender->second.optional,
             "Invalid Gateway exchange sender policy");
     return std::get<std::string>(content.activate(target, {}, cancellation)->invoke("sender", {}, cancellation));
+}
+
+class GatewayDeliveryEvent {
+public:
+    GatewayDeliveryEvent(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
+                         std::string_view target, ScriptCancellation cancellation)
+        : _content(content), _candidate(candidate), _event(event), _target(target),
+          _order(gatewayExchangeOrder(event)), _cancellation(std::move(cancellation)) {}
+
+    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
+        using enum ScriptKind;
+        actions.push_back({"exchange_definition", {}, String, [this](auto) { return _order.definition; }});
+        actions.push_back({"exchange_cpu_limit", {}, Integer, [this](auto) { return std::int64_t(_order.maxCpus); }});
+        actions.push_back({"exchange_memory_limit", {}, Integer, [this](auto) { return std::int64_t(_order.maxMemory); }});
+        actions.push_back({"exchange_security_limit", {}, Integer, [this](auto) { return std::int64_t(_order.maxSecurity); }});
+        actions.push_back({"exchange_value", {}, Integer, [this](auto) { return std::int64_t(_order.value); }});
+        if (handler.requirements.contains("gateway-ready-effects-v1")) {
+            if (handler.requirements.contains("pack-gateway-delivery-rule-v1")) {
+                actions.push_back(packRuleOperation("select_gateway_delivery", Nil, _event.pack.owner, handler,
+                    "Unavailable gateway delivery rule", [this](std::string_view rule) { return stage(rule); }));
+            } else {
+                actions.push_back({"stage_gateway_exchange", {String}, Nil, [this](auto args) {
+                    checkDefinition(args[0]);
+                    return stage(legacyRule());
+                }});
+            }
+            const bool senderIdentity = handler.requirements.contains("gateway-ready-sender-v1");
+            if (handler.requirements.contains("gateway-exchange-sender-v1")) {
+                actions.push_back({"gateway_exchange_sender", {}, String, [this](auto) -> ScriptValue {
+                    return gatewayExchangeSender(_content, _cancellation);
+                }});
+                actions.push_back(packRuleOperation("select_gateway_ready_sender", String, _event.pack.owner, handler,
+                    "Unavailable Gateway Ready sender rule", [this](std::string_view target) -> ScriptValue {
+                        return gatewayExchangeSender(_content, _cancellation, target);
+                    }));
+            }
+            actions.push_back({"send_gateway_ready_notice", std::vector(senderIdentity ? 4 : 3, String), Nil,
+                [this, senderIdentity](auto args) {
+                    if (senderIdentity) return complete(args.subspan(1), std::get<std::string>(args[0]));
+                    return complete(args);
+                }});
+            return;
+        }
+
+        const bool authoredNotice = handler.requirements.contains("gateway-ready-notice-v1");
+        const auto deliveryArgs = authoredNotice ? std::vector(4, String) : std::vector{String};
+        actions.push_back({"deliver_gateway_exchange", deliveryArgs, Nil, [this](auto args) {
+            checkDefinition(args[0]);
+            return deliverLegacy(args.subspan(1));
+        }});
+        if (!authoredNotice)
+            actions.push_back({"apply", {}, Nil, [this](auto) { return deliverLegacy({}); }});
+    }
+
+    bool applied() const { return _applied; }
+
+private:
+    void checkDefinition(const ScriptValue &definition) const {
+        if (std::get<std::string>(definition) != _order.definition)
+            throw std::runtime_error("Gateway exchange requires the saved definition");
+    }
+
+    std::string legacyRule() const {
+        std::array<std::string, 1> selection;
+        selectPackPolicyTargets(_content, "hacker-elite:gateway.delivery-compatibility",
+                                "gateway-delivery-selector-v1", selection, _cancellation);
+        return std::move(selection.front());
+    }
+
+    ScriptValue stage(std::string_view rule) {
+        if (_staged) throw std::runtime_error("Duplicate pack event effect");
+        stageGatewayExchange(_content, _candidate, _order, _event.date, rule, _cancellation);
+        _staged = true;
+        return {};
+    }
+
+    ScriptValue complete(std::span<const ScriptValue> notice, std::optional<std::string> sender = {}) {
+        if (_applied || !_staged)
+            throw std::runtime_error("A Gateway Ready notice requires one staged exchange");
+        if (notice.empty()) {
+            sendLegacyGatewayReadyNotice(_content, _candidate, _cancellation);
+        } else {
+            if (!sender) sender = gatewayExchangeSender(_content, _cancellation);
+            const auto field = [this](const ScriptValue &key) {
+                return SessionText{_target, std::get<std::string>(key), {}};
+            };
+            appendActorNotice(_candidate, PlayerActor{},
+                {std::move(*sender), field(notice[0]), field(notice[1]), field(notice[2])});
+        }
+        _applied = true;
+        return {};
+    }
+
+    ScriptValue deliverLegacy(std::span<const ScriptValue> notice) {
+        using enum ScriptKind;
+        if (_applied) throw std::runtime_error("Duplicate pack event effect");
+        const bool authored = !notice.empty();
+        const std::array<ScriptValue, 1> args{authored};
+        invokeCheckedPackEffect(_content, "hacker-elite:gateway.delivery-legacy-effects",
+            "legacy-gateway-ready-effects-v1", {
+                {"stage_gateway_exchange", {}, Nil, [this](auto) { return stage(legacyRule()); }},
+                {"send_gateway_ready_notice", {}, Nil, [this, notice](auto) {
+                    if (notice.empty()) throw std::runtime_error("Gateway Ready notice keys are unavailable");
+                    return complete(notice);
+                }},
+                {"send_legacy_gateway_ready_notice", {}, Nil, [this, authored](auto) {
+                    if (authored) throw std::runtime_error("Gateway Ready notice requires the supplied keys");
+                    return complete({});
+                }},
+            }, _cancellation, args);
+        if (!_applied) throw std::runtime_error("Legacy gateway delivery omitted its Ready notice");
+        return {};
+    }
+
+    const ContentSet &_content;
+    SessionState &_candidate;
+    const WorldEvent &_event;
+    std::string _target;
+    GatewayExchange _order;
+    ScriptCancellation _cancellation;
+    bool _staged = false;
+    bool _applied = false;
+};
+
+} // namespace
+
+std::function<bool()> bindGatewayDeliveryEvent(std::string_view effect, std::vector<ScriptHostFunction> &actions,
+    const ContentSet &content, SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
+    std::string_view target, ScriptCancellation cancellation) {
+    if (effect != "gateway-exchange") return {};
+    auto delivery = std::make_shared<GatewayDeliveryEvent>(content, candidate, event, target, std::move(cancellation));
+    delivery->bind(actions, handler);
+    return [delivery = std::move(delivery)] { return delivery->applied(); };
 }
 
 void installGatewayExchange(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation) {

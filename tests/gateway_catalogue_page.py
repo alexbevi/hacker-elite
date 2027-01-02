@@ -333,6 +333,8 @@ end}}
         "exchange-custom-sender": "org.example.flow:delivery",
         "exchange-invalid-sender": "org.example.flow:delivery",
         "exchange-policy-sender": "org.example.flow:delivery",
+        "exchange-selected-sender": "org.example.flow:delivery",
+        "exchange-foreign-sender": "org.example.flow:delivery",
         "exchange-foreign-delivery": "unrelated:delivery",
         "exchange-invalid-delivery": "org.example.flow:event",
         **dict.fromkeys(legacy_delivery, "org.example.flow:delivery"),
@@ -378,17 +380,35 @@ end}}
             source = imports + ('return {accepts=function(payload) return #payload > 0 end,'
                                 f'dispatch=function() {legacy_delivery[name]}; return nil end}}')
         else:
-            source = behavior_script(base, event).read_text(encoding="utf-8")
-            source = source.replace('"hacker-elite:gateway.exchange"', json.dumps(rule))
-            sender = {"exchange-custom-sender": "Gateway Service", "exchange-invalid-sender": "PLAYER"}.get(name)
-            if sender is not None:
-                source = source.replace("host.gateway_exchange_sender()", json.dumps(sender))
-        if name in ("exchange-policy-sender", "exchange-compat-policy-sender", "exchange-compat-invalid-policy-sender"):
+            sender = {
+                "exchange-custom-sender": '"Gateway Service"',
+                "exchange-invalid-sender": '"PLAYER"',
+                "exchange-policy-sender": "host.gateway_exchange_sender()",
+                "exchange-selected-sender": 'host.select_gateway_ready_sender("org.example.flow:sender")',
+                "exchange-foreign-sender": 'host.select_gateway_ready_sender("unrelated:sender")',
+            }.get(name, 'host.select_gateway_ready_sender("gateway.exchange-sender")')
+            source = f"""
+local notices = (...).gateway_exchange_notices
+return {{
+    accepts = function(payload) return #payload > 0 end,
+    dispatch = function()
+        notices.ready(function()
+            host.select_gateway_delivery({json.dumps(rule)})
+        end, function()
+            host.send_gateway_ready_notice({sender}, notices.recipe("ready"))
+        end)
+        return nil
+    end,
+}}
+"""
+        if name in ("exchange-policy-sender", "exchange-selected-sender", "exchange-compat-policy-sender",
+                    "exchange-compat-invalid-policy-sender"):
             target = "gateway.exchange-sender"
             if compatibility:
                 manifest["requires"].append("gateway-exchange-sender-v1")
             manifest["behaviors"]["sender"] = dict(model["behaviors"][target], script="scripts/sender.lua")
-            manifest["replacements"][f"hacker-elite:{target}"] = "sender"
+            if name != "exchange-selected-sender":
+                manifest["replacements"][f"hacker-elite:{target}"] = "sender"
             identity = "PLAYER" if name == "exchange-compat-invalid-policy-sender" else "Gateway Service"
             (folder / "scripts/sender.lua").write_text(
                 f"return {{sender = function() return {json.dumps(identity)} end}}", encoding="utf-8")

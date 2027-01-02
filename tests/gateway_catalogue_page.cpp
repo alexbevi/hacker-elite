@@ -135,6 +135,7 @@ void runDeliveryScenario(const std::filesystem::path &root, const std::filesyste
                 formatSessionText(*content, "en", notice.subject), formatSessionText(*content, "en", notice.body)});
         }},
     });
+    suite.invoke("reject_deliveries");
     suite.invoke("run");
     suite.invoke("run_legacy");
     suite.invoke("reject_renamed_order");

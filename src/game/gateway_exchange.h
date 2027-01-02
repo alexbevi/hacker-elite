@@ -10,9 +10,8 @@ enum class GatewayPurchaseOutcome { Ordered, Credits, Pending, QuoteChanged, Den
 
 std::optional<GatewayExchange> pendingGatewayExchange(const SessionState &state);
 void queueGatewayExchange(WorldSchedule &schedule, std::uint32_t date, const GatewayExchange &order);
-void stageGatewayExchange(const ContentSet &content, SessionState &candidate, const WorldEvent &event,
-                          std::string_view rule, ScriptCancellation cancellation);
-std::string gatewayExchangeSender(const ContentSet &content, const ScriptCancellation &cancellation);
-void sendLegacyGatewayReadyNotice(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation);
+std::function<bool()> bindGatewayDeliveryEvent(std::string_view effect, std::vector<ScriptHostFunction> &actions,
+    const ContentSet &content, SessionState &candidate, const WorldEvent &event, const ResolvedBehavior &handler,
+    std::string_view target, ScriptCancellation cancellation);
 void installGatewayExchange(const ContentSet &content, SessionState &candidate, ScriptCancellation cancellation);
 }

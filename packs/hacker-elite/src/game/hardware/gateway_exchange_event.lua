@@ -10,7 +10,8 @@ local function dispatch()
   notices.ready(function()
     host.select_gateway_delivery("hacker-elite:gateway.exchange")
   end, function()
-    host.send_gateway_ready_notice(host.gateway_exchange_sender(), notices.recipe("ready"))
+    local sender = host.select_gateway_ready_sender("gateway.exchange-sender")
+    host.send_gateway_ready_notice(sender, notices.recipe("ready"))
   end)
   return nil
 end

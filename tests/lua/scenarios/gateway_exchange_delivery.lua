@@ -7,7 +7,7 @@ local function checkpoint()
   local saved = {
     disk = host.disk(), order = host.pending(), empty = host.ready(),
     gateway = host.installed(), deadline = host.deadline(),
-    balance = host.balance(), messages = host.messages(),
+    balance = host.balance(), messages = host.messages(), random = host.random(),
   }
   assert(saved.order ~= saved.empty and saved.deadline > 0)
   return saved
@@ -17,6 +17,7 @@ local function still_paid(saved)
   assert(host.pending() == saved.order and host.deadline() == saved.deadline and host.ready() == saved.empty)
   assert(host.installed() == saved.gateway and host.balance() == saved.balance)
   assert(host.messages() == saved.messages and host.disk() == saved.disk)
+  assert(host.random() == saved.random, "Pending Gateway delivery advanced the RNG")
 end
 
 local function reject_at(saved, date)
@@ -34,38 +35,43 @@ local function deliver(saved, sender)
   assert(host.installed() == saved.gateway and host.balance() == saved.balance and host.disk() == saved.disk)
   assert(host.messages() == saved.messages + 1 and host.subject_key() == "hacker-elite:gateway.exchange.ready.subject")
   assert(host.sender() == sender)
+  assert(host.random() == saved.random, "Ready Gateway delivery advanced the RNG")
 end
 
-local function run()
+local function reject_deliveries()
   local saved = checkpoint()
   host.at(saved.deadline)
   assert(host.dispatch())
   still_paid(saved)
   reject_at(saved, saved.deadline + 1)
   for _, provider in ipairs({"exchange-foreign-delivery", "exchange-invalid-delivery",
-                             "exchange-invalid-sender", "exchange-compat-invalid-policy-sender",
+                             "exchange-invalid-sender", "exchange-foreign-sender", "exchange-compat-invalid-policy-sender",
                              "exchange-handler-missing-legacy-recipe", "exchange-legacy-flow-no-notice",
                              "exchange-legacy-flow-early-notice", "exchange-legacy-flow-late-error"}) do
     host.restore(provider)
     reject_at(saved, saved.deadline + 2)
   end
+  return nil
+end
 
+local function run()
+  local saved = checkpoint()
   host.restore("")
   deliver(saved, "Uplink Corporation")
-  local ready_notice, ready_random = host.notice(), host.random()
+  local ready_notice = host.notice()
   host.restore("exchange-custom-sender")
   deliver(saved, "Gateway Service")
   assert(host.saved_sender() == "Gateway Service")
-  assert(host.notice() == ready_notice and host.random() == ready_random)
-  for _, provider in ipairs({"exchange-policy-sender", "exchange-compat-policy-sender"}) do
+  assert(host.notice() == ready_notice)
+  for _, provider in ipairs({"exchange-selected-sender", "exchange-policy-sender", "exchange-compat-policy-sender"}) do
     host.restore(provider)
     deliver(saved, "Gateway Service")
     assert(host.saved_sender() == "Gateway Service")
-    assert(host.notice() == ready_notice and host.random() == ready_random)
+    assert(host.notice() == ready_notice)
   end
   host.restore(selected)
   deliver(saved, "Uplink Corporation")
-  assert(host.notice() == ready_notice and host.random() == ready_random)
+  assert(host.notice() == ready_notice)
   host.at(saved.deadline + 3)
   assert(host.dispatch() and host.ready() == saved.order and host.messages() == saved.messages + 1)
   return nil
@@ -75,13 +81,13 @@ local function run_legacy()
   local saved = checkpoint()
   host.restore("")
   deliver(saved, "Uplink Corporation")
-  local ready_notice, ready_random = host.notice(), host.random()
+  local ready_notice = host.notice()
   for _, provider in ipairs({"exchange-handler-legacy", "exchange-compat-apply", "exchange-compat-immediate",
                              "exchange-compat-authored", "exchange-compat-staged"}) do
     host.restore(provider)
     if provider ~= "exchange-handler-legacy" then reject_at(saved, saved.deadline + 1) end
     deliver(saved, "Uplink Corporation")
-    assert(host.notice() == ready_notice and host.random() == ready_random)
+    assert(host.notice() == ready_notice)
   end
   return nil
 end
@@ -124,6 +130,6 @@ local function install_removal_rule()
 end
 
 return {
-  run = run, run_legacy = run_legacy, reject_renamed_order = reject_renamed_order,
+  run = run, reject_deliveries = reject_deliveries, run_legacy = run_legacy, reject_renamed_order = reject_renamed_order,
   install_proximity = install_proximity, install_removal_rule = install_removal_rule,
 }

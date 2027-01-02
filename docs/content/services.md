@@ -919,10 +919,12 @@ inbox aborts the candidate and leaves the paid event queued for retry.
 The [exchange sender policy](../../packs/hacker-elite/src/game/hardware/gateway_exchange_sender.lua)
 `hacker-elite:gateway.exchange-sender` declares `gateway-exchange-sender-v1` and
 exports stateless `sender() -> string`. It supplies the sender for order
-confirmations, removal notices and earlier Ready handlers. The bundled Ready
-handler reads the same policy through `host.gateway_exchange_sender()`, available
-to staged handlers declaring the feature. A handler can still send an explicit
-identity. Sender identity is stored separately from the catalog keys.
+confirmations and removal notices. A staged Ready handler declaring the feature
+can call `host.select_gateway_ready_sender(rule)` to read an eligible sender
+policy from the event owner or the selected handler's pack. The bundled handler
+selects `gateway.exchange-sender`. Earlier handlers can read that same rule with
+`host.gateway_exchange_sender()`. A handler can also send an explicit identity.
+Sender identity is stored separately from the catalog keys.
 
 Earlier handlers declaring `gateway-ready-effects-v1` can stage the exact
 saved name with `host.stage_gateway_exchange(definition)`. Handlers with

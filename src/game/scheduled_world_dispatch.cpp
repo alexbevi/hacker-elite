@@ -763,7 +763,6 @@ private:
     class ResetEvent;
     class NpcUptakeEvent;
     class NpcAttemptEvent;
-    class GatewayExchangeEvent;
     class GatewaySeizureEvent;
     class PlotSceneEvent;
     class OneShotEvent;
@@ -1163,123 +1162,6 @@ void requireConsumedEffect(bool applied, std::optional<std::uint32_t> successor)
 }
 } // namespace
 
-class SessionSecurity::ScheduledDispatch::GatewayExchangeEvent {
-public:
-    GatewayExchangeEvent(ScheduledDispatch &dispatch, const WorldEvent &event, std::string_view target)
-        : _dispatch(dispatch), _event(event), _target(target), _order(gatewayExchangeOrder(event)) {}
-
-    void bind(std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler) {
-        using enum ScriptKind;
-        actions.push_back({"exchange_definition", {}, String, [this](auto) { return _order.definition; }});
-        actions.push_back({"exchange_cpu_limit", {}, Integer, [this](auto) { return std::int64_t(_order.maxCpus); }});
-        actions.push_back({"exchange_memory_limit", {}, Integer, [this](auto) { return std::int64_t(_order.maxMemory); }});
-        actions.push_back({"exchange_security_limit", {}, Integer, [this](auto) { return std::int64_t(_order.maxSecurity); }});
-        actions.push_back({"exchange_value", {}, Integer, [this](auto) { return std::int64_t(_order.value); }});
-        if (handler.requirements.contains("gateway-ready-effects-v1")) {
-            if (handler.requirements.contains("pack-gateway-delivery-rule-v1")) {
-                actions.push_back(packRuleOperation("select_gateway_delivery", Nil, _event.pack.owner, handler,
-                    "Unavailable gateway delivery rule", [this](std::string_view rule) { return stage(rule); }));
-            } else {
-                actions.push_back({"stage_gateway_exchange", {String}, Nil, [this](auto args) {
-                    checkDefinition(args[0]);
-                    return stage(legacyRule());
-                }});
-            }
-            const bool senderIdentity = handler.requirements.contains("gateway-ready-sender-v1");
-            if (handler.requirements.contains("gateway-exchange-sender-v1")) {
-                actions.push_back({"gateway_exchange_sender", {}, String, [this](auto) -> ScriptValue {
-                    const auto &security = _dispatch._security;
-                    return gatewayExchangeSender(*security._content, security._cancellation);
-                }});
-            }
-            actions.push_back({"send_gateway_ready_notice", std::vector(senderIdentity ? 4 : 3, String), Nil,
-                [this, senderIdentity](auto args) {
-                    if (senderIdentity) return complete(args.subspan(1), std::get<std::string>(args[0]));
-                    return complete(args);
-                }});
-            return;
-        }
-
-        const bool authoredNotice = handler.requirements.contains("gateway-ready-notice-v1");
-        const auto deliveryArgs = authoredNotice ? std::vector(4, String) : std::vector{String};
-        actions.push_back({"deliver_gateway_exchange", deliveryArgs, Nil, [this](auto args) {
-            checkDefinition(args[0]);
-            return deliverLegacy(args.subspan(1));
-        }});
-        if (!authoredNotice)
-            actions.push_back({"apply", {}, Nil, [this](auto) { return deliverLegacy({}); }});
-    }
-
-    void finish(std::optional<std::uint32_t> successor) const { requireConsumedEffect(_applied, successor); }
-
-private:
-    void checkDefinition(const ScriptValue &definition) const {
-        if (std::get<std::string>(definition) != _order.definition)
-            throw std::runtime_error("Gateway exchange requires the saved definition");
-    }
-
-    std::string legacyRule() const {
-        const auto &security = _dispatch._security;
-        return selectEventRule(*security._content, "hacker-elite:gateway.delivery-compatibility",
-                               "gateway-delivery-selector-v1", security._cancellation);
-    }
-
-    ScriptValue stage(std::string_view rule) {
-        if (_staged) throw std::runtime_error("Duplicate pack event effect");
-        const auto &security = _dispatch._security;
-        stageGatewayExchange(*security._content, _dispatch._after, _event, rule, security._cancellation);
-        _staged = true;
-        return {};
-    }
-
-    ScriptValue complete(std::span<const ScriptValue> notice, std::optional<std::string> sender = {}) {
-        if (_applied || !_staged)
-            throw std::runtime_error("A Gateway Ready notice requires one staged exchange");
-        const auto &security = _dispatch._security;
-        if (notice.empty()) {
-            sendLegacyGatewayReadyNotice(*security._content, _dispatch._after, security._cancellation);
-        } else {
-            if (!sender) sender = gatewayExchangeSender(*security._content, security._cancellation);
-            const auto field = [this](const ScriptValue &key) {
-                return SessionText{_target, std::get<std::string>(key), {}};
-            };
-            appendActorNotice(_dispatch._after, PlayerActor{},
-                {std::move(*sender), field(notice[0]), field(notice[1]), field(notice[2])});
-        }
-        _applied = true;
-        return {};
-    }
-
-    ScriptValue deliverLegacy(std::span<const ScriptValue> notice) {
-        using enum ScriptKind;
-        if (_applied) throw std::runtime_error("Duplicate pack event effect");
-        const bool authored = !notice.empty();
-        const std::array<ScriptValue, 1> args{authored};
-        const auto &security = _dispatch._security;
-        invokeCheckedPackEffect(*security._content, "hacker-elite:gateway.delivery-legacy-effects",
-            "legacy-gateway-ready-effects-v1", {
-                {"stage_gateway_exchange", {}, Nil, [this](auto) { return stage(legacyRule()); }},
-                {"send_gateway_ready_notice", {}, Nil, [this, notice](auto) {
-                    if (notice.empty()) throw std::runtime_error("Gateway Ready notice keys are unavailable");
-                    return complete(notice);
-                }},
-                {"send_legacy_gateway_ready_notice", {}, Nil, [this, authored](auto) {
-                    if (authored) throw std::runtime_error("Gateway Ready notice requires the supplied keys");
-                    return complete({});
-                }},
-            }, security._cancellation, args);
-        if (!_applied) throw std::runtime_error("Legacy gateway delivery omitted its Ready notice");
-        return {};
-    }
-
-    ScheduledDispatch &_dispatch;
-    const WorldEvent &_event;
-    std::string _target;
-    GatewayExchange _order;
-    bool _staged = false;
-    bool _applied = false;
-};
-
 class SessionSecurity::ScheduledDispatch::GatewaySeizureEvent {
 public:
     GatewaySeizureEvent(ScheduledDispatch &dispatch, const WorldEvent &event)
@@ -1625,9 +1507,7 @@ class SessionSecurity::ScheduledDispatch::OneShotEvent {
 public:
     bool bind(std::string_view effect, ScheduledDispatch &dispatch, const WorldEvent &event,
               std::vector<ScriptHostFunction> &actions, const ResolvedBehavior &handler, std::string_view target) {
-        if (effect == "gateway-exchange")
-            _binding.emplace<GatewayExchangeEvent>(dispatch, event, target).bind(actions, handler);
-        else if (effect == "hardware-delivery") {
+        if (effect == "hardware-delivery") {
             const auto &security = dispatch._security;
             _applied = bindHardwareDeliveryEvent(actions, *security._content, dispatch._after, event,
                                                  security._resources, security._cancellation, handler, target);
@@ -1641,6 +1521,9 @@ public:
             const auto &security = dispatch._security;
             _applied = bindPersonLegalEvent(effect, actions, *security._content, dispatch._after, dispatch._source,
                                            event, handler, dispatch._effects.legal, security._cancellation);
+            if (!_applied)
+                _applied = bindGatewayDeliveryEvent(effect, actions, *security._content, dispatch._after, event,
+                                                    handler, target, security._cancellation);
             return bool(_applied);
         }
         return true;
@@ -1719,7 +1602,7 @@ private:
         actions.push_back({"apply", {}, Nil, [legacy](auto) { return legacy(); }});
     }
 
-    std::variant<std::monostate, GatewayExchangeEvent, PlotSceneEvent, GatewaySeizureEvent, RuleEffect> _binding;
+    std::variant<std::monostate, PlotSceneEvent, GatewaySeizureEvent, RuleEffect> _binding;
     std::function<bool()> _applied;
 };
 
