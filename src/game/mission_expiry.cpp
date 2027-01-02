@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_expiry.h"
+#include "engine/event_cadence.h"
 #include "engine/legacy_recurring_event.h"
 #include "engine/pack_rule.h"
 #include <algorithm>
@@ -109,12 +110,9 @@ std::uint32_t MissionExpiry::nextDeadline(std::uint32_t date, bool initial, std:
     require(checkActive(), "Mission expiry is inactive");
     try {
         if (target != missionExpiryTarget) (void)expiryProvider(*_content, target);
-        auto instance = _content->activate(target, {}, _cancellation);
-        const std::array<ScriptValue, 2> args{std::int64_t(date), initial};
-        const auto next = std::get<std::int64_t>(instance->invoke("next_deadline", args, _cancellation));
-        require(checkActive() && next > 0 && next <= UINT32_MAX && (initial ? next >= date : next > date),
-                "Invalid mission expiry deadline");
-        return static_cast<std::uint32_t>(next);
+        const auto next = packEventCadence(*_content, target, {date, initial}, nullptr, _cancellation);
+        require(checkActive(), "Mission expiry is inactive");
+        return next;
     } catch (...) { cancel(); throw; }
 }
 MissionExpiryPlan MissionExpiry::prepare(const SessionState &state, std::string_view target) {

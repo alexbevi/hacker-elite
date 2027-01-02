@@ -107,9 +107,7 @@ void bindRecurringCompatibility(const ContentSet &content, const WorldEvent &eve
     rule->invoke("bind", facts, cancellation);
 }
 
-std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content, std::string_view target,
-        std::vector<ScriptHostFunction> hosts, ScriptCancellation cancellation) {
-    const auto selected = content.behavior(target);
+void validateRecentHacks(const ResolvedBehavior &selected) {
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](const char *name, std::vector<ScriptKind> arguments, ScriptKind result) {
         const auto at = exports.find(name);
@@ -125,7 +123,6 @@ std::unique_ptr<BehaviorInstance> activateRecentHacks(const ContentSet &content,
         (batch && !matches("update_hosts", {Integer, Integer}, Nil)) ||
         (!batch && selected.requirements.contains("recent-hack-host-selection-v1")))
         throw std::runtime_error("Invalid recent-hack rule contract");
-    return content.activate(target, std::move(hosts), std::move(cancellation));
 }
 
 std::int32_t recentHackInteger(const ScriptValue &input) {
@@ -156,17 +153,6 @@ std::array<ScriptValue, 5> calendarDeadlineInputs(std::uint32_t date, bool initi
 }
 
 constexpr PackCadenceCalendar eventCalendar{calendarDeadlineInputs, calendarDateBinding};
-
-std::uint32_t recentHackDeadline(const ContentSet &content, std::string_view target, std::uint32_t date,
-                                ScriptCancellation cancellation) {
-    bool invoking = false;
-    auto rule = activateRecentHacks(content, target, {calendarDateBinding(invoking)}, cancellation);
-    const auto args = calendarDeadlineInputs(date, false);
-    invoking = true;
-    const auto next = std::get<std::int64_t>(rule->invoke("next_deadline", args, cancellation));
-    if (next <= date || next > UINT32_MAX) throw std::runtime_error("Recent-hack deadline did not advance");
-    return static_cast<std::uint32_t>(next);
-}
 
 class RecentHackCounters {
 public:
@@ -290,6 +276,7 @@ void selectRecentHackCounters(const ContentSet &content, RecentHackCounters &com
     const std::int64_t day = GameDate(date).fields().day;
     bool invoking = false;
     const auto selected = content.behavior(target);
+    validateRecentHacks(selected);
     if (selected.declaration.exports.contains("update_hosts")) {
         std::vector<ScriptHostFunction> hosts;
         const auto active = [&](bool) -> RecentHackCounters & {
@@ -306,14 +293,14 @@ void selectRecentHackCounters(const ContentSet &content, RecentHackCounters &com
                 return active(false).isComputer(std::get<std::int64_t>(args[0]));
             }});
         }
-        auto rule = activateRecentHacks(content, target, std::move(hosts), cancellation);
+        auto rule = content.activate(target, std::move(hosts), cancellation);
         invoking = true;
         rule->invoke("update_hosts", std::array<ScriptValue, 2>{day, std::int64_t(computers.size())}, cancellation);
         return;
     }
 
     std::optional<RecentHacks> after;
-    auto rule = activateRecentHacks(content, target, {{"counters", {Integer, Integer, Integer}, Nil,
+    auto rule = content.activate(target, {{"counters", {Integer, Integer, Integer}, Nil,
         [&](std::span<const ScriptValue> args) -> ScriptValue {
             if (!invoking || after) throw std::runtime_error("Recent-hack update requires one set of counters");
             after = recentHackValues(args);
@@ -388,7 +375,9 @@ public:
         bindLegacyRecurringEvent(actions, {"update_recent_hacks", "recent_hack_deadline",
             [this] { applyLegacy(); }, [this] { return _started; },
             [this](auto previous) {
-                return recentHackDeadline(_content, legacyRule(), previous, _cancellation);
+                const auto rule = legacyRule();
+                validateRecentHacks(_content.behavior(rule));
+                return packEventCadence(_content, rule, {previous, false}, &eventCalendar, _cancellation);
             }}, originalDate);
     }
 

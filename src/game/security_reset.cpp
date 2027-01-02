@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/world_limits.h"
 #include "game/security_reset.h"
+#include "engine/event_cadence.h"
 #include "game/session_random.h"
 #include "resources/detail.h"
 #include "scripts/program.h"
@@ -108,11 +109,9 @@ std::uint32_t SecurityResetRule::nextDeadline(std::uint32_t date, bool initial) 
     require(date > 0);
     if (!checkActive()) throw std::runtime_error("Security reset rule is inactive");
     try {
-        auto instance = _content->activate(_target, {}, _cancellation);
-        const std::array<ScriptValue,2> args{std::int64_t(date), initial};
-        const auto result = std::get<std::int64_t>(instance->invoke("next_deadline", args, _cancellation));
-        require(checkActive() && result > 0 && result <= UINT32_MAX && (initial ? result >= date : result > date));
-        return static_cast<std::uint32_t>(result);
+        const auto next = packEventCadence(*_content, _target, {date, initial}, nullptr, _cancellation);
+        require(checkActive());
+        return next;
     } catch (...) {
         _failed = true; throw std::runtime_error("Security reset deadline evaluation failed: " + _provider);
     }

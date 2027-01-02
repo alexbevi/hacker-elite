@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/npc_mission_dispatch.h"
+#include "engine/event_cadence.h"
 #include "engine/pack_rule.h"
 #include "engine/stateless_event.h"
 #include "game/access_log.h"
@@ -193,10 +194,9 @@ NpcMissionChoice NpcMissionDispatchRule::chooseMission(std::span<const NpcMissio
 std::uint32_t NpcMissionDispatchRule::nextDeadline(std::uint32_t date,bool initial) {
     require(date!=0);if(!checkActive())throw std::runtime_error("NPC mission dispatch is inactive");
     try {
-        auto instance=_content->activate(_target,{},_cancellation);
-        const std::array<ScriptValue,2> args{std::int64_t(date),initial};
-        const auto next=std::get<std::int64_t>(instance->invoke("next_deadline",args,_cancellation));
-        require(checkActive()&&next>0&&next<=UINT32_MAX&&(initial?next>=date:next>date));return std::uint32_t(next);
+        const auto next = packEventCadence(*_content, _target, {date, initial}, nullptr, _cancellation);
+        require(checkActive());
+        return next;
     } catch(const ScriptError &error) {
         cancel();throw ScriptError(error.reason,"NPC dispatch deadline failed: "+_provider);
     } catch(...) {cancel();throw ScriptError(ScriptFailure::Runtime,"NPC dispatch deadline failed: "+_provider);}

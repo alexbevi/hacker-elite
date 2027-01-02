@@ -3106,6 +3106,10 @@ effect. A handler can start the effect once through either the combined
 call or the staged calls. A duplicate, mixed or incomplete effect rejects
 the candidate.
 
+Legacy deadlines for recent-hack updates, mission generation, offer expiry,
+security reset and NPC dispatch use the same checked cadence invocation
+after validating the selected domain rule.
+
 #### Event actor account effects
 
 A stateless event can register `"event_effect": "actor-account-settlement"`.

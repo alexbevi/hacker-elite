@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_generation.h"
+#include "engine/event_cadence.h"
 #include "engine/legacy_recurring_event.h"
 #include "engine/pack_rule.h"
 #include "game/mission_generation_version.h"
@@ -1560,12 +1561,9 @@ std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial, 
             provider = selected.provider;
             validateGenerationProvider(selected);
         }
-        auto instance = _content->activate(target, {}, _cancellation);
-        const std::array<ScriptValue, 2> args{std::int64_t(date), initial};
-        const auto result = std::get<std::int64_t>(instance->invoke("next_deadline", args, _cancellation));
-        require(checkActive() && result > 0 && result <= UINT32_MAX && (initial ? result >= date : result > date),
-                "Invalid mission generation deadline");
-        return static_cast<std::uint32_t>(result);
+        const auto next = packEventCadence(*_content, target, {date, initial}, nullptr, _cancellation);
+        require(checkActive(), "Mission generation is inactive");
+        return next;
     } catch (const ScriptError &error) {
         cancel();
         throw ScriptError(error.reason, "Mission generation deadline failed: " + provider);
