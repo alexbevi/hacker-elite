@@ -62,7 +62,8 @@ void verify(const SessionState &state) {
         {"College",edited.college},{"University",edited.university},{"Other",edited.other},{"Extra","Preserve"}} &&
         bank.nextId()==7 && bank.entries().size()==6, "Visible edit changed identities, unrelated fields or bank counters");
 }
-void timing(SDL_Renderer &renderer,const CatalogLoginData &shared,GameSession &session) {
+void timing(SDL_Renderer &renderer,const CatalogLoginData &shared,GameSession &session,
+            const fs::path &scenario, bool showUnknown) {
     ButtonManager buttons;
     MessageBox messages(shared.data,buttons,shared.assets->fonts,*shared.content,"en",1024,768);
     std::uint32_t tick=0;
@@ -72,16 +73,30 @@ void timing(SDL_Renderer &renderer,const CatalogLoginData &shared,GameSession &s
     auto page = std::make_unique<RemoteView>(renderer, ViewSource(shared, *shared.content), buttons, messages,
         session, 0, operation, std::move(route), nullptr, std::nullopt, std::move(branch));
     page->start();
-    auto field=buttons.get("name 0 0");
-    // Programmatic search captions still pass the same controller preparation.
-    field->caption="ZOë EXáMPLE";buttons.activate("OK 16 -1");
-    require(!buttons.contains(field) && buttons.get("academic_name")->caption=="Name", "Search presented an eager result");
-    page->update(100);require(buttons.get("academic_name")->caption=="Name", "Search ran at the strict boundary");
-    page->update(101);require(buttons.get("academic_name")->caption=="Ada Example" && tick==101, "First eligible record/order differs");
-    page->update(201);require(buttons.get("academic_name")->caption=="Ada Example" && tick==101, "Scan ran at equality");
-    page->update(202);require(buttons.get("academic_name")->caption=="Ada Example" && tick==202, "Unknown person changed retained field captions");
-    page->update(303);require(buttons.get("academic_name")->caption=="Zoë Exámple" && !page->takeError(), "ASCII-only exact scan did not find the target");
-    page->update(1000);require(tick==303, "Completed search continued polling records");
+    using enum ScriptKind;
+    const auto script = Detail::readFile(scenario, maxScriptSourceBytes);
+    ScriptProgram scan(std::string(script.begin(), script.end()), scenario.filename().string(), {
+        {"search", {String}, Boolean, [&](auto args) {
+            const auto field = buttons.get("name 0 0");
+            if (!field) throw std::runtime_error("Expected the record query field");
+            field->caption = std::get<std::string>(args[0]);
+            buttons.activate("OK 16 -1");
+            return !buttons.contains(field);
+        }},
+        {"advance", {Integer}, Nil, [&](auto args) -> ScriptValue {
+            page->update(static_cast<std::uint32_t>(std::get<std::int64_t>(args[0])));
+            return {};
+        }},
+        {"tick", {}, Integer, [&](auto) { return std::int64_t(tick); }},
+        {"caption", {String}, String, [&](auto args) {
+            const auto button = buttons.get(std::get<std::string>(args[0]));
+            if (!button) throw std::runtime_error("Missing record scan control");
+            return button->caption;
+        }},
+        {"failed", {}, Boolean, [&](auto) { return page->takeError().has_value(); }},
+    });
+    const std::array<ScriptValue, 1> args{showUnknown};
+    scan.invoke("run", args);
     const auto before=encodeSessionRecord(*session.state(),*shared.content);
     const auto originalBank=session.state()->findComputer(*session.state()->population->academicHost)->records;
     auto changed=session.state()->companyWorld->computers;
@@ -247,7 +262,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(t.button(fields[2])->caption==edited.other, "Reopened record discarded accepted qualifications");
         session.save(*shared->sessions,*shared->content);
         verify(shared->sessions->load(profile,*shared->content)->state);
-        if (name=="default") { desktop.reset();timing(*renderer,*shared,session); }
+        if (name == "default" || custom) {
+            desktop.reset();
+            timing(*renderer, *shared, session, root / "academic_record_scan.lua", custom);
+        }
 
     }
 }

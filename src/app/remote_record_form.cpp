@@ -17,6 +17,10 @@ struct RecordDisplay {
 struct RecordField {
     const char *slot, *column;
 };
+struct RecordVisibility {
+    bool known, unknown;
+    bool includes(bool hasPerson) const { return hasPerson ? known : unknown; }
+};
 constexpr std::array academicFields{
     RecordField{"college", "College"}, RecordField{"university", "University"}, RecordField{"other", "Other"},
 };
@@ -29,7 +33,8 @@ constexpr std::array socialFields{
 struct RemoteRecordForm::Display {
     RecordDisplay record;
     std::unique_ptr<ImageTexture> photo;
-    std::string valueKey, nameLabel;
+    std::string valueKey, nameLabel, historyLabel;
+    std::optional<RecordVisibility> name, editors;
 };
 
 struct RemoteRecordForm::Preview {
@@ -165,6 +170,32 @@ void RemoteRecordForm::configure(std::string_view page, ViewForm::Model &form, V
     }
 }
 
+void RemoteRecordForm::selectPresentation(const ViewForm &form) {
+    using enum ScriptKind;
+    const auto visibility = [](const char *name, std::optional<RecordVisibility> &setting) {
+        return ScriptHostFunction{name, {Boolean, Boolean}, Nil, [&setting](auto args) -> ScriptValue {
+            if (setting) throw std::runtime_error("Duplicate record display selection");
+            setting = RecordVisibility{std::get<bool>(args[0]), std::get<bool>(args[1])};
+            return {};
+        }};
+    };
+    std::vector<ScriptHostFunction> actions{visibility("show_name", _display->name)};
+    if (_kind == Kind::Criminal) {
+        actions.push_back({"show_history", {String}, Nil, [this](auto args) -> ScriptValue {
+            const auto &label = std::get<std::string>(args[0]);
+            if (!_display->historyLabel.empty() || label.empty() || label.size() > 128)
+                throw std::runtime_error("Invalid record history label");
+            _display->historyLabel = label;
+            return {};
+        }});
+    } else {
+        actions.push_back(visibility("show_editors", _display->editors));
+    }
+    const std::array<ScriptValue, 1> facts{form.model().collection};
+    if (form.content().invokeView("hacker-elite:record-presentation", "handle", facts, std::move(actions)) != "record")
+        throw std::runtime_error("Invalid record presentation selection");
+}
+
 void RemoteRecordForm::prepare(ViewForm &form, std::string_view page, const ViewForm *previous) {
     if (page == "search") return;
     if (previous) {
@@ -190,9 +221,12 @@ void RemoteRecordForm::prepare(ViewForm &form, std::string_view page, const View
     const auto nameLabel = request(form, "name-label");
     if (!nameLabel || nameLabel->name != "label") throw std::runtime_error("Expected a record name label");
     _display->nameLabel = nameLabel->argument;
+    selectPresentation(form);
     const auto &shown = _display->record;
-    if (shown.name) form.publishCaption(form.prepareLabel(_display->nameLabel, caption(form, *shown.name)));
-    if (shown.history) form.publishCaption(form.prepareLabel("criminal_history", caption(form, *shown.history)));
+    if (shown.name && _display->name && (_display->name->known || _display->name->unknown))
+        form.publishCaption(form.prepareLabel(_display->nameLabel, caption(form, *shown.name)));
+    if (shown.history && !_display->historyLabel.empty())
+        form.publishCaption(form.prepareLabel(_display->historyLabel, caption(form, *shown.history)));
     _display->photo = photo(form, shown.photo);
 }
 
@@ -212,16 +246,18 @@ RemoteRecordForm::Preview RemoteRecordForm::preview(ViewForm &form, const Sessio
     result.record = _display->record;
     result.record.photo = person ? person->photo : 0;
     result.photo = photo(form, result.record.photo);
-    if (_kind == Kind::Criminal || person) {
+    const bool hasPerson = person != nullptr;
+    if (_display->name && _display->name->includes(hasPerson)) {
         result.record.name = *name;
         result.name = form.prepareLabel(_display->nameLabel, caption(form, *name));
     }
-    if (_kind == Kind::Criminal) {
+    if (!_display->historyLabel.empty()) {
         if (const auto *history = record->field("Convictions")) {
             result.record.history = *history;
-            result.history = form.prepareLabel("criminal_history", caption(form, *history));
+            result.history = form.prepareLabel(_display->historyLabel, caption(form, *history));
         }
-    } else if (person) {
+    }
+    if (_display->editors && _display->editors->includes(hasPerson)) {
         const auto fields = _kind == Kind::Academic ? std::span<const RecordField>(academicFields)
                                                     : std::span<const RecordField>(socialFields);
         std::vector<InputFieldReplacement> values;

@@ -35,6 +35,7 @@ private:
                                               std::vector<ScriptHostFunction> bindings = {});
     const RecordBank &bank() const;
     std::optional<RecordId> selectedRecord() const;
+    void selectPresentation(const ViewForm &form);
     std::unique_ptr<ImageTexture> photo(const ViewForm &form, std::int32_t index) const;
     CatalogSelection caption(const ViewForm &form, const std::string &value) const;
     Preview preview(ViewForm &form, const SessionState &state, RecordId id);

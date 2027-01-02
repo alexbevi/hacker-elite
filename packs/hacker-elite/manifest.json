@@ -607,6 +607,7 @@
     "remote-menu-child": {"script": "src/app/remote_menu_child.lua"},
     "remote-menu-child-eligibility": {"script": "src/app/remote_menu_child_eligibility.lua"},
     "remote-records-route": {"script": "src/app/desktop/remote_records_route.lua"},
+    "record-presentation": {"script": "src/ui/records/presentation.lua"},
     "bank-navigation": {"script": "src/app/bank_navigation.lua"},
     "remote-welcome-sign-in": {"script": "src/app/remote_welcome_sign_in.lua"},
     "remote-menu-route": {"script": "src/app/remote_menu_route.lua", "imports": ["remote_menus"]},

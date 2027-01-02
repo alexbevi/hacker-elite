@@ -48,11 +48,14 @@ local a=host.person('Ada Example',30,'9.8.7.6','9.8.7.6','(01234)123456',PHOTO,1
 local z=host.person('Zoë Exámple',35,'9.8.7.6','9.8.7.6','(01234)123456',2,1,true)
 host.academic_record(a);host.academic_record(z);host.registered_record();return nil
 end,social_security=function(n) host.world();return nil end}'''
-    records = '''local function f(n,a)
-host.field('Name',n);host.field('IQ','172');host.field('College','Science      A\\nMaths      B\\n')
+    records = '''local function row(n, college)
+host.field('Name',n);host.field('IQ','172');host.field('College',college)
 host.field('University','None');host.field('Other','None');host.field('Extra','Preserve');return nil
 end
-return {generate=f,registered=f}'''
+return {
+    generate=function(n) return row(n, 'Science      A\\nMaths      B\\n') end,
+    registered=function(n) return row(n, 'Independent study') end,
+}'''
     for name in ['world', 'world-proxy', 'world-custom', 'world-photo']:
         folder = root / name
         m = gameplay_pack(folder)
@@ -100,6 +103,19 @@ return {generate=f,registered=f}'''
             m['behaviors']['access'] = d; m['replacements']['hacker-elite:records.academic-access'] = 'access'
             value = 'return {permits=function(op,s,p) return "allowed" end}' if name == 'custom' else 'error("academic-ui-private-marker")'
             (folder / 'scripts/access.lua').write_text(value)
+        if name == 'custom':
+            m['requires'].append('views-v1')
+            m['views'] = {'record-display': {'script': 'scripts/record-display.lua',
+                                             'replaces': 'hacker-elite:record-presentation'}}
+            (folder / 'scripts/record-display.lua').write_text('''local function empty() return "" end
+local function handle(collection)
+    assert(collection == "academic-records" or collection == "social-security-records")
+    host.show_name(true, collection == "academic-records")
+    host.show_editors(true, false)
+    return "record"
+end
+return {open = empty, compose = empty, handle = handle}
+''', encoding='utf-8')
         write_json(folder / 'manifest.json', m)
     for name, key in [('bad-record','record.subtitle'),('bad-result','updated.body')]:
         m,_ = translation_fixture(root / name,namespace='hacker-elite',locale='en',
@@ -111,6 +127,8 @@ if __name__ == '__main__':
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite academic UI ') as temporary:
         root=Path(temporary); fixtures(root,base); packs(root,base)
+        scenario = Path(__file__).parent / 'lua/scenarios/academic_record_scan.lua'
+        shutil.copyfile(scenario, root / scenario.name)
         for name,w,h in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15)]:
             (root / f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes([30,60,90])*w*h))
         (root / 'graphics/photos').mkdir()

@@ -854,6 +854,13 @@ routes use their corresponding editable collections. Bank and company menus use
 `records.read` by default. C++ checks Read Records permission and verifies that
 the data source belongs to the current connection. The Criminal view
 selects the scan cursor and requests the transition from search to results.
+The [record presentation policy](../../packs/hacker-elite/src/ui/records/presentation.lua)
+selects which controls receive new values. The host runs `handle(collection)`
+when preparing the result page. `show_name(known, unknown)` and, for person
+editors, `show_editors(known, unknown)` choose which parts refresh when a
+population match is present or absent. Criminal layouts use
+`show_history(label)` to select the history control. The handler returns
+`record`. The view selects photo assets through its existing picture action.
 Press F5 during development to recompose the active form with the displayed
 record, draft and focus intact. Catalog-only changes retain gameplay identity.
 
