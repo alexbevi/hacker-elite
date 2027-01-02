@@ -3,7 +3,8 @@
 #include "content/content_set.h"
 #include "game/session_random.h"
 #include "game/session_state.h"
-#include <array>
+#include <cstdint>
+#include <string>
 #include <utility>
 
 namespace HackerElite {
@@ -21,7 +22,8 @@ public:
 private:
     const ContentSet &_content;
     ScriptCancellation _cancellation;
-    std::array<std::string, 1> _rule;
+    std::string _rule;
+    std::int32_t _days = 0;
 };
 
 bool companyGrowthFactsKnown(const SessionState &state);

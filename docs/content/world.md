@@ -322,13 +322,16 @@ population initializes Government's stock after its LAN.
 
 The first stock request in a constructor uses the stateless
 [`world.company-stock-initializer`](../../packs/hacker-elite/src/game/world/company_stock_initializer.lua)
-selector. It requires `company-stock-initializer-v1`, exports `select() -> nil`,
-and calls `host.bind(rule)` with a bare Hacker Elite ID or a qualified ID in
-Hacker Elite or the selector provider's pack. All births in the invocation
-use that rule. The bundled selector chooses `world.company-stock`.
+selector. It exports `select() -> nil`. With `company-stock-initializer-v2`,
+call `host.bind(rule, days)` once with a nonnegative signed 32-bit calculation
+period. Use a bare Hacker Elite rule ID or a qualified ID in Hacker Elite or
+the selector provider's pack. All births in the invocation use that rule and
+period. The bundled selector chooses `world.company-stock` with zero days.
+The earlier `company-stock-initializer-v1` exports the same entry and calls
+`host.bind(rule)` for a zero-day period.
 
-The C++ host invokes `grow(month, days, size, growth) -> integer` with zero
-days at birth. The zero-based month comes from the candidate's date.
+The C++ host passes the selected period to `grow(month, days, size, growth) -> integer`.
+The zero-based month comes from the candidate's date.
 `host.price(index)` reads a staged signed quote. `host.quote(index, value)`
 can write each of the twelve slots once. With `company-stock-active-month-v1`,
 the rule calls `host.active_month(index)` once to choose which written quote

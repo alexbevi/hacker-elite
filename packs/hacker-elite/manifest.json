@@ -269,6 +269,7 @@
     "pack-actor-account-effects-v3",
     "company-stock-v1",
     "company-stock-initializer-v1",
+    "company-stock-initializer-v2",
     "company-stock-active-month-v1",
     "company-growth-v1",
     "company-growth-legacy-rules-v1",

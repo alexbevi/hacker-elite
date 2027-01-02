@@ -2,6 +2,7 @@
 #include "game/company_stock.h"
 #include "engine/event_cadence.h"
 #include "game/game_date.h"
+#include "game/pack_compatibility.h"
 #include "engine/legacy_recurring_event.h"
 #include "engine/pack_rule.h"
 #include "scripts/extended_math.h"
@@ -127,10 +128,36 @@ void growCompanyStock(const ContentSet &content, std::string_view target, Sessio
 }
 
 void CompanyStockInitializer::initialize(SessionCompany &company, std::uint32_t date, SessionRandom &random) {
-    if (_rule.front().empty())
-        selectPackPolicyTargets(_content, "hacker-elite:world.company-stock-initializer",
-                                "company-stock-initializer-v1", _rule, _cancellation);
-    growCompanyStock(_content, _rule.front(), company, date, 0, random, _cancellation);
+    constexpr auto selector = "hacker-elite:world.company-stock-initializer";
+    if (_rule.empty()) {
+        const auto selected = _content.behavior(selector);
+        if (selected.requirements.contains("company-stock-initializer-v2")) {
+            using enum ScriptKind;
+            const auto &exports = selected.declaration.exports;
+            const auto select = exports.find("select");
+            require(!selected.declaration.stateSchema && exports.size() == 1 && select != exports.end() &&
+                    select->second.arguments.empty() && select->second.result == Nil);
+            std::string rule;
+            std::int32_t days = 0;
+            invokeCheckedPackFlow(_content, selector, "select", {
+                {"bind", {String, Integer}, Nil, [&](auto args) -> ScriptValue {
+                    const auto duration = std::get<std::int64_t>(args[1]);
+                    require(rule.empty() && duration >= 0 && duration <= INT32_MAX);
+                    rule = requirePackBehavior(std::get<std::string>(args[0]), basePackId, selected.provider,
+                                               "Unavailable company stock initializer rule");
+                    days = static_cast<std::int32_t>(duration);
+                    return {};
+                }},
+            }, _cancellation);
+            require(!rule.empty());
+            _rule = std::move(rule);
+            _days = days;
+        } else {
+            selectPackPolicyTargets(_content, selector, "company-stock-initializer-v1",
+                                    std::span{&_rule, 1}, _cancellation);
+        }
+    }
+    growCompanyStock(_content, _rule, company, date, _days, random, _cancellation);
 }
 
 bool companyGrowthFactsKnown(const SessionState &state) {

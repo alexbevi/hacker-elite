@@ -163,8 +163,10 @@ return nil end}''')
                 manifest["requires"].remove("company-world-v1")
             (folder / "manifest.json").write_text(json.dumps(manifest))
         for name, source in {
-            'stock-custom': 'return {grow=function(month,days,size,growth) host.quote(month,987); return size end}',
+            'stock-custom': 'return {grow=function(month,days,size,growth) assert(days == 0); host.quote(month,987); return size end}',
             'stock-selector': 'return {grow=function(month,days,size,growth) assert(days == 0); host.quote(month,987); return size end}',
+            'stock-period': 'return {grow=function(month,days,size,growth) host.quote(month,900 + days); return size end}',
+            'stock-invalid-period': 'return {grow=function(month,days,size,growth) error("invalid period reached stock rule") end}',
             'stock-error': 'return {grow=function(month,days,size,growth) host.quote(month,987); host.random31(); error("stock fixture failure") end}',
         }.items():
             folder = root / name
@@ -176,13 +178,21 @@ return nil end}''')
             declaration['script'] = 'scripts/flow.lua'
             manifest['behaviors'] = {'stock': declaration}
             manifest['replacements'] = {'hacker-elite:world.company-stock': 'stock'}
-            if name == 'stock-selector':
+            selectors = {
+                'stock-selector': ('company-stock-initializer-v1', '"org.example.stock-selector:stock"'),
+                'stock-period': ('company-stock-initializer-v2', '"org.example.stock-period:stock", 17'),
+                'stock-invalid-period': ('company-stock-initializer-v2', '"org.example.stock-invalid-period:stock", -1'),
+            }
+            if name in selectors:
                 target = 'world.company-stock-initializer'
+                feature, arguments = selectors[name]
                 manifest['requires'].append('company-stock-initializer-v1')
+                if feature != 'company-stock-initializer-v1':
+                    manifest['requires'].append(feature)
                 manifest['behaviors']['selector'] = dict(model['behaviors'][target], script='scripts/select.lua')
-                manifest['replacements'] = {f'hacker-elite:{target}': 'selector'}
+                manifest['replacements'][f'hacker-elite:{target}'] = 'selector'
                 (folder / 'scripts/select.lua').write_text(
-                    'return {select = function() host.bind("org.example.stock-selector:stock"); return nil end}')
+                    f'return {{select = function() host.bind({arguments}); return nil end}}')
             write_json(folder / 'manifest.json', manifest)
             (folder / declaration['script']).write_text(source)
         custom_lan = '''

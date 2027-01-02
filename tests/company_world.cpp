@@ -283,12 +283,30 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     const auto replacement = prepareCompanyWorld(stockCustom, legacy, source);
     const auto stockSelection = ContentSet::load({base, root / "first-company", root / "stock-selector"}, &data);
     const auto selectedStockWorld = prepareCompanyWorld(stockSelection, legacy, source);
+    const auto periodSelection = ContentSet::load({base, root / "first-company", root / "stock-period"}, &data);
+    const auto periodWorld = prepareCompanyWorld(periodSelection, legacy, source);
+    const auto invalidPeriod = ContentSet::load({base, root / "first-company", root / "stock-invalid-period"}, &data);
     const auto stockScript = Detail::readFile(root / "company_stock_initialization.lua", maxScriptSourceBytes);
     ScriptProgram stockCheck(std::string(stockScript.begin(), stockScript.end()), "company_stock_initialization.lua", {
         {"price", {}, ScriptKind::Integer, [&](auto) {
             return std::int64_t(selectedStockWorld.companyWorld->companies.front().stock.value().prices.at(month));
         }},
         {"same_world", {}, ScriptKind::Boolean, [&](auto) { return selectedStockWorld.sameWorld(replacement); }},
+        {"period_quote", {}, ScriptKind::Integer, [&](auto) {
+            return std::int64_t(periodWorld.companyWorld->companies.front().stock.value().prices.at(month));
+        }},
+        {"invalid_period_rejected", {}, ScriptKind::Boolean, [&](auto) {
+            const auto &before = lan.state.companyWorld->companies.front();
+            auto company = before;
+            SessionRandom random(lan.state.randomSeed);
+            try {
+                CompanyStockInitializer(invalidPeriod, {}).initialize(company, lan.state.date, random);
+            } catch (const std::exception &error) {
+                return std::string_view(error.what()).find("Invalid company stock operation") != std::string_view::npos &&
+                       company == before && random.state() == lan.state.randomSeed;
+            }
+            return false;
+        }},
     });
     stockCheck.invoke("check");
     const auto stockError = ContentSet::load({base, root / "first-company", root / "stock-error"}, &data);
