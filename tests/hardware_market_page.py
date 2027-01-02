@@ -258,7 +258,7 @@ end}}
     shutil.copyfile(replacement, root / "original.json")
     write_json(parts / "original.json", views)
     for name, second_offer in (
-        ("ordered-rows", "if second and second ~= last then host.include_offer(second) end"),
+        ("direct-purchase", "if second and second ~= last then host.include_offer(second) end"),
         ("duplicate-rows", "if last then host.include_offer(last) end"),
     ):
         row_views = dict(views["views"], rows={
@@ -282,6 +282,18 @@ return {{select = function(category, count)
 end}}
 """, encoding="utf-8")
 
+    manifest_path = parts / "direct-purchase.json"
+    direct = json.loads(manifest_path.read_text(encoding="utf-8"))
+    script = "src/ui/screens/direct-checkout.lua"
+    direct["views"]["direct"] = {"script": script, "replaces": "hacker-elite:hardware-market"}
+    market_view = (base / model["views"]["hardware-market"]["script"]).read_text(encoding="utf-8")
+    inspect = 'host.command("inspect", tostring(index))\n    return position(offset, index, count)'
+    purchase = 'elseif action == "order" and selected > 0 then\n    host.command("purchase", tostring(selected))'
+    assert market_view.count(inspect) == 1 and market_view.count(purchase) == 1
+    (parts / script).write_text(
+        market_view.replace(inspect, 'host.command("purchase", tostring(index))\n    return state')
+        .replace(purchase, 'elseif action == "order" then\n    host.command("purchase", "3")'), encoding="utf-8")
+    write_json(manifest_path, direct)
 
     custom = root / "custom"
     manifest = gameplay_pack(custom)

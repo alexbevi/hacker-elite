@@ -502,7 +502,8 @@ struct RemoteView::State final : RemotePanels {
                 rows->arguments(args);
             }
             if (snapshot) snapshot->arguments(args);
-            auto [next, command] = handleView(shared.content, target, args);
+            const auto transition = rows ? rows->stateTransitionCommand() : std::string_view{};
+            auto [next, command] = handleView(shared.content, target, args, {}, transition);
             if (recordForm) {
                 if (next == "closed") returning = true;
                 else if (command) {
@@ -528,7 +529,7 @@ struct RemoteView::State final : RemotePanels {
                 } else if (failed || (error && command->name == "purchase")) {
                     return false;
                 } else if (rows) {
-                    prepare(page, &*command);
+                    prepare(std::move(next), &*command);
                 } else if (snapshot) {
                     dispatchSnapshot(*command);
                 } else {

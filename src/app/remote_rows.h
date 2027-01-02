@@ -74,6 +74,7 @@ public:
     virtual std::unique_ptr<RemoteRows> browse(const std::string &) const {
         throw std::runtime_error("Collection has no categories");
     }
+    virtual std::string_view stateTransitionCommand() const { return {}; }
     virtual void arguments(std::vector<ScriptValue> &args) const = 0;
     virtual void compose(ViewList &list, std::string &state, const std::string &address, std::uint32_t now,
                          const ViewCommand *command) = 0;

@@ -297,8 +297,12 @@ gameplay price.
   offer is a one-based model index or zero. Send `browse` with `cpu`,
   `memory`, `modem` or `security` to open a table, or an empty argument to
   restore the selector. Each browse resets state through `open()`.
-  `inspect` takes a visible model index as decimal text. `purchase` orders the
-  retained selection. Both `purchase` and `close` take an empty argument.
+  `inspect` takes a visible model index as decimal text. The host publishes its
+  new Lua state only after the inspection renders successfully. `purchase` can name
+  a visible index or the retained selection, also as decimal text. An empty
+  purchase argument uses the retained selection for earlier views.
+  `close` takes an empty argument. The bundled view keeps the cursor and
+  selected offer in its Lua state, including when scrolling hides that offer.
 - `compose(state, address, initial, count, selected, changed, category, amount, balance, outcome)`
   returns `"selector"` for an empty category. Only the
   [canvas](runtime.md#view-execution) is available there. For a category,

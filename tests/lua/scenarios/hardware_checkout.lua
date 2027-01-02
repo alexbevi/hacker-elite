@@ -53,7 +53,7 @@ local function reload_rows(name)
   assert(not host.modal() and host.diagnostic() == "")
 end
 
-local function check_row_policy()
+local function reject_duplicate_rows()
   local before = host.record()
   reload_rows("duplicate-rows")
   click(category_prefix .. "cpu")
@@ -61,19 +61,34 @@ local function check_row_policy()
   assert(host.record() == before and host.exists(category_prefix .. "cpu") and not host.exists(purchase))
   click("msgbox_close")
 
-  reload_rows("ordered-rows")
+end
+
+local function direct_purchase()
+  local before, balance, count = host.record(), host.balance(), host.pending()
+  reload_rows("direct-purchase")
   click(category_prefix .. "cpu")
   assert(host.bounds("hardware_market_cpu_309", "y") < host.bounds("hardware_market_cpu_60", "y"))
   assert(not host.exists("hardware_market_cpu_200") and host.record() == before)
+  click(purchase)
+  assert(host.modal() and host.contains(host.diagnostic(), "Purchase requires a visible or selected hardware offer"))
+  assert(host.record() == before, "A hidden row changed the world")
+  click("msgbox_close")
+
+  click("hardware_market_cpu_60")
+  local diagnostic = host.diagnostic()
+  assert(host.balance() == balance - 777 and host.pending() == count + 2,
+    "Direct purchase lost the offer price or either queued stage: " .. diagnostic)
   click(back)
   check_selector()
 end
 
 local function run()
   local custom, gateway, date = host.custom(), host.gateway(), host.date()
-  if custom then check_row_policy() end
-  order("cpu", 60, custom and 777 or 1000)
-  if not custom then
+  if custom then
+    reject_duplicate_rows()
+    direct_purchase()
+  else
+    order("cpu", 60, 1000)
     host.prepare_purchase("cpu", 80)
     order("memory", 8, 3000)
     local memory_ordered = host.record()

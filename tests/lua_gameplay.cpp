@@ -483,6 +483,13 @@ void runViewCase(const ContentSet &content, const Case &test, const std::string 
         {"command", {}, String, [&](Args) { return action.command ? action.command->name : ""; }},
         {"argument", {}, String, [&](Args) { return action.command ? action.command->argument : ""; }},
     };
+    if (test.target == "hacker-elite:hardware-market") {
+        hosts.push_back({"browse_transition", {String, String, String, Boolean, Integer, Integer, Integer, String}, String,
+            [&](Args args) {
+                action = handleView(content, test.target, args.subspan(1), {}, std::get<std::string>(args.front()));
+                return action.state;
+            }});
+    }
     if (test.target == "hacker-elite:frontend-caret") {
         hosts.push_back({"caret_interval", {Boolean}, Integer, [&](Args args) {
             return content.activateView(test.target)->invoke("interval", args);

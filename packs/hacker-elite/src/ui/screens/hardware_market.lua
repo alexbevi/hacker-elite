@@ -23,7 +23,17 @@ local function open()
   return "0"
 end
 
-local function handle(state, action, running, slot, count, selected, category)
+local function selection(state, count)
+  local position = tonumber(state)
+  return position // (count + 1), position % (count + 1)
+end
+
+local function position(offset, index, count)
+  return tostring(offset * (count + 1) + index)
+end
+
+local function handle(state, action, running, slot, count, _, category)
+  local offset, selected = selection(state, count)
   if action == "escape" or action == "back" then
     host.command(category == "" and "close" or "browse", "")
   elseif category == "" then
@@ -38,13 +48,14 @@ local function handle(state, action, running, slot, count, selected, category)
     return state
   elseif action == "up" or action == "down" then
     local step = action == "up" and -1 or 1
-    return tostring(math.max(0, math.min(tonumber(state) + step, count - capacity)))
+    return position(math.max(0, math.min(offset + step, count - capacity)), selected, count)
   elseif action == "choose" then
-    local index = tonumber(state) + slot
+    local index = offset + slot
     if slot < 1 or slot > capacity or index > count then return "" end
     host.command("inspect", tostring(index))
+    return position(offset, index, count)
   elseif action == "order" and selected > 0 then
-    host.command("purchase", "")
+    host.command("purchase", tostring(selected))
   else
     return ""
   end
@@ -105,7 +116,7 @@ local function compose(state, address, initial, count, selected, changed, catego
     return "selector"
   end
   if initial then layout(category, count) end
-  local offset = tonumber(state)
+  local offset = selection(state, count)
   host.range(count, offset)
   for slot = 1, math.min(capacity, count - offset) do
     local index = offset + slot

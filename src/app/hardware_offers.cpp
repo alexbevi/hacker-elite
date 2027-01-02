@@ -19,6 +19,15 @@ std::string outcomeName(HardwarePurchaseOutcome outcome) {
     throw std::logic_error("Unknown hardware order result");
 }
 
+int offerIndex(std::string_view value) {
+    int index = 0;
+    const auto end = value.data() + value.size();
+    const auto parsed = std::from_chars(value.data(), end, index);
+    if (parsed.ec != std::errc{} || parsed.ptr != end || index < 1)
+        throw std::runtime_error("Invalid hardware offer index");
+    return index;
+}
+
 class HardwareOffers final : public RemoteRows {
 public:
     HardwareOffers(GameSession &game, const ContentSet &views, RemoteActions purchases, std::string name = {})
@@ -59,6 +68,8 @@ public:
         return std::make_unique<HardwareOffers>(session, viewContent, checkout, name);
     }
 
+    std::string_view stateTransitionCommand() const override { return "inspect"; }
+
     void arguments(std::vector<ScriptValue> &args) const override {
         args.emplace_back(std::int64_t(offers.size()));
         args.emplace_back(std::int64_t(selected));
@@ -93,12 +104,13 @@ public:
         const bool inspecting = command && command->name == "inspect";
         std::optional<SessionHardwarePurchase> order;
         if (inspecting) {
-            const auto &id = command->argument;
-            const auto parsed = std::from_chars(id.data(), id.data() + id.size(), choice);
-            if (parsed.ec != std::errc{} || parsed.ptr != id.data() + id.size() || !list.visible(choice))
-                throw std::runtime_error("Expected a visible hardware offer");
-        } else if (command && selected && command->name == "purchase" && command->argument.empty()) {
-            const auto &offer = offers.at(selected - 1);
+            choice = offerIndex(command->argument);
+            if (!list.visible(choice)) throw std::runtime_error("Expected a visible hardware offer");
+        } else if (command && command->name == "purchase") {
+            if (!command->argument.empty()) choice = offerIndex(command->argument);
+            if (!choice || (choice != selected && !list.visible(choice)))
+                throw std::runtime_error("Purchase requires a visible or selected hardware offer");
+            const auto &offer = offers.at(choice - 1);
             order.emplace(session.prepareHardwarePurchase(offer.kind, offer.amount, checkout.rules));
         } else if (command) {
             throw std::runtime_error("Invalid hardware view command");
