@@ -91,9 +91,10 @@ FileData securityDriver(std::string title, std::int64_t size, double version) {
     return driver;
 }
 
-std::optional<std::int32_t> selectDriverSlot(const ContentSet &content, const FileBank &files, const FileData &driver,
-                                             const ScriptCancellation &cancellation) {
-    constexpr std::string_view target = "hacker-elite:hardware.driver-slot";
+constexpr std::string_view defaultDriverSlotRule = "hacker-elite:hardware.driver-slot";
+
+std::optional<std::int32_t> selectDriverSlot(const ContentSet &content, std::string_view target, const FileBank &files,
+                                            const FileData &driver, const ScriptCancellation &cancellation) {
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto select = exports.find("select");
@@ -322,6 +323,7 @@ private:
     };
     std::optional<Refund> _refund;
     std::optional<FileData> _driver;
+    std::string _driverSlotRule{defaultDriverSlotRule};
     bool _requiresDriverPlacement = false;
 };
 
@@ -421,10 +423,23 @@ PreparedHardwareDelivery::PreparedHardwareDelivery(const ContentSet &content, co
                                      std::get<double>(args[2]));
             return {};
         }});
-        if (scriptedPlacement) {
-            hosts.push_back({"require_driver_placement", {Kind::Boolean}, Kind::Nil, [&](auto args) -> ScriptValue {
-                require(running && _driver && !requireDriverPlacement.has_value());
-                requireDriverPlacement = std::get<bool>(args[0]);
+        const auto requirePlacement = [&](bool required) {
+            require(running && _driver && !requireDriverPlacement.has_value());
+            requireDriverPlacement = required;
+        };
+        if (selected.requirements.contains("hardware-slot-select-v1")) {
+            const auto owner = target.substr(0, target.find(':'));
+            hosts.push_back({"select_driver_placement", {Kind::String, Kind::Boolean}, Kind::Nil,
+                [&, owner, requirePlacement](auto args) -> ScriptValue {
+                    auto rule = requirePackBehavior(std::get<std::string>(args[0]), owner, selected.provider,
+                                                    "Unavailable hardware driver placement rule");
+                    requirePlacement(std::get<bool>(args[1]));
+                    _driverSlotRule = std::move(rule);
+                    return {};
+                }});
+        } else if (scriptedPlacement) {
+            hosts.push_back({"require_driver_placement", {Kind::Boolean}, Kind::Nil, [requirePlacement](auto args) -> ScriptValue {
+                requirePlacement(std::get<bool>(args[0]));
                 return {};
             }});
         }
@@ -496,7 +511,7 @@ void PreparedHardwareDelivery::apply(const ContentSet &content, SessionState &ca
             gateway.modem = _order.amount;
             break;
         case HardwareKind::Security: {
-            const auto slot = selectDriverSlot(content, gateway.files, *_driver, cancellation);
+            const auto slot = selectDriverSlot(content, _driverSlotRule, gateway.files, *_driver, cancellation);
             const auto device = static_cast<GatewaySecurityDevice>(_order.amount);
             gateway.security.push_back(gatewayDeviceName(content, device, cancellation));
             const bool installed = slot && gateway.files.insert(*_driver, *slot).has_value();

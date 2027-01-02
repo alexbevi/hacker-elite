@@ -90,7 +90,7 @@ local function stock_security_drivers()
   for amount = 1, 2 do
     host.expect_string_two_integers("complete", "security", 0, 0)
     host.expect_call("default_security_driver")
-    host.expect_flag("require_driver_placement", false)
+    host.expect_string_flag("select_driver_placement", "hardware.driver-slot", false)
     host.deliver("security", amount, 1, 3, 16, 32, false, 1)
   end
   return nil

@@ -133,6 +133,7 @@
     "hardware-delivery-refund-v2",
     "hardware-delivery-driver-v1",
     "hardware-driver-placement-v1",
+    "hardware-slot-select-v1",
     "hardware-driver-slot-v1",
     "hardware-default-driver-v1",
     "hardware-default-notice-v1",

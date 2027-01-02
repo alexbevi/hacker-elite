@@ -69,7 +69,7 @@ local function deliver(category, amount, cpus, cpu_limit, memory, memory_limit, 
     elseif category == "security" then
         host.complete("security", 0, proximity)
         host.default_security_driver()
-        host.require_driver_placement(false)
+        host.select_driver_placement("hardware.driver-slot", false)
     else
         host.complete(category, 0, proximity)
     end

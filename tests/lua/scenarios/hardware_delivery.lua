@@ -296,14 +296,16 @@ local function driver_slot_selection()
     "Bundled rule did not choose the first free slots in delivery order")
   local rng = host.rng()
 
-  local replacement_save, replacement_queue = prepare("hardware-last-driver-slot")
-  assert(replacement_save == saved and replacement_queue == queue)
-  assert(host.dispatch() and host.pending() == 0 and host.rng() == rng)
-  assert(host.file_at(31) == "Motion_Sensor" and host.file_at(30) == "Gateway_Nuke",
-    "Replacement ignored a slot consumed by an earlier delivery")
-  host.reopen_delivery()
-  assert(host.pending() == 0 and host.rng() == rng)
-  assert(host.file_at(31) == "Motion_Sensor" and host.file_at(30) == "Gateway_Nuke")
+  for _, pack in ipairs({"hardware-last-driver-slot", "hardware-selected-driver-slot"}) do
+    local replacement_save, replacement_queue = prepare(pack)
+    assert(replacement_save == saved and replacement_queue == queue)
+    assert(host.dispatch() and host.pending() == 0 and host.rng() == rng)
+    assert(host.file_at(31) == "Motion_Sensor" and host.file_at(30) == "Gateway_Nuke",
+      "Replacement ignored a slot consumed by an earlier delivery")
+    host.reopen_delivery()
+    assert(host.pending() == 0 and host.rng() == rng)
+    assert(host.file_at(31) == "Motion_Sensor" and host.file_at(30) == "Gateway_Nuke")
+  end
 
   prepare("hardware-invalid-driver-slot")
   local before = host.record()

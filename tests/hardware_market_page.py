@@ -302,7 +302,9 @@ end}}
     assert stock_market.count(refund_selection) == 1
     stock_market = stock_market.replace(refund_selection, "")
     stock_market = stock_market.replace("        host.default_security_driver()\n", "")
-    stock_market = stock_market.replace("        host.require_driver_placement(false)\n", "")
+    slot_selection = 'host.select_driver_placement("hardware.driver-slot", false)'
+    assert stock_market.count(slot_selection) == 1
+    stock_market = stock_market.replace(f"        {slot_selection}\n", "")
     required_driver = root / "hardware-required-driver"
     required = gameplay_pack(required_driver)
     required["requires"].extend([
@@ -318,10 +320,10 @@ end}}
     scheduling = "    schedule_delivery(date + 810 * 60, date + 840 * 60)"
     legacy_schedule = "    host.schedule(date + 810 * 60, date + 840 * 60)"
     assert source.count(scheduling) == 1
-    assert source.count("host.require_driver_placement(false)") == 1
+    assert source.count(slot_selection) == 1
     (required_driver / "scripts/market.lua").write_text(
         source.replace(scheduling, legacy_schedule)
-        .replace("host.require_driver_placement(false)", "host.require_driver_placement(true)"), encoding="utf-8")
+        .replace(slot_selection, "host.require_driver_placement(true)"), encoding="utf-8")
     legacy = root / "legacy-order"
     older = gameplay_pack(legacy)
     older["requires"].append("hardware-market-v2")
@@ -717,15 +719,17 @@ end}
 """, encoding="utf-8")
     invalid_identity = root / "hardware-duplicate-identity"
     shutil.copytree(root / "hardware-driver-delivery", invalid_identity)
+    last_slot = '''
+        local free, free_slot = 0, string.byte(".")
+        for slot = #layout, 1, -1 do
+            free = layout:byte(slot) == free_slot and free + 1 or 0
+            if free == size then return slot - 1 end
+        end
+        return -1
+    '''
     for name, choice in (
-        ("hardware-last-driver-slot", '''
-            local free, free_slot = 0, string.byte(".")
-            for slot = #layout, 1, -1 do
-                free = layout:byte(slot) == free_slot and free + 1 or 0
-                if free == size then return slot - 1 end
-            end
-            return -1
-        '''),
+        ("hardware-last-driver-slot", last_slot),
+        ("hardware-selected-driver-slot", last_slot),
         ("hardware-invalid-driver-slot", "return #layout"),
     ):
         folder = shutil.copytree(root / "hardware-default-driver-delivery", root / name)
@@ -734,7 +738,16 @@ end}
         target = "hardware.driver-slot"
         manifest["requires"].append("hardware-driver-slot-v1")
         manifest["behaviors"]["placement"] = dict(base_manifest["behaviors"][target], script="scripts/slot.lua")
-        manifest["replacements"][f"hacker-elite:{target}"] = "placement"
+        if name == "hardware-selected-driver-slot":
+            manifest["requires"].extend(["hardware-driver-placement-v1", "hardware-slot-select-v1"])
+            script = folder / manifest["behaviors"]["delivery"]["script"]
+            source = script.read_text(encoding="utf-8")
+            driver = "host.default_security_driver()"
+            assert source.count(driver) == 1
+            script.write_text(source.replace(driver, driver + '\n        host.select_driver_placement("org.example.flow:placement", true)'),
+                              encoding="utf-8")
+        else:
+            manifest["replacements"][f"hacker-elite:{target}"] = "placement"
         write_json(path, manifest)
         (folder / "scripts/slot.lua").write_text(
             f"return {{select = function(size, layout) {choice} end}}\n", encoding="utf-8")

@@ -483,13 +483,15 @@ an integer and the version as a floating-point number such as `1.0`. The
 host validates the file fields and attempts to place the file
 as an unencrypted, uncompressed executable in the Drivers category.
 
-With `hardware-driver-placement-v1`, a security installation must call
-`host.require_driver_placement(required: boolean)` once after describing the
-file. With `true`, a failed placement rolls back the pending world update,
-including earlier due effects and notices. The queued order can retry when
-space is available. The bundled rule passes `false`, retaining the device and
-its completion notice if the driver cannot fit. Older providers retain that
-behavior and the saved order format is unchanged.
+With `hardware-slot-select-v1`, a security installation calls
+`host.select_driver_placement(rule, required)` once after describing the file.
+The placement rule may belong to the delivery rule's owner or selected
+provider's pack. The bundled delivery selects `hardware.driver-slot` and
+passes `false` to retain the installed device and notice if the file cannot fit.
+Earlier providers using `hardware-driver-placement-v1` call
+`host.require_driver_placement(required)` to use the default rule. With `true`,
+failed placement rolls back the whole pending world update so the queued order
+can retry when space is available.
 
 With `hardware-default-driver-v1`, a delivery provider can use
 `host.default_security_driver()` in place of `host.security_driver(...)`.
@@ -502,10 +504,11 @@ the saved order's security kind (1 for self-destruct, 2 for motion sensor),
 calls `host.driver(title, size, version)` once and returns nil. The bundled
 descriptor supplies the stock 1 Gq version 1.0 files.
 
-Immediately before insertion the selected
+Immediately before insertion, the placement rule chooses the memory position
+using the bank left by earlier deliveries.
 [`hacker-elite:hardware.driver-slot`](../../packs/hacker-elite/src/game/hardware/driver_slot.lua)
-chooses the memory position using the bank left by earlier deliveries. This
-stateless `hardware-driver-slot-v1` rule exports `select(size, layout) -> integer`.
+and its alternatives require `hardware-driver-slot-v1` and export stateless
+`select(size, layout) -> integer`.
 The layout has one byte per slot, with `.` for free and `#` for occupied.
 Return a zero-based starting slot, or `-1` when placement should be skipped.
 The bundled rule chooses the first contiguous fit. An invalid or overlapping
