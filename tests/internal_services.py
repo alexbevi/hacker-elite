@@ -270,6 +270,12 @@ return {{open = empty, handle = empty, compose = compose}}
         replacement["views"]["display"] = {"script": name + ".lua", "replaces": "hacker-elite:password-panel-display"}
         (reload_panel / (name + ".lua")).write_text(policy, encoding="utf-8")
         write_json(reload_panel / (name + ".json"), replacement)
+    for name, decision in (("ignore-close", 'focus and "focus" or ""'), ("bad-input", '"unknown"')):
+        replacement = json.loads((reload_panel / "moved.json").read_text(encoding="utf-8"))
+        replacement["views"]["input"] = {"script": name + ".lua", "replaces": "hacker-elite:password-panel-input"}
+        (reload_panel / (name + ".lua")).write_text(
+            f"return {{select = function(focus) return {decision} end}}", encoding="utf-8")
+        write_json(reload_panel / (name + ".json"), replacement)
     shutil.copyfile(Path(__file__).parent / "lua/scenarios/password_panel.lua", root / "password_panel.lua")
     if test_machine:
         for name, invalid in [("authentication-cue", False), ("authentication-bad-cue", True)]:

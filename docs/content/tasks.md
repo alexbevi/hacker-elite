@@ -263,6 +263,14 @@ viewport and plays `done.wav` at quarter gain for each character lock.
   `host.rows(x, baseline, label_width, columns, step_x, step_y, cell_width)`
   instead of explicit cells. The bundled Lua grid expands that declaration.
 
+The [release policy](../../packs/hacker-elite/src/ui/tasks/password_panel_input.lua)
+receives `select(focus_released, close_released)` for a batch of live control
+releases. It chooses `focus`, `close` or an empty string. The bundled policy
+gives Close priority when both controls release in one update. The host validates
+the three nonempty release combinations at attachment and on F5, then uses the
+accepted table while servicing input. Modal input and retired controls are
+filtered before lookup.
+
 The [display policy](../../packs/hacker-elite/src/ui/tasks/password_panel_display.lua)
 receives `select(phase, word_list, targeted)`. The host validates and caches
 every combination for the active tool at attachment and on F5. Phases are

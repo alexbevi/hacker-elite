@@ -65,6 +65,22 @@ std::array<PanelDisplay, updateKinds.size() * 2> selectDisplays(const ContentSet
     return modes;
 }
 
+enum Release : std::size_t { FocusRelease = 1, CloseRelease = 2 };
+using ReleaseCommands = std::array<std::optional<TaskWindowAction>, 4>;
+
+ReleaseCommands selectReleaseCommands(const ContentSet &content) {
+    auto policy = content.activateView("hacker-elite:password-panel-input");
+    ReleaseCommands commands{};
+    for (std::size_t mask = 1; mask < commands.size(); ++mask) {
+        const std::array<ScriptValue, 2> facts{bool(mask & FocusRelease), bool(mask & CloseRelease)};
+        const auto command = std::get<std::string>(policy->invoke("select", facts));
+        if (command == "focus") commands[mask] = TaskWindowAction::Select;
+        else if (command == "close") commands[mask] = TaskWindowAction::Close;
+        else if (!command.empty()) throw std::runtime_error("Unknown password panel input command");
+    }
+    return commands;
+}
+
 } // namespace
 struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enable_shared_from_this<State> {
     SDL_Renderer &renderer;
@@ -84,6 +100,7 @@ struct PasswordBreakerWindow::State final : PasswordTaskPresentation, std::enabl
     bool dictionary;
     bool reference, displayingWaiting = true, cancelled = false;
     std::shared_ptr<TaskControlInput> input;
+    ReleaseCommands releaseCommands;
     std::unique_ptr<ViewCanvas> canvas;
     std::array<std::shared_ptr<Button>, ControlCount> controls;
     RemoteText title;
@@ -309,6 +326,7 @@ void PasswordBreakerWindow::State::compose() {
     auto &s = *this;
     const auto &content = s.content();
     s.displays = selectDisplays(content, s.dictionary);
+    s.releaseCommands = selectReleaseCommands(content);
     s.viewState = content.invokeView(s.target, "open", {}, {});
     if (s.viewState.empty() || s.viewState.size() > 256) throw std::runtime_error("Invalid password panel state");
 
@@ -443,17 +461,14 @@ void PasswordBreakerWindow::serviceUpdate(std::uint32_t, bool blocked) {
         return;
     }
     const auto releases = s.input->take(blocked);
-    bool focus = false;
-    for (std::size_t i = 0; i < s.input->size(); ++i) {
-        const auto *action = s.input->action(releases, i);
-        if (!action) continue;
-        if (*action == "close") {
-            if (s.routeAction(s.content(), TaskWindowAction::Close)) s.retire();
-            return;
-        }
-        focus = true;
-    }
-    if (focus) s.routeAction(s.content(), TaskWindowAction::Select);
+    if (releases.none()) return;
+    std::size_t mask = 0;
+    for (std::size_t i = 0; i < s.input->size(); ++i)
+        if (const auto *action = s.input->action(releases, i))
+            mask |= *action == "close" ? CloseRelease : FocusRelease;
+    const auto command = s.releaseCommands[mask];
+    if (command && s.routeAction(s.content(), *command) && *command == TaskWindowAction::Close)
+        s.retire();
 }
 void PasswordBreakerWindow::raise() {
     for (const auto &b : _state->controls)
