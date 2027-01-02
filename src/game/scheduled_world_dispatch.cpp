@@ -1535,8 +1535,12 @@ public:
                 return prepare(legacyRule());
             }});
         }
-        if (handler.requirements.contains(defaultHardwareNoticeFeature))
+        if (handler.requirements.contains("pack-hardware-delivery-notice-v1")) {
+            actions.push_back(packRuleOperation("select_hardware_notice", Nil, _event.pack.owner, handler,
+                "Unavailable hardware delivery notice rule", [this](std::string_view rule) { return describe(rule); }));
+        } else if (handler.requirements.contains(defaultHardwareNoticeFeature)) {
             actions.push_back({"default_hardware_notice", {}, Nil, [this](auto) { return describe(); }});
+        }
         actions.push_back({"complete_hardware_delivery", {}, Nil, [this](auto) { return complete(_target); }});
     }
 
@@ -1563,11 +1567,11 @@ private:
         return _prepared->outcome() == HardwareDeliveryOutcome::Refunded;
     }
 
-    ScriptValue describe() {
+    ScriptValue describe(std::string_view rule = "hacker-elite:hardware.delivery-notice") {
         if (_applied || _installStaged || !_prepared || _text)
-            throw std::runtime_error("Default hardware notice requires a prepared delivery");
+            throw std::runtime_error("Hardware notice requires a prepared delivery");
         const auto &security = _dispatch._security;
-        _text = defaultHardwareDeliveryNotice(*security._content, _order.kind, _prepared->outcome(),
+        _text = prepareHardwareDeliveryNotice(*security._content, rule, _order.kind, _prepared->outcome(),
                                               _prepared->partialRefund(), security._cancellation);
         return {};
     }

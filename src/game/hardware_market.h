@@ -54,6 +54,6 @@ private:
 
 void appendHardwareDeliveryNotice(SessionState &candidate, const HardwareOrder &order,
     std::string_view producer, const HardwareDeliveryText &text);
-HardwareDeliveryText defaultHardwareDeliveryNotice(const ContentSet &content, HardwareKind kind,
+HardwareDeliveryText prepareHardwareDeliveryNotice(const ContentSet &content, std::string_view target, HardwareKind kind,
     HardwareDeliveryOutcome outcome, bool partialRefund, const ScriptCancellation &cancellation);
 } // namespace HackerElite

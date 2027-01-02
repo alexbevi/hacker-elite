@@ -21,7 +21,7 @@ end
 
 local function check_event(refunded, payload)
   host.expect_string_flag_result("select_hardware_delivery", market, refunded)
-  host.expect_call("default_hardware_notice")
+  host.expect_string("select_hardware_notice", "hardware.delivery-notice")
   host.expect_call("complete_hardware_delivery")
   host.dispatch(payload, 10, 11)
   return nil

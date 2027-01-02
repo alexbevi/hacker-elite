@@ -480,9 +480,8 @@ HardwareDeliveryText HardwareDeliveryText::fromScript(std::span<const ScriptValu
             std::get<std::string>(keys[2]), std::get<std::string>(keys[3])};
 }
 
-HardwareDeliveryText defaultHardwareDeliveryNotice(const ContentSet &content, HardwareKind kind,
+HardwareDeliveryText prepareHardwareDeliveryNotice(const ContentSet &content, std::string_view target, HardwareKind kind,
     HardwareDeliveryOutcome outcome, bool partialRefund, const ScriptCancellation &cancellation) {
-    constexpr std::string_view target = "hacker-elite:hardware.delivery-notice";
     const auto selected = content.behavior(target);
     const auto &exports = selected.declaration.exports;
     const auto describe = exports.find("describe");

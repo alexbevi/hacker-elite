@@ -454,6 +454,39 @@ end
 return {{describe = describe}}
 '''
         behavior_script(pack, "notice").write_text(source, encoding="utf-8")
+    for name, notice_rule in (
+        ("hardware-selected-notice", "org.example.hardware-selected-notice:notice"),
+        ("hardware-foreign-notice", "org.example.unrelated:notice"),
+    ):
+        pack = root / name
+        shutil.copytree(root / "hardware-authored-sender", pack)
+        manifest = json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
+        manifest["id"] = f"org.example.{name}"
+        manifest["requires"].extend((
+            "world-event-handlers-v1", "hardware-warning-notice-v1", "hardware-install-notice-v1",
+            "hardware-delivery-effects-v1", "pack-hardware-delivery-rule-v1", "pack-hardware-delivery-notice-v1",
+        ))
+        manifest["replacements"].clear()
+        for stage in ("warning", "install"):
+            event = f"events.hardware-{stage}"
+            declaration = dict(base_manifest["behaviors"][event], script="scripts/event.lua")
+            declaration.pop("imports")
+            declaration.pop("event_effect")
+            manifest["behaviors"][stage] = declaration
+            manifest["replacements"][f"hacker-elite:{event}"] = stage
+        write_json(pack / "manifest.json", manifest)
+        (pack / "scripts/event.lua").write_text(f"""
+return {{
+  accepts = function(payload) return #payload > 0 end,
+  dispatch = function()
+    assert(host.default_hardware_notice == nil)
+    host.select_hardware_delivery("hardware.market")
+    host.select_hardware_notice({json.dumps(notice_rule)})
+    host.complete_hardware_delivery()
+    return nil
+  end,
+}}
+""", encoding="utf-8")
     refund_key = '"hacker-elite:hardware.market.refund"'
     compatibility_handlers = {
         "hardware-compat-apply": "host.apply()",
@@ -542,14 +575,8 @@ return {{describe = describe}}
         manifest["replacements"] = {f"hacker-elite:{warning}": "warning", f"hacker-elite:{install}": "install"}
         for key in ("warning", "install"):
             manifest["behaviors"][key].pop("event_effect", None)
-        if not compatibility:
-            module = "hardware_delivery_effects"
-            path = "scripts/effects.lua"
-            shutil.copyfile(base / base_manifest["behavior_modules"][module]["script"], pack / path)
-            manifest["behavior_modules"] = {module: {"script": path}}
+            manifest["behaviors"][key].pop("imports")
         if compatibility:
-            for key in ("warning", "install"):
-                manifest["behaviors"][key].pop("imports")
             selector = "hardware.delivery-compatibility"
             manifest["behaviors"]["selector"] = dict(base_manifest["behaviors"][selector], script="scripts/select.lua")
             manifest["replacements"][f"hacker-elite:{selector}"] = "selector"
@@ -583,10 +610,17 @@ end}
             handler = compatibility_handlers[name]
             source = f'return {{accepts=function(payload) return #payload > 0 end, dispatch=function() {handler}; return nil end}}'
         else:
-            source = behavior_script(base, install).read_text(encoding="utf-8")
-            selection = '"hacker-elite:hardware.market"'
-            assert source.count(selection) == 1
-            source = source.replace(selection, 'host.hardware_warning() and "org.example.flow:proximity" or "org.example.flow:delivery"')
+            source = """
+return {
+  accepts = function(payload) return #payload > 0 end,
+  dispatch = function()
+    host.select_hardware_delivery(host.hardware_warning() and "org.example.flow:proximity" or "org.example.flow:delivery")
+    host.default_hardware_notice()
+    host.complete_hardware_delivery()
+    return nil
+  end,
+}
+"""
         (pack / "scripts/flow.lua").write_text(source, encoding="utf-8")
         (pack / "scripts/proximity.lua").write_text("""
 return {deliver = function(_, _, _, _, _, _, warning, proximity)

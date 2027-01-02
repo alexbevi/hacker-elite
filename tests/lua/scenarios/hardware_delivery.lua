@@ -173,20 +173,20 @@ local function notice_replay()
     assert(host.delivery_notices(messages) == delivered and host.pending() == 0)
     return warnings, installations, host.hardware(), host.proximity(), host.balance()
   end
-  local function compare_notices(default_handler, legacy_handler, subject)
-    local bundled = table.pack(replay_notices(default_handler, subject))
-    local legacy_notices = table.pack(replay_notices(legacy_handler, subject))
-    for index = 1, bundled.n do
-      assert(bundled[index] == legacy_notices[index])
+  local function compare_notices(first_pack, second_pack, subject, sender)
+    local first = table.pack(replay_notices(first_pack, subject, sender))
+    local second = table.pack(replay_notices(second_pack, subject, sender))
+    for index = 1, first.n do
+      assert(first[index] == second[index])
     end
   end
   local market = "hacker-elite:hardware.market."
   compare_notices("", "install-handler-legacy", market .. "warning.subject")
   compare_notices("hardware-notice-override", "hardware-legacy-notice-override", market .. "installed.subject")
 
-  replay_notices("hardware-authored-sender", market .. "warning.subject", "Pack Hardware Service")
+  compare_notices("hardware-authored-sender", "hardware-selected-notice", market .. "warning.subject", "Pack Hardware Service")
 
-  for _, pack in ipairs({"hardware-invalid-notice", "hardware-invalid-sender"}) do
+  for _, pack in ipairs({"hardware-invalid-notice", "hardware-invalid-sender", "hardware-foreign-notice"}) do
     host.restore(pack)
     host.at(warning + 1)
     local before = host.record()

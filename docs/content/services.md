@@ -388,10 +388,12 @@ exports `describe(paid) -> nil`. It calls
 recipe credits the full paid price. A replacement may credit a positive amount
 below that price and choose a catalog key visible to the refund provider.
 
-After preparation, the bundled handler calls `host.default_hardware_notice()`.
-The host invokes the selected [notice rule](../../packs/hacker-elite/src/game/hardware/delivery_notice.lua),
-then the handler calls `host.complete_hardware_delivery()` to apply the
-outcome and deliver the notice together. A default notice rule declaring
+After preparation, handlers declaring `pack-hardware-delivery-notice-v1`
+call `host.select_hardware_notice(rule)` to choose the notice recipe from
+the event owner's pack or the handler provider's pack. The bundled handler
+chooses [`hardware.delivery-notice`](../../packs/hacker-elite/src/game/hardware/delivery_notice.lua),
+then calls `host.complete_hardware_delivery()` to apply the outcome and
+deliver the notice together. A notice rule declaring
 `hardware-delivery-refund-v2` can query `host.partial_refund()` and is required
 for a partial refund to use this notice route. The bundled notice uses a
 separate recipe for a partial refund. A custom handler can instead call
@@ -399,9 +401,10 @@ separate recipe for a partial refund. A custom handler can instead call
 `host.installation_notice(from_key, subject_key, body_key, item_key)` for
 the current stage.
 
-`hardware-default-notice-v1` enables the default notice operation on
-handlers with `hardware-delivery-effects-v1`. It also identifies the
-stateless notice rule, whose `describe(kind, warning, refunded)` export
+Earlier handlers with `hardware-delivery-effects-v1` and
+`hardware-default-notice-v1` call `host.default_hardware_notice()` to use
+the bundled recipe's selected provider. `hardware-default-notice-v1` also
+identifies the stateless notice rule, whose `describe(kind, warning, refunded)` export
 calls `host.notice` once and returns nil. With `hardware-notice-sender-v1`,
 the call is `notice(sender, from_key, subject_key, body_key, item_key)`. The
 sender is the stored non-Player identity. The visible From caption still uses

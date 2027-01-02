@@ -8,7 +8,8 @@ local effects = (...).hardware_delivery_effects
 
 local function dispatch()
   effects.deliver(function() host.select_hardware_delivery("hacker-elite:hardware.market") end,
-                  host.default_hardware_notice, host.complete_hardware_delivery)
+                  function() host.select_hardware_notice("hardware.delivery-notice") end,
+                  host.complete_hardware_delivery)
   return nil
 end
 

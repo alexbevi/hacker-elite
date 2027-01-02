@@ -356,6 +356,7 @@
   "pack-gateway-warning-effects-v1": ["pack-gateway-seizure-selector-v1", "gateway-warning-proximity-v1"],
   "pack-gateway-delivery-rule-v1": ["gateway-ready-effects-v1", "world-event-handlers-v1"],
   "pack-hardware-delivery-rule-v1": ["hardware-delivery-effects-v1", "world-event-handlers-v1"],
+  "pack-hardware-delivery-notice-v1": ["pack-hardware-delivery-rule-v1", "hardware-default-notice-v1"],
   "pack-loan-interest-rule-v1": ["bank-loan-interest-staged-v1"],
   "pack-loan-interest-rule-v2": ["pack-loan-interest-rule-v1"],
   "pack-mission-deadline-rule-v1": ["mission-deadline-v1", "world-event-handlers-v1"],
