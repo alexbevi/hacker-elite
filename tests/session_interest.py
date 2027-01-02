@@ -222,6 +222,30 @@ return {run = function(count, needs_deadlines)
     return nil
 end}
 """, encoding="utf-8")
+    registration_packs("world.schedule", ("world-schedule-stateless-v9",), {
+        "opening-application-tied": 'if host.missing("loan-interest") then '
+        'host.seed_event("loan-interest", "", host.interest_deadline()) end; '
+        'if host.missing("offer-expiry") then host.seed_event("offer-expiry", "", host.date()) end',
+    }, named=True)
+    for name, body in {
+        "opening-application-reverse": "for index = count, 1, -1 do host.apply_request(index) end",
+        "opening-application-v1": "for index = count, 1, -1 do host.apply_request(index) end",
+        "opening-application-duplicate": "host.apply_request(2); host.apply_request(2)",
+        "opening-application-omitted": "host.apply_request(2)",
+    }.items():
+        folder = root / name
+        pack = gameplay_pack(folder)
+        pack["id"] = f"org.example.{name}"
+        pack["requires"].append("opening-queue-application-v1")
+        if name != "opening-application-v1":
+            pack["requires"].append("opening-queue-application-v2")
+        pack["dependencies"] = {"hacker-elite": manifest["version"]}
+        pack["behaviors"] = {"application": dict(manifest["behaviors"][target], script="scripts/application.lua")}
+        pack["replacements"] = {f"hacker-elite:{target}": "application"}
+        write_json(folder / "manifest.json", pack)
+        (folder / "scripts/application.lua").write_text(
+            f"return {{run = function(count, needs_deadlines) "
+            f"assert(count == 2 and not needs_deadlines); {body}; return nil end}}", encoding="utf-8")
     seed_interest = 'host.seed_event("loan-interest", "", host.interest_deadline()); '
     registration_packs("world.schedule", ("world-schedule-stateless-v10",), {
         "phase-without-deadline": seed_interest + 'host.initialize_mission_due_phase(true, 0)',
@@ -387,8 +411,8 @@ end}
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/eligibility.lua").write_text(source, encoding="utf-8")
 
-    scenario = Path(__file__).parent / "lua/scenarios/opening_schedule_registration.lua"
-    shutil.copyfile(scenario, root / scenario.name)
+    for name in ("opening_schedule_registration.lua", "opening_application_order.lua"):
+        shutil.copyfile(Path(__file__).parent / "lua/scenarios" / name, root / name)
 
     directory = root / "disabled-fine-phase"
     pack = gameplay_pack(directory)

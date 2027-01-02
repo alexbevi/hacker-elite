@@ -985,19 +985,25 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
                 throw std::runtime_error("Unknown opening request");
             return std::size_t(position - 1);
         };
+        constexpr auto application = "hacker-elite:world.opening-queue-application";
+        const bool needsDeadlines = std::ranges::any_of(requests, [](const auto &request) { return !request.date; });
+        const bool canReorder = !needsDeadlines &&
+            content.behavior(application).requirements.contains("opening-queue-application-v2");
+        std::vector<bool> consumed(requests.size());
         std::size_t applied = 0;
         const auto count = std::int64_t(requests.size());
         const ScriptHostFunction apply{"apply_request", {Integer}, Nil, [&](auto args) -> ScriptValue {
             const auto position = index(args[0]);
-            if (position != applied)
+            if (!canReorder && position != applied)
                 throw std::runtime_error("Opening requests must apply in registration order");
+            if (consumed[position]) throw std::runtime_error("Opening request was already applied");
             applyRequest(requests[position]);
+            consumed[position] = true;
             ++applied;
             return {};
         }};
-        const bool needsDeadlines = std::ranges::any_of(requests, [](const auto &request) { return !request.date; });
         const std::array<ScriptValue, 2> arguments{count, needsDeadlines};
-        invokeCheckedPackEffect(content, "hacker-elite:world.opening-queue-application", "opening-queue-application-v1", {
+        invokeCheckedPackEffect(content, application, "opening-queue-application-v1", {
             apply,
             {"apply_legacy_requests", {}, Nil, [&](auto) -> ScriptValue {
                 if (!needsDeadlines || applied)

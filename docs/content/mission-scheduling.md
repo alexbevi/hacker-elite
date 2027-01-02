@@ -233,8 +233,12 @@ The stateless rule requires `opening-queue-application-v1` and exports
 `run(count: integer, needs_deadlines: boolean) -> nil`. The bundled rule calls
 `host.apply_request(index)` in one-based registration order when the dates are
 prepared. For requests missing dates it calls `host.apply_legacy_requests()`
-once to run the legacy request flow below. The host rejects duplicate, missing
-or out-of-order applications before publishing the queue.
+once to run the legacy request flow below. A provider also declaring
+`opening-queue-application-v2` can apply requests with prepared dates in any
+order. This assigns insertion sequences in the chosen order and leaves the
+requested dates intact. Legacy application and v1-only providers require
+registration order. The host rejects duplicate and missing applications before
+publishing the queue.
 
 `world-schedule-seed-selection-v1` adds
 `host.company_growth_seed_allowed(rule)`. Bare names resolve in Hacker

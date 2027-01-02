@@ -145,6 +145,48 @@ void selectedRegistration(const ContentSet &selected, const ContentSet &rejected
     scenario.invoke("run", facts);
 }
 
+void openingApplicationOrder(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
+    Fixture fixture(content, root / "opening-application-profile");
+    auto seed = *fixture.session.state();
+    seed.worldSchedule.reset();
+    seed.loanInterestNext = seed.date;
+    const auto registration = root / "opening-application-tied";
+    const auto baseline = ContentSet::load({base, registration}, &data);
+    const SessionStorage storage(fixture.home);
+    storage.save(seed, baseline);
+    const auto files = disk(fixture.home);
+    nlohmann::json observed{{"date", seed.date}};
+    for (const std::string_view name : {"default", "reverse", "v1", "duplicate", "omitted"}) {
+        std::vector packs{base, registration};
+        const auto key = std::string(name);
+        if (name != "default") packs.push_back(root / ("opening-application-" + key));
+        const auto selected = ContentSet::load(packs, &data);
+        auto &result = observed[key];
+        std::optional<SessionState> opened;
+        std::string failure;
+        try {
+            opened = *prepareSession(storage, selected, fixture.profile, {}).state();
+        } catch (const std::exception &error) {
+            failure = error.what();
+        }
+        result["failure"] = failure;
+        result["checkpoint_unchanged"] = disk(fixture.home) == files;
+        if (!opened) continue;
+
+        result["queue"] = SessionRecordCodec::scheduleJson(*opened->worldSchedule);
+        result["rng_unchanged"] = opened->randomSeed == seed.randomSeed;
+        if (name == "reverse") {
+            const auto home = root / "opening-application-continuation";
+            fs::copy(fixture.home, home, fs::copy_options::recursive);
+            const SessionStorage continuation(home);
+            continuation.save(*opened, selected);
+            const auto restored = prepareSession(continuation, baseline, fixture.profile, {});
+            result["restored"] = restored.state()->sameWorld(*opened);
+        }
+    }
+    Test::checkJsonScenario(root / "opening_application_order.lua", observed);
+}
+
 void registration(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
     Fixture fixture(content, root / "registration");
     auto seed = *fixture.session.state();
@@ -273,6 +315,7 @@ void registration(const IcuData &data, const ContentSet &content, const fs::path
             ? "Opening requests must apply in registration order" : "";
         selectedRegistration(selected, rejected, root, namedFixture, unknownSchedule, failureReason);
     }
+    openingApplicationOrder(data, content, base, root);
 
     fixture.due();
     fixture.session.save(SessionStorage(fixture.home), content);
