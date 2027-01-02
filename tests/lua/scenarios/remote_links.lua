@@ -26,6 +26,9 @@ local function reload(manifest)
     if manifest == "replacement" then
         assert(host.contains(error, "Invalid list geometry") and host.modal(), error)
         host.dismiss()
+    elseif manifest == "bad-filter-key" then
+        assert(host.contains(error, "Invalid or duplicate list filter key") and host.modal(), error)
+        host.dismiss()
     else
         assert(error == "", error)
     end
@@ -80,8 +83,17 @@ end
 local function compact_company(target)
     reload("compact")
     assert(host.bounds(link .. 0, "x") == 35 and not host.exists(link .. 2))
+    reload("filter-key")
+    local row_control, world, first = host.control(link .. 0), host.record(), host.caption(link .. 0)
+    assert(first ~= "")
+    reload("bad-filter-key")
+    assert(host.control(link .. 0) == row_control and host.record() == world)
     edit("public")
-    click("linksscreen_filter")
+    host.key("Return", false)
+    tick()
+    assert(host.caption(link .. 0) == first)
+    host.key("F4", false)
+    tick()
     assert(host.caption(link .. 0) == "")
     edit("eXAMPLE {labs} p")
     click("linksscreen_filter")

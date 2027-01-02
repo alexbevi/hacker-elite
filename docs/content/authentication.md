@@ -2344,6 +2344,10 @@ must support all three sources. Replace one route to change just that source.
   the named `company` argument.
 - `host.status_icons(alternate, hiddenTip, normalTip, colouredTip)` supplies
   the second image and the three tooltip keys. Mode zero hides the icon.
+- `host.filter_key(key, while_paused)` binds a named key to the filter control.
+  Declare up to eight distinct keys. The bundled view binds Return and Keypad
+  Enter while running, which remains the default for views without declarations.
+  The editor gives active IME composition priority over these bindings.
 - `handle(page, action, stored, source, display, available)` receives the
   mapped role and current row facts. The view can request `dial`, `filter`,
   remote `store` or `close`, or saved `remove` with an empty argument.

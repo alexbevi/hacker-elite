@@ -183,6 +183,15 @@ def links_scenario(root):
     compact = json.loads((pack / "replacement.json").read_text())
     compact["views"]["atlas"]["script"] = "src/ui/screens/compact.lua"
     write_json(pack / "compact.json", compact)
+    source = (pack / compact["views"]["atlas"]["script"]).read_text(encoding="utf-8")
+    for mode, keys in (
+        ("filter-key", 'host.filter_key("F4", false)'),
+        ("bad-filter-key", 'host.filter_key("F4", false)\n    host.filter_key("F4", true)'),
+    ):
+        script = f"src/ui/screens/{mode}.lua"
+        compact["views"]["atlas"]["script"] = script
+        (pack / script).write_text(source.replace('    host.rows(', f'    {keys}\n    host.rows(', 1), encoding="utf-8")
+        write_json(pack / f"{mode}.json", compact)
     for mode, opening, closing in (
         ("keep", "keep", "keep"),
         ("invalid", "unknown", "stay"),

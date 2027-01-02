@@ -23,6 +23,7 @@ struct Box {
 };
 struct Layout {
     std::map<std::string, Box> boxes;
+    std::map<SDL_Keycode, bool> filterKeys{{SDLK_RETURN, false}, {SDLK_KP_ENTER, false}};
     int capacity = 0, pitch = 0, keyX = 0, nameX = 0;
     bool prefix = false, headers = false, hideMarked = false;
     std::array<std::string, 3> tips;
@@ -36,6 +37,7 @@ struct Layout {
         constexpr std::array required{"title", "subtitle", "row", "action", "corner", "key", "value",
                                       "filter", "input", "scroll"};
         std::set<std::string> ids;
+        bool customFilterKeys = false;
         const int width = std::max(1024, height * 4 / 3);
         const auto number = [](const ScriptValue &value, int low, int high) {
             const auto n = std::get<std::int64_t>(value);
@@ -64,6 +66,18 @@ struct Layout {
                 alternate = std::get<std::string>(a[0]);
                 if (alternate.empty()) throw std::runtime_error("Missing status icon");
                 for (unsigned i = 0; i < tips.size(); ++i) tips[i] = std::get<std::string>(a[i + 1]);
+                return {};
+            }},
+            {"filter_key", {String, Boolean}, Nil, [&](Args a) -> ScriptValue {
+                const auto &name = std::get<std::string>(a[0]);
+                const auto key = name.find('\0') == std::string::npos ? SDL_GetKeyFromName(name.c_str()) : SDLK_UNKNOWN;
+                if (!customFilterKeys) {
+                    filterKeys.clear();
+                    customFilterKeys = true;
+                }
+                if (key == SDLK_UNKNOWN || filterKeys.size() == 8 ||
+                    !filterKeys.emplace(key, std::get<bool>(a[1])).second)
+                    throw std::runtime_error("Invalid or duplicate list filter key");
                 return {};
             }},
             {"box", {String, Integer, Integer, Integer, Integer, String, String, String}, Nil, [&](Args a) -> ScriptValue {
@@ -610,10 +624,14 @@ void FilteredList::event(const SDL_Event &event, std::uint32_t now) {
         observeScrollInput(event);
         const bool windowEvent = event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST;
         if (s.input && (s.available() || windowEvent)) {
-            if (event.type == SDL_EVENT_KEY_DOWN && !s.model->running() &&
-                (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER))
-                return;
-            s.input->event(event);
+            s.input->event(event, [&s](const SDL_KeyboardEvent &key) -> std::optional<bool> {
+                if (const auto binding = s.layout.filterKeys.find(key.key); binding != s.layout.filterKeys.end()) {
+                    if (binding->second || s.model->running()) s.buttons->activate(s.box("filter").id);
+                    return true;
+                }
+                if (key.key == SDLK_RETURN || key.key == SDLK_KP_ENTER) return true;
+                return {};
+            });
         } else
             s.buttons->event(renderer, event);
     }

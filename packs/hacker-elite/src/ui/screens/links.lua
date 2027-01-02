@@ -58,6 +58,8 @@ local function compose(page, source, height)
     box("scroll", "scroll", width + 50, 145, 15, capacity * pitch)
     label("filter", "filter", "links.filter", 15, bottom, 135)
     box("input", "filtertext", 155, bottom, width - (remote and 140 or 90), 15, nil, "links.filter.input.tooltip")
+    host.filter_key("Return", false)
+    host.filter_key("Keypad Enter", false)
     return page
 end
 
