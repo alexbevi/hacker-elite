@@ -847,8 +847,12 @@ actions to checked requests. Cancel, Done or an unconsumed Escape returns to the
 [shared remote host](../../src/app/remote_view.cpp) manages focused input, page
 transitions and reload. Its [record adapter](../../src/app/remote_record_form.cpp)
 owns the captured bank and validates the publication of edits and arrest orders.
-The `criminal.records` route requests the `criminal-records` collection, which
-requires current Read Records permission on the criminal database. The view
+The [pack route selector](../../packs/hacker-elite/src/app/desktop/remote_records_route.lua)
+receives the connected site and any operation requested by its menu. It selects
+the registered record route. The bundled Criminal, Academic and Social Security
+routes use their corresponding editable collections. Bank and company menus use
+`records.read` by default. C++ checks Read Records permission and verifies that
+the data source belongs to the current connection. The Criminal view
 selects the scan cursor and requests the transition from search to results.
 Press F5 during development to recompose the active form with the displayed
 record, draft and focus intact. Catalog-only changes retain gameplay identity.

@@ -373,7 +373,8 @@ private:
     void installLogs(SessionAuthentication *authentication = nullptr,
                      const RetainedLanMenuChoice *choice = nullptr, std::string_view operation = {},
                      ExpandedMapHandoff map = ExpandedMapHandoff::Select);
-    void installRecords(std::string_view operation = {}, ExpandedMapHandoff map = ExpandedMapHandoff::Select);
+    void installRecords(RemoteComputerKind site, std::string_view operation = {},
+                        ExpandedMapHandoff map = ExpandedMapHandoff::Select);
     void installStockQuotes(ExpandedMapHandoff map = ExpandedMapHandoff::Select);
     void installAccountRegistration(PublicServiceKind kind, std::string_view operation,
                                     SessionAccountRegistration *change = nullptr);

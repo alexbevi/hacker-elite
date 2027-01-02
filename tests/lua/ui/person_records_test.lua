@@ -2,6 +2,7 @@
 local function cases()
     host.test("academic", "hacker-elite:academic-records", "")
     host.test("social_security", "hacker-elite:social-security-records", "")
+    host.test("routes", "hacker-elite:remote-records-route", "")
     return nil
 end
 
@@ -27,4 +28,13 @@ local function social_security()
     return check("ss_name", "hacker-elite:remote.social-security")
 end
 
-return { cases = cases, academic = academic, social_security = social_security }
+local function routes()
+    assert(host.step_text("handle", "academic", "") == "academic.records")
+    assert(host.step_text("handle", "criminal", "") == "criminal.records")
+    assert(host.step_text("handle", "social-security", "") == "social-security.records")
+    assert(host.step_text("handle", "company", "") == "records.read")
+    assert(host.step_text("handle", "bank", "records.read.replacement") == "records.read.replacement")
+    return nil
+end
+
+return { cases = cases, academic = academic, social_security = social_security, routes = routes }

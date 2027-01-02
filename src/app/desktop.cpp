@@ -996,7 +996,7 @@ void Desktop::handleAction(const PublicServicePage::Request &request, FailureRou
             break;
         if (!_session->permitsRemote(RemoteOperation::ReadRecords))
             throw std::runtime_error("Bank record permission changed");
-        installRecords(request.operation);
+        installRecords(RemoteComputerKind::Bank, request.operation);
         return;
     case ContactAdd: {
         if (!service->isContact() || !request.contactRole) break;
@@ -1536,16 +1536,16 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
 
     struct Adapter {
         RemoteOperation operation;
-        void (*open)(Desktop &, ExpandedMapHandoff);
+        void (*open)(Desktop &, RemoteComputerKind, ExpandedMapHandoff);
     };
     static constexpr std::array adapters{
-        Adapter{ReadRecords, [](Desktop &desktop, ExpandedMapHandoff map) {
-            desktop.installRecords({}, map);
+        Adapter{ReadRecords, [](Desktop &desktop, RemoteComputerKind site, ExpandedMapHandoff map) {
+            desktop.installRecords(site, {}, map);
         }},
-        Adapter{ListLinks, [](Desktop &desktop, ExpandedMapHandoff) {
+        Adapter{ListLinks, [](Desktop &desktop, RemoteComputerKind, ExpandedMapHandoff) {
             desktop.installRemoteLinks();
         }},
-        Adapter{BrowseStocks, [](Desktop &desktop, ExpandedMapHandoff map) {
+        Adapter{BrowseStocks, [](Desktop &desktop, RemoteComputerKind, ExpandedMapHandoff map) {
             desktop.installStockQuotes(map);
         }},
     };
@@ -1665,7 +1665,7 @@ void Desktop::prepareRemoteOperation(RemoteOperation operation, RemoteMenu menu,
         const auto adapter = adapterFor(target);
         if (adapter == adapters.end())
             throw std::logic_error("Unknown remote menu child");
-        adapter->open(*this, map);
+        adapter->open(*this, *kind, map);
     }
 }
 void Desktop::handleAction(RemoteMenuReturn action, FailureRoute &failure) {
@@ -3178,23 +3178,11 @@ void Desktop::installLogs(SessionAuthentication *authentication, const RetainedL
                             .branch = {std::string(operation), {}}, .retainedChoice = choice, .map = map}))
         throw std::runtime_error("No Logs view registered");
 }
-void Desktop::installRecords(std::string_view operation, ExpandedMapHandoff map) {
-    RemoteBranch branch{std::string(operation), {}};
-    switch (destination()) {
-    case Destination::Criminal:
-        branch.name = "criminal.records";
-        break;
-    case Destination::Academic:
-        branch.name = "academic.records";
-        branch.recordScanClock = &_academicScanTick;
-        break;
-    case Destination::SocialSecurity:
-        branch.name = "social-security.records";
-        branch.recordScanClock = &_socialScanTick;
-        break;
-    default:
-        break;
-    }
+void Desktop::installRecords(RemoteComputerKind site, std::string_view operation, ExpandedMapHandoff map) {
+    auto route = selectDesktopForm(*_shared->content, "hacker-elite:remote-records-route", remoteSiteKey(site), operation);
+    RemoteBranch branch{std::move(route), {}};
+    if (site == RemoteComputerKind::Academic) branch.recordScanClock = &_academicScanTick;
+    if (site == RemoteComputerKind::SocialSecurity) branch.recordScanClock = &_socialScanTick;
     if (!installRemoteView({.destination = RemoteOperation::ReadRecords, .branch = std::move(branch), .map = map}))
         throw std::runtime_error("No record browser registered");
 }

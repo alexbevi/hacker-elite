@@ -17,6 +17,38 @@ from view_fixture import entry_fixture, reload_fixture, view_pack
 
 def packs(root, base):
     model = json.loads((base / 'manifest.json').read_text())
+    pack = view_pack(root, model["version"], "records-route", "remote-records-route")
+    manifest = json.loads((pack / "manifest.json").read_text())
+    entry = model["entry"]
+    modules = {key: model["view_modules"][key] for key in entry["imports"]}
+    modules["base_entry"] = entry
+    for module in modules.values():
+        path = pack / module["script"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(base / module["script"], path)
+    manifest["view_modules"] = modules
+    manifest["views"]["entry"] = {"script": "entry.lua", "replaces": "hacker-elite:entry", "imports": ["base_entry"]}
+    (pack / "layout.lua").write_text('''local function empty() return "" end
+local function handle(site, requested)
+    assert(site == "criminal" and requested == "")
+    return "criminal.records.alternate"
+end
+return {open = empty, compose = empty, handle = handle}
+''', encoding="utf-8")
+    (pack / "entry.lua").write_text('''local base = (...).base_entry
+local function canonical(operation)
+    return operation == "criminal.records.alternate" and "criminal.records" or operation
+end
+return {
+    open = function(operation)
+        if operation == "criminal.records" then return "" end
+        return base.open(canonical(operation))
+    end,
+    handle = function(operation, ...) return base.handle(canonical(operation), ...) end,
+    compose = function(operation, ...) return base.compose(canonical(operation), ...) end,
+}
+''', encoding="utf-8")
+    write_json(pack / "manifest.json", manifest)
     for name, target, method, route, fallback in [
             ("incompatible-child", "high-security-child", "userid", "criminal.cypher", "method"),
             ("alternate-child", "high-security-child", "cypher", "internal.cypher", "method"),

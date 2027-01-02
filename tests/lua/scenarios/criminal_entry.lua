@@ -33,6 +33,7 @@ local function cases(synthetic)
         add("alternate-child", "alternate-child", "checklist")
         add("incompatible-return", "incompatible-return")
         add("alternate-return", "alternate-return", "checklist")
+        add("records-route", "records-route")
         add("retry")
         add("stale")
         add("reload", "", "shortcuts")
@@ -459,6 +460,8 @@ local function run(name, synthetic)
         assert(not host.exists("name 0 0") and not host.modal())
     elseif name == "reload" then
         replace()
+    elseif name == "records-route" then
+        search(false)
     elseif empty then
         devices()
     elseif name == "default" or name == "custom" then
