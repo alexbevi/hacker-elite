@@ -50,6 +50,7 @@ local function play()
 
   reject("bad", "fixture progress layout rejection")
   reject("invalid-update", "handle")
+  reject("invalid-effects", "Progress panel effect is unavailable on this presenter")
   reject("missing-update-route", "Unavailable progress panel update view")
   reject("missing-caption", "Missing progress tool caption 'updated'")
   reject("invalid-palette", "Progress fills must use consecutive widths")
@@ -117,6 +118,17 @@ local function play()
   end
   assert(host.bounds(bar, "w") == -24 and fill_rgb(-7) == 0x00ffff)
   assert(fill_rgb(-25) ~= 0x00ffff and fill_rgb(0) ~= 0x00ffff, "Negative fill drew outside its span")
+
+  reload("caption-only")
+  local before_caption_only = host.progress()
+  for _ = 1, 12 do
+    if host.progress() ~= before_caption_only then break end
+    host.tick(100)
+  end
+  assert(host.progress() ~= before_caption_only and host.progress() ~= "", "Caption-only update stopped work")
+  assert(host.bounds(bar, "w") == -24 and host.caption(bar) == "Reloaded work",
+    "Caption-only update changed the retained width or skipped its caption")
+
   host.mouse(dismiss, false)
   host.tick(1)
   assert(host.progress() == "" and not host.exists(dismiss) and not host.exists("svb_priority 0"))

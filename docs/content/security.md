@@ -1731,13 +1731,24 @@ rejects the candidate and leaves the current panel available.
 
 The bundled view keeps the existing control identities and passive disabler bar.
 Its terminal captions advance by complete graphemes at 50 milliseconds each.
+The [progress effects policy](../../packs/hacker-elite/src/ui/tasks/progress_panel_effects.lua)
+receives `handle(kind, program)` at attachment and on F5. Its space-separated
+result selects `extended` arithmetic, `motion`, `sound` and `require-width`.
+An empty result keeps optional width and caption updates. The host rejects
+repeated effects and requests for motion or sound that the presenter cannot
+publish. Disablers default to extended arithmetic and a required width. LAN
+tools default to motion and sound. Decypher defaults to extended arithmetic and
+motion. A panel without `require-width` retains its last width when an update
+omits `host.set_width(width)`.
+
 For a disabler, the registered
 [progress policy](../../packs/hacker-elite/src/ui/tasks/security_disable_progress.lua)
 receives `handle(before, after, stage, required, completed)` for each checked
 work result. The first two arguments are task phase IDs. `stage` identifies the
 work that ran, even when that work advances the task to a different phase.
-The policy calls `host.set_width(width)` once with a signed 32-bit integer
-and returns a declared caption phase or an empty string to retain the caption.
+Call `host.set_width(width)` at most once with a signed 32-bit integer. The
+bundled policy supplies a width and returns a declared caption phase or an
+empty string to retain the caption.
 The default uses extended division and truncation. Zero required work and
 conversion overflow use the native integer-indefinite width. The renderer
 clips the fill to the viewport.

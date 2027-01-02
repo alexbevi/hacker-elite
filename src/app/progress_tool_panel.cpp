@@ -76,7 +76,6 @@ private:
         const bool useLanPolicy = isLanTool();
         presentation = preparePanel(source, tick, kind, {
             .capabilities = {
-                .extended = !useLanPolicy,
                 .motion = useLanPolicy,
                 .sound = useLanPolicy,
             },
@@ -99,7 +98,6 @@ private:
                 std::string(work.stage == SecurityDisableStage::Analyze ? "analyze" : "disable"),
                 std::int64_t(work.required), std::int64_t(work.completed)};
             update = prepareProgress(args);
-            if (!update.effects.width) throw std::runtime_error("Progress width was not supplied");
         }
         return std::make_unique<Commit<SecurityDisableCommit>>(
             [self = std::static_pointer_cast<ProgressSurface>(shared_from_this()), update = std::move(update),

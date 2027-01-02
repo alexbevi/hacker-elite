@@ -2,6 +2,7 @@
 
 local function cases()
   host.test("routes", "hacker-elite:progress-panel-policy-route", "")
+  host.test("effects", "hacker-elite:progress-panel-effects", "")
   return nil
 end
 
@@ -16,4 +17,15 @@ local function routes()
   return nil
 end
 
-return { cases = cases, routes = routes }
+local function effects()
+  for _, kind in ipairs({"lan-scan", "lan-probe", "lan-spoof", "lan-force"}) do
+    assert(host.view_decision(kind) == "motion sound")
+  end
+  for _, kind in ipairs({"proxy-disable", "firewall-disable"}) do
+    assert(host.view_decision(kind) == "extended require-width")
+  end
+  assert(host.view_decision("decypher") == "extended motion")
+  return nil
+end
+
+return { cases = cases, routes = routes, effects = effects }

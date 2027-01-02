@@ -4,18 +4,21 @@ local disabler = {
   captions = {"success", "failed"},
   reveal = 50,
   updater = "hacker-elite:security-disable-progress",
+  effects = "extended require-width",
 }
 local lan = {
   captions = {"scanning", "links", "finished", "failed", "unavailable"},
   reveal = 0,
   updater = "hacker-elite:lan-tool-progress",
   sampling = "absolute",
+  effects = "motion sound",
 }
 local decypher = {
   captions = {"working"},
   reveal = 50,
   updater = "hacker-elite:decypher-progress",
   sampling = "float-rate",
+  effects = "extended motion",
 }
 
 local programs = {

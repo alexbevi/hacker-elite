@@ -8,6 +8,7 @@
 #include "ui/render_state.h"
 #include "ui/view_image.h"
 #include <algorithm>
+#include <sstream>
 
 namespace HackerElite {
 namespace {
@@ -46,16 +47,31 @@ TaskProgressPolicy::TaskProgressPolicy(const ContentSet &content, std::string_vi
     if (!content.canReferenceView(route, target))
         throw std::runtime_error("Unavailable progress panel update view");
 
+    const std::array<ScriptValue, 2> facts{std::string(kind), std::string(program)};
+    std::istringstream selection(content.invokeView("hacker-elite:progress-panel-effects", "handle", facts, {}));
+    bool extended = false, motion = false, sound = false;
+    const std::array<std::pair<std::string_view, bool *>, 4> effects{{
+        {"extended", &extended}, {"motion", &motion}, {"sound", &sound}, {"require-width", &_requireWidth},
+    }};
+    for (std::string name; selection >> name;) {
+        const auto effect = std::ranges::find_if(effects, [&](const auto &entry) { return entry.first == name; });
+        if (effect == effects.end() || *effect->second)
+            throw std::runtime_error("Unknown or repeated progress panel effect");
+        *effect->second = true;
+    }
+    if ((motion && !capabilities.motion) || (sound && !capabilities.sound))
+        throw std::runtime_error("Progress panel effect is unavailable on this presenter");
+
     using namespace ViewArguments;
     using enum ScriptKind;
-    auto bindings = capabilities.extended ? _math.bindings() : std::vector<ScriptHostFunction>{};
+    auto bindings = extended ? _math.bindings() : std::vector<ScriptHostFunction>{};
     bindings.push_back({"set_width", {Integer}, Nil, [this](auto args) -> ScriptValue {
         if (_staged.width) throw std::runtime_error("Progress width was already supplied");
         _staged.width = number(args[0], INT32_MIN, INT32_MAX);
         return {};
     }});
-    if (capabilities.sound) bindings.push_back(ViewAudio::cue("play", _staged.cue));
-    if (capabilities.motion) {
+    if (sound) bindings.push_back(ViewAudio::cue("play", _staged.cue));
+    if (motion) {
         const std::array<ScriptValue, 1> tool{std::string(kind)};
         const auto policy = content.activateView("hacker-elite:progress-panel-sampling");
         const auto selected = policy->invoke("select", tool);
@@ -85,6 +101,7 @@ TaskProgressPolicy::Update TaskProgressPolicy::prepare(std::span<const ScriptVal
         ~EndMath() { math.end(); }
     } endMath{_math};
     const auto result = _program->invoke("handle", args);
+    if (_requireWidth && !_staged.width) throw std::runtime_error("Progress width was not supplied");
     _staged.caption = ViewArguments::string(result);
     return std::exchange(_staged, {});
 }

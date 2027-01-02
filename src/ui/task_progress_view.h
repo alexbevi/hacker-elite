@@ -24,7 +24,6 @@ std::string selectProgressPanelProgram(const ContentSet &content, std::string_vi
 class TaskProgressPolicy {
 public:
     struct Capabilities {
-        bool extended = false;
         bool motion = false;
         bool sound = false;
     };
@@ -45,6 +44,7 @@ public:
 
 private:
     ScriptExtendedMath _math;
+    bool _requireWidth = false;
     Update _staged;
     std::unique_ptr<ScriptProgram> _program;
 };

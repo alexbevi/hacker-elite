@@ -491,6 +491,14 @@ return { open = empty, compose = compose, handle = empty }
 end}
 ''', encoding="utf-8")
     write_json(progress_pack / "invalid-dispatch.json", invalid_dispatch)
+    invalid_effects = json.loads((progress_pack / "moved.json").read_text(encoding="utf-8"))
+    invalid_effects["views"]["effects"] = {
+        "script": "invalid-effects.lua", "replaces": "hacker-elite:progress-panel-effects",
+    }
+    (progress_pack / "invalid-effects.lua").write_text('''local function empty() return "" end
+return {open = empty, compose = empty, handle = function() return "motion" end}
+''', encoding="utf-8")
+    write_json(progress_pack / "invalid-effects.json", invalid_effects)
     shutil.copyfile(progress_pack / "moved.json", progress_pack / "manifest.json")
     for name, frame, preparation in (
         ("invalid-frame", "stacking", ""),
@@ -543,6 +551,20 @@ end}}
     alternate["views"]["alternate-update"]["script"] = "negative-update.lua"
     (progress_pack / "negative-update.lua").write_text(progress_update % -24, encoding="utf-8")
     write_json(progress_pack / "negative-update.json", alternate)
+    caption_only = json.loads((progress_pack / "alternate-program.json").read_text(encoding="utf-8"))
+    caption_only["views"]["effects"] = {
+        "script": "caption-only-effects.lua", "replaces": "hacker-elite:progress-panel-effects",
+    }
+    (progress_pack / "caption-only-effects.lua").write_text('''local function empty() return "" end
+return {open = empty, compose = empty, handle = function(kind, program)
+  assert(kind == "proxy-disable" and program == "Field_Proxy")
+  return ""
+end}
+''', encoding="utf-8")
+    caption_only["views"]["alternate-update"]["script"] = "caption-only-update.lua"
+    (progress_pack / "caption-only-update.lua").write_text(
+        'return {handle = function() return "title" end}', encoding="utf-8")
+    write_json(progress_pack / "caption-only.json", caption_only)
     alternate["views"]["alternate-update"]["script"] = "alternate-update.lua"
 
     alternate["views"]["program"]["script"] = "bad-program.lua"

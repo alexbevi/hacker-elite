@@ -68,7 +68,7 @@ private:
 
     void compose(const ContentSet &source, std::uint32_t tick, bool opening) override {
         auto next = preparePanel(source, tick, "decypher",
-            {.capabilities = {.extended = true, .motion = true}});
+            {.capabilities = {.motion = true}});
         const auto nextOffsets = placementOffsets(*next.view);
         const auto nextFollow = composePointerFollow(source, "hacker-elite:decypher-pointer-follow");
         const auto nextSelection = composeSelectionReaction(source);
