@@ -301,6 +301,15 @@ return {{open = empty, handle = empty, compose = compose}}
             end
             return {{open = empty, compose = empty, handle = handle}}
             ''', encoding="utf-8")
+        for name, options in (("userid-options-files", "files main-menu"),
+                              ("userid-options-invalid", "main-menu challenges")):
+            landing = view_pack(root, model["version"], name, "userid-landing-options")
+            (landing / "layout.lua").write_text(f'''local function empty() return "" end
+            return {{open = empty, compose = empty, handle = function(site)
+              assert(site == "test")
+              return "{options}"
+            end}}
+            ''', encoding="utf-8")
         reload_pack = root / "userid-reload"
         reload_pack.mkdir()
         manifest = json.loads((root / "userid-files/manifest.json").read_text())

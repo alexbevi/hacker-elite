@@ -2996,13 +2996,14 @@ graphemes. It does not finish pending prefill. A denied login reveals the
 failure caption at the same pace. An accepted grant and its destination
 publish together after all fallible presentation work.
 
-The [UserID landing policy](../../packs/hacker-elite/src/app/userid_landing.lua)
-receives `handle(site, ...)` after credentials have prepared a grant. The
-remaining arguments are the destination IDs available for that site. The
-policy returns one offered ID and receives no credentials or grant details.
-UserID submission uses the form’s accepted view selection for both the
-landing and the authentication cue. Reload the form with F5 to change
-those policies for the next submission.
+After credentials prepare a grant, the [UserID landing options](../../packs/hacker-elite/src/app/userid_landing_options.lua)
+receive `handle(site)` and return a space-separated list of destination IDs
+in preference order. The host checks those IDs before passing them to the
+[landing policy](../../packs/hacker-elite/src/app/userid_landing.lua) as
+`handle(site, ...)`. That policy returns one offered ID. The bundled policy
+takes the first. Both receive only the site key and presentation options.
+UserID uses the form's accepted view selection for these policies and the
+authentication cue. F5 applies changes to the next submission.
 
 | Site | Default destination | Other offered destination |
 | --- | --- | --- |
@@ -3012,8 +3013,9 @@ those policies for the next submission.
 | Test Machine and Company Internal | `main-menu` | `files` |
 | Other supported UserID sites | `main-menu` | |
 
-`files` requires `files.list` under the pending grant. Selection cannot
-bypass a challenge or activate an unsupported page. A rejected selection,
+The host requires `challenges` for a protected login and `customer-menu`
+for a bank login. Ordinary logins can offer `main-menu` and `files`.
+`files` requires `files.list` under the pending grant. A rejected option,
 denied permission or failed destination leaves the current form and
 session intact.
 

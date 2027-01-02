@@ -1466,28 +1466,33 @@ void Desktop::handleAction(RemoteOperation operation, FailureRoute &failure) {
 void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     auto *menu = computer();
     const auto site = dialSite(_session->state()->route.back());
-    const bool challenge = site.kind == Destination::Criminal || site.kind == Destination::Mainframe;
+    const auto presentation = menu->presentation();
+    const bool challenge = presentation && presentation->challenge().has_value();
     auto authentication = _session->prepareAuthentication(credentials.name, credentials.password,
-        challenge ? menu->presentation() : nullptr);
+        challenge ? presentation : nullptr);
     if (!authentication) {
         prepareNavigationPublication();
         menu->invalidCredentials(_now);
         return;
     }
 
-    std::vector<ScriptValue> args{std::string(site.key)};
-    if (challenge) {
-        args.emplace_back(std::string("challenges"));
-    } else if (site.kind == Destination::BankPublic) {
-        args.emplace_back(std::string("customer-menu"));
-    } else {
-        if (site.kind != Destination::FileServer) args.emplace_back(std::string("main-menu"));
-        if (site.kind == Destination::FileServer || site.kind == Destination::TestMachine ||
-            site.kind == Destination::CompanyInternal)
-            args.emplace_back(std::string("files"));
-    }
     const auto *accepted = selectedView(menu->routeName());
     const auto &views = accepted ? *accepted : *_shared->content;
+    const std::array<ScriptValue, 1> siteFacts{std::string(site.key)};
+    std::istringstream options(views.invokeView("hacker-elite:userid-landing-options", "handle", siteFacts, {}));
+    const auto available = [&](std::string_view option) {
+        if (challenge) return option == "challenges";
+        if (site.kind == Destination::BankPublic) return option == "customer-menu";
+        return option == "main-menu" || option == "files";
+    };
+    std::vector<ScriptValue> args{siteFacts.front()};
+    for (std::string option; options >> option;) {
+        if (!available(option) || std::ranges::find(args.begin() + 1, args.end(), ScriptValue{option}) != args.end())
+            throw std::runtime_error("Unsupported or repeated UserID landing option");
+        args.emplace_back(std::move(option));
+    }
+    if (args.size() == 1)
+        throw std::runtime_error("No UserID landing options");
     const auto landing = views.invokeView("hacker-elite:userid-landing", "handle", args, {});
     const auto offered = std::span(args).subspan(1);
     if (std::ranges::find(offered, ScriptValue{landing}) == offered.end())
@@ -1501,7 +1506,7 @@ void Desktop::prepareRemoteLogin(const AgentRegistration &credentials) {
     } else if (landing == "customer-menu") {
         installCustomerBank(_now, &*authentication);
     } else if (landing == "challenges") {
-        publishAuthenticationReturn(menu->presentation(), std::move(*authentication), "userid");
+        publishAuthenticationReturn(presentation, std::move(*authentication), "userid");
     } else {
         installComputerMenu(RemoteMenu::Main, {&*authentication});
     }

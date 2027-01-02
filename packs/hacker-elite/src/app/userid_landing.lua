@@ -1,14 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local landings = {
-  files = "files",
-  bank = "customer-menu",
-  criminal = "challenges",
-  mainframe = "challenges",
-}
-
-local function handle(site)
-  return landings[site] or "main-menu"
+local function handle(_, first)
+  return first
 end
 
 local function empty()

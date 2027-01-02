@@ -48,6 +48,8 @@ local function cases(synthetic)
     host.scenario("authentication-cue-view-failure", "en", "authentication-cue", "menu-failure", "", 12345, false)
     add("userid-files", "userid-files")
     add("userid-incompatible", "userid-incompatible")
+    add("userid-options-files", "userid-options-files")
+    add("userid-options-invalid", "userid-options-invalid")
     add("menu-child-files", "menu-child-files")
     add("menu-child-hide-console", "menu-child-hide-console")
     add("menu-child-rejected", "menu-child-rejected")
@@ -454,7 +456,7 @@ local function run(name)
     credentials(name, feedback)
     if name == "userid-reload" then return reload_userid(world, disk) end
     click("useridscreen_proceed")
-    if name == "userid-files" then
+    if name == "userid-files" or name == "userid-options-files" then
         assert(host.principal() == "admin" and host.tracing() and host.sounds(cue, 25) == 1)
         assert(host.exists("fileserverscreen_file 0") and not host.exists(account) and not host.exists(files))
         local logged_in = host.record()
@@ -463,10 +465,14 @@ local function run(name)
         assert(host.disk() == disk and host.diagnostic() == "")
         return nil
     end
-    if name == "userid-incompatible" or name == "userid-files-denied" then
-        local reason = name == "userid-incompatible" and "Unsupported UserID landing" or "File server admission was denied"
+    local rejected_landing = ({
+        ["userid-incompatible"] = "Unsupported UserID landing",
+        ["userid-options-invalid"] = "Unsupported or repeated UserID landing option",
+        ["userid-files-denied"] = "File server admission was denied",
+    })[name]
+    if rejected_landing then
         local error = host.diagnostic()
-        assert(host.contains(error, reason), error)
+        assert(host.contains(error, rejected_landing), error)
         assert(host.principal() == "" and host.control(account) == field and host.modal())
         assert(not host.exists("fileserverscreen_file 0") and not host.tracing() and host.sounds(cue, -1) == 0)
         assert(host.record() == world and host.disk() == disk)

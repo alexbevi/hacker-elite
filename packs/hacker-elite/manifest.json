@@ -596,6 +596,7 @@
     "high-security-landing": {"script": "src/app/high_security_landing.lua"},
     "password-landing": {"script": "src/app/password_landing.lua"},
     "userid-landing": {"script": "src/app/userid_landing.lua"},
+    "userid-landing-options": {"script": "src/app/userid_landing_options.lua"},
     "authentication-return": {"script": "src/app/authentication_return.lua", "imports": ["challenge_list"]},
     "authentication-audio": {"script": "src/app/authentication_audio.lua"},
     "remote-return": {"script": "src/app/remote_return.lua"},
